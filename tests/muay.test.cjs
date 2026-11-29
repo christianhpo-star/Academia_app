@@ -47,7 +47,7 @@ test('HTML em observações e nomes é escapado',()=>{
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261129-muay-media1"/);
+    assert.match(tag,/\bsrc="\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261129-integrated2"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });

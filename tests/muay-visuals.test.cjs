@@ -17,7 +17,7 @@ test('only the five reviewed exercises have visuals; the full catalog remains in
   assert.notEqual(guide.frames[0].src,guide.frames[1].src);
   for(const frame of guide.frames){
    assert.ok(frame.label);
-   assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261129-muay-media1$/);
+   assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261129-integrated2$/);
    const bytes=fs.readFileSync(path.resolve(__dirname,'..',frame.src.split('?')[0]));
    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
