@@ -3306,10 +3306,12 @@
   });
   const screen=document.getElementById('screen');
   screen.addEventListener('toggle',event=>{
-    if(event.target.matches?.('.focused-series')&&event.target.open&&event.target.isConnected){
+    // Toggle events are asynchronous; opening is handled synchronously on summary activation.
+    if(event.target.matches?.('.focused-series')&&event.target.isConnected&&event.target.open){
       const panel=event.target;
-      ui.focusedSetByExercise[panel.dataset.exerciseId]=Number(panel.dataset.focusedSet);
-      panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{if(other!==panel)other.open=false;});
+      if(ui.focusedSetByExercise[panel.dataset.exerciseId]===Number(panel.dataset.focusedSet)){
+        panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{if(other!==panel)other.open=false;});
+      }
     }
     if(event.target.matches?.('.session-cardio'))ui.cardioOpen=event.target.open;
     if(event.target.matches?.('.home-recovery'))ui.homeRecoveryOpen=event.target.open;
@@ -3322,6 +3324,15 @@
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
   },true);
   screen.addEventListener('click',event=>{
+    const summary=event.target.closest('.focused-series > summary');
+    if(summary){
+      event.preventDefault();
+      const panel=summary.parentElement,opening=!panel.open;
+      panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{other.open=false;});
+      ui.focusedSetByExercise[panel.dataset.exerciseId]=opening?Number(panel.dataset.focusedSet):-1;
+      if(opening)panel.open=true;
+      return;
+    }
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('keydown',event=>{
