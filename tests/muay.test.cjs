@@ -115,3 +115,76 @@ test('registros antigos incompletos são sinalizados sem conversão automática'
  const fresh={activities:[M.activity('50 chutes por perna','reps',{category:'exhaustion',side:'each',quantity:50})]};
  assert.equal(M.legacyReview(fresh).legacy,0);
 });
+
+test('home training plans are optional, date-independent and start with no completed activities',()=>{
+ assert.equal(M.HOME_PLANS.length,4);
+ assert.equal(M.HOME_DRILLS.length,38);
+ assert.equal(new Set(M.HOME_DRILLS.map(x=>x.id)).size,38);
+ for(const p of M.HOME_PLANS){
+  for(const day of ['2026-11-02','2026-11-03','2026-11-08']){
+   const d=M.homeDraft(day,p.id);
+   assert.equal(d.day,day);assert.equal(d.place,'casa');assert.equal(d.homePlanId,p.id);
+   assert.equal(d.duration,'');assert.deepEqual(d.activities,[]);assert.ok(M.validDraft(d));
+   assert.ok(M.finishDraft(d,day).error);
+   for(const [id] of p.items){
+    const prescribed=M.homePrescription(p.id,id);
+    const {activity}=M.homeActivity(d,id,true);
+    assert.equal(activity.sets,prescribed.sets);assert.equal(activity.quantity,prescribed.quantity);
+    assert.equal(activity.side,prescribed.side);assert.equal(activity.unit,prescribed.unit);
+   }
+  }
+ }
+ assert.equal(M.homeDraft(today,'missing'),null);
+ assert.equal(M.homePrescription('mechanics','teep').sets,2);
+ assert.equal(M.homePrescription('endurance','shadow-interval').sets,4);
+ assert.equal(M.homePrescription('stability','dead-bug').sets,2);
+ assert.equal(M.homePrescription(null,'dead-bug').sets,3);
+});
+test('guided seconds per side, actual partial volume, duplicate guards and no fabricated completion',()=>{
+ const d=M.homeDraft(today,'posture');
+ const a=M.homeActivity(d,'single-leg',false).activity;
+ assert.equal(a.quantity,'');assert.equal(a.sets,'');
+ d.activities.push(a);
+ assert.ok(M.finishDraft(d,today).error);
+ a.quantity=20;a.sets=1;
+ d.homeQuality='4';
+ assert.match(M.volumeText(a),/20 segundos por lado/);
+ assert.ok(M.homeActivity(d,'single-leg',true).error);
+ const {session,error}=M.finishDraft(d,today);
+ assert.equal(error,undefined);assert.equal(session.activities.length,1);
+ assert.equal(session.activities[0].homeDrillId,'single-leg');
+ assert.equal(session.activities[0].quantity,20);
+ assert.equal(session.homeQuality,4);
+ assert.equal(session.duration,null);
+ assert.ok(M.validArchive({sessions:[session],draft:null}));
+ const re=M.draftFromSession(session);
+ assert.equal(re.homePlanId,'posture');assert.equal(re.homeQuality,4);
+ re.activities[0].quantity=25;
+ const revised=M.finishDraft(re,today).session;
+ assert.equal(revised.id,session.id);assert.equal(revised.activities[0].quantity,25);
+ assert.equal(revised.activities[0].unit,'sec');
+ const progress=M.homeProgress([revised,revised],today,7);
+ assert.equal(progress.sessionCount,1);
+ assert.equal(progress.byFocus.balance.sessions,1);
+ assert.equal(progress.byPlan.posture.quality,4);
+ assert.equal(progress.byDrill['single-leg'].quantity,25);
+ assert.equal(progress.byFocus.endurance.sessions,0);
+ assert.equal(M.homeProgress([revised],'2026-12-02',7).sessionCount,0);
+ assert.match(M.renderHomeProgress([revised],today,7),/Muay Thai em casa/);
+ assert.match(M.renderHomeProgress([revised],today,7),/25 segundos por lado/);
+ assert.match(M.sessionCard(revised,true),/Postura e equilíbrio/);
+});
+test('free home catalog can combine unrelated focuses without fixed schedule or strength sets',()=>{
+ const d=M.draft(today,'casa');
+ d.activities.push(M.homeActivity(d,'jab',true).activity);
+ d.activities.push(M.homeActivity(d,'side-plank',true).activity);
+ const s=M.finishDraft(d,today).session;
+ assert.equal(s.homePlanId,undefined);assert.equal(s.activities.length,2);
+ const progress=M.homeProgress([s],today);
+ assert.equal(progress.byFocus.mechanics.sessions,1);
+ assert.equal(progress.byFocus.core.sessions,1);
+ assert.equal(M.homeProgress([s],today).byPlan.mechanics.sessions,0);
+ assert.ok(M.validSession(s));
+ assert.equal(M.homeActivity(M.draft(today,'academia'),'jab',true).error!==undefined,true);
+ assert.match(M.renderPage(M.archive(),today),/Sem dias fixos/);
+});
