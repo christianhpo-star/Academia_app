@@ -19,7 +19,7 @@ def open_app(ctx, storage=None):
       }})
     }""",storage or {})
     page.add_style_tag(path=str(ROOT/'styles.css'))
-    for js in ['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']:
+    for js in ['data.js','training-sets.js','engine.js','muay-visuals.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']:
         page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
     return page
@@ -93,11 +93,38 @@ with sync_playwright() as p:
     old=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     page.get_by_role('button',name='Treinos',exact=True).click()
     assert page.locator('[data-home-plan]').count()==4
+    page.locator('[data-home-plan="mechanics"] > summary').click()
+    thumb=page.locator('[data-home-plan="mechanics"] [data-action="muay-visual-open"][data-drill="teep"]')
+    thumb.click()
+    visual=page.locator('.muay-visual-dialog')
+    assert visual.is_visible()
+    assert '1/3' in visual.locator('.muay-visual-caption').inner_text()
+    visual.get_by_role('button',name='Próximo').click()
+    assert '2/3' in visual.locator('.muay-visual-caption').inner_text()
+    assert visual.locator('img').get_attribute('src').startswith('data:image/svg+xml')
+    page.keyboard.press('Escape')
+    assert visual.count()==0
+    assert thumb.evaluate('(el)=>document.activeElement===el')
+    page.locator('[data-home-plan="mechanics"] > summary').click()
     page.locator('[data-home-plan="posture"] > summary').click()
     page.locator('[data-action="muay-home-start"][data-plan="posture"]').click()
     assert page.locator('.muay-home-guided').count()==1
     assert page.locator('.muay-compact-activity').count()==0
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')==old['muay']['sessions']
+    page.locator('[data-home-drill="single-leg"] [data-action="muay-visual-open"]').click()
+    visual=page.locator('.muay-visual-dialog')
+    assert visual.is_visible()
+    assert visual.locator('[data-play]').count()==0
+    visual.get_by_role('button',name='Fechar demonstração').click()
+    page.locator('[data-home-drill="footwork"] [data-action="muay-visual-open"]').click()
+    page.emulate_media(reduced_motion='reduce')
+    assert visual.locator('[data-play]').is_disabled()
+    visual.get_by_role('button',name='Próximo').click()
+    assert '2/3' in visual.locator('.muay-visual-caption').inner_text()
+    page.screenshot(path=str(shots/'muay-visual-320.png'),full_page=True)
+    visual.get_by_role('button',name='Fechar demonstração').click()
+    page.emulate_media(reduced_motion='no-preference')
+    assert page.locator('.muay-compact-activity').count()==0
     page.locator('[data-home-drill="single-leg"] [data-complete="yes"]').click()
     assert page.locator('[data-muay-prop="quantity"]').first.input_value()=='30'
     assert page.locator('[data-muay-prop="sets"]').first.input_value()=='2'

@@ -1755,3 +1755,28 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .muay-home-progress-list span{font-size:11px;color:var(--muted);white-space:nowrap}
 .muay-home-progress details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--muted)}
 @media(max-width:350px){.muay-home-preview li{flex-wrap:wrap;gap:2px}.muay-home-preview small{max-width:100%;text-align:left}}
+
+/* Compact offline movement references. */
+.muay-home-visual-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:start}
+.muay-home-visual-info{display:grid;gap:5px;min-width:0}
+.muay-visual-thumb{display:grid;gap:3px;justify-items:center;min-height:44px;min-width:0;width:88px;padding:3px;border:1px solid #405868;border-radius:10px;background:#11202c;color:#b9d0df;font-size:10px;line-height:1.2;white-space:normal}
+.muay-visual-thumb img{display:block;width:100%;height:auto;aspect-ratio:80/65;object-fit:contain;border-radius:6px}
+.muay-visual-thumb.is-compact{width:49px;flex:0 0 49px;min-height:44px}
+.muay-visual-thumb.is-compact span{display:none}
+.muay-home-preview li{align-items:center;flex-wrap:nowrap}
+.muay-home-preview li>span{flex:1;min-width:0}
+.muay-home-preview li>small{max-width:38%;white-space:normal}
+.muay-visual-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 20px));max-height:90dvh;overflow:auto;background:#172635;color:var(--text);border:1px solid #405868;border-radius:17px;padding:15px;overscroll-behavior:contain}
+.muay-visual-dialog::backdrop{background:#071018bd}
+.muay-visual-dialog header{display:flex;align-items:start;justify-content:space-between;gap:10px;margin:0 0 10px}
+.muay-visual-dialog header h2{font-size:18px;margin:4px 0;overflow-wrap:anywhere}
+.muay-visual-dialog header p{margin:0}
+.muay-visual-close{min-height:44px;flex-shrink:0}
+.muay-visual-stage img{display:block;width:100%;height:auto;max-height:40dvh;object-fit:contain}
+.muay-visual-caption{font-size:13px;text-align:center;color:var(--lime);min-height:36px;margin:8px 0}
+.muay-visual-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.muay-visual-controls button{min-width:0;min-height:44px;font-size:12px;padding:5px;white-space:normal}
+.muay-visual-tips{margin-top:14px;font-size:13px}
+.muay-visual-tips p{margin:5px 0 12px;color:var(--muted)}
+.muay-visual-tips small{display:block;color:var(--muted);line-height:1.4}
+@media(max-width:350px){.muay-home-visual-row{grid-template-columns:76px minmax(0,1fr)}.muay-visual-thumb:not(.is-compact){width:76px}.muay-visual-dialog{padding:11px}}
