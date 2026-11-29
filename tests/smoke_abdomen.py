@@ -196,7 +196,34 @@ def check_logging(context, seed, errors, folder):
     assert DRAFT_KEY in snapshot(page)
     pulley.locator('[data-field="reps"]').first.fill('')
     page.get_by_role('button', name='Ativar modo focado', exact=True).click()
-    page.locator('[data-action="focus-select"][data-ex="abdominal-solo"]').click()
+    picker = page.locator('.focus-exercise-list')
+    assert not picker.evaluate('node => node.open')
+    picker.locator('summary').click()
+    choice = picker.locator('[data-action="focus-select"][data-ex="abdominal-solo"]')
+    assert choice.is_visible()
+    assert 'Parcial' in choice.locator('[data-focus-status]').inner_text()
+    choice.click()
+    assert exercise.is_visible()
+    assert not page.locator('.focus-exercise-list').evaluate('node => node.open')
+    # A saved zero-load bodyweight set stays completed and collapsed.
+    completed = exercise.locator('.focused-series[data-focused-set="0"]')
+    pending = exercise.locator('.focused-series[data-focused-set="1"]')
+    assert completed.evaluate('node => !node.open')
+    assert 'Peso do corpo' in completed.locator('[data-series-result]').inner_text()
+    assert '12 rep.' in completed.locator('[data-series-result]').inner_text()
+    assert 'RIR 2' in completed.locator('[data-series-result]').inner_text()
+    assert pending.evaluate('node => node.open')
+    assert pending.locator('[data-field="reps"]').input_value() == ''
+    # Editing is accessible without opening a second series or changing data.
+    before = snapshot(page)[DRAFT_KEY]
+    completed.locator('summary').click()
+    assert completed.locator('[data-field="load"]').input_value() == '0'
+    assert completed.locator('[data-field="reps"]').input_value() == '12'
+    assert completed.locator('[data-field="rir"]').input_value() == '2'
+    assert not pending.evaluate('node => node.open')
+    pending.locator('summary').click()
+    assert not completed.evaluate('node => node.open')
+    assert snapshot(page)[DRAFT_KEY] == before
     exercise.locator('.ex-anatomy > summary').click()
     for width in (320, 390, 412):
         page.set_viewport_size({'width': width, 'height': 960})
