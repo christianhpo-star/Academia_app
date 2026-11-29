@@ -86,18 +86,62 @@
     'dead-bug':[['deadStart','deadEnd','deadStart'],['Braços e pernas elevados','Estenda braço e perna opostos','Retorne e alterne'],'Não arqueie a lombar ao estender.'],
     'bird-dog':[['birdStart','birdEnd','birdStart'],['Quatro apoios','Estenda braço e perna opostos','Retorne e alterne'],'Evite girar o quadril ou arquear a lombar.'],
     bridge:[['bridgeLow','bridgeHigh','bridgeLow'],['Deitado, joelhos flexionados','Eleve o quadril','Desça com controle'],'Evite hiperestender a lombar.'],
-    'hip-9090':[['hipLeft','hipRight'],['Rotação sentada para um lado','Troque de lado com controle'],'Não force joelhos ou quadril contra o chão.'],
+    'hip-9090':[['hipLeft','hipRight'],['Vista de cima: pernas dobradas aproximadamente a 90°','Troque de lado com controle; mantenha a amplitude confortável'],'Não force joelhos ou quadril contra o chão.'],
     ankle:[['ankleStart','ankleEnd','ankleStart'],['Pé apoiado','Leve o joelho à frente','Retorne'],'Mantenha o calcanhar no chão; sem dor.'],
     thoracic:[['thoracicStart','thoracicEnd','thoracicStart'],['Quatro apoios','Rotação torácica confortável','Retorne e alterne'],'Não force a região lombar.'],
-    'leg-raise':[['relax','sideRaise','relax'],['Em pé com apoio','Eleve lateralmente','Desça devagar'],'Não incline o tronco nem use impulso.'],
-    adductors:[['adductorStart','adductorEnd','adductorStart'],['Quatro apoios com uma perna lateral','Desloque o quadril suavemente','Retorne e alterne'],'Não force o alongamento.'],
+    'leg-raise':[['sideRaiseStart','sideRaise','sideRaiseStart'],['Vista frontal: em pé com apoio','Eleve a perna para o lado, sem rodar o tronco','Desça devagar'],'Não incline o tronco nem use impulso.'],
+    adductors:[['adductorStart','adductorEnd','adductorStart'],['Vista oblíqua: mãos e um joelho apoiados; outra perna lateral','Desloque o quadril suavemente para trás','Retorne e alterne'],'Não force o alongamento.'],
     cooldown:[['relax'],['Reduza o ritmo e respire naturalmente'],'Não interrompa de forma brusca após esforço intenso.']
   };
   const point=(a,i)=>[a[i*2],a[i*2+1]];
   const pt=p=>p.join(',');
   const shift=(p,x,y=0)=>[p[0]+x,p[1]+y];
   const poly=(points,color)=>'<polygon points="'+points.map(pt).join(' ')+'" fill="'+color+'"/>';
+  // Use a viewpoint appropriate to the drill rather than forcing a lateral
+  // silhouette to depict movements in the frontal/transverse planes.
+  const diagram=(body)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 130" fill="none" aria-hidden="true"><rect width="160" height="130" rx="12" fill="#11202c"/>'+body+'</svg>';
+  const joint=(x,y,r=3.5,color='#b5c9d4')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>';
+  const segment=(points,color='#dce7ed',width=9)=>'<path d="M'+points.map(pt).join(' L')+'" fill="none" stroke="#0b1620" stroke-width="'+(width+3)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="M'+points.map(pt).join(' L')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  const head=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="9.5" fill="#e2eaf0" stroke="#304a5c" stroke-width="1.5"/>';
+  function hipTop(pose){
+    const flip=pose==='hipRight'?' transform="translate(160 0) scale(-1 1)"':'';
+    const front=[[72,65],[41,84],[61,116]],rear=[[88,65],[121,77],[133,44]];
+    const angle=(p,q,r)=>{
+      const v=[p[0]-q[0],p[1]-q[1]],w=[r[0]-q[0],r[1]-q[1]];
+      const norm=a=>Math.hypot(...a),u=v.map(n=>n/norm(v)*10),z=w.map(n=>n/norm(w)*10);
+      return '<path d="M'+pt([q[0]+u[0],q[1]+u[1]])+' L'+pt([q[0]+u[0]+z[0],q[1]+u[1]+z[1]])+' L'+pt([q[0]+z[0],q[1]+z[1]])+'" stroke="#87c6b0" stroke-width="1.6"/>';
+    };
+    return diagram('<rect x="15" y="8" width="130" height="114" rx="9" stroke="#3b5262" stroke-dasharray="3 4"/>'+
+      '<g'+flip+'>'+segment(rear,'#70899b',12)+segment(front,'#dce7ed',12)+
+      joint(41,84,4)+joint(121,77,4,'#91a5b1')+segment([[61,116],[73,117]],'#c5f56b',5)+segment([[133,44],[140,40]],'#718d9d',5)+
+      '<ellipse cx="80" cy="65" rx="16" ry="10" fill="#31495b"/><ellipse cx="80" cy="45" rx="16" ry="25" fill="#6e9eaf"/>'+
+      segment([[65,37],[47,49],[36,64]],'#dce7ed',8)+segment([[95,37],[113,48],[124,61]],'#70899b',8)+
+      joint(36,64,5,'#d6f47e')+joint(124,61,5,'#809bac')+head(80,32)+angle(...front)+angle(...rear)+'</g>'+
+      '<text x="80" y="15" text-anchor="middle" fill="#b6cbd8" font-size="7" font-family="sans-serif">VISTA DE CIMA</text>');
+  }
+  function lateralRaise(pose){
+    const raised=pose==='sideRaise',leg=raised?[[86,72],[105,91],[123,111]]:[[86,72],[90,94],[90,116]];
+    return diagram('<path d="M10 120 H150 M22 12 V120" stroke="#3b5262" stroke-width="2"/>'+
+      segment([[72,72],[69,94],[68,116]],'#70899b',10)+segment(leg,'#dce7ed',10)+joint(leg[1][0],leg[1][1])+
+      segment([[68,118],[58,118]],'#718d9d',5)+segment([[leg[2][0],leg[2][1]+2],[leg[2][0]+8,leg[2][1]+2]],'#c5f56b',5)+
+      '<path d="M65 37 L93 37 L89 69 L68 69 Z" fill="#6e9eaf"/><rect x="67" y="66" width="24" height="12" rx="4" fill="#31495b"/>'+
+      segment([[65,40],[45,51],[24,51]],'#70899b',8)+segment([[93,40],[103,55],[89,66]],'#dce7ed',8)+joint(24,51,5,'#809bac')+joint(89,66,5,'#d6f47e')+head(79,21)+
+      (raised?'<path d="M94 113 Q107 110 119 101 M112 100 L119 101 L117 108" stroke="#87c6b0" stroke-width="1.8" stroke-linejoin="round"/>':''));
+  }
+  function adductorOblique(pose){
+    const back=pose==='adductorEnd',hip=back?[72,66]:[82,78],shoulder=back?[89,73]:[86,61],h=back?[102,57]:[96,43];
+    return diagram('<path d="M10 120 H150 M20 98 L137 98" stroke="#3b5262" stroke-width="1.2" stroke-dasharray="4 4"/>'+
+      segment([[hip[0]-8,hip[1]],[51,99],[30,105]],'#70899b',11)+segment([[hip[0]+8,hip[1]],[114,89],[144,98]],'#dce7ed',11)+
+      joint(51,99,4,'#91a5b1')+joint(114,89,4)+segment([[144,98],[150,105]],'#c5f56b',5)+segment([[30,105],[23,110]],'#718d9d',5)+
+      segment([hip,shoulder],'#6e9eaf',24)+segment([[hip[0]-9,hip[1]],[hip[0]+9,hip[1]]],'#31495b',10)+
+      segment([[shoulder[0]-9,shoulder[1]],[63,90],[58,116]],'#70899b',8)+segment([[shoulder[0]+9,shoulder[1]],[103,91],[109,116]],'#dce7ed',8)+
+      joint(58,116,5,'#809bac')+joint(109,116,5,'#d6f47e')+segment([shoulder,h],'#b3c9d4',8)+head(h[0],h[1])+
+      (back?'<path d="M85 83 Q69 77 63 67 M63 74 L63 67 L70 67" stroke="#87c6b0" stroke-width="1.8" stroke-linejoin="round"/>':''));
+  }
   function figure(pose){
+    if(pose==='hipLeft'||pose==='hipRight')return hipTop(pose);
+    if(pose==='sideRaise'||pose==='sideRaiseStart')return lateralRaise(pose);
+    if(pose==='adductorStart'||pose==='adductorEnd')return adductorOblique(pose);
     const a=P[pose];if(!a)return '';
     const h=point(a,0),s=point(a,1),hip=point(a,2),fe=point(a,3),fw=point(a,4),ne=point(a,5),nw=point(a,6),fk=point(a,7),fa=point(a,8),nk=point(a,9),na=point(a,10);
     const dx=hip[0]-s[0],dy=hip[1]-s[1],len=Math.hypot(dx,dy)||1;

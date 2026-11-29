@@ -38,3 +38,19 @@ test('corrected key positions contain only local vector markup and floor/directi
  assert.match(V.figure('step'),/M24 45 V17/);
  assert.match(V.figure('pivot'),/M42 108 Q27 96 47 89/);
 });
+
+test('mobility guides use frontal, overhead and oblique views where appropriate',()=>{
+ const hip=V.get('hip-9090');
+ assert.equal(hip.frames.length,2);
+ assert.match(hip.frames[0].label,/Vista de cima/);
+ assert.match(V.figure('hipLeft'),/VISTA DE CIMA/);
+ assert.match(V.figure('hipRight'),/scale\(-1 1\)/);
+ assert.notEqual(V.figure('hipLeft'),V.figure('hipRight'));
+ const lateral=V.get('leg-raise');
+ assert.equal(lateral.frames[0].pose,'sideRaiseStart');
+ assert.match(lateral.frames[0].label,/Vista frontal/);
+ assert.notEqual(lateral.frames[0].src,lateral.frames[1].src);
+ assert.match(V.figure('sideRaise'),/M10 120 H150 M22 12 V120/);
+ assert.match(V.get('adductors').frames[0].label,/Vista oblíqua/);
+ assert.notEqual(V.figure('adductorStart'),V.figure('adductorEnd'));
+});
