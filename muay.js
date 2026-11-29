@@ -373,21 +373,22 @@
         '<button type="button" class="muay-quick-chip '+(String(current)===String(value)?'selected':'')+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-pressed="'+(String(current)===String(value))+'">'+esc(label)+'</button>'
       ).join('')+'</div>';
   }
+  const visualGuide=()=>root.ForjaMuayVisuals||(typeof module!=='undefined'&&module.exports?require('./muay-visuals.js'):null);
   function homeDose(row){return volumeText(row);}
   function renderHomeChoices(){
     return '<section class="card muay-home-choices" aria-labelledby="muay-home-title"><h2 id="muay-home-title" class="section-title">Treinos guiados em casa</h2>'+
       '<p class="small muted">Escolha o foco que quiser, quando quiser. Sem dias fixos, ordem obrigatória ou meta de frequência.</p>'+
       '<div class="muay-home-plan-list">'+HOME_PLANS.map(p=>'<details class="muay-home-plan" data-home-plan="'+p.id+'"><summary><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.time)+' · '+esc(p.intensity)+'</small></span><span aria-hidden="true">⌄</span></summary>'+
         '<p class="small muted">'+esc(p.description)+'</p><ul class="muay-home-preview">'+p.items.map(([id])=>{
-          const row=homePrescription(p.id,id);return '<li><span>'+esc(row.name)+'</span><small>'+esc(homeDose(row))+'</small></li>';
+          const row=homePrescription(p.id,id);return '<li>'+ (visualGuide()?.thumbnail(row,true)||'')+'<span>'+esc(row.name)+'</span><small>'+esc(homeDose(row))+'</small></li>';
         }).join('')+'</ul><p class="tiny muted">'+esc(p.rest)+'</p>'+
         '<button type="button" class="primary full" data-action="muay-home-start" data-plan="'+p.id+'">Iniciar '+esc(p.title)+'</button></details>').join('')+'</div>'+
       '<p class="tiny muted">Sem equipamentos obrigatórios. Se houver dor ou fadiga alta, reduza, adapte ou descanse.</p></section>';
   }
   function homeDrillCard(d,row){
     const logged=d.activities.some(a=>a.homeDrillId===row.id);
-    return '<div class="muay-home-drill" data-home-drill="'+esc(row.id)+'"><strong>'+esc(row.name)+'</strong>'+
-      '<span class="muay-home-dose">'+esc(homeDose(row))+'</span><p>'+esc(row.cue)+'</p>'+
+    return '<div class="muay-home-drill" data-home-drill="'+esc(row.id)+'"><div class="muay-home-visual-row">'+(visualGuide()?.thumbnail(row)||'')+'<div class="muay-home-visual-info"><strong>'+esc(row.name)+'</strong>'+
+      '<span class="muay-home-dose">'+esc(homeDose(row))+'</span><p>'+esc(row.cue)+'</p></div></div>'+
       (logged?'<span class="muay-home-logged">Incluído no registro</span>':
         '<div class="muay-home-drill-actions"><button type="button" class="secondary small-button" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="yes">Fiz a dose</button>'+
         '<button type="button" class="ghost small-button" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="no">Outro volume</button></div>')+'</div>';

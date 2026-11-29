@@ -39,8 +39,16 @@ test('HTML em observações e nomes é escapado',()=>{
   d.notes='<img src=x onerror=alert(1)>';
   d.activities.push(M.activity('<script>alert(1)</script>'));
   const html=M.renderPage({sessions:[],draft:d},today);
-  assert.equal(html.includes('<script>'),false);
-  assert.equal(html.includes('<img'),false);
+  assert.doesNotMatch(html,/<script\b/i);
+  assert.doesNotMatch(html,/<img\b[^>]*\bon\w+\s*=/i);
+  assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  const images=[...html.matchAll(/<img\b[^>]*>/gi)];
+  assert.ok(images.length>0,'legitimate locally generated thumbnails must still be displayed');
+  for(const [tag] of images){
+    assert.match(tag,/\bsrc="data:image\/svg\+xml;charset=utf-8,[^"]+"/);
+    assert.doesNotMatch(tag,/\bon\w+\s*=/i);
+  }
 });
 test('treino salvo pode ser reaberto para edição',()=>{
   const d=M.draft(today,'academia');d.activities.push(M.activity('Manoplas','rounds'));

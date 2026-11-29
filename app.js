@@ -3020,6 +3020,11 @@
     if(action==='open-muay'){muayMode=true;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;}
     if(action==='mode-muay'){muayMode=true;ui.editor=null;render();return;}
     if(action==='mode-strength'){muayMode=false;render();return;}
+    if(action==='muay-visual-open'){
+      const row=M.homeDrill(btn.dataset.drill);
+      if(!window.ForjaMuayVisuals?.open(row,btn))notify('Demonstração indisponível neste navegador.');
+      return;
+    }
     if(action==='muay-home-start'){
       if(state.muay.draft)return notify('Conclua ou descarte o rascunho de Muay Thai antes de escolher outra ficha.');
       const draft=M.homeDraft(today(),btn.dataset.plan);
@@ -3447,7 +3452,7 @@
         window.location.reload();
       }
     });
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261129-muay-home1',{updateViaCache:'none'})
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261129-muay-visual1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err)));
   }
 })();
