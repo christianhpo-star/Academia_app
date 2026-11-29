@@ -28,16 +28,19 @@
     march:[79,21,79,39,79,72,94,55,91,32,64,55,68,32,79,94,79,116,102,75,102,100],
     rope:[80,24,80,41,80,73,102,59,117,70,58,59,43,70,71,94,70,116,89,94,90,116],
     ropeUp:[80,17,80,34,80,66,102,52,117,63,58,52,43,63,71,87,70,109,89,87,90,109],
-    plank:[118,62,105,75,63,82,111,98,136,98,103,102,128,102,40,93,20,116,38,96,18,116],
-    sidePlank:[120,61,106,70,65,86,96,43,87,20,111,99,135,99,42,99,20,115,42,105,24,116],
+    // Forearms and toes actually meet the floor. The torso and legs form one line.
+    plank:[119,75,104,82,64,89,105,113,132,115,103,115,129,115,42,95,18,103,40,97,21,105],
+    sidePlank:[120,64,106,72,65,87,99,43,95,20,106,115,134,115,43,98,20,109,43,100,23,112],
     deadStart:[27,104,42,105,80,105,48,83,49,61,55,83,55,61,80,72,112,72,90,73,121,74],
-    deadEnd:[27,104,42,105,80,105,48,83,49,61,24,86,7,66,80,72,112,72,111,102,143,104],
+    // Near arm extends with FAR leg, while the other arm/leg remain flexed.
+    deadEnd:[27,104,42,105,80,105,48,83,49,61,24,100,7,101,111,101,143,104,90,73,121,74],
     birdStart:[120,66,107,78,63,78,113,99,113,116,105,99,105,116,55,101,34,115,65,102,43,116],
-    birdEnd:[120,66,107,78,63,78,113,99,113,116,131,76,151,74,55,101,34,115,34,77,8,76],
+    // Near arm + FAR leg extend, leaving the opposite hand and knee in support.
+    birdEnd:[120,66,107,78,63,78,113,99,113,116,131,76,151,74,34,77,8,76,65,102,43,116],
     bridgeLow:[28,104,43,105,78,105,56,112,84,114,51,112,77,115,100,80,124,116,109,81,134,116],
     bridgeHigh:[28,104,43,105,82,80,56,111,84,114,51,112,77,115,107,72,124,116,115,72,134,116],
-    hipLeft:[74,48,74,65,77,94,54,86,37,107,92,86,112,107,48,94,48,117,108,100,133,93],
-    hipRight:[83,48,83,65,80,94,64,86,43,107,104,86,121,107,49,100,24,93,110,94,110,117],
+    hipLeft:[74,48,74,65,77,94,54,86,37,107,92,86,112,107,42,98,37,117,111,102,128,86],
+    hipRight:[83,48,83,65,80,94,64,86,43,107,104,86,121,107,47,102,30,86,116,98,121,117],
     ankleStart:[71,25,76,42,74,72,96,45,134,47,94,60,133,61,54,94,39,116,100,93,113,116],
     ankleEnd:[84,26,89,43,82,72,108,45,134,47,109,60,134,61,56,94,39,116,116,90,113,116],
     thoracicStart:[116,65,104,79,63,79,111,99,111,116,104,99,104,116,56,101,35,115,64,103,44,116],
@@ -107,13 +110,23 @@
         '<circle cx="'+points[1][0]+'" cy="'+points[1][1]+'" r="'+(leg?3.6:3)+'" fill="'+(far?'#91a5b1':'#b5c9d4')+'"/>';
     };
     const hand=(p,far)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="'+(far?'#809bac':'#d6f47e')+'" stroke="#101d27" stroke-width="1.5"/>';
-    const foot=(p,far)=>'<path d="M'+pt(shift(p,-3,2))+' L'+pt(shift(p,7,2))+'" stroke="'+(far?'#718d9d':'#c5f56b')+'" stroke-width="5" stroke-linecap="round"/>';
+    const foot=(p,far)=>{
+      let heel=shift(p,-3,2),toe=shift(p,7,2);
+      if(pose==='calfHigh'&&far){heel=shift(p,-3,0);toe=shift(p,7,7);}
+      if(pose==='plank'||pose==='sidePlank'){heel=shift(p,0,0);toe=[p[0]+1,117];}
+      if(pose==='teep'&&!far){heel=shift(p,0,4);toe=shift(p,1,-9);}
+      if(pose==='kick'&&!far){heel=shift(p,-2,2);toe=shift(p,8,-3);}
+      return '<path d="M'+pt(heel)+' L'+pt(toe)+'" stroke="'+(far?'#718d9d':'#c5f56b')+'" stroke-width="5" stroke-linecap="round"/>';
+    };
     const body=poly([off(s,-9),off(s,9),off(hip,8),off(hip,-8)],'#6e9eaf')+
       poly([off(hip,-8),off(hip,8),shift(off(hip,8),0,7),shift(off(hip,-8),0,7)],'#31495b');
     const wall=['ankleStart','ankleEnd'].includes(pose)?'<path d="M140 13 V118" stroke="#6f879a" stroke-width="2" stroke-dasharray="4 4"/>':'';
     const rope=['rope','ropeUp'].includes(pose)?'<path d="M43 70 Q18 95 39 115 Q80 132 121 115 Q142 95 117 70" fill="none" stroke="#87c6b0" stroke-width="1.5"/>':'';
+    // Direction markers clarify motion that a single 2D silhouette cannot show.
+    const arrows=pose==='step'?'<g stroke="#87c6b0" stroke-width="1.8" stroke-linecap="round"><path d="M24 45 V17 M20 21 L24 17 L28 21 M20 41 L24 45 L28 41 M10 31 H38 M14 27 L10 31 L14 35 M34 27 L38 31 L34 35"/></g>':
+      ['pivot','kick'].includes(pose)?'<path d="M42 108 Q27 96 47 89 M41 86 L47 89 L42 95" stroke="#87c6b0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':'';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 130" fill="none" aria-hidden="true">'+
-      '<rect width="160" height="130" rx="12" fill="#11202c"/><path d="M10 120 H150" stroke="#3b5262" stroke-width="1.4"/>'+wall+rope+
+      '<rect width="160" height="130" rx="12" fill="#11202c"/><path d="M10 120 H150" stroke="#3b5262" stroke-width="1.4"/>'+wall+rope+arrows+
       limb([off(hip,-4),fk,fa],true,true)+foot(fa,true)+limb([off(s,-5),fe,fw],true)+hand(fw,true)+body+
       limb([off(hip,4),nk,na],false,true)+foot(na,false)+limb([off(s,5),ne,nw])+hand(nw,false)+
       '<path d="M'+pt(s)+' L'+pt(h)+'" stroke="#b3c9d4" stroke-width="8" stroke-linecap="round"/><circle cx="'+h[0]+'" cy="'+h[1]+'" r="9.5" fill="#e2eaf0" stroke="#304a5c" stroke-width="1.5"/>'+
@@ -154,14 +167,16 @@
       const frame=guide.frames[current];img.src=frame.src;img.alt=row.name+' — '+frame.label;
       caption.textContent=guide.frames.length>1?(current+1)+'/'+guide.frames.length+' · '+frame.label:frame.label;
     };
-    const stop=()=>{if(timer!==null){root.clearInterval(timer);timer=null;}if(play){play.textContent='Reproduzir';play.setAttribute('aria-pressed','false');}};
+    const stop=()=>{if(timer!==null){root.clearInterval(timer);timer=null;}caption.setAttribute('aria-live','polite');if(play){play.textContent='Reproduzir';play.setAttribute('aria-pressed','false');}};
     const motion=()=>{stop();if(play){play.disabled=!!reduced?.matches;play.title=reduced?.matches?'Use Anterior e Próximo: movimento reduzido ativado.':'';}};
     const close=()=>{if(d.open)d.close();else cleanup();};
-    const cleanup=()=>{stop();reduced?.removeEventListener?.('change',motion);d.remove();if(active?.dialog===d)active=null;if(invoker?.isConnected)invoker.focus({preventScroll:true});};
+    const visibility=()=>{if(document.hidden)stop();};
+    const cleanup=()=>{stop();document.removeEventListener('visibilitychange',visibility);reduced?.removeEventListener?.('change',motion);d.remove();if(active?.dialog===d)active=null;if(invoker?.isConnected)invoker.focus({preventScroll:true});};
     d.querySelector('.muay-visual-close').addEventListener('click',close);
     d.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{stop();current=(current+Number(b.dataset.step)+guide.frames.length)%guide.frames.length;paint();}));
-    play?.addEventListener('click',()=>{if(reduced?.matches)return;if(timer!==null){stop();return;}current=0;paint();play.textContent='Pausar';play.setAttribute('aria-pressed','true');timer=root.setInterval(()=>{current=(current+1)%guide.frames.length;paint();},1200);});
+    play?.addEventListener('click',()=>{if(reduced?.matches)return;if(timer!==null){stop();return;}current=0;caption.setAttribute('aria-live','off');paint();play.textContent='Pausar';play.setAttribute('aria-pressed','true');timer=root.setInterval(()=>{current=(current+1)%guide.frames.length;paint();},1200);});
     reduced?.addEventListener?.('change',motion);
+    document.addEventListener('visibilitychange',visibility);
     d.addEventListener('close',cleanup,{once:true});paint();motion();
     if(typeof d.showModal!=='function'){cleanup();return false;}
     d.showModal();active={dialog:d,close};return true;

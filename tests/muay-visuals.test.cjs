@@ -20,3 +20,21 @@ test('poses for different movement families are distinct; static holds stay stat
  assert.notEqual(V.get('teep').frames.at(-1).src,V.get('round-kick').frames.at(-1).src);
  assert.match(M.renderPage(M.archive(),'2026-11-29'),/Ver demonstração de Teep/);
 });
+
+test('unknown visuals and HTML-like labels cannot introduce unsafe markup',()=>{
+ const html=V.thumbnail({id:'teep',name:'"><img src=x onerror=alert(1)>'});
+ assert.match(html,/&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
+ const tags=[...html.matchAll(/<img\b[^>]*>/gi)];
+ assert.equal(tags.length,1);
+ assert.match(tags[0][0],/\bsrc="data:image\/svg\+xml;charset=utf-8,/);
+ assert.doesNotMatch(tags[0][0],/\bon\w+\s*=/i);
+ assert.equal(V.thumbnail({id:'<script>',name:'x'}),'');
+});
+test('corrected key positions contain only local vector markup and floor/direction markers',()=>{
+ for(const pose of ['plank','sidePlank','deadEnd','birdEnd','calfHigh','teep','kick','hipLeft','hipRight']){
+  const svg=V.figure(pose);assert.match(svg,/viewBox="0 0 160 130"/);
+  assert.doesNotMatch(svg,/undefined|NaN|<script|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+ }
+ assert.match(V.figure('step'),/M24 45 V17/);
+ assert.match(V.figure('pivot'),/M42 108 Q27 96 47 89/);
+});
