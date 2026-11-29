@@ -89,6 +89,59 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':320,'height':740})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'history overflow at 320px'
     page.screenshot(path=str(shots/'muay-history-320.png'),full_page=True)
+    # Independent guided home plans: the chosen plan does not create executed activities.
+    old=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
+    page.get_by_role('button',name='Treinos',exact=True).click()
+    assert page.locator('[data-home-plan]').count()==4
+    page.locator('[data-home-plan="posture"] > summary').click()
+    page.locator('[data-action="muay-home-start"][data-plan="posture"]').click()
+    assert page.locator('.muay-home-guided').count()==1
+    assert page.locator('.muay-compact-activity').count()==0
+    assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')==old['muay']['sessions']
+    page.locator('[data-home-drill="single-leg"] [data-complete="yes"]').click()
+    assert page.locator('[data-muay-prop="quantity"]').first.input_value()=='30'
+    assert page.locator('[data-muay-prop="sets"]').first.input_value()=='2'
+    page.locator('[data-home-drill="footwork"] [data-complete="no"]').click()
+    assert page.locator('[data-muay-prop="quantity"]').last.input_value()==''
+    page.get_by_role('button',name='Salvar treino',exact=True).click()
+    assert page.locator('.muay-home-guided').count()==1
+    page.locator('[data-muay-prop="quantity"]').last.fill('0.5')
+    page.locator('[data-muay-prop="sets"]').last.fill('2')
+    page.locator('.muay-advanced > summary').click()
+    page.locator('#muay-home-quality').select_option('4')
+    snap=page.evaluate('structuredClone(window.__testStorage)')
+    page.close()
+    page=open_app(ctx,snap)
+    page.on('pageerror',lambda err:errors.append(str(err)))
+    assert page.locator('.muay-home-guided').count()==1
+    assert page.locator('.muay-compact-activity').count()==2
+    assert page.locator('[data-muay-prop="quantity"]').last.input_value()=='0.5'
+    page.set_viewport_size({'width':320,'height':740})
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'guided home overflow'
+    page.screenshot(path=str(shots/'muay-guided-home-320.png'),full_page=True)
+    page.get_by_role('button',name='Salvar treino',exact=True).click()
+    state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
+    assert len(state['muay']['sessions'])==2 and state['sessions']==old['sessions']
+    assert state['muay']['sessions'][0]==old['muay']['sessions'][0]
+    saved=state['muay']['sessions'][-1]
+    assert saved['homePlanId']=='posture' and saved['homeQuality']==4
+    assert len(saved['activities'])==2
+    assert saved['activities'][0]['unit']=='sec' and saved['activities'][0]['side']=='each'
+    assert saved['activities'][0]['quantity']==30 and saved['activities'][1]['quantity']==0.5
+    assert saved['duration']==None
+    page.get_by_role('button',name='Treinos',exact=True).click()
+    page.locator('[data-home-plan="mechanics"] > summary').click()
+    page.locator('[data-action="muay-home-start"][data-plan="mechanics"]').click()
+    assert page.locator('.muay-home-guided').inner_text().find('Mecânica')>=0
+    page.once('dialog',lambda dialog:dialog.accept())
+    page.get_by_role('button',name='Descartar rascunho').click()
+    assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')==state['muay']['sessions']
+    page.locator('#nav [data-tab="progress"]').click()
+    page.locator('[data-action="evo-view"][data-view="training"]').click()
+    assert page.locator('#evo-muay-home').count()==1
+    assert '1 sessão(ões)' in page.locator('#evo-muay-home').inner_text()
+    page.locator('#evo-muay-home [data-days="7"]').click()
+    assert page.locator('#evo-muay-home [data-days="7"]').get_attribute('aria-pressed')=='true'
     assert not errors,errors
-    print('PASS Muay home draft, reload, save, edit, isolation from strength, mobile 320px')
+    print('PASS Muay home draft, guided training without fixed schedule, actual volume, progress, edit, isolation and mobile')
     browser.close()

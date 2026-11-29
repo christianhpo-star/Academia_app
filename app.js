@@ -214,7 +214,7 @@
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
-    evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
+    evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
     evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
   };
@@ -1788,7 +1788,7 @@
       content=EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
-        renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+progressStrengthSummary()+progressStepsPanel()+
+        renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
         renderPerformanceTrends()+
         '<details class="evo-training-tools" '+(ui.evolutionTrainingOpen?'open':'')+'>'+
         '<summary>Constância e volume <span aria-hidden="true">⌄</span></summary>'+
@@ -3020,7 +3020,33 @@
     if(action==='open-muay'){muayMode=true;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;}
     if(action==='mode-muay'){muayMode=true;ui.editor=null;render();return;}
     if(action==='mode-strength'){muayMode=false;render();return;}
-    if(action==='muay-start'){state.muay.draft=M.draft(today(),btn.dataset.place);save();render();return;}
+    if(action==='muay-home-start'){
+      if(state.muay.draft)return notify('Conclua ou descarte o rascunho de Muay Thai antes de escolher outra ficha.');
+      const draft=M.homeDraft(today(),btn.dataset.plan);
+      if(!draft)return notify('Ficha de casa não encontrada.');
+      state.muay.draft=draft;muayMode=true;ui.tab='plans';
+      if(!save()){state.muay.draft=null;return notify('Não foi possível iniciar o treino.');}
+      render();window.scrollTo(0,0);return;
+    }
+    if(action==='muay-home-log'){
+      const draft=state.muay.draft;
+      const result=M.homeActivity(draft,btn.dataset.drill,btn.dataset.complete==='yes');
+      if(result.error)return notify(result.error);
+      draft.activities.push(result.activity);
+      if(!save()){draft.activities.pop();return notify('Não foi possível registrar esta atividade.');}
+      const scroll=window.scrollY;render();
+      const row=[...document.querySelectorAll('[data-muay-activity]')].find(el=>el.dataset.muayActivity===result.activity.id);
+      if(btn.dataset.complete==='no'){
+        row?.scrollIntoView({block:'center'});row?.querySelector('[data-muay-prop="quantity"]')?.focus({preventScroll:true});
+      }else{window.scrollTo(0,scroll);notify('Dose registrada. Você pode ajustá-la em O que você fez?');}
+      return;
+    }
+    if(action==='muay-start'){
+      if(state.muay.draft)return notify('Já existe um rascunho em andamento.');
+      state.muay.draft=M.draft(today(),btn.dataset.place);
+      if(!save()){state.muay.draft=null;return notify('Não foi possível iniciar o treino.');}
+      render();return;
+    }
     if(['muay-quick-mode','muay-quick-choice','muay-combo-add','muay-combo-remove','muay-quick-add'].includes(action)){
       const draft=state.muay.draft,quick=draft?.place==='academia'?draft.quick:null;
       if(!quick)return;
@@ -3067,7 +3093,9 @@
     }
     if(action==='muay-remove'){
       const d=state.muay.draft;if(!d)return;
-      d.activities=d.activities.filter(a=>a.id!==btn.dataset.id);save();render();return;
+      const previous=d.activities;d.activities=previous.filter(a=>a.id!==btn.dataset.id);
+      if(!save()){d.activities=previous;return notify('Não foi possível remover a atividade.');}
+      render();return;
     }
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
@@ -3085,7 +3113,11 @@
       ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');return;
     }
     if(action==='muay-cancel'){
-      if(confirm('Descartar o rascunho de Muay Thai?')){state.muay.draft=null;save();render();}
+      if(confirm('Descartar o rascunho de Muay Thai?')){
+        const previous=state.muay.draft;state.muay.draft=null;
+        if(!save()){state.muay.draft=previous;return notify('Não foi possível descartar o rascunho.');}
+        render();
+      }
       return;
     }
     if(action==='muay-edit'){
@@ -3136,7 +3168,7 @@
     }
     else if(action==='evo-period'){
       const kind=btn.dataset.kind,days=Number(btn.dataset.days);
-      if(!['energy','macros','average','cardio'].includes(kind)||![7,30,90].includes(days))return;
+      if(!['energy','macros','average','cardio','muayHome'].includes(kind)||![7,30,90].includes(days))return;
       ui.evolutionPeriods[kind]=days;render();return;
     }
     else if(action==='evo-weight-more'){
@@ -3255,13 +3287,14 @@
       return;
     }else if(el.dataset.muayField){
       const field=el.dataset.muayField;
-      if(!['day','place','kind','duration','intensity','fatigue','kneePain','notes'].includes(field))return;
+      if(!['day','place','kind','duration','intensity','fatigue','kneePain','notes','homeQuality'].includes(field))return;
       d[field]=el.value;
     }else if(el.dataset.muayId && el.dataset.muayProp){
       const row=d.activities.find(a=>a.id===el.dataset.muayId);
       if(!row || !['name','sets','quantity','unit','category','side'].includes(el.dataset.muayProp))return;
+      if(row.homeDrillId&&!['sets','quantity'].includes(el.dataset.muayProp))return;
       row[el.dataset.muayProp]=el.value;
-      if(el.dataset.muayProp==='unit'&&el.value!=='reps')row.side='total';
+      if(el.dataset.muayProp==='unit'&&!['reps','sec'].includes(el.value))row.side='total';
       if(el.dataset.muayProp==='category'){
         if(el.value==='combination'){row.unit='min';row.side='total';}
         if(el.value==='exhaustion')row.unit='reps';
@@ -3365,7 +3398,7 @@
       if(!save()){state.settings.recoveryCheckin=previous;state.recoveryHistory=beforeHistory;return;}
       render();return;
     }
-    if((el.dataset.muayProp==='unit'||el.dataset.muayProp==='category')&&state.muay.draft){
+    if((el.dataset.muayProp==='unit'||el.dataset.muayProp==='category'||el.dataset.muayField==='place')&&state.muay.draft){
       render();return;
     }
     if(el.dataset.skipReason && ui.draft){
@@ -3414,7 +3447,7 @@
         window.location.reload();
       }
     });
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261127-history-edit1',{updateViaCache:'none'})
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261129-muay-home1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err)));
   }
 })();
