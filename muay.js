@@ -375,6 +375,12 @@
   }
   const visualGuide=()=>root.ForjaMuayVisuals||(typeof module!=='undefined'&&module.exports?require('./muay-visuals.js'):null);
   function homeDose(row){return volumeText(row);}
+  function renderAvailableVisuals(){
+    const visual=visualGuide(),rows=(visual?.ids||[]).map(homeDrill).filter(Boolean);
+    if(!rows.length)return '';
+    return '<details class="muay-home-focus muay-available-visuals"><summary>Guias visuais disponíveis ('+rows.length+') <span aria-hidden="true">⌄</span></summary>'+
+      '<p class="tiny muted">Consulte os movimentos sem precisar iniciar um treino.</p><ul class="muay-home-preview">'+rows.map(row=>'<li>'+visual.thumbnail(row,true)+'<span>'+esc(row.name)+'</span></li>').join('')+'</ul></details>';
+  }
   function renderHomeChoices(){
     return '<section class="card muay-home-choices" aria-labelledby="muay-home-title"><h2 id="muay-home-title" class="section-title">Treinos guiados em casa</h2>'+
       '<p class="small muted">Escolha o foco que quiser, quando quiser. Sem dias fixos, ordem obrigatória ou meta de frequência.</p>'+
@@ -382,12 +388,12 @@
         '<p class="small muted">'+esc(p.description)+'</p><ul class="muay-home-preview">'+p.items.map(([id])=>{
           const row=homePrescription(p.id,id);return '<li>'+ (visualGuide()?.thumbnail(row,true)||'')+'<span>'+esc(row.name)+'</span><small>'+esc(homeDose(row))+'</small></li>';
         }).join('')+'</ul><p class="tiny muted">'+esc(p.rest)+'</p>'+
-        '<button type="button" class="primary full" data-action="muay-home-start" data-plan="'+p.id+'">Iniciar '+esc(p.title)+'</button></details>').join('')+'</div>'+
+        '<button type="button" class="primary full" data-action="muay-home-start" data-plan="'+p.id+'">Iniciar '+esc(p.title)+'</button></details>').join('')+'</div>'+renderAvailableVisuals()+
       '<p class="tiny muted">Sem equipamentos obrigatórios. Se houver dor ou fadiga alta, reduza, adapte ou descanse.</p></section>';
   }
   function homeDrillCard(d,row){
-    const logged=d.activities.some(a=>a.homeDrillId===row.id);
-    return '<div class="muay-home-drill" data-home-drill="'+esc(row.id)+'"><div class="muay-home-visual-row">'+(visualGuide()?.thumbnail(row)||'')+'<div class="muay-home-visual-info"><strong>'+esc(row.name)+'</strong>'+
+    const logged=d.activities.some(a=>a.homeDrillId===row.id),thumb=visualGuide()?.thumbnail(row)||'';
+    return '<div class="muay-home-drill" data-home-drill="'+esc(row.id)+'"><div class="muay-home-visual-row'+(thumb?'':' no-visual')+'">'+thumb+'<div class="muay-home-visual-info"><strong>'+esc(row.name)+'</strong>'+
       '<span class="muay-home-dose">'+esc(homeDose(row))+'</span><p>'+esc(row.cue)+'</p></div></div>'+
       (logged?'<span class="muay-home-logged">Incluído no registro</span>':
         '<div class="muay-home-drill-actions"><button type="button" class="secondary small-button" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="yes">Fiz a dose</button>'+

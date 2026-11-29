@@ -72,6 +72,7 @@ jobs:
           python3 tests/smoke_persistence.py
           python3 tests/smoke_strength.py
           python3 tests/smoke_muay.py
+          python3 tests/smoke_muay_media_pwa.py
           python3 tests/smoke_muay_academy.py
           python3 tests/smoke_free_workout.py
           python3 tests/smoke_calendar.py
