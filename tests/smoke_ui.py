@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Mobile UX regression: full block labels and hierarchical previous-set values."""
 import os,re,shutil
 from pathlib import Path
@@ -22,6 +23,7 @@ def open_app(ctx, storage, errors, width):
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for js in SCRIPTS:page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
+    expand_workout(page)
     return page
 with sync_playwright() as p:
     chrome=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
@@ -86,11 +88,12 @@ with sync_playwright() as p:
             assert item.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'plan item clipping at {width}'
     page.set_viewport_size({'width':390,'height':800})
     page.locator('[data-action="start"][data-plan="B"]').click()
+    expand_workout(page)
     assert page.locator('.session-exercises-header h2').inner_text()=='Exercícios da sessão'
     cards=page.locator('.workout-exercise-card')
     assert cards.count()>0
-    assert cards.first.locator('.workout-exercise-number').inner_text().startswith('01')
-    assert cards.first.locator('.workout-exercise-title h3').inner_text()=='Supino reto com halteres'
+    assert page.locator('.full-exercise-order').first.inner_text()=='1'
+    assert page.locator('.full-exercise-name strong').first.inner_text()=='Supino reto com halteres'
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'workout card overflow at {width}'
@@ -113,6 +116,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.locator('[data-action="start"][data-plan="B"]').click()
+    expand_workout(page)
     supino=page.locator('[data-exercise="supino-halteres"]')
     cards=supino.locator('.previous-workout-reference')
     assert cards.count()>=4

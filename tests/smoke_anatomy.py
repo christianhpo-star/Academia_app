@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Mobile regression: front/back anatomy, accessible controls and unchanged logging.
 All browser data is synthetic; anatomy is rendered from the local SVG module.
 """
@@ -25,6 +26,7 @@ def start(context,stored,errors):
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for file in SCRIPTS:page.add_script_tag(path=str(ROOT/file))
     page.wait_for_selector('#screen h1',timeout=12000)
+    expand_workout(page)
     return page
 
 def switch(viewer,view,keyboard=False):
@@ -72,6 +74,7 @@ with sync_playwright() as p:
     assert 'exercise-anatomy.js' in SCRIPTS
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino A').click()
+    expand_workout(page)
     first=page.locator('[data-exercise="pulley-aberto"]')
     guide=first.locator('.ex-anatomy')
     assert guide.count()==1
@@ -119,6 +122,8 @@ with sync_playwright() as p:
     assert 'Deltoide posterior' in page.locator('.catalog-detail').inner_text()
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
+    expand_workout(page)
+    expand_workout(page)
     reverse=page.locator('[data-exercise="crucifixo-inverso-halter"] .ex-anatomy')
     reverse.locator('summary').click()
     assert reverse.get_attribute('open') is not None

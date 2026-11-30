@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Integration smoke for PWA UI and persistence, using an isolated localStorage shim.
 
 Run: python tests/smoke_persistence.py
@@ -36,6 +37,7 @@ def open_app(context, storage, errors):
     for script in ['data.js', 'training-sets.js', 'engine.js', 'muay.js', 'calendar.js', 'flex.js','free-workout.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js','activity.js','health-import.js', 'nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js', 'nutrition-catalog.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js','cardio.js','app.js']:
         page.add_script_tag(path=str(ROOT / script))
     page.wait_for_selector('#screen h1')
+    expand_workout(page)
     return page
 
 
@@ -57,6 +59,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Escolher outro bloco').click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
+    expand_workout(page)
     assert 'Salvamento automático ativo' in page.locator('#screen').inner_text()
     supino = page.locator('[data-exercise="supino-halteres"]')
     assert supino.locator('[data-field="load"]').nth(0).input_value() == '20'
@@ -79,6 +82,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Início', exact=True).click()
     assert 'Continuar treino' in page.locator('#screen').inner_text()
     page.locator('.home-primary [data-action="resume"]').click()
+    expand_workout(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
     assert supino.locator('[data-field="reps"]').nth(3).input_value() == '10'
     for i in range(4):
@@ -97,6 +101,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Treinos', exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
+    expand_workout(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
     prior=supino.locator('.previous-workout-reference').last
     assert prior.locator('.history-metric').count()==3
@@ -134,6 +139,7 @@ with sync_playwright() as p:
     failed.get_by_role('button', name='Escolher outro bloco').click()
     failed.locator('[data-action="select-plan"][data-plan="B"]').click()
     failed.get_by_role('button', name='Iniciar treino B').click()
+    expand_workout(failed)
     failed_supino = failed.locator('[data-exercise="supino-halteres"]')
     failed_supino.locator('[data-field="reps"]').nth(1).fill('10')
     failed_supino.locator('[data-field="rir"]').nth(1).fill('2')

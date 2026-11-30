@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """End-to-end optional +1 set: qualified history, consent, one-time guard, recovery."""
 import os, re, shutil
 from pathlib import Path
@@ -24,6 +25,7 @@ def open_app(context, storage, errors):
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for script in FILES:page.add_script_tag(path=str(ROOT/script))
     page.locator('#screen h1').wait_for()
+    expand_workout(page)
     return page
 
 with sync_playwright() as p:
@@ -57,6 +59,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.locator('[data-action="start"][data-plan="B"]').click()
+    expand_workout(page)
     assert page.locator('[data-action="dose-add-one"]').count()==0
     entry=page.locator('[data-exercise="supino-inclinado"]')
     for row in range(4):
@@ -108,6 +111,7 @@ with sync_playwright() as p:
     assert page.locator('.catalog-detail').count()==1
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
+    expand_workout(page)
     optional=page.locator('[data-exercise="'+optional_id+'"]')
     assert optional.count()==1
     assert optional.locator('[data-field="reps"]').count()==1
@@ -119,6 +123,7 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-session-open"][data-mode="extra"]').click()
     assert page.locator('.catalog-suggestion [data-action="catalog-view"]').count()==0
     page.locator('[data-action="catalog-return-session"]').click()
+    expand_workout(page)
     # A escolha é apenas um rascunho, e não cria série executada no histórico.
     assert len(page.evaluate('JSON.parse(localStorage.getItem("forja.academia.v1")).sessions'))==8
 

@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """PWA mobile test: flexible workout, optional skip reason, catalogue, recovery and save."""
 import os,re,shutil
 from pathlib import Path
@@ -22,6 +23,7 @@ def open_app(context,data,errors):
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for script in SCRIPTS:page.add_script_tag(path=str(ROOT/script))
     page.locator('#screen h1').wait_for()
+    expand_workout(page)
     return page
 with sync_playwright() as p:
     executable=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
@@ -33,6 +35,7 @@ with sync_playwright() as p:
     page=open_app(context,{},errors)
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino A').click()
+    expand_workout(page)
     assert page.get_by_role('heading',name='Ajustar este treino').count()==1
     page.locator('[data-action="flex-withdraw"][data-ex="pulley-aberto"]').click()
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0
@@ -44,6 +47,7 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-view"][data-ex="puxada-neutra"]').click()
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
+    expand_workout(page)
     target=page.locator('[data-exercise="puxada-neutra"]')
     assert target.count()==1
     target.locator('[data-field="load"]').first.fill('45')

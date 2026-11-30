@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Leg anatomy in the catalog and C/D sessions, using only synthetic records.
 
 View switches must preserve two complete sets, input nodes, focus and storage.
@@ -44,6 +45,7 @@ def open_app(context, stored, errors):
     for script in SCRIPTS:
         page.add_script_tag(path=str(ROOT / script))
     page.locator('#screen h1').wait_for(timeout=12000)
+    expand_workout(page)
     return page
 
 
@@ -179,6 +181,7 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     page.get_by_role('button', name='Treinos', exact=True).click()
     page.locator(f'[data-action="select-plan"][data-plan="{plan}"]').click()
     page.locator(f'[data-action="start"][data-plan="{plan}"]').click()
+    expand_workout(page)
     exercise = page.locator(f'[data-exercise="{exercise_id}"]')
     fill_two_sets(exercise, values)
     inputs = exercise.locator('.set-grid input')
@@ -209,6 +212,7 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     # Visiting the independent library also keeps the same two completed sets.
     page.locator('[data-action="training-destination"][data-to="catalog"]').click()
     page.locator('.training-draft-notice [data-to="plans"]').click()
+    expand_workout(page)
     assert_two_sets(exercise, values)
     assert_readonly(page, before)
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'][exercise_id]['sets'][:2] == \
