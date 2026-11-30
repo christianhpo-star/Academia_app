@@ -2,7 +2,7 @@
 (function installMuayVisuals(root){
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const VERSION='20261129-integrated2';
+  const VERSION='20261130-focus-clean1';
   const SOURCE='https://github.com/MarvinNazari/exercise-images/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/';
   const D=Object.freeze({
   "reverse-lunge": {

@@ -1841,3 +1841,60 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .muay-visual-stage img{height:clamp(150px,38dvh,320px);width:100%;max-height:40dvh;object-fit:contain;border-radius:10px;background:#101114}
 .muay-visual-stage img[hidden]{display:none}
 .muay-visual-tips a{color:var(--lime)}
+
+/* Focused workout: execution first, analysis in the full view. */
+.focused-workout-header{display:flex;justify-content:space-between;align-items:center;margin:0 0 9px;gap:8px}
+.focused-workout-header .page-title{font-size:clamp(22px,5.5vw,29px);margin:0;line-height:1.2}
+.focused-draft-status{font-size:11px;margin-top:4px;color:#c9e1b4}
+.focused-draft-status.save-error{font-size:13px;background:#422d23;border-radius:7px;padding:7px 9px}
+#screen:has(.focused-workout-header){padding-top:12px}
+.app-shell:has(.focused-workout-header) .topbar{height:58px}
+.focused-workout-header + .workout-focus-bar{margin-top:8px}
+.focused-workout-header + .workout-focus-bar .focus-progress{margin-top:8px}
+.focused-workout-header + .workout-focus-bar .focus-step{margin-top:8px}
+.focused-workout-header + .workout-focus-bar .focus-utilities{margin-top:8px}
+.focused-workout-header + .workout-focus-bar .focus-mode-row{align-items:center}
+.focused-section-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.focused-session-options{padding:0 12px;margin:8px 0}
+.focused-session-options>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:750;list-style:none}
+.focused-session-options>summary::-webkit-details-marker{display:none}
+.focused-session-options>summary::after{content:'⌄';color:var(--lime)}
+.focused-session-options[open]>summary::after{transform:rotate(180deg)}
+.focused-session-options[open]{padding-bottom:12px}
+.focus-cardio-dialog{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-width:100%;max-height:min(88dvh,720px);padding:0;border:1px solid #506678;border-radius:18px;background:var(--card);color:var(--text);overflow:hidden;margin:auto}
+.focus-cardio-dialog[open]{display:flex;flex-direction:column}
+.focus-cardio-dialog::backdrop{background:#071018cc}
+.focus-cardio-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);flex:none}
+.focus-cardio-header h2{margin:0;font-size:19px}
+.focus-cardio-dismiss{min-width:44px;min-height:44px;font-size:24px;padding:0}
+.focus-cardio-content{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:14px}
+.focus-cardio-dialog footer{flex:none;padding:12px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.focus-cardio-dialog footer button{min-height:48px}
+.cardio-module-form{margin:0;padding:0;min-width:0;border:0;background:transparent;box-shadow:none}
+.cardio-module-total{font-size:14px;margin:0 0 8px}
+.focus-cardio-dialog .cardio-row{min-width:0}
+.focus-cardio-dialog input,.focus-cardio-dialog select{min-width:0;width:100%}
+html:has(.focus-cardio-dialog[open]){overflow:hidden}
+
+/* Complete workout: compact overview, opt-in expanded exercise cards. */
+.full-exercises-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px}
+.full-exercises-header h2{font-size:17px;margin:0;line-height:1.3}
+.full-expand-control{min-height:44px;flex:none;font-size:12px;padding:5px 4px}
+.full-exercise-fold{border:1px solid #3a4d60;background:#152431;border-radius:12px;min-width:0;margin:6px 0}
+.full-exercise-fold>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) 18px;align-items:center;gap:9px;padding:9px 12px;min-height:58px}
+.full-exercise-fold>summary::-webkit-details-marker{display:none}
+.full-exercise-order{display:grid;place-items:center;border-radius:7px;background:#27394a;color:#d1e4f0;font-size:13px;font-weight:800;min-height:30px}
+.full-exercise-name{display:grid;gap:4px;min-width:0}
+.full-exercise-name strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.full-exercise-name small{font-size:11px;color:#b8ccda}
+.full-exercise-chevron{color:var(--lime);font-size:16px;text-align:center}
+.full-exercise-fold[open]>summary{border-bottom:1px solid #405464}
+.full-exercise-fold[open] .full-exercise-chevron{transform:rotate(180deg)}
+.full-exercise-fold .exercise-card{margin:0;border:0;box-shadow:none;border-radius:0 0 12px 12px}
+.full-exercise-fold .workout-exercise-heading{display:block;margin:0 0 8px}
+.full-exercise-fold .workout-exercise-number,.full-exercise-fold .workout-exercise-title h3,.full-exercise-fold .workout-exercise-title .section-eyebrow,.full-exercise-fold .workout-exercise-kind{display:none}
+.full-exercise-fold .workout-exercise-target{margin:0;font-size:12px}
+.full-exercise-fold .workout-exercise-step{margin:7px 0}
+.workout-analysis[open]>.dose-card,.workout-analysis[open]>.balance-session{margin:8px 0}
+.focus-cardio-dialog .cardio-total:empty::before{content:'0 min'}
+@media(max-width:355px){.full-exercise-fold>summary{padding:9px;gap:6px}.full-exercise-name strong{font-size:13px}}

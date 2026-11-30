@@ -27,7 +27,7 @@ try:
         page.locator('#screen h1').wait_for()
         assert page.evaluate("window.isSecureContext")
         page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=60000)
-        assert page.evaluate("navigator.serviceWorker.controller.scriptURL.includes('20261129-integrated2')")
+        assert page.evaluate("navigator.serviceWorker.controller.scriptURL.includes('20261130-focus-clean1')")
         page.get_by_role('button',name='Registrar Muay Thai').click()
         page.locator('.muay-available-visuals > summary').click()
         thumb=page.locator('.muay-available-visuals [data-drill="reverse-lunge"]')
