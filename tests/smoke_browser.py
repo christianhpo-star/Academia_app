@@ -33,7 +33,9 @@ with sync_playwright() as p:
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button',name='Iniciar treino B').click()
     expand_workout(page)
-    page.wait_for_selector('text=Sessão em andamento')
+    page.locator('.workout-full-header #draft-status').wait_for(state='visible')
+    assert page.get_by_role('heading', name='Exercícios da sessão', exact=True).is_visible()
+    assert page.locator('.focus-progress-label').is_visible()
     cards=page.locator('.exercise-card')
     assert cards.count()>=5
     first=page.locator('[data-exercise="supino-halteres"]')
