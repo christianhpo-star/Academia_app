@@ -60,46 +60,36 @@ jobs:
         run: |
           python3 -m pip install --user playwright
           python3 -m playwright install --with-deps chromium
-      - name: Browser smoke - protect populated local histories
-        run: python3 tests/smoke_recovery.py
-      - name: Browser smoke - nutrition diary and goals
+      - name: Browser smoke - all independent regressions
+        shell: bash
         run: |
-          python3 tests/smoke_nutrition.py
-          python3 tests/smoke_hamburgao.py
-      - name: Browser smoke - strength group volume and evolution
-        run: |
-          python3 tests/smoke_browser.py
-          python3 tests/smoke_persistence.py
-          python3 tests/smoke_strength.py
-          python3 tests/smoke_muay.py
-          python3 tests/smoke_muay_media_pwa.py
-          python3 tests/smoke_muay_academy.py
-          python3 tests/smoke_free_workout.py
-          python3 tests/smoke_calendar.py
-          python3 tests/smoke_flex.py
-          python3 tests/smoke_dose.py
-          python3 tests/smoke_ui.py
-          python3 tests/smoke_navigation.py
-          python3 tests/smoke_goal.py
-          python3 tests/smoke_focus.py
-          python3 tests/smoke_catalog.py
-          python3 tests/smoke_catalog_detail.py
-          python3 tests/smoke_anatomy.py
-          python3 tests/smoke_leg_anatomy.py
-          python3 tests/smoke_muscle_history.py
-          python3 tests/smoke_abdomen.py
-          python3 tests/smoke_plank.py
-          python3 tests/smoke_cardio.py
-          python3 tests/smoke_body.py
-          python3 tests/smoke_activity.py
-          python3 tests/smoke_health.py
-          python3 tests/smoke_reminders.py
-          python3 tests/smoke_daily_routine.py
-          python3 tests/smoke_history.py
-          python3 tests/smoke_share.py
-          python3 tests/smoke_balance.py
-          python3 tests/smoke_shoulder.py
-          python3 tests/smoke_upper_balance.py
+          failed=()
+          passed=0
+          total=0
+          printf '## Browser smoke results\n\n| Test | Result |\n|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
+          for test in tests/smoke_*.py; do
+            total=$((total+1))
+            echo "::group::$test"
+            if python3 "$test"; then
+              passed=$((passed+1))
+              printf '| %s | PASS |\n' "$test" >> "$GITHUB_STEP_SUMMARY"
+            else
+              code=$?
+              failed+=("$test")
+              printf '| %s | FAIL (exit %s) |\n' "$test" "$code" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error file=$test::Browser smoke failed (exit $code)"
+            fi
+            echo "::endgroup::"
+          done
+          printf '\nPassed: %s / %s\n' "$passed" "$total" >> "$GITHUB_STEP_SUMMARY"
+          if (( total == 0 )); then
+            echo "::error::No browser smoke tests found"
+            exit 1
+          fi
+          if (( ${#failed[@]} > 0 )); then
+            printf 'Failed browser smokes:\n%s\n' "${failed[@]}"
+            exit 1
+          fi
       - name: Upload isolated PR source for diagnostics
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4

@@ -60,7 +60,11 @@ with sync_playwright() as p:
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(page)
-    assert 'Salvamento automático ativo' in page.locator('#screen').inner_text()
+    indicator = page.locator('#draft-status')
+    assert indicator.is_visible()
+    assert indicator.inner_text() == 'Rascunho salvo'
+    assert not indicator.evaluate('node => node.classList.contains("save-error")')
+    assert 'forja.academia.draft.v1' in storage_snapshot(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
     assert supino.locator('[data-field="load"]').nth(0).input_value() == '20'
     supino.locator('[data-field="reps"]').nth(0).fill('12')

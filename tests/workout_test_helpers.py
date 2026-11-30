@@ -1,8 +1,10 @@
 """Explicit UI navigation shared by legacy planned workout regressions."""
 def open_fold(page, key):
     panel=page.locator(f'.workout-fold[data-workout-fold="{key}"]')
-    if panel.count() and not panel.evaluate('node=>node.open'):
+    assert panel.count() == 1, f'Missing workout section: {key}'
+    if not panel.evaluate('node=>node.open'):
         panel.locator('summary').first.click()
+    assert panel.evaluate('node=>node.open'), f'Workout section did not open: {key}'
 
 def expand_workout(page, *, sections=True):
     # The regression is about exercise behavior rather than the collapsed state.
@@ -11,8 +13,14 @@ def expand_workout(page, *, sections=True):
     if button.count():
         if button.get_attribute('aria-pressed')!='true':
             button.click()
-        for panel in page.locator('.full-exercise-fold:not([open])').all():
-            panel.locator('summary').first.click()
+        # Iterate a stable collection: opening an item must not change the
+        # selector used by later locators (unlike :not([open])).
+        panels=page.locator('.full-exercise-fold')
+        for panel in panels.all():
+            if not panel.evaluate('node=>node.open'):
+                panel.locator('summary').first.click()
+            assert panel.evaluate('node=>node.open')
+            assert panel.locator('.exercise-card').is_visible()
         if sections:
             for key in ('adjust','analysis','finish'):
                 open_fold(page,key)

@@ -123,7 +123,6 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
     expand_workout(page)
-    expand_workout(page)
     reverse=page.locator('[data-exercise="crucifixo-inverso-halter"] .ex-anatomy')
     reverse.locator('summary').click()
     assert reverse.get_attribute('open') is not None
@@ -138,6 +137,7 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.stringify(window.__testStorage)')==before
     page.get_by_role('button',name='Início',exact=True).click()
     page.get_by_role('button',name='Treinos',exact=True).click()
+    expand_workout(page)
     viewer=page.locator('[data-exercise="crucifixo-inverso-halter"] .ex-anatomy-viewer')
     assert viewer.get_attribute('data-anatomy-view')=='front'
     switch(viewer,'back')

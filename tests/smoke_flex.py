@@ -36,7 +36,10 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino A').click()
     expand_workout(page)
-    assert page.get_by_role('heading',name='Ajustar este treino').count()==1
+    adjust=page.locator('.workout-fold[data-workout-fold="adjust"]')
+    assert adjust.locator('summary').inner_text()=='Ajustar treino'
+    assert adjust.evaluate('node=>node.open')
+    assert adjust.locator('[data-action="catalog-session-open"][data-mode="add"]').is_visible()
     page.locator('[data-action="flex-withdraw"][data-ex="pulley-aberto"]').click()
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0
     page.locator('[data-skip-reason="pulley-aberto"]').select_option('tempo')

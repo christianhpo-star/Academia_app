@@ -35,10 +35,14 @@ with sync_playwright() as p:
     assert page.locator('.session-cardio').evaluate('node=>!node.open')
     assert page.locator('.workout-analysis').count()==1
     assert page.locator('.exercise-card:visible').count()==0
+    initial_storage=page.evaluate('structuredClone(window.__testStorage)')
     page.locator('[data-action="full-expand"]').click()
     assert page.locator('.full-exercise-fold[open]').count()==total
+    assert page.locator('.exercise-card:visible').count()==total
     page.locator('[data-action="full-expand"]').click()
     assert page.locator('.full-exercise-fold[open]').count()==0
+    assert page.locator('.exercise-card:visible').count()==0
+    assert page.evaluate('structuredClone(window.__testStorage)')==initial_storage
     assert page.get_by_role('button',name='Ativar modo focado').count()==1
     page.get_by_role('button',name='Ativar modo focado').click()
     assert page.locator('.exercise-card').count()==1
@@ -56,6 +60,7 @@ with sync_playwright() as p:
     assert dialog.locator('.focus-cardio-dismiss').evaluate('node => document.activeElement === node')
     assert dialog.locator('#session-cardio-panel').count()==1
     assert page.locator('#session-cardio-panel').count()==1
+    assert page.evaluate('structuredClone(window.__testStorage)')==initial_storage
     panel.locator('[data-action="cardio-add"]').click()
     assert dialog.evaluate('node => node.open')
     panel.locator('[data-cardio-field="type"]').first.select_option('escada')
@@ -63,6 +68,12 @@ with sync_playwright() as p:
     panel.locator('[data-cardio-field="avgSpeed"]').first.fill('56')
     assert 'Escada · 12 min · 56 degraus/min' in page.locator('#workout-review').text_content()
     assert '12 min' in shortcut.inner_text()
+    for width in (320,390,768):
+        page.set_viewport_size({'width':width,'height':844})
+        bounds=dialog.bounding_box()
+        assert bounds and bounds['x']>=-1 and bounds['x']+bounds['width']<=width+1, (width,bounds)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'cardio modal overflow {width}'
+    page.set_viewport_size({'width':390,'height':844})
     dialog.locator('footer [data-action="focus-cardio-close"]').click()
     assert dialog.count()==0 and panel.count()==0
     assert shortcut.evaluate('node => document.activeElement === node')

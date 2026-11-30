@@ -302,7 +302,6 @@ def check_logging(context, seed, errors, folder):
 
     inverse = open_app(context, seed, errors)
     start_plan(inverse, 'B')
-    expand_workout(inverse)
     ex = inverse.locator('[data-exercise="abdominal-inverso"]')
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
