@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 from smoke_muscle_history import ROOT, KEY, DRAFT_KEY, TODAY, SCRIPTS, open_app, snapshot
 from smoke_abdomen import make_seed, state_of, start_plan, assert_width
+from workout_test_helpers import expand_workout
 
 
 def strength_set(page):
@@ -141,7 +142,11 @@ def check_cardio(context, seed, errors, folder):
     page = open_app(context, saved_draft, errors)
     assert snapshot(page) == saved_draft, 'Recovering a cardio draft must not rewrite it'
     panel = page.locator('.session-cardio')
+    assert not panel.evaluate('node => node.open')
+    expand_workout(page)
+    panel.locator('summary').click()
     assert panel.evaluate('node => node.open')
+    assert snapshot(page) == saved_draft, 'Opening collapsed controls must not rewrite storage'
     for index, kind, value in ((0, 'esteira', '10'), (1, 'escada', '8'), (2, 'bicicleta', '0'), (3, 'eliptico', '')):
         assert modality(page, index).input_value() == kind
         assert minutes(page, index).input_value() == value

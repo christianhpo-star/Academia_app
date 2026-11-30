@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Abdominal complements, migration and explicit bodyweight logging.
 
 Uses isolated synthetic storage only. The key regression is an actual 0 kg
@@ -29,6 +30,7 @@ def start_plan(page, plan):
     page.locator('#nav [data-tab="plans"]').click()
     page.locator(f'[data-action="select-plan"][data-plan="{plan}"]').click()
     page.locator(f'[data-action="start"][data-plan="{plan}"]').click()
+    expand_workout(page)
 
 
 def assert_width(page, element):

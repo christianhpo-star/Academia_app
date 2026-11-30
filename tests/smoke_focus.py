@@ -30,31 +30,63 @@ with sync_playwright() as p:
     page.locator('[data-action="start"][data-plan="A"]').click()
     total=page.locator('.exercise-card').count()
     assert total>=3,total
+    assert page.locator('.full-exercise-fold').count()==total
+    assert page.locator('.full-exercise-fold[open],.workout-fold[open]').count()==0
+    assert page.locator('.session-cardio').evaluate('node=>!node.open')
+    assert page.locator('.workout-analysis').count()==1
+    assert page.locator('.exercise-card:visible').count()==0
+    initial_storage=page.evaluate('structuredClone(window.__testStorage)')
+    page.locator('[data-action="full-expand"]').click()
+    assert page.locator('.full-exercise-fold[open]').count()==total
+    assert page.locator('.exercise-card:visible').count()==total
+    page.locator('[data-action="full-expand"]').click()
+    assert page.locator('.full-exercise-fold[open]').count()==0
+    assert page.locator('.exercise-card:visible').count()==0
+    assert page.evaluate('structuredClone(window.__testStorage)')==initial_storage
     assert page.get_by_role('button',name='Ativar modo focado').count()==1
     page.get_by_role('button',name='Ativar modo focado').click()
     assert page.locator('.exercise-card').count()==1
     assert page.locator('.focus-exercise-pill').count()==total
-    assert page.locator('#session-cardio-panel').count()==1
+    assert page.locator('#session-cardio-panel').count()==0
+    assert page.locator('.dose-card,.balance-session,.workout-analysis').count()==0
+    assert page.locator('.training-destinations').count()==0
+    assert page.locator('.workout-fold[open]').count()==0
     shortcut=page.locator('[data-action="focus-cardio"]')
     assert shortcut.count()==1 and shortcut.is_visible()
     shortcut.click()
+    dialog=page.locator('#focus-cardio-dialog')
     panel=page.locator('#session-cardio-panel')
-    assert panel.evaluate('node => node.open')
-    assert panel.locator('summary').evaluate('node => document.activeElement === node')
-    assert page.locator('.session-exercises + #session-cardio-panel').count()==1
+    assert dialog.evaluate('node => node.open')
+    assert dialog.locator('.focus-cardio-dismiss').evaluate('node => document.activeElement === node')
+    assert dialog.locator('#session-cardio-panel').count()==1
+    assert page.locator('#session-cardio-panel').count()==1
+    assert page.evaluate('structuredClone(window.__testStorage)')==initial_storage
     panel.locator('[data-action="cardio-add"]').click()
+    assert dialog.evaluate('node => node.open')
     panel.locator('[data-cardio-field="type"]').first.select_option('escada')
     panel.locator('[data-cardio-field="minutes"]').first.fill('12')
     panel.locator('[data-cardio-field="avgSpeed"]').first.fill('56')
-    assert 'Escada · 12 min · 56 degraus/min' in page.locator('#workout-review').inner_text()
-    assert '12 min' in page.locator('[data-action="focus-cardio"]').inner_text()
-    assert page.locator('[data-exercise]').count()>=1
+    assert 'Escada · 12 min · 56 degraus/min' in page.locator('#workout-review').text_content()
+    assert '12 min' in shortcut.inner_text()
+    for width in (320,390,768):
+        page.set_viewport_size({'width':width,'height':844})
+        bounds=dialog.bounding_box()
+        assert bounds and bounds['x']>=-1 and bounds['x']+bounds['width']<=width+1, (width,bounds)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'cardio modal overflow {width}'
+    page.set_viewport_size({'width':390,'height':844})
+    dialog.locator('footer [data-action="focus-cardio-close"]').click()
+    assert dialog.count()==0 and panel.count()==0
+    assert shortcut.evaluate('node => document.activeElement === node')
     first=page.locator('.exercise-card').get_attribute('data-exercise')
     page.locator('[data-action="focus-next"]').click()
     assert page.locator('.exercise-card').count()==1
     assert page.locator('.exercise-card').get_attribute('data-exercise')!=first
-    assert page.locator('.session-cardio').count()==1
-    assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
+    assert page.locator('.session-cardio').count()==0
+    shortcut.click()
+    assert panel.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
+    assert panel.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
     assert not page.locator('.focus-exercise-list').evaluate('node=>node.open')
     page.locator('.focus-exercise-list > summary').click()
     page.locator('[data-action="focus-select"][data-ex="'+first+'"]').click()
@@ -95,14 +127,31 @@ with sync_playwright() as p:
     assert entry.locator('.focused-series.is-performed').count()==1
     page.get_by_role('button',name='Ver ficha completa').click()
     assert page.locator('.exercise-card').count()==total
+    assert page.locator('.full-exercise-fold[open]').count()==0
+    assert page.locator('.workout-analysis').count()==1
     assert page.locator('.session-cardio').count()==1
+    assert not page.locator('.session-cardio').evaluate('node=>node.open')
     assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
     assert page.locator('[data-action="focus-cardio"]').count()==0
+    fold=page.locator('.full-exercise-fold[data-full-exercise="'+first+'"]')
+    fold.locator('summary').first.click()
+    assert fold.evaluate('node=>node.open')
+    assert 'Parcial' in fold.locator('[data-full-status]').inner_text()
+    assert fold.locator('[data-field="reps"]').first.input_value()=='10'
+    fold.locator('summary').first.click()
+    assert page.locator('.full-exercise-fold[open]').count()==0
     page.get_by_role('button',name='Ativar modo focado').click()
-    assert page.locator('.session-cardio').count()==1
+    assert page.locator('.session-cardio').count()==0
     assert page.locator('[data-action="focus-cardio"]').count()==1
-    assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
+    shortcut.click()
+    assert panel.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
+    panel.locator('[data-action="cardio-add"]').click()
+    assert panel.locator('[data-cardio-field="type"]').count()==2
+    panel.locator('[data-action="cardio-remove"][data-index="1"]').click()
+    assert panel.locator('[data-cardio-field="type"]').count()==1
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':844})
@@ -112,6 +161,8 @@ with sync_playwright() as p:
     page.close()
     page=app(ctx,snapshot,errors)
     assert page.locator('.exercise-card').count()==total # default full mode on new session
+    assert page.locator('.full-exercise-fold[open],.workout-fold[open]').count()==0
+    assert page.locator('.session-cardio').evaluate('node=>!node.open')
     assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').nth(0).input_value()=='10'
     assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').nth(1).input_value()==''
     assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'

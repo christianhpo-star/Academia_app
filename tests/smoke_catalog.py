@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Mobile QA: contextual catalog first, explicit full-list toggle, safety and persistence."""
 import re,os,shutil
 from pathlib import Path
@@ -22,6 +23,7 @@ def start(context,stored,errors):
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for js in FILES:page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
+    expand_workout(page)
     return page
 with sync_playwright() as p:
     path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
@@ -131,6 +133,7 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.stringify(window.__testStorage)')==before_confirm
     page.locator('[data-action="catalog-intent"][data-ex="supino-canadense"]').click()
     page.locator('[data-action="catalog-confirm"][data-ex="supino-canadense"]').click()
+    expand_workout(page)
     assert 'na minha ficha' in page.locator('.catalog-detail-intro').inner_text().lower()
     assert page.locator('[data-action="catalog-edit-in-plan"]').count()==1
     assert page.evaluate('localStorage.getItem("forja.academia.draft.v1")') is None
@@ -138,6 +141,7 @@ with sync_playwright() as p:
     assert page.locator('.catalog-browser-item').filter(has_text='Supino canadense').locator('.catalog-state').inner_text()=='Na ficha'
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino A').click()
+    expand_workout(page)
     assert page.locator('[data-action="training-destination"][data-to="plans"]').get_attribute('aria-pressed')=='true'
     page.locator('[data-exercise="pulley-aberto"] [data-field="load"]').first.fill('40')
     page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.fill('10')
@@ -151,6 +155,7 @@ with sync_playwright() as p:
     assert 'Treino em andamento preservado' in page.locator('.training-draft-notice').inner_text()
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
     page.locator('.training-draft-notice [data-to="plans"]').click()
+    expand_workout(page)
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="load"]').first.input_value()=='40'
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
@@ -177,6 +182,7 @@ with sync_playwright() as p:
     assert page.evaluate('window.__testStorage')==before
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
+    expand_workout(page)
     assert page.locator('[data-exercise="remada-baixa"]').count()==0
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
     assert page.locator('[data-exercise="puxada-neutra"]').count()==1
@@ -211,6 +217,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.locator('[data-action="start"][data-plan="B"]').click()
+    expand_workout(page)
     page.locator('[data-action="catalog-session-open"][data-mode="add"]').click()
     page.locator('#catalog-search').fill('canadense')
     assert page.locator('.catalog-browser-item:visible').count()==1
@@ -219,6 +226,7 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-intent"]').click()
     assert page.evaluate('window.__testStorage')==before
     page.locator('[data-action="catalog-confirm"]').click()
+    expand_workout(page)
     assert page.locator('[data-exercise="supino-canadense"]').count()==1
     snapshot=page.evaluate('structuredClone(window.__testStorage)')
     exercise=next(ex for ex in json.loads(snapshot['forja.academia.v1'])['exercises'] if ex['id']=='supino-canadense')

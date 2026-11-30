@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Teste manual automatizado opcional: python tests/smoke_browser.py"""
 from playwright.sync_api import sync_playwright
 import os,re,shutil
@@ -31,7 +32,10 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button',name='Iniciar treino B').click()
-    page.wait_for_selector('text=Sessão em andamento')
+    expand_workout(page)
+    page.locator('.workout-full-header #draft-status').wait_for(state='visible')
+    assert page.get_by_role('heading', name='Exercícios da sessão', exact=True).is_visible()
+    assert page.locator('.focus-progress-label').is_visible()
     cards=page.locator('.exercise-card')
     assert cards.count()>=5
     first=page.locator('[data-exercise="supino-halteres"]')
@@ -51,6 +55,7 @@ with sync_playwright() as p:
     assert page.locator('.home-primary').count()==1
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()
+    expand_workout(page)
     first=page.locator('[data-exercise="supino-halteres"]')
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
@@ -58,6 +63,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Salvar treino').click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()
+    expand_workout(page)
     first=page.locator('[data-exercise="supino-halteres"]')
     assert 'Pode testar 27,5' in first.inner_text()
     first.get_by_role('button',name='Usar 27,5 kg/halter').click()

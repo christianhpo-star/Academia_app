@@ -205,10 +205,10 @@
     catalogDetailId:null,catalogConfirmId:null,catalogScrollY:0,
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
-    focusedMode: false, focusedExercise: null, focusedSetByExercise:{},
+    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
-    cardioOpen: Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft),
+    cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
     bodyOpen:false,bodyView:'current',bodyEditDate:null,bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
@@ -241,7 +241,7 @@
   function updateDraftIndicator() {
     const el = document.getElementById('draft-status');
     if (el) {
-      el.textContent = draftStatusText();
+      el.textContent = el.classList.contains('focused-draft-status')&&ui.draftSaveOk?'Rascunho salvo':draftStatusText();
       el.classList.toggle('save-error', !ui.draftSaveOk);
     }
   }
@@ -266,7 +266,7 @@
     try { localStorage.removeItem(DRAFT_KEY); }
     catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
     ui.draft = null;
-    ui.focusedSetByExercise={};
+    ui.focusedSetByExercise={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
@@ -533,7 +533,8 @@
     const content=ui.tab === 'plans' && muayMode ? renderMuay() : ui.editor ? renderEditor() : ui.draft && ui.tab === 'plans' ? (FREE.isEditor(ui.draft)?renderFreeWorkout():renderTraining()) :
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
-    main.innerHTML=(trainingArea&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
+    main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
@@ -1313,7 +1314,7 @@
     if (ui.draft) clearDraft();
     ui.plan=id;
     ui.tab='plans';ui.editor=null;
-    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.cardioOpen=false;
+    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     currentExercises(id).forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
@@ -1326,24 +1327,20 @@
     const entries=ui.draft.entries;
     const focus=FOCUS.summary(entries);
     const cardioSummary=CARDIO.summarize(ui.draft.cardio);
-    const workToday=CRECO?.workload?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
-      draft:ui.draft,today:today()})||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
+    const workToday=(!ui.focusedMode?CRECO?.workload?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
+      draft:ui.draft,today:today()}):null)||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const selected=FOCUS.selectedId(entries,ui.focusedExercise);
     ui.focusedExercise=selected;
     const ids=Object.keys(entries);
     const focusIndex=Math.max(0,ids.indexOf(selected));
-    return `${headline('Sessão em andamento',p.title,'As cargas preenchidas são referência; registre repetições e RIR após cada série.')}
-      <div class="callout workout-status-callout ${ui.draftSaveOk?'good':'warn'}"><strong>${ui.recovered?'Treino recuperado após interrupção.':'Salvamento automático ativo.'}</strong>
-        <span class="draft-status ${ui.draftSaveOk?'':'save-error'}" id="draft-status" role="status">${esc(draftStatusText())}</span>
-        <p class="small mb-0">Dados salvos neste aparelho.</p></div>
-      <div class="callout workout-guidance-callout">${p.type==='lower'?'Treino de pernas: registre dor no joelho durante os exercícios e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</div>
+    return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span></div></header>
       <section class="workout-focus-bar card" aria-label="Modo de visualização e andamento">
-        <div class="row-between focus-mode-row"><div><strong>Progresso da sessão</strong><p class="small muted">Carga e repetições válidas contam como série registrada.</p></div>
+        <div class="row-between focus-mode-row"><div><strong>Progresso da sessão</strong></div>
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
         <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}</p>
-        ${ui.focusedMode ? `<div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-controls="session-cardio-panel">${cardioSummary.totalMinutes?'Ver cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Adicionar cardio (opcional)'}</button></div>` : ''}
+        ${ui.focusedMode ? `<div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>` : ''}
         ${ui.focusedMode && selected ? `<div class="focus-step"><strong>Exercício ${focusIndex+1} de ${ids.length}</strong>
           <div class="focus-navigation">
             <button type="button" class="secondary small-button" data-action="focus-prev" ${focusIndex===0?'disabled':''}>Anterior</button>
@@ -1353,15 +1350,12 @@
             ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
           </div></details>` : ''}
       </section>
-      ${renderSessionBalance()}
       <section class="session-exercises" aria-labelledby="session-exercises-title">
-        <div class="session-exercises-header ${ui.focusedMode?'focused-section-heading':''}"><h2 id="session-exercises-title">${ui.focusedMode?'Exercício atual':'Exercícios da sessão'}</h2></div>
-        ${ui.focusedMode ? (selected?renderExercise(entries[selected],focusIndex,ids.length):'<p class="empty">Adicione um exercício para começar.</p>') : Object.values(entries).map((en,i)=>renderExercise(en,i,ids.length)).join('')}
+        <div class="session-exercises-header ${ui.focusedMode?'focused-section-heading':'full-exercises-header'}"><h2 id="session-exercises-title">${ui.focusedMode?'Exercício atual':'Exercícios da sessão'}</h2>${ui.focusedMode?'':'<button type="button" class="button-inline full-expand-control" data-action="full-expand" aria-pressed="'+ui.fullWorkoutExpanded+'">'+(ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos')+'</button>'}</div>
+        ${ui.focusedMode ? (selected?renderExercise(entries[selected],focusIndex,ids.length):'<p class="empty">Adicione um exercício para começar.</p>') : Object.values(entries).map((en,i)=>renderFullExercise(en,i,ids.length,focus.byExercise[en.id])).join('')}
       </section>
-      ${ui.focusedMode ? renderCardio() : ''}
-      <section class="card"><div class="row-between"><h2 class="section-title">Ajustar este treino</h2>${tag('Só hoje','green')}</div>
-        <p class="small muted">Hoje: <strong>${workToday.today.exercises} exercícios · ${workToday.today.sets} séries</strong> executadas. Últimos 7 dias: <strong>${workToday.week.exercises} exercícios · ${workToday.week.sets} séries</strong>, sem contar aquecimento. Isso orienta as sugestões do catálogo.</p>
-        <p class="small muted">Retirar ou adicionar exercícios aqui não altera sua ficha. Exercícios retirados não contam como realizados.</p>
+      <details class="card focused-session-options workout-fold" data-workout-fold="adjust" ${ui.workoutFoldOpen.adjust?'open':''}><summary>Ajustar treino</summary>
+        ${ui.focusedMode?'':'<p class="small muted">Ajustes somente nesta sessão. A ficha original permanece igual.</p>'}
         ${F.ensureDraft(ui.draft) && ui.draft.skipped.length ? '<div class="flex-skipped"><strong>Retirados nesta sessão</strong>' +
           ui.draft.skipped.map(item=>'<div class="flex-skip-item"><span>' + esc(exerciseFor(item.id)?.name||item.id) + '</span><select aria-label="Motivo de retirar ' + esc(exerciseFor(item.id)?.name||item.id) + '" data-skip-reason="' + esc(item.id) + '">' +
           Object.entries(F.reasons).map(([value,label])=>'<option value="' + esc(value) + '"' + (item.reason===value?' selected':'') + '>' + esc(label) + '</option>').join('') +
@@ -1371,17 +1365,13 @@
           <button type="button" class="secondary" data-action="catalog-session-open" data-mode="add">+ Adicionar só hoje</button>
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
-        <p class="small muted">A biblioteca abre fora do registro das séries. Ao voltar, suas cargas e repetições continuam no rascunho.</p>
-      </section>
-      ${renderDosePanel(true)}
-      ${!ui.focusedMode ? renderCardio() : ''}
-      <section class="card session-review"><h2 class="section-title">Conferência antes de salvar</h2>
+      </details>
+      ${!ui.focusedMode?renderCardio()+`<details class="card focused-session-options workout-fold workout-analysis" data-workout-fold="analysis" ${ui.workoutFoldOpen.analysis?'open':''}><summary>Análise e recomendações</summary><p class="small muted">Hoje: ${workToday.today.exercises} exercícios · ${workToday.today.sets} séries. Últimos 7 dias: ${workToday.week.exercises} exercícios · ${workToday.week.sets} séries.</p><p class="small muted">${p.type==='lower'?'Registre dor no joelho durante os exercícios e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</p>${renderSessionBalance()}${renderDosePanel(true)}</details>`:''}
+      <details class="card focused-session-options workout-fold focus-finish-options" data-workout-fold="finish" ${ui.workoutFoldOpen.finish?'open':''}><summary>Conferência e observações</summary>
         <div id="workout-review" aria-live="polite">${renderReviewContent()}</div>
-        <p class="tiny muted">As observações não são convertidas em séries reais; os registros incompletos do Muay Thai antigo permanecem intactos.</p>
-      </section>
-      <section class="card"><h2 class="section-title">Finalizar sessão</h2><div class="field mt-12"><label for="session-energy">Como foi a sessão?</label>
+        <div class="field mt-12"><label for="session-energy">Como foi a sessão?</label>
       <select id="session-energy" data-draft-meta="energy"><option value="leve" ${ui.draft.energy==='leve'?'selected':''}>Leve / sobrou energia</option><option value="normal" ${ui.draft.energy==='normal'?'selected':''}>Normal / esforço esperado</option><option value="intenso" ${ui.draft.energy==='intenso'?'selected':''}>Intensa / muita fadiga</option></select></div>
-      <div class="field mt-12"><label for="session-notes">Observações (opcional)</label><textarea id="session-notes" data-draft-meta="notes" placeholder="Ex.: sono, dor, execução, Muay Thai no mesmo dia">${esc(ui.draft.notes)}</textarea></div></section>
+      <div class="field mt-12"><label for="session-notes">Observações (opcional)</label><textarea id="session-notes" data-draft-meta="notes" placeholder="Ex.: sono, dor, execução, Muay Thai no mesmo dia">${esc(ui.draft.notes)}</textarea></div></details>
       <div class="training-controls"><div class="btnrow"><button class="${ui.focusedMode?'secondary':'primary'}" style="flex:2" data-action="finish">Salvar treino</button><button class="ghost" style="flex:1" data-action="cancel">Cancelar</button></div></div>`;
   }
   function balanceReport(draft=ui.draft){
@@ -1469,11 +1459,11 @@
     const m=CARDIO.treadmillMetrics(row);
     return m.ok&&m.speedKmh!=null?fmt(m.speedKmh)+' km/h':!m.ok?'Revise os dados':'—';
   }
-  function renderCardio() {
+  function renderCardio(inModule=false) {
     const rows=Array.isArray(ui.draft?.cardio)?ui.draft.cardio:[];
     const parsed=CARDIO.parse(rows);
-    return `<details id="session-cardio-panel" class="card session-cardio" ${ui.cardioOpen?'open':''}>
-      <summary><span>Cardio <small>(opcional)</small></span><span class="cardio-total">${parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':''}</span></summary>
+    return `${inModule?'<section id="session-cardio-panel" class="session-cardio cardio-module-form"><p class="cardio-module-total">Tempo registrado: <strong class="cardio-total">'+(parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':'')+'</strong></p>':`<details id="session-cardio-panel" class="card session-cardio" ${ui.cardioOpen?'open':''}>
+      <summary><span>Cardio <small>(opcional)</small></span><span class="cardio-total">${parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':''}</span></summary>`}
       <p class="small muted">Registre o tempo e, na esteira, a distância mostrada pelo aparelho.</p>
       <div class="cardio-rows">${rows.slice(0,5).map((row,i)=>`<div class="cardio-row">
         <div class="field"><label for="cardio-type-${i}">Modalidade</label><select id="cardio-type-${i}" aria-label="Modalidade do cardio ${i+1}" data-cardio-field="type" data-cardio-index="${i}">
@@ -1499,7 +1489,31 @@
       </div>`).join('')}</div>
       <button type="button" class="secondary full" data-action="cardio-add" ${rows.length>=5?'disabled':''}>Adicionar cardio</button>
       <p class="tiny muted">Deixe em branco quando não fizer. O tempo fica no histórico deste treino.</p>
-    </details>`;
+    ${inModule?'</section>':'</details>'}`;
+  }
+  function openFocusedCardio(){
+    if(!ui.draft||!ui.focusedMode||document.getElementById('focus-cardio-dialog'))return;
+    const host=document.getElementById('screen');
+    host.insertAdjacentHTML('beforeend','<dialog id="focus-cardio-dialog" class="focus-cardio-dialog" aria-labelledby="focus-cardio-title"><header class="focus-cardio-header"><h2 id="focus-cardio-title">Cardio</h2><button type="button" class="secondary focus-cardio-dismiss" data-action="focus-cardio-close" aria-label="Fechar cardio">×</button></header><div class="focus-cardio-content">'+renderCardio(true)+'</div><footer><button type="button" class="primary full" data-action="focus-cardio-close">Voltar ao treino</button></footer></dialog>');
+    const dialog=document.getElementById('focus-cardio-dialog');
+    dialog.addEventListener('cancel',event=>{event.preventDefault();closeFocusedCardio();});
+    dialog.showModal();
+    dialog.querySelector('.focus-cardio-dismiss')?.focus();
+  }
+  function closeFocusedCardio(){
+    const dialog=document.getElementById('focus-cardio-dialog');
+    if(!dialog)return;
+    dialog.close();dialog.remove();
+    document.querySelector('[data-action="focus-cardio"]')?.focus({preventScroll:true});
+  }
+  function refreshFocusedCardio(){
+    const content=document.querySelector('#focus-cardio-dialog .focus-cardio-content');
+    if(!content)return false;
+    const scroll=content.scrollTop;
+    content.innerHTML=renderCardio(true);
+    content.scrollTop=scroll;
+    updateCardioSummary();refreshReview();
+    return true;
   }
   function updateCardioSummary() {
     const total=document.querySelector('.session-cardio .cardio-total');
@@ -1513,7 +1527,7 @@
     if(freeStatus&&FREE.isEditor(ui.draft))freeStatus.textContent=freeCompletionText(ui.draft);
     const shortcut=document.querySelector('[data-action="focus-cardio"]');
     if(shortcut)shortcut.textContent=parsed.ok&&parsed.totalMinutes?
-      'Ver cardio · '+fmt(parsed.totalMinutes)+' min':'+ Adicionar cardio (opcional)';
+      'Cardio · '+fmt(parsed.totalMinutes)+' min':'+ Cardio';
   }
   function updateCardioChoices() {
     const rows=Array.isArray(ui.draft?.cardio)?ui.draft.cardio:[];
@@ -1629,7 +1643,7 @@
       return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
       '<div class="focused-series-editor"><div class="focused-series-type"><span>Série '+(i+1)+' de '+en.sets.length+'</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day)+'</div>'+
-      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span><input type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—"'+attrs+' data-field="load" value="'+esc(set.load)+'"><small>Carga usada · '+esc(ex.unit)+'</small></label>'+
+      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span><input type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—"'+attrs+' data-field="load" value="'+esc(set.load)+'"><small>Carga real (ajuste a referência)</small></label>'+
       '<label class="focused-number-field"><span>'+esc(countTitle)+'</span><input type="number" min="'+(SETS.isTimed(ex)?'5':'1')+'" max="'+(SETS.isTimed(ex)?'300':'100')+'" step="1" inputmode="numeric" placeholder="—"'+attrs+' data-field="reps" value="'+esc(set.reps)+'"><small>'+ (SETS.isTimed(ex)?'Segundos reais':'Repetições reais')+'</small></label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
       '<label class="focused-rir-field"><span>RIR (opcional)</span><small>Quantas repetições ainda conseguiria fazer?</small><select'+attrs+' data-field="rir">'+opts.map(n=>'<option value="'+n+'" '+(String(set.rir??'')===n?'selected':'')+'>'+(n===''?'Não informado':n)+'</option>').join('')+'</select></label>'+
@@ -1643,6 +1657,7 @@
     const bar=document.querySelector('.focus-progress');
     if(bar){bar.setAttribute('aria-label',progress.completed+' de '+progress.total+' exercícios concluídos');bar.querySelector('span').style.width=(progress.total?Math.round(progress.completed/progress.total*100):0)+'%';}
     document.querySelectorAll('[data-focus-status]').forEach(node=>{node.textContent=focusStatus(progress.byExercise[node.dataset.focusStatus]);});
+    document.querySelectorAll('[data-full-status]').forEach(node=>{node.textContent=fullExerciseProgress(progress.byExercise[node.dataset.fullStatus]);});
     document.querySelectorAll('[data-exercise-count]').forEach(node=>{const n=progress.byExercise[node.dataset.exerciseCount]?.done||0;node.textContent=n+(n===1?' série efetiva registrada':' séries efetivas registradas');});
   }
   function refreshFocusedSet(exId,index){
@@ -1651,6 +1666,14 @@
     panel.classList.toggle('is-performed',SETS.performed(set,ex));
     panel.querySelector('[data-series-result]').textContent=focusedSetSummary(set,ex);
     const msg=focusedSetWarning(set,en,ex),warning=panel.querySelector('[data-series-warning]');warning.hidden=!msg;warning.textContent=msg;
+  }
+  function fullExerciseProgress(stat){
+    return (stat?.done||0)+'/'+(stat?.total||0)+' séries efetivas · '+focusStatus(stat);
+  }
+  function renderFullExercise(en,index,total,stat){
+    const ex=exerciseFor(en.id);
+    const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
+    return '<details class="full-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary><span class="full-exercise-order">'+(index+1)+'</span><span class="full-exercise-name"><strong>'+esc(ex?.name||en.id)+'</strong><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small></span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
   }
   function renderExercise(en,index=0,total=1) {
     const ex=exerciseFor(en.id), reco=E.recommend(ex,state.sessions), previousSession=history(ex.id)[0], previousEntry=previousSession?.entry, hasData=!!previousEntry;
@@ -1666,14 +1689,14 @@
           '. A ficha original não mudou.</p>':''}</div>
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
       ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''}
-      <p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>
+      ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
-      ${ui.focusedMode?'<p class="tiny muted">A carga pré-preenchida é referência. Registre somente o que executou.</p>':`<p class="small muted">${SETS.isTimed(ex)?'Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.':'Toque no RIR para registrar o esforço. As repetições só contam quando você informar o que realmente fez.'}</p>`}
+      ${ui.focusedMode?'':`<p class="small muted">${SETS.isTimed(ex)?'Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.':'Toque no RIR para registrar o esforço. As repetições só contam quando você informar o que realmente fez.'}</p>`}
       ${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
       <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode||reco.level==='protect')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
-      ${!hasData&&ex.example?'<p class="small muted">Modelo do seu supino: 20 → 22,5 → 25 → 25 kg por halter. Não é histórico registrado.</p>':''}
+      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Modelo do seu supino: 20 → 22,5 → 25 → 25 kg por halter. Não é histórico registrado.</p>':''}
       ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):`<div class="set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">${SETS.allowsZero(ex)?'Extra':'Carga'}<br>(${esc(ex.unit)})</div><div class="caption">${SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps')}</div><div class="caption">RIR</div>
       ${en.sets.map((set,i)=>`<div class="cell-label">${i+1}</div><button class="button-inline set-type ${set.warmup?'warmup':'work'}" data-action="toggle-warmup" data-ex="${esc(ex.id)}" data-index="${i}" title="Alternar entre aquecimento e série efetiva">${set.warmup?'Aquec.':'Efetiva'}</button>
       <input aria-label="Série ${i+1}, carga ${SETS.allowsZero(ex)?'adicional ':''}${esc(ex.unit)} em ${esc(ex.name)}" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="load" value="${esc(set.load)}" />
@@ -2399,9 +2422,24 @@
     else state.exercises.push({id:`custom-${Date.now()}`,group:ui.editor.group,...patch});
     ui.editor=null;save();render();notify('Exercício salvo.');
   }
+  function showWorkoutIssue(exId,message){
+    if(!FREE.isEditor(ui.draft)&&ui.draft?.entries[exId]){
+      if(ui.focusedMode&&ui.focusedExercise!==exId){ui.focusedExercise=exId;render();}
+      if(!ui.focusedMode){
+        const panel=[...document.querySelectorAll('.full-exercise-fold')].find(el=>el.dataset.fullExercise===exId);
+        if(panel){panel.open=true;ui.fullExerciseOpen[exId]=true;}
+      }
+      [...document.querySelectorAll('[data-exercise]')].find(el=>el.dataset.exercise===exId)?.scrollIntoView({block:'nearest'});
+    }
+    notify(message);
+  }
   function finishWorkout() {
     const cardio=CARDIO.parse(ui.draft?.cardio);
-    if(!cardio.ok)return notify(cardio.error);
+    if(!cardio.ok){
+      if(ui.focusedMode&&!FREE.isEditor(ui.draft))openFocusedCardio();
+      else{const panel=document.getElementById('session-cardio-panel');if(panel?.tagName==='DETAILS'){panel.open=true;ui.cardioOpen=true;panel.scrollIntoView({block:'nearest'});}}
+      return notify(cardio.error);
+    }
     const free=FREE.isFree(ui.draft),editing=FREE.isHistoryEdit(ui.draft),sessionDay=free||editing?ui.draft.day:today();
     const original=editing?state.sessions.find(row=>row.id===ui.draft.editingId):null;
     if(editing&&(!original||state.sessions.filter(row=>row.id===ui.draft.editingId).length!==1||JSON.stringify(original)!==ui.draft.editOriginal))return notify('O registro original mudou. Cancele a edição e abra-o novamente.');
@@ -2418,15 +2456,15 @@
         if (reps===null) continue; // cargas sugeridas sem execucao nao viram historico
         if (!SETS.performed(row,ex)||
           (rir!==null && (!Number.isInteger(rir)||rir<0||rir>10)))
-          return notify(`Confira carga, ${SETS.isTimed(ex)?'segundos':'repetições'} e RIR opcional de ${ex.name}.`);
+          return showWorkoutIssue(raw.id,`Confira carga, ${SETS.isTimed(ex)?'segundos':'repetições'} e RIR opcional de ${ex.name}.`);
         sets.push({...(editing?row:{}),load,reps,rir,warmup:!!row.warmup});
       }
       if (!sets.some(s=>!s.warmup)) continue;
       const hasPain=raw.pain!==''&&raw.pain!=null;
       if(ex.knee&&!hasPain&&(!editing||!originalEntry))
-        return notify(`Informe a dor no joelho (mesmo que zero) em ${ex.name}.`);
+        return showWorkoutIssue(raw.id,`Informe a dor no joelho (mesmo que zero) em ${ex.name}.`);
       if(ex.knee&&hasPain&&(!Number.isInteger(Number(raw.pain))||Number(raw.pain)<0||Number(raw.pain)>5))
-        return notify('Confira a avaliação de dor no joelho em '+ex.name+'.');
+        return showWorkoutIssue(raw.id,'Confira a avaliação de dor no joelho em '+ex.name+'.');
       result.push({...(editing&&originalEntry?originalEntry:{}),id:ex.id,sets,pain:ex.knee?(hasPain?Number(raw.pain):null):(editing?originalEntry?.pain??null:null)});
     }
     if(!result.length && !(free&&cardio.totalMinutes>0)) return notify(free?
@@ -2774,32 +2812,28 @@
       const rows=Array.isArray(before)?before:[];
       const next=CARDIO.TYPES.find(type=>!rows.some(row=>row?.type===type.id));
       if(!next||rows.length>=5)return;
-      ui.draft.cardio=[...rows,{type:next.id,minutes:''}];ui.cardioOpen=true;
+      ui.draft.cardio=[...rows,{type:next.id,minutes:''}];if(!ui.focusedMode)ui.cardioOpen=true;
       if(!persistDraft()){ui.draft.cardio=before;return notify('Não foi possível salvar o cardio no rascunho.');}
-      const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+      if(!refreshFocusedCardio()){const scroll=window.scrollY;render();window.scrollTo(0,scroll);}
       document.getElementById('cardio-minutes-'+rows.length)?.focus({preventScroll:true});return;
     }
     if(action==='cardio-remove'){
       const index=Number(btn.dataset.index),before=ui.draft?.cardio;
       if(!Array.isArray(before)||!Number.isInteger(index)||index<0||index>=before.length)return;
-      ui.draft.cardio=before.filter((_,i)=>i!==index);ui.cardioOpen=true;
+      ui.draft.cardio=before.filter((_,i)=>i!==index);if(!ui.focusedMode)ui.cardioOpen=true;
       if(!persistDraft()){ui.draft.cardio=before;return notify('Não foi possível salvar a alteração.');}
-      const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+      if(!refreshFocusedCardio()){const scroll=window.scrollY;render();window.scrollTo(0,scroll);}
       document.querySelector('[data-action="cardio-add"]')?.focus({preventScroll:true});return;
     }
-    if(action==='focus-cardio'){
-      if(!ui.draft||!ui.focusedMode)return;
-      // The same single cardio form is moved next to the focused exercise.
-      // Opening it changes UI state only; entries remain in the shared draft.
-      ui.cardioOpen=true;
-      const panel=document.getElementById('session-cardio-panel');
-      if(!panel)return;
-      panel.open=true;
-      panel.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-      panel.querySelector('summary')?.focus({preventScroll:true});
-      return;
+    if(action==='focus-cardio'){openFocusedCardio();return;}
+    if(action==='focus-cardio-close'){closeFocusedCardio();return;}
+    if(action==='full-expand'){
+      if(!ui.draft||ui.focusedMode)return;
+      ui.fullWorkoutExpanded=!ui.fullWorkoutExpanded;ui.fullExerciseOpen={};
+      document.querySelectorAll('.full-exercise-fold').forEach(panel=>{panel.open=ui.fullWorkoutExpanded;});
+      btn.textContent=ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos';btn.setAttribute('aria-pressed',String(ui.fullWorkoutExpanded));return;
     }
-    if(action==='focus-toggle'){if(!ui.draft)return;ui.focusedMode=!ui.focusedMode;render();return;}
+    if(action==='focus-toggle'){if(!ui.draft)return;ui.focusedMode=!ui.focusedMode;render();window.scrollTo(0,0);return;}
     if(action==='focus-select' || action==='focus-next' || action==='focus-prev'){
       if(!ui.draft)return;
       const ids=Object.keys(ui.draft.entries);
@@ -3313,7 +3347,7 @@
         panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{if(other!==panel)other.open=false;});
       }
     }
-    if(event.target.matches?.('.session-cardio'))ui.cardioOpen=event.target.open;
+    if(event.target.matches?.('details.session-cardio'))ui.cardioOpen=event.target.open;
     if(event.target.matches?.('.home-recovery'))ui.homeRecoveryOpen=event.target.open;
     if(event.target.matches?.('.ex-anatomy'))ui.anatomyOpen[event.target.dataset.anatomy]=event.target.open;
     if(event.target.matches?.('.progress-advanced-radar'))ui.progressRadarOpen=event.target.open;
@@ -3324,6 +3358,14 @@
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
   },true);
   screen.addEventListener('click',event=>{
+    const fullSummary=event.target.closest('.full-exercise-fold > summary,.workout-fold > summary');
+    if(fullSummary){
+      event.preventDefault();
+      const panel=fullSummary.parentElement;panel.open=!panel.open;
+      if(panel.dataset.fullExercise)ui.fullExerciseOpen[panel.dataset.fullExercise]=panel.open;
+      else if(panel.dataset.workoutFold)ui.workoutFoldOpen[panel.dataset.workoutFold]=panel.open;
+      return;
+    }
     const summary=event.target.closest('.focused-series > summary');
     if(summary){
       event.preventDefault();
@@ -3526,7 +3568,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261129-integrated2',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261130-focus-clean1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """Navigation regression: clear screen roles and unchanged local histories/drafts.
 
 All records are synthetic. Uses the shipped script order and an isolated storage
@@ -47,6 +48,7 @@ def open_app(context, stored, errors):
     for script in SCRIPTS:
         page.add_script_tag(path=str(ROOT / script))
     page.locator('#screen h1').wait_for()
+    expand_workout(page)
     return page
 
 
@@ -269,6 +271,7 @@ with sync_playwright() as playwright:
     navigate(page, 'plans')
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.locator('[data-action="start"][data-plan="B"]').click()
+    expand_workout(page)
     exercise = page.locator('[data-exercise="supino-halteres"]')
     exercise.locator('[data-field="load"]').first.fill('24')
     exercise.locator('[data-field="reps"]').first.fill('11')
@@ -283,6 +286,7 @@ with sync_playwright() as playwright:
     navigate(page, 'plans')
     page.locator('[data-action="training-destination"][data-to="catalog"]').click()
     page.locator('.training-draft-notice [data-to="plans"]').click()
+    expand_workout(page)
     assert_readonly(page, draft_before)
     for field, value in [('load', '24'), ('reps', '11'), ('rir', '2')]:
         assert exercise.locator(f'[data-field="{field}"]').first.input_value() == value
