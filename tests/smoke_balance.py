@@ -1,3 +1,4 @@
+from workout_test_helpers import expand_workout
 """FORJA muscle balance: cold/warm audit, safe ephemeral swap and single weighing source."""
 import json,os,shutil
 from pathlib import Path
@@ -26,6 +27,7 @@ def run(context,seed,errors):
         page.locator('#nav [data-tab="plans"]').click()
         page.locator('[data-action="select-plan"][data-plan="B"]').click()
         page.locator('[data-action="start"][data-plan="B"]').click()
+        expand_workout(page)
         assert page.locator('.balance-session').count()==1
         assert page.locator('.balance-candidate [data-action="balance-select"]').count()==1
         baseline=state_of(page)

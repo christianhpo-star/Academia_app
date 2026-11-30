@@ -141,7 +141,8 @@ def check_cardio(context, seed, errors, folder):
     page = open_app(context, saved_draft, errors)
     assert snapshot(page) == saved_draft, 'Recovering a cardio draft must not rewrite it'
     panel = page.locator('.session-cardio')
-    assert panel.evaluate('node => node.open')
+    assert not panel.evaluate('node => node.open')
+    panel.locator('summary').click()
     for index, kind, value in ((0, 'esteira', '10'), (1, 'escada', '8'), (2, 'bicicleta', '0'), (3, 'eliptico', '')):
         assert modality(page, index).input_value() == kind
         assert minutes(page, index).input_value() == value
