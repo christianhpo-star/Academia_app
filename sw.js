@@ -1,15 +1,31 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
-const CACHE = 'forja-shell-v79-20261129-muay-visual1';
+const CACHE = 'forja-shell-v82-20261129-integrated2';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261129-muay-visual1', './body-measures.js?v=20261129-muay-visual1', './activity.js?v=20261129-muay-visual1', './health-import.js?v=20261129-muay-visual1', './nutrition-goals.js?v=20261129-muay-visual1', './goal-planner.js?v=20261129-muay-visual1', './reminders.js?v=20261129-muay-visual1', './daily-routine.js?v=20261129-muay-visual1', './nutrition.js?v=20261129-muay-visual1', './nutrition-catalog.js?v=20261129-muay-visual1', './nutrition-prescription.json?v=20261129-muay-visual1', './nutrition-prescription-data.js?v=20261129-muay-visual1', './nutrition-presets.js?v=20261129-muay-visual1', './nutrition-balance.js?v=20261129-muay-visual1', './nutrition-ui.js?v=20261129-muay-visual1', './evolution-dashboard.js?v=20261129-muay-visual1', './performance-trends.js?v=20261129-muay-visual1', './exercise-anatomy.js?v=20261129-muay-visual1', './muscle-history.js?v=20261129-muay-visual1', './muscle-body.js?v=20261129-muay-visual1', './muscle-map.js?v=20261129-muay-visual1', './training-balance.js?v=20261129-muay-visual1', './catalog-recommendations.js?v=20261129-muay-visual1', './share-summary.js?v=20261129-muay-visual1', './share-sticker.js?v=20261129-muay-visual1',  './app.js?v=20261129-muay-visual1', './data.js?v=20261129-muay-visual1',
-  './cardio.js?v=20261129-muay-visual1', './training-sets.js?v=20261129-muay-visual1', './engine.js?v=20261129-muay-visual1', './muay-visuals.js?v=20261129-muay-visual1', './muay.js?v=20261129-muay-visual1', './calendar.js?v=20261129-muay-visual1', './flex.js?v=20261129-muay-visual1', './free-workout.js?v=20261129-muay-visual1', './catalog-session.js?v=20261129-muay-visual1', './dose.js?v=20261129-muay-visual1', './focus.js?v=20261129-muay-visual1', './catalog-advice.js?v=20261129-muay-visual1', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261129-integrated2', './body-measures.js?v=20261129-integrated2', './activity.js?v=20261129-integrated2', './health-import.js?v=20261129-integrated2', './nutrition-goals.js?v=20261129-integrated2', './goal-planner.js?v=20261129-integrated2', './reminders.js?v=20261129-integrated2', './daily-routine.js?v=20261129-integrated2', './nutrition.js?v=20261129-integrated2', './nutrition-catalog.js?v=20261129-integrated2', './nutrition-prescription.json?v=20261129-integrated2', './nutrition-prescription-data.js?v=20261129-integrated2', './nutrition-presets.js?v=20261129-integrated2', './nutrition-balance.js?v=20261129-integrated2', './nutrition-ui.js?v=20261129-integrated2', './evolution-dashboard.js?v=20261129-integrated2', './performance-trends.js?v=20261129-integrated2', './exercise-anatomy.js?v=20261129-integrated2', './muscle-history.js?v=20261129-integrated2', './muscle-body.js?v=20261129-integrated2', './muscle-map.js?v=20261129-integrated2', './training-balance.js?v=20261129-integrated2', './catalog-recommendations.js?v=20261129-integrated2', './share-summary.js?v=20261129-integrated2', './share-sticker.js?v=20261129-integrated2',  './app.js?v=20261129-integrated2', './data.js?v=20261129-integrated2',
+  './cardio.js?v=20261129-integrated2', './training-sets.js?v=20261129-integrated2', './engine.js?v=20261129-integrated2', './muay-visuals.js?v=20261129-integrated2', './muay.js?v=20261129-integrated2', './calendar.js?v=20261129-integrated2', './flex.js?v=20261129-integrated2', './free-workout.js?v=20261129-integrated2', './catalog-session.js?v=20261129-integrated2', './dose.js?v=20261129-integrated2', './focus.js?v=20261129-integrated2', './catalog-advice.js?v=20261129-integrated2', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
+// Optional visuals cannot prevent installation of the core application.
+const VISUAL_FILES = [
+  "./assets/muay/reverse-lunge-start.webp?v=20261129-integrated2",
+  "./assets/muay/reverse-lunge-end.webp?v=20261129-integrated2",
+  "./assets/muay/rope-march-start.webp?v=20261129-integrated2",
+  "./assets/muay/rope-march-end.webp?v=20261129-integrated2",
+  "./assets/muay/thoracic-start.webp?v=20261129-integrated2",
+  "./assets/muay/thoracic-end.webp?v=20261129-integrated2",
+  "./assets/muay/leg-raise-start.webp?v=20261129-integrated2",
+  "./assets/muay/leg-raise-end.webp?v=20261129-integrated2",
+  "./assets/muay/adductors-start.webp?v=20261129-integrated2",
+  "./assets/muay/adductors-end.webp?v=20261129-integrated2"
+];
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(APP_FILES))
+      .then(async cache => {
+        await cache.addAll(APP_FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
+        await Promise.allSettled(VISUAL_FILES.map(path=>cache.add(new Request(new URL(path,self.registration.scope),{cache:'reload'}))));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -21,6 +37,7 @@ self.addEventListener('activate', event => {
         keys.filter(key => key.startsWith('forja-shell-') && key !== CACHE)
           .map(key => caches.delete(key))
       ))
+      .catch(err=>console.warn('FORJA: limpeza de cache adiada',err))
       .then(() => self.clients.claim())
   );
 });
@@ -30,21 +47,31 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
-  // Never serve an old application shell after a URL-versioned update.
-  // The network remains authoritative; cache is a fallback for offline use.
-
-  event.respondWith(
-    fetch(event.request)
-      .then(async response => {
-        if (!response.ok) {
-          return (await caches.match(event.request)) || response;
-        }
-        if (response.type === 'basic') {
-          const cache = await caches.open(CACHE);
-          await cache.put(event.request, response.clone());
-        }
-        return response;
-      })
-      .catch(async () => (await caches.match(event.request)) || Response.error())
-  );
+  const isVisual=VISUAL_FILES.some(path=>new URL(path,scope).href===url.href);
+  const rootNavigation=event.request.mode==='navigate' &&
+    (url.pathname===scope.pathname || url.pathname===new URL('index.html',scope).pathname);
+  async function fallback(){
+    try{
+      const hit=await caches.match(event.request);
+      if(hit)return hit;
+      if(rootNavigation)return (await caches.match(scope.href)) ||
+        (await caches.match(new URL('index.html',scope).href));
+    }catch(_){}
+    return undefined;
+  }
+  // Media are versioned and immutable. Online core requests stay network-first.
+  // Cache write errors must never discard a successful network response.
+  let fromCache=false;
+  const network=(isVisual?fallback():Promise.resolve()).then(hit=>{
+    if(hit){fromCache=true;return hit;}
+    return fetch(event.request);
+  });
+  const known=rootNavigation || isVisual || APP_FILES.some(path=>new URL(path,scope).href===url.href);
+  event.waitUntil(network.then(response=>{
+    if(fromCache || !known || !response.ok || response.type!=='basic')return;
+    const snapshot=response.clone();
+    return caches.open(CACHE).then(cache=>cache.put(event.request,snapshot));
+  }).catch(()=>{}));
+  event.respondWith(network.then(async response=>response.ok?response:(await fallback())||response)
+    .catch(async ()=>(await fallback())||Response.error()));
 });

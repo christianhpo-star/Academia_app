@@ -37,7 +37,7 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261129-muay-visual1'
+release = '20261129-integrated2'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
@@ -46,9 +46,21 @@ for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
     assert expected in worker, f'missing asset version in offline worker: {asset}'
-assert f'forja-shell-v79-{release}' in worker, 'offline cache not version-bumped'
+assert f'forja-shell-v82-{release}' in worker, 'offline cache not version-bumped'
 assert f"./sw.js?v={release}" in app, 'worker registration not versioned'
 assert "updateViaCache:'none'" in app, 'worker updates may use stale HTTP cache'
 assert 'plan-block-selector' in app, 'published JavaScript has legacy workout picker'
+
+visual_ids = ['reverse-lunge','rope-march','thoracic','leg-raise','adductors']
+visual_dir = root / 'assets' / 'muay'
+expected_names = {f'{id}-{phase}.webp' for id in visual_ids for phase in ('start','end')}
+assert {p.name for p in visual_dir.glob('*.webp')} == expected_names
+for name in expected_names:
+    data = (visual_dir / name).read_bytes()
+    assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', f'{name} is not WebP'
+    assert 0 < len(data) < 100_000, f'{name} exceeds the visual budget'
+    assert f'./assets/muay/{name}?v={release}' in worker
+assert sum((visual_dir / n).stat().st_size for n in expected_names) < 300_000
+assert 'CC0' in (visual_dir / 'SOURCES.md').read_text(encoding='utf-8')
 
 print('All deployment assets are valid.')

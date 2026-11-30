@@ -93,45 +93,16 @@ with sync_playwright() as p:
     old=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     page.get_by_role('button',name='Treinos',exact=True).click()
     assert page.locator('[data-home-plan]').count()==4
-    page.locator('[data-home-plan="mechanics"] > summary').click()
-    thumb=page.locator('[data-home-plan="mechanics"] [data-action="muay-visual-open"][data-drill="teep"]')
-    thumb.click()
-    visual=page.locator('.muay-visual-dialog')
-    assert visual.is_visible()
-    assert '1/3' in visual.locator('.muay-visual-caption').inner_text()
-    visual.get_by_role('button',name='Próximo').click()
-    assert '2/3' in visual.locator('.muay-visual-caption').inner_text()
-    assert visual.locator('img').get_attribute('src').startswith('data:image/svg+xml')
-    page.wait_for_function("document.querySelector('.muay-visual-stage img').complete && document.querySelector('.muay-visual-stage img').naturalWidth > 0")
-    visual.get_by_role('button',name='Reproduzir').click()
-    assert visual.locator('[data-play]').get_attribute('aria-pressed')=='true'
-    visual.get_by_role('button',name='Pausar').click()
-    assert visual.locator('[data-play]').get_attribute('aria-pressed')=='false'
-    page.keyboard.press('Escape')
-    visual.wait_for(state='detached')
-    assert thumb.evaluate('(el)=>document.activeElement===el')
-    page.locator('[data-home-plan="mechanics"] > summary').click()
+    assert page.locator('.muay-available-visuals [data-action="muay-visual-open"]').count()==5
+    assert page.locator('[data-drill="teep"][data-action="muay-visual-open"]').count()==0
     page.locator('[data-home-plan="posture"] > summary').click()
     page.locator('[data-action="muay-home-start"][data-plan="posture"]').click()
     assert page.locator('.muay-home-guided').count()==1
     assert page.locator('.muay-compact-activity').count()==0
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')==old['muay']['sessions']
-    page.locator('[data-home-drill="single-leg"] [data-action="muay-visual-open"]').click()
-    visual=page.locator('.muay-visual-dialog')
-    assert visual.is_visible()
-    assert visual.locator('[data-play]').count()==0
-    visual.get_by_role('button',name='Fechar demonstração').click()
-    visual.wait_for(state='detached')
-    page.locator('[data-home-drill="footwork"] [data-action="muay-visual-open"]').click()
-    page.emulate_media(reduced_motion='reduce')
-    page.wait_for_function("document.querySelector('.muay-visual-dialog [data-play]').disabled")
-    assert visual.locator('[data-play]').is_disabled()
-    visual.get_by_role('button',name='Próximo').click()
-    assert '2/3' in visual.locator('.muay-visual-caption').inner_text()
-    page.screenshot(path=str(shots/'muay-visual-320.png'),full_page=True)
-    visual.get_by_role('button',name='Fechar demonstração').click()
-    visual.wait_for(state='detached')
-    page.emulate_media(reduced_motion='no-preference')
+    assert page.locator('[data-home-drill="single-leg"] [data-action="muay-visual-open"]').count()==0
+    assert page.locator('[data-home-drill="footwork"] .muay-home-visual-row.no-visual').count()==1
+    assert page.locator('[data-home-drill="reverse-lunge"] [data-action="muay-visual-open"]').count()==1
     assert page.locator('.muay-compact-activity').count()==0
     page.locator('[data-home-drill="single-leg"] [data-complete="yes"]').click()
     assert page.locator('[data-muay-prop="quantity"]').first.input_value()=='30'
@@ -178,31 +149,5 @@ with sync_playwright() as p:
     page.locator('#evo-muay-home [data-days="7"]').click()
     assert page.locator('#evo-muay-home [data-days="7"]').get_attribute('aria-pressed')=='true'
     assert not errors,errors
-    # Capture every rendered key position for human technique review; this is not
-    # a claim of biometric or professional validation. No local history is modified.
-    review=ctx.new_page()
-    review.set_viewport_size({'width':1024,'height':900})
-    review.set_content('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>FORJA visual QA</title><body style="background:#11202c;color:#e4edf4;font-family:Arial;margin:20px"><main></main></body></html>')
-    guides=page.evaluate("""() => AcademiaMuay.HOME_DRILLS.map(row=>({...ForjaMuayVisuals.get(row.id),name:row.name}))""")
-    assert len(guides)==38
-    review.evaluate("""guides=>{
-      const main=document.querySelector('main');
-      main.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px';
-      for(const guide of guides){
-        const card=document.createElement('section');card.style.cssText='border:1px solid #466171;padding:10px;border-radius:10px;break-inside:avoid';
-        const title=document.createElement('h2');title.textContent=guide.name;title.style.fontSize='16px';card.appendChild(title);
-        const row=document.createElement('div');row.style.cssText='display:flex;gap:5px';
-        for(const frame of guide.frames){
-          const col=document.createElement('figure');col.style.cssText='margin:0;flex:1;min-width:0';
-          const img=document.createElement('img');img.src=frame.src;img.style.cssText='width:100%;height:auto';img.alt=frame.label;col.appendChild(img);
-          const cap=document.createElement('figcaption');cap.textContent=frame.label;cap.style.fontSize='12px';col.appendChild(cap);row.appendChild(col);
-        }
-        card.appendChild(row);main.appendChild(card);
-      }
-    }""",guides)
-    review.wait_for_function("Array.from(document.images).every(i=>i.complete && i.naturalWidth>0)")
-    assert review.locator('section').count()==38
-    review.screenshot(path=str(shots/'muay-visual-contact-sheet.png'),full_page=True)
-    review.close()
     print('PASS Muay home draft, guided training without fixed schedule, actual volume, progress, edit, isolation and mobile')
     browser.close()

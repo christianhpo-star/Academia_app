@@ -1780,3 +1780,64 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .muay-visual-tips p{margin:5px 0 12px;color:var(--muted)}
 .muay-visual-tips small{display:block;color:var(--muted);line-height:1.4}
 @media(max-width:350px){.muay-home-visual-row{grid-template-columns:76px minmax(0,1fr)}.muay-visual-thumb:not(.is-compact){width:76px}.muay-visual-dialog{padding:11px}}
+
+/* Strength workout: compact focused editor with persistent field labels. */
+.focus-exercise-list{margin-top:10px;border-top:1px solid var(--line);padding-top:7px}
+.focus-exercise-list>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:750;list-style:none}
+.focus-exercise-list>summary::-webkit-details-marker{display:none}
+.focus-exercise-list>summary::after{content:'⌄';color:var(--lime)}
+.focus-exercise-list[open]>summary::after{transform:rotate(180deg)}
+.focus-exercise-pill{display:grid;text-align:left;gap:4px;min-height:48px;padding:8px}
+.focus-exercise-pill small{color:#b5c9d6;font-weight:500;font-size:10px;line-height:1.3}
+.focus-exercise-pill.selected small{color:#d7efc9}
+.focused-section-heading{margin:12px 0 5px}
+.focused-exercise-card{padding:13px}
+.focused-exercise-card .workout-exercise-heading{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.focused-exercise-card .workout-exercise-number{display:none}
+.focused-exercise-card .workout-exercise-title .section-eyebrow{font-size:10px;letter-spacing:0}
+.focused-exercise-card .workout-exercise-kind{grid-column:auto;grid-row:auto}
+.focused-exercise-card .workout-exercise-step{margin:8px 0;font-size:11px}
+.focused-recommend>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;gap:6px}
+.focused-recommend>summary::-webkit-details-marker{display:none}
+.focused-recommend>summary::after{content:'⌄';flex:none}
+.focused-recommend[open]>summary::after{transform:rotate(180deg)}
+.focused-series-list{display:grid;gap:7px;margin-top:13px}
+.focused-series{min-width:0;border:1px solid #3d5263;border-radius:12px;background:#172735;overflow:hidden}
+.focused-series[open]{border-color:#8aac73;background:#1c3039}
+.focused-series>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(64px,.6fr) minmax(0,1.4fr) 12px;align-items:center;gap:7px;min-height:48px;padding:9px 10px;font-size:12px}
+.focused-series>summary::-webkit-details-marker{display:none}
+.focused-series>summary::after{content:'⌄';color:#c1d6e2;text-align:center}
+.focused-series[open]>summary::after{transform:rotate(180deg)}
+.focused-series>summary span:first-child{display:grid;gap:2px}
+.focused-series>summary small{font-size:10px;color:#b5c7d3}
+.focused-series-result{text-align:right;overflow-wrap:anywhere;color:#b7c8d5;font-variant-numeric:tabular-nums}
+.focused-series.is-performed .focused-series-result{color:#d7f4ba;font-weight:700}
+.focused-series-editor{border-top:1px solid #405663;display:grid;gap:11px;padding:12px;min-width:0}
+.focused-series-type{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px}
+.focused-series-type .set-type{min-height:44px;font-size:11px;text-align:right}
+.focused-set-reference{padding:0;border:0;min-height:0}
+.focused-set-reference:empty{display:none}
+.focused-reference-line{display:grid;gap:3px;padding:8px 9px;border:1px solid #3c5364;border-radius:8px;background:#152431}
+.focused-reference-line span{color:#b3c7d5;font-size:10px}
+.focused-reference-line strong{color:#e7f2fa;font-size:12px;overflow-wrap:anywhere}
+.focused-set-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.focused-number-field,.focused-rir-field{display:grid;gap:6px;min-width:0;color:#e8f3f8;font-size:12px;font-weight:750}
+.focused-number-field>span{min-height:31px;display:flex;align-items:end;line-height:1.25}
+.focused-number-field input,.focused-rir-field select{box-sizing:border-box;width:100%;min-width:0;min-height:54px;background:#101e2b;border:1px solid #8299a8;border-radius:10px;color:#f5fbff;padding:9px 7px}
+.focused-number-field input{text-align:center;font-size:22px;font-weight:850;font-variant-numeric:tabular-nums}
+.focused-number-field:focus-within input,.focused-rir-field:focus-within select{outline:2px solid var(--lime);outline-offset:2px}
+.focused-number-field small,.focused-rir-field small{color:#b3c7d5;font-weight:500;font-size:11px;line-height:1.4}
+.focused-rir-field select{font-size:15px}
+.focused-set-warning{padding:9px;border:1px solid #b58a49;border-radius:8px;color:#f9d995;background:#362b20;font-size:12px}
+.focused-set-warning[hidden]{display:none}
+.focused-series-confirm{min-height:48px;font-weight:850}
+@media(max-width:355px){.focused-exercise-card{padding:10px}.focused-series-editor{padding:9px}.focused-set-fields{gap:7px}.focused-series>summary{padding:8px;font-size:11px}.focused-exercise-card .workout-exercise-kind{max-width:76px}}
+
+/* Curated key positions: preserve full body and reclaim space without media. */
+.muay-home-visual-row.no-visual{grid-template-columns:minmax(0,1fr)}
+.muay-available-visuals{margin-top:10px}
+.muay-available-visuals>summary span{color:var(--lime)}
+.muay-available-visuals .muay-home-preview li{justify-content:flex-start}
+.muay-visual-stage img{height:clamp(150px,38dvh,320px);width:100%;max-height:40dvh;object-fit:contain;border-radius:10px;background:#101114}
+.muay-visual-stage img[hidden]{display:none}
+.muay-visual-tips a{color:var(--lime)}
