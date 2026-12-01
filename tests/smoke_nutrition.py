@@ -25,8 +25,17 @@ def start(context,stored,errors):
     page.wait_for_selector('#screen h1',timeout=10000)
     return page
 
+def choose_mode(page,mode):
+    control=page.locator('[data-nd="mode"][data-mode="'+mode+'"]')
+    if not control.is_visible():
+        page.locator('.nd-editor-more > summary').click()
+    control.click()
+
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+    binary=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
+    options={'headless':True,'args':['--no-sandbox']}
+    if binary:options['executable_path']=binary
+    browser=p.chromium.launch(**options)
     context=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR')
     errors=[]
     page=start(context,{},errors)
@@ -35,13 +44,18 @@ with sync_playwright() as p:
     probe=start(context,{},errors)
     probe.on('dialog',lambda d:d.accept())
     probe.locator('#nav [data-tab="nutrition"]').click()
-    dinner=probe.locator('.nd-meal').filter(has=probe.get_by_role('heading',name='Jantar'))
-    dinner.locator('.nd-plan-alternatives > summary').click()
-    wrap=dinner.locator('[data-recipe-card="dinner-wrap"]')
+    assert probe.locator('#screen [data-plan-choice]').count()==0
+    probe.locator('[data-nd="diet"]').click()
+    wrap=probe.locator('[data-recipe-card="dinner-wrap"]')
+    assert not wrap.evaluate('(node)=>node.open')
+    wrap.locator(':scope > summary').click()
     wrap.locator('[data-plan-choice][data-group="0"]').select_option('1')  # pão de hambúrguer
     wrap.locator('[data-plan-choice][data-group="1"]').select_option('1')  # atum, não frango
     wrap.locator('[data-plan-choice][data-group="2"]').select_option('1')  # sem queijo
-    wrap.locator('[data-nd="plan-confirm"]').click()
+    wrap.locator('[data-nd="plan-adjust"]').click()
+    assert probe.locator('dialog[open]').count()==1
+    assert not json.loads(probe.evaluate("localStorage.getItem('forja.academia.v1')"))['nutrition']['entries']
+    probe.locator('.nd-save-sticky button[type="submit"]').click()
     after=json.loads(probe.evaluate("localStorage.getItem('forja.academia.v1')"))
     dinners=[e for e in after['nutrition']['entries'] if e['mealType']=='dinner']
     assert len(dinners)==1
@@ -52,6 +66,7 @@ with sync_playwright() as p:
     # All fruit equivalents from the PDF are available in the single selection.
     fruitprobe=start(context,{},errors)
     fruitprobe.locator('#nav [data-tab="nutrition"]').click()
+    fruitprobe.locator('[data-nd="diet"]').click()
     fruits=fruitprobe.locator('[data-recipe-card="breakfast-shake"] [data-plan-choice][data-group="3"]')
     assert fruits.locator('option').count()==52
     fruitprobe.close()
@@ -59,10 +74,15 @@ with sync_playwright() as p:
     first=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')") or 'null')
     # The in-memory initial state is persisted after a first normal interaction.
     page.locator('#nav [data-tab="nutrition"]').click()
+    assert page.locator('.nd-metabolism').count()==0
+    assert page.locator('[data-plan-choice]').count()==0
+    page.locator('.nd-head-goals').click()
     assert page.locator('.nd-metabolism').count()==1
+    page.locator('.nd-goal-reference > summary').click()
     assert '1.710' in page.locator('.nd-metabolism').inner_text()
     assert 'altura' in page.locator('.nd-metabolism').inner_text()
-    assert page.locator('[data-nd="plan-confirm"]').count()>=1
+    assert page.locator('[data-nd="plan-confirm"]').count()==0
+    page.locator('[data-nd="close"]').click()
     page.locator('#nav [data-tab="home"]').click()
     # Passos: atalho diário na Home; só o usuário define 0, ausências permanecem ausentes.
     assert page.locator('#home-steps-form').count()==1
@@ -98,12 +118,12 @@ with sync_playwright() as p:
     page.locator('.nd-meal-top [data-nd="add"][data-meal="lunch"]').click()
     assert page.locator('[data-nd="pick"]').count()>=6, 'Catalogue must open with suggestions, not empty Recentes'
     assert 'Arroz branco' in page.locator('#nd-results').inner_text()
-    page.locator('[data-nd="mode"][data-mode="fruits"]').click()
+    choose_mode(page,'fruits')
     assert 'Abacaxi' in page.locator('#nd-results').inner_text()
     page.locator('[data-nd="all"]').click()
     assert 'Morango' in page.locator('#nd-results').inner_text()
     assert 'Manga Tommy Atkins' in page.locator('#nd-results').inner_text()
-    page.locator('[data-nd="mode"][data-mode="search"]').click()
+    choose_mode(page,'search')
     # Brazilian everyday foods must be searchable by preparation, not grouped as generic meat.
     for search_term,food_name in [
         ('bife de boi','Bife bovino'),
@@ -152,20 +172,23 @@ with sync_playwright() as p:
     assert entry['date']==day and entry['mealType']=='lunch'
     assert len(entry['items'])==2 and entry['items'][0]['grams'] is None
     lunch=page.locator('.nd-meal').filter(has=page.get_by_role('heading',name='Almoço'))
-    assert lunch.locator('.nd-meal-macro').count()==3
+    assert lunch.locator('.nd-meal-macro').count()==0
     assert lunch.locator('.nd-meal-details').count()==1
-    assert not lunch.locator('.nd-food-table').is_visible(), 'Food rows must start collapsed'
+    assert not lunch.locator('.nd-food-line').first.is_visible(), 'Food rows must start collapsed'
     lunch.locator('.nd-meal-details > summary').click()
-    assert lunch.locator('.nd-food-table').is_visible()
-    assert lunch.locator('.nd-food-table tbody tr').count()==2
+    assert lunch.locator('.nd-food-list').is_visible()
+    assert lunch.locator('.nd-food-line').count()==2
+    assert lunch.locator('.nd-food-line[data-nd="edit"]').count()==2
     assert lunch.locator('.nd-food-thumb').count()==2
     assert lunch.locator('[data-food-icon="drink"]').count()==1
     assert lunch.locator('[data-food-icon="egg"]').count()==1
-    assert page.locator('.nd-energy-detail .nd-ring-goal').count()==1
-    assert page.locator('.nd-kcal-main strong').count()==1
-
-    assert 'P (g)' in lunch.locator('.nd-food-table thead').inner_text()
-    assert 'Fib (g)' in lunch.locator('.nd-food-table thead').inner_text()
+    assert page.locator('.nd-daily-energy strong').count()==1
+    assert 'registradas' in page.locator('.nd-daily-energy').inner_text()
+    page.locator('.nd-nutrients > summary').click()
+    assert page.locator('.nd-nutrient').count()==4
+    assert 'Proteínas' in page.locator('.nd-nutrient-grid').inner_text()
+    assert 'Fibras' in page.locator('.nd-nutrient-grid').inner_text()
+    page.locator('.nd-nutrients > summary').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     lunch.locator('.nd-meal-details > summary').click()
     assert entry['items'][0]['nutrientsPerServing']['proteinG']==23
@@ -178,6 +201,7 @@ with sync_playwright() as p:
     assert edited['id']==entry['id'] and edited['items'][0]['id']==entry['items'][0]['id']
     assert edited['items'][0]['quantity']==2 and edited['items'][0]['grams'] is None
     page.locator('.nd-meal-details > summary').first.click()
+    page.locator('.nd-entry-actions > summary').first.click()
     page.locator('[data-nd="favorite"]').first.click()
     page.locator('[data-nd="add"][data-meal="supper"]').click()
     page.locator('[data-nd="mode"][data-mode="favorites"]').click()
@@ -188,6 +212,7 @@ with sync_playwright() as p:
     assert state()['nutrition']['entries'][1]['date']==day
     # Draft survives navigation/restart without a fictitious meal.
     page.locator('.nd-meal-top [data-nd="add"][data-meal="breakfast"]').click()
+    choose_mode(page,'search')
     assert 'Itambé' in page.locator('#nd-results').inner_text(), 'Itambé should be suggested for breakfast'
     assert 'Piracanjuba' in page.locator('#nd-results').inner_text(), 'Piracanjuba should be visible without search'
     assert 'Whey Growth' in page.locator('#nd-results').inner_text(), 'Whey shortcut should be visible without search'
@@ -275,45 +300,30 @@ with sync_playwright() as p:
     page.locator('#nd-age').fill('31');page.locator('#nd-profile button[type="submit"]').click()
     assert state()['nutrition']['settings']['targets'][-1]==target
     page.locator('[data-nd="close"]').click()
+    # The primary diary is compact; detailed nutrients remain an explicit choice.
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':844})
+        page.evaluate('window.scrollTo(0,0)')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
         assert page.evaluate("""() => {
-          const card=document.querySelector('.nd-energy-overview');
-          const value=card?.querySelector('.nd-kcal-main strong');
-          if(!card||!value)return false;
+          const card=document.querySelector('.nd-daily-summary');
+          const value=card.querySelector('.nd-daily-energy strong');
           const r=card.getBoundingClientRect(),v=value.getBoundingClientRect();
           return v.left>=r.left&&v.right<=r.right&&v.top>=r.top&&v.bottom<=r.bottom;
-        }"""),f'Energy ring text overflow at {width}px'
-
+        }"""),f'Energy text overflow at {width}px'
         if width in (320,390):
             assert page.evaluate("document.querySelector('.nd-meal').getBoundingClientRect().top < document.querySelector('.bottom-nav').getBoundingClientRect().top"),f'first meal below visible viewport at {width}px'
             assert page.evaluate("[...document.querySelectorAll('#nav .nav-link span')].every(el => el.scrollWidth <= el.clientWidth)"),f'bottom nav label clipped at {width}px'
     page.set_viewport_size({'width':390,'height':844})
-    # UX41: progressive scroll, compact sticky day, distinct meal icons.
     assert page.locator('.nd-meal-symbol').count()==5
     assert page.locator('.nd-date-stick').count()==1
-    assert page.locator('.nd-macros-overview .nd-ring').count()==4
-    assert page.locator('.nd-meal[data-meal-kind]').count()==0
+    assert page.locator('#screen [data-plan-choice]').count()==0
+    assert not page.locator('.nd-nutrients').evaluate('(node)=>node.open')
+    assert page.locator('#screen .nd-metabolism, #screen .nd-balance').count()==0
     assert page.locator('.nd-meal-symbol[data-meal-kind="breakfast"]').count()==1
-    before_scroll=page.evaluate("""() => document.querySelector('.nd-overview').getBoundingClientRect().top""")
-    page.evaluate("window.scrollTo(0,document.querySelector('.nd-meals').getBoundingClientRect().top+window.scrollY)")
-    page.wait_for_timeout(100)
-    collapsed_height=page.locator('.nd-collapse').evaluate('(e)=>e.getBoundingClientRect().height')
-    assert collapsed_height<5, f'Nutrition summary failed to collapse: {collapsed_height}'
-    assert page.locator('.nd-date-stick').evaluate('(e)=>e.classList.contains("nd-is-stuck")')
-    assert page.evaluate("parseFloat(document.querySelector('.nutrition-screen').style.getPropertyValue('--nd-scroll-progress'))>.7")
-    assert page.evaluate("""() => {
-      const r=document.querySelector('.nd-date-stick').getBoundingClientRect();
-      return r.top>=-1 && r.top<55;
-    }""")
-    assert page.evaluate("document.querySelector('.nd-overview').getBoundingClientRect().top < "+str(0)) 
-    page.evaluate('window.scrollTo(0,0)')
-    page.wait_for_timeout(100)
-    restored_height=page.locator('.nd-collapse').evaluate('(e)=>e.getBoundingClientRect().height')
-    assert restored_height>300, f'Nutrition summary failed to expand on upward scroll: {restored_height}'
-    assert page.locator('.nd-overview').is_visible()
     (ROOT/'screenshots').mkdir(exist_ok=True)
+    page.locator('#toast').wait_for(state='hidden')
+    page.evaluate('window.scrollTo(0,0)')
     page.screenshot(path=str(ROOT/'screenshots/nutrition-390.png'),full_page=True)
     # Regression: a mixed day must show recorded subtotals even with estimated sweets.
     synthetic=page.evaluate("""date => {
@@ -333,10 +343,11 @@ with sync_playwright() as p:
     mixed.locator('#nav [data-tab="nutrition"]').click()
     mixed.locator('#nd-date').fill(day)
     mixed.locator('#nd-date').dispatch_event('change')
-    assert '≈486,7' in mixed.locator('.nd-energy-detail .nd-ring-inner').text_content()
+    assert '≈486,7' in mixed.locator('.nd-daily-energy').text_content()
     assert '≈252 kcal' in mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
+    mixed.locator('.nd-nutrients > summary').click()
     assert 'valores aproximados ou incompletos' in mixed.locator('.nd-data-quality').text_content().lower()
-    assert '≈' in mixed.locator('.nd-overview').inner_text()
+    assert '≈' in mixed.locator('#nd-overview').inner_text()
     for width in (320,390):
         mixed.set_viewport_size({'width':width,'height':844})
         assert mixed.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -344,6 +355,7 @@ with sync_playwright() as p:
     # Porcao compartilhada: dois participantes; somente consumo individual e estimativas.
     shared=start(context,{},errors)
     shared.locator('#nav [data-tab="nutrition"]').click()
+    shared.locator('.nd-more-options > summary').click()
     shared.locator('[data-nd="shared"]').click()
     assert shared.locator('#nd-shared').is_visible()
     assert '2 pessoas' in shared.locator('#nd-shared').inner_text()
@@ -376,7 +388,9 @@ with sync_playwright() as p:
       const n=window.ForjaNutrition,archive=JSON.parse(localStorage.getItem('forja.academia.v1')).nutrition;
       return n.observedTotals(archive.entries,archive.entries[0].date).totals.energyKcal===null;
     }""")
-    assert '≈' in shared.locator('.nd-overview').inner_text()
+    assert '≈' in shared.locator('#nd-overview').inner_text()
+    shared.locator('#toast').wait_for(state='hidden')
+    shared.evaluate('window.scrollTo(0,0)')
     shared.screenshot(path=str(ROOT/'screenshots/nutrition-shared-390.png'),full_page=True)
     shared.close()
     # Weekly balance: only explicitly reviewed, complete days can create a temporary offer.
@@ -410,8 +424,10 @@ with sync_playwright() as p:
     balance=start(context,{'forja.academia.v1':balance_seed},errors)
     balance.on('dialog',lambda d:d.accept())
     balance.locator('#nav [data-tab="nutrition"]').click()
-    assert balance.locator('.nd-balance').count()==1
+    assert balance.locator('#screen .nd-balance').count()==0
     for i in (3,2,1):
+        balance.locator('.nd-head-goals').click()
+        assert balance.locator('.nd-balance').count()==1
         stamp=balance.evaluate('(offset)=>{const d=new Date(),day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return window.ForjaEnergyBalance.shift(day,-offset)}',i)
         balance.locator('.nd-balance > summary').click()
         balance.locator('.nd-balance-history > summary').click()
@@ -419,6 +435,7 @@ with sync_playwright() as p:
         assert balance.locator('#nd-balance-review').is_visible()
         balance.locator('#nd-balance-review input[name="complete"]').check()
         balance.locator('#nd-balance-review button[type="submit"]').click()
+    balance.locator('.nd-head-goals').click()
     assert 'Sugestão opcional disponível' in balance.locator('.nd-balance > summary').inner_text()
     balance.locator('.nd-balance > summary').click()
     balance.locator('[data-nd="balance-plan"]').click()
@@ -442,6 +459,7 @@ with sync_playwright() as p:
     for width in (320,390):
         balance.set_viewport_size({'width':width,'height':844})
         assert balance.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+    balance.locator('.nd-head-goals').click()
     balance.locator('.nd-balance > summary').click()
     balance.screenshot(path=str(ROOT/'screenshots/nutrition-balance-390.png'),full_page=True)
     balance.close()

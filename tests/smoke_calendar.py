@@ -1,8 +1,11 @@
 """Browser acceptance: calendar shows saved sessions, month navigation and mobile layout."""
 import os,re,shutil
+from datetime import datetime,timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
+# October fixtures must remain one month before "today", including in later CI runs.
+FIXED_NOW=datetime(2026,11,16,15,0,tzinfo=timezone.utc)
 HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text())
 HTML=HTML.replace('<link rel="stylesheet" href="./styles.css?v=20261115-diary1" />','')
 with sync_playwright() as p:
@@ -10,8 +13,9 @@ with sync_playwright() as p:
     options={'headless':True,'args':['--no-sandbox']}
     if executable:options['executable_path']=executable
     browser=p.chromium.launch(**options)
-    context=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR')
+    context=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR',timezone_id='America/Sao_Paulo')
     page=context.new_page()
+    page.clock.set_fixed_time(FIXED_NOW)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.set_content(HTML)
@@ -51,6 +55,7 @@ with sync_playwright() as p:
     snapshot=page.evaluate('structuredClone(window.__testStorage)')
     page.close()
     page=context.new_page()
+    page.clock.set_fixed_time(FIXED_NOW)
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.set_content(HTML)
     page.evaluate("""seed=>{
@@ -68,6 +73,7 @@ with sync_playwright() as p:
     assert page.locator('.history-calendar-fold').count()==1
     page.locator('.history-calendar-fold > summary').click()
     assert page.get_by_role('heading',name='Calendário de treinos').count()==1
+    assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
     assert 'Nenhum treino salvo neste mês' in page.locator('#training-calendar').inner_text()
     page.locator('[data-action="calendar-shift"][data-delta="-1"]').click()
     # From November 2026 to October 2026.
@@ -82,8 +88,13 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':320,'height':720})
     assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),'calendar overflow at 320'
     page.screenshot(path=str(shots/'calendar-320.png'),full_page=True)
+    page.locator('[data-action="calendar-shift"][data-delta="1"]').click()
+    assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert 'Nenhum treino salvo neste mês' in page.locator('#training-calendar').inner_text()
+    page.locator('[data-action="calendar-shift"][data-delta="-1"]').click()
     page.locator('[data-action="calendar-today"]').click()
     assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert page.locator('.calendar-day.is-today[data-day="2026-11-16"]').count()==1
     assert not errors,errors
     print('PASS calendar: mixed day, distinct active days, month navigation, empty month, 320px')
     browser.close()
