@@ -322,6 +322,8 @@ with sync_playwright() as p:
     assert page.locator('#screen .nd-metabolism, #screen .nd-balance').count()==0
     assert page.locator('.nd-meal-symbol[data-meal-kind="breakfast"]').count()==1
     (ROOT/'screenshots').mkdir(exist_ok=True)
+    page.locator('#toast').wait_for(state='hidden')
+    page.evaluate('window.scrollTo(0,0)')
     page.screenshot(path=str(ROOT/'screenshots/nutrition-390.png'),full_page=True)
     # Regression: a mixed day must show recorded subtotals even with estimated sweets.
     synthetic=page.evaluate("""date => {
@@ -387,6 +389,8 @@ with sync_playwright() as p:
       return n.observedTotals(archive.entries,archive.entries[0].date).totals.energyKcal===null;
     }""")
     assert '≈' in shared.locator('#nd-overview').inner_text()
+    shared.locator('#toast').wait_for(state='hidden')
+    shared.evaluate('window.scrollTo(0,0)')
     shared.screenshot(path=str(ROOT/'screenshots/nutrition-shared-390.png'),full_page=True)
     shared.close()
     # Weekly balance: only explicitly reviewed, complete days can create a temporary offer.

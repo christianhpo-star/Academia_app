@@ -183,6 +183,12 @@ def main():
         screenshots.mkdir(exist_ok=True)
         page = open_app(context, {}, errors)
         page.on('dialog', lambda dialog: dialog.accept())
+        # The first-run defaults live in memory until an ordinary save. Persist
+        # the canonical fixture through a non-meal action, as the shared helper
+        # does, without inventing consumption or changing the configured goals.
+        page.locator('#home-step-count').fill('3200')
+        page.locator('#home-steps-form button[type="submit"]').click()
+        assert KEY in snapshot(page), 'The fixture must be persisted before reading saved state'
         open_diary(page)
         today = page.locator('#nd-date').input_value()
 
@@ -209,6 +215,7 @@ def main():
             }""")
             assert visible >= 3, (width, visible)
         page.set_viewport_size({'width': 390, 'height': 844})
+        page.locator('#toast').wait_for(state='hidden')
         page.screenshot(path=str(screenshots / 'nutrition-simple-empty-390.png'))
         page.locator('[data-nd="diet"]').click()
         assert page.locator('dialog[open]').count() == 1
@@ -368,6 +375,7 @@ def main():
             page.set_viewport_size({'width': width, 'height': 844})
             page.evaluate('window.scrollTo(0,0)')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), width
+        page.locator('#toast').wait_for(state='hidden')
         page.screenshot(path=str(screenshots / 'nutrition-simple-recorded-390.png'), full_page=True)
         draft_recovery(context, snapshot(page), errors)
         assert errors == [], errors

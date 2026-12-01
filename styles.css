@@ -1909,6 +1909,8 @@ html:has(.focus-cardio-dialog[open]){overflow:hidden}
 .nd-simple .nd-date-stick{padding:6px 0;background:var(--bg)}
 .nd-simple .nd-date-stick.nd-is-stuck{box-shadow:0 5px 12px #03081080}
 .nd-simple .nd-date-center{min-height:44px;border-color:#40556a;background:#172432}
+.nd-simple .nd-date-center input{color-scheme:dark}
+.nd-simple .nd-date-center input::-webkit-calendar-picker-indicator{filter:none;opacity:1}
 .nd-simple .nd-date-center.nd-date-current{border-color:#719345}
 .nd-simple .nd-date-center label span{font-size:12px;color:#bbc9d6}
 .nd-simple .nd-date-center label strong{font-size:15px}

@@ -5,6 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
+RELEASE='20261130-meals-simple1'
+CACHE=f'forja-shell-v84-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -26,8 +28,16 @@ try:
         page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='load')
         page.locator('#screen h1').wait_for()
         assert page.evaluate("window.isSecureContext")
-        page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=60000)
-        assert page.evaluate("navigator.serviceWorker.controller.scriptURL.includes('20261130-focus-clean1')")
+        page.wait_for_function("navigator.serviceWorker.controller !== null && navigator.serviceWorker.controller.state === 'activated'",timeout=60000)
+        worker_url=f'http://127.0.0.1:{server.server_port}/sw.js?v={RELEASE}'
+        assert page.evaluate("navigator.serviceWorker.controller.scriptURL")==worker_url
+        assert page.evaluate("""async ({cacheName,release}) => {
+            if (!await caches.has(cacheName)) return false;
+            const cache=await caches.open(cacheName);
+            const paths=['app.js','assets/muay/reverse-lunge-start.webp','assets/muay/reverse-lunge-end.webp'];
+            const responses=await Promise.all(paths.map(path=>cache.match(new URL(path+'?v='+release,location.href).href)));
+            return responses.every(response=>response && response.ok);
+        }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
         page.get_by_role('button',name='Registrar Muay Thai').click()
         page.locator('.muay-available-visuals > summary').click()
         thumb=page.locator('.muay-available-visuals [data-drill="reverse-lunge"]')
@@ -58,6 +68,7 @@ try:
         ctx.set_offline(True)
         page.reload(wait_until='load')
         page.locator('.muay-home-guided').wait_for()
+        assert page.evaluate("navigator.serviceWorker.controller.scriptURL")==worker_url
         assert page.evaluate("localStorage.getItem('forja.academia.v1')")==saved
         page.locator('.muay-home-catalog > summary').click()
         page.locator('.muay-home-focus').filter(has=page.locator('[data-home-drill="reverse-lunge"]')).locator('summary').click()
