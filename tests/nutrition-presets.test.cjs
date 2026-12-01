@@ -49,13 +49,18 @@ test('unknown and unit portions never become fake grams or zero-energy values',(
  const totals=N.recordedBreakdown([entry],day);
  assert.ok(totals.counts.energyKcal.unknown>=2);
 });
-test('diary displays prescribed alternatives and numeric quantities without creating entries',()=>{
+test('prescrição permanece disponível como dados sem virar formulário ou consumo no diário',()=>{
  const archive=N.archive();const saved=JSON.stringify(archive);
  const html=UI.render({archive,date:day,balanceDate:day});
- for(const value of ['data-plan-choice','data-plan-qty','Rap10','Pão de hambúrguer','Comi outra coisa','Ver as outras 4 opções'])assert.match(html,new RegExp(value));
+ assert.match(html,/data-nd="diet"[^>]*>Minha dieta<\/button>/);
+ assert.doesNotMatch(html,/data-plan-choice|data-plan-qty|data-nd="plan-confirm"|Comi outra coisa/);
  assert.equal(JSON.stringify(archive),saved);
+ assert.equal(PLAN.forMeal('breakfast').length,5);
+ assert.equal(PLAN.forMeal('dinner').length,3);
  const entry=PLAN.makeEntry('breakfast-shake',day,id);archive.entries.push(entry);
+ const snapshot=structuredClone(archive);
  const updated=UI.render({archive,date:day,balanceDate:day});
- const breakfast=updated.match(/<section class="card nd-meal">[\s\S]*?<\/section>/);
- assert.ok(breakfast);assert.doesNotMatch(breakfast[0],/data-nd="plan-confirm"/);
+ assert.match(updated,/Ver 4 alimento\(s\)/);
+ assert.doesNotMatch(updated,/data-plan-choice|data-nd="plan-confirm"/);
+ assert.deepEqual(archive,snapshot);
 });

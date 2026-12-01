@@ -13,7 +13,7 @@ test('snapshot estimado segue separado e editável; textos são escapados',()=>{
  assert.equal(N.observedTotals([e],e.date).totals.energyKcal,null);
 });
 
-test('café da manhã tem três anéis, lista recolhida e linhas nutricionais individuais',()=>{
+test('café da manhã mantém alimentos e porções editáveis em lista recolhida',()=>{
  const id=prefix=>prefix+'-synthetic';
  const yogurt=CAT.makeItem('photo:itambe-zero-morango-200g','pack',1,id);
  const banana=CAT.makeItem('ref:generic-173944','medium',1,id);
@@ -23,18 +23,21 @@ test('café da manhã tem três anéis, lista recolhida e linhas nutricionais in
  const archive=N.archive();
  archive.entries.push(meal);
  const html=UI.render({archive,date:meal.date});
- assert.match(html,/class="nd-meal-macro-row"/);
- assert.equal((html.match(/class="nd-meal-macro"/g)||[]).length,3);
+ assert.doesNotMatch(html,/class="nd-meal-macro/);
+ assert.equal((html.match(/class="nd-food-line"/g)||[]).length,2);
+ assert.match(html,/data-item-index="0" aria-label="Editar Itambé/);
+ assert.match(html,/data-item-index="1" aria-label="Editar Banana/);
  assert.match(html,/class="nd-meal-details"/);
  assert.doesNotMatch(html,/<details class="nd-meal-details" open/);
  assert.match(html,/Ver 2 alimento\(s\)/);
- assert.match(html,/<th scope="col"><abbr title="Proteínas em gramas">P \(g\)<\/abbr><\/th>/);
- assert.match(html,/Fib \(g\)/);
+ assert.match(html,/1 porção\(ões\)/);
+ assert.match(html,/118 g/);
  assert.match(html,/Itambé morango/);
  assert.match(html,/Banana crua/);
- assert.match(html,/6<\/td>/); // Itambé protein per actual package, not per 100 g
- assert.match(html,/—<\/td>/); // Fiber from unprovided labels stays unknown
- assert.match(html,/Anéis = parcela da meta diária/);
+ assert.equal(yogurt.nutrientsPerServing.proteinG,6);
+ assert.ok(yogurt.nutrientsPerServing.fiberG==null);
+ assert.equal(yogurt.grams,200);
+ assert.doesNotMatch(html,/Anéis = parcela da meta diária/);
  assert.doesNotMatch(html,/Itambé zero lactose morango, pote 200 g · Banana crua/);
 });
 test('no empty-ring cards, no invented macros or meal targets, escaping still applied',()=>{
@@ -46,27 +49,30 @@ test('no empty-ring cards, no invented macros or meal targets, escaping still ap
  const meal={id:'unknown-breakfast',date:'2026-11-15',mealType:'breakfast',items:[item]};
  archive.entries.push(meal);
  const rendered=UI.render({archive,date:meal.date});
- assert.match(rendered,/nd-meal-macro-ring/);
- assert.match(rendered,/—<\/span>/);
+ assert.doesNotMatch(rendered,/nd-meal-macro-ring|class="nd-daily-track"/);
+ assert.match(rendered,/<strong>—<\/strong>/);
+ assert.equal((rendered.match(/<strong>— g<\/strong>/g)||[]).length,4);
  assert.doesNotMatch(rendered,/<img src=/);
  assert.match(rendered,/&lt;img/);
- assert.match(rendered,/Informação incompleta/);
+ assert.match(rendered,/sem calorias disponíveis/);
+ assert.match(rendered,/não zero/);
 });
 
 
-test('energia exibida sem meta numérica dentro do anel, com rótulo visível ao lado',()=>{
+test('energia e nutrientes registrados ficam claros quando ainda não há meta',()=>{
  const archive=N.archive();
  const item=CAT.makeItem('photo:itambe-zero-morango-200g','pack',1,p=>p+'-sample');
  archive.entries.push({id:'m-ux19',date:'2026-11-15',mealType:'breakfast',items:[item]});
  const html=UI.render({archive,date:'2026-11-15'});
- assert.match(html,/class="nd-ring-inner"/);
- assert.match(html,/class="nd-ring-unit">kcal/);
- assert.match(html,/class="nd-ring-goal">Meta não informada/);
+ assert.match(html,/<strong>52<\/strong><span>kcal registradas · sem meta/);
+ assert.match(html,/Proteínas 6 g/);
+ assert.match(html,/<details class="nd-nutrients"><summary>/);
+ assert.doesNotMatch(html,/class="nd-ring|class="nd-daily-track"/);
  assert.doesNotMatch(html,/<small>\/ — kcal<\/small>/);
  assert.match(html,/nd-food-thumb/);
  assert.match(html,/data-food-icon="yogurt"/);
- assert.match(html,/nd-food-table/);
- assert.match(html,/6<\/td>/);
+ assert.match(html,/class="nd-food-line"/);
+ assert.match(html,/aria-label="Editar Itambé zero lactose morango, pote 200 g, 1 porção\(ões\) · 200 g"/);
 });
 test('renderização de alimentos antigos mantém nutrientes e usa ilustrações offline',()=>{
  const item=CAT.makeItem('ref:generic-173944','medium',1,p=>p+'-sample');
@@ -112,31 +118,37 @@ test('dados desconhecidos mantêm subtotais por nutriente sem assumir ingestão 
 });
 
 
-test('atalho de dividir porção aparece no diário sem lançar nada automaticamente',()=>{
+test('dividir porção fica em opções recolhidas sem lançar nada automaticamente',()=>{
  const archive=N.archive();
  const html=UI.render({archive,date:'2026-11-15'});
  assert.match(html,/data-nd="shared"/);
+ assert.match(html,/<details class="nd-more-options"><summary>Mais opções/);
  assert.match(html,/Dividir uma porção/);
+ assert.doesNotMatch(html,/<details class="nd-more-options" open/);
  assert.equal(archive.entries.length,0);
 });
 
 
-test('UX41: native diary hierarchy displays macros, sticky day and five distinct meal pictograms',()=>{
+test('diário compacto apresenta data, resumo, cinco refeições e dieta opcional',()=>{
  const a=N.archive();
  const html=UI.render({archive:a,date:'2026-11-16',balanceDate:'2026-11-16'});
- assert.match(html,/class="nd-overview"/);
+ assert.match(html,/class="nd-daily-summary(?: is-empty)?"/);
  assert.match(html,/class="nd-date-stick"/);
- assert.match(html,/class="nd-kcal-main"/);
+ assert.match(html,/class="nd-daily-energy nd-daily-empty"/);
+ assert.match(html,/data-nd="diet"[^>]*>Minha dieta<\/button>/);
+ assert.doesNotMatch(html,/data-plan-choice|data-plan-qty|nd-metabolism|class="nd-balance"|nd-collapse/);
+ assert.ok(html.indexOf('class="nd-date-stick"')<html.indexOf('class="nd-daily-summary'));
  assert.equal((html.match(/class="nd-meal-symbol"/g)||[]).length,5);
  for(const type of ['breakfast','lunch','snack','dinner','supper'])
    assert.match(html,new RegExp('data-meal-kind="'+type+'"'));
  assert.equal((html.match(/class="nd-meal-top"/g)||[]).length,5);
- assert.match(html,/Nenhuma refeição registrada neste dia/);
+ assert.match(html,/Sem registros hoje/);
+ assert.doesNotMatch(html,/0 kcal registradas|class="nd-daily-track"/);
  assert.match(html,/Não representa o consumo total do dia/);
  assert.match(html,/data-nd="shared"/);
  assert.doesNotMatch(html,/aria-label="Calorias gastas"/);
 });
-test('UX41: recorded energy displays a subtotal, not invented full-day consumption',()=>{
+test('energia registrada continua um subtotal dos lançamentos',()=>{
  const a=N.archive(),date='2026-11-16';
  const item=CAT.makeItem('photo:itambe-zero-morango-200g','pack',1,p=>p+'-ux41');
  a.entries.push({id:'m-ux41',date,mealType:'breakfast',items:[item]});
