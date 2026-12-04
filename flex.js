@@ -5,6 +5,13 @@
   // Curated offline catalogue. Stable IDs prevent changing the identity of
   // an exercise when an individual workout or a future template is edited.
   const catalog = [
+    // Graviton: dois padrões distintos; a carga é CONTRAPESO (assistência), não resistência.
+    ['graviton-barra', 'Graviton · barra fixa assistida', 'A', 'Graviton / barra assistida', 'Costas / bíceps', 3, 6, 12, 5, 'kg assistência', false,
+      ['graviton','barra assistida','barra fixa assistida','pull up assistido','chin up assistido']],
+    ['graviton-paralelas', 'Graviton · paralelas assistidas', 'B', 'Graviton / paralelas', 'Peito / tríceps', 3, 8, 12, 5, 'kg assistência', false,
+      ['graviton','paralelas assistidas','mergulho assistido','dip assistido','triceps graviton']],
+    ['abdominal-inclinado', 'Abdominal inclinado no banco', 'A', 'Banco abdominal inclinado', 'Abdômen', 3, 10, 20, 1, 'kg', false,
+      ['abdominal inclinado','abdominal banco inclinado','abdominal declinado','decline crunch','decline sit up','crunch inclinado']],
     ['puxada-neutra', 'Puxada alta · pegada neutra', 'A', 'Polia', 'Costas', 3, 8, 12, 5, 'kg', false,
       ['puxada neutra','puxada alta neutra','pulldown neutral grip']],
     ['remada-unilateral-halter', 'Remada unilateral com halter', 'A', 'Halteres', 'Costas', 3, 8, 12, 2.5, 'kg/halter'],
@@ -126,12 +133,13 @@
     ['extensao-lombar-45', 'Extensão de quadril no banco 45°', 'D', 'Banco 45°', 'Glúteos / posteriores (lombar estabiliza)', 2, 10, 15, 1, 'kg', false, ['banco romano','extensão 45','hip extension']],
   ].map(([id,name,group,equipment,muscle,sets,low,high,step,unit='kg',knee=false,aliases=[]]) =>
     ({id,name,group,equipment,muscle,sets,low,high,step,unit,knee,aliases,mode:'double',active:false,
+      ...(['graviton-barra','graviton-paralelas'].includes(id)?{assistance:true,loadDirection:'decrease'}:{}),
       ...(['pallof-press','abdominal-bicicleta','flexao-lateral-polia','dead-bug','woodchop-polia','passada-lateral-halter'].includes(id)?{repPerSide:true}:{}),
       ...(['prancha-frontal','prancha-joelhos','prancha-lateral'].includes(id)?
         {mode:'isometric',bodyweight:true,timeBased:true}:{}),
       ...(['prancha-lateral'].includes(id)?{repPerSide:true}:{}),
-      ...(['abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
-      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
+      ...(['abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
+      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
   const REASONS = {
     '': 'Prefiro não informar',
     tempo: 'Tempo disponível',
