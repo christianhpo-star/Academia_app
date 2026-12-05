@@ -910,6 +910,7 @@
       root.requestAnimationFrame(()=>{scrollQueued=false;syncScroll();});
     }
     return {render:()=>render({archive:archive(),date:day,limit,state:get(),balanceDate:today()}),goals,
+      selectToday(){day=today();},
       mount(){const screen=document.querySelector('.nutrition-screen');if(!screen)return;
         screen.addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(b){e.stopPropagation();action(b);}});
         screen.addEventListener('change',e=>{

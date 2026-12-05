@@ -1,0 +1,3 @@
+# FORJA v90 — central do dia
+Base v89 1105e070eaabf037ecf77bd9f62a3085f3a7403a. Branch dependente, sem merge ou publicação.
+Primeiro incremento: título e data, treino prioritário, outros treinos, registros diários. Preserva alertas de recuperação/joelho, rotina e lembretes. Resumo alimentar usa recordedBreakdown, meta ativa e ajuste aceito do motor existente, sem gravar dados nem equiparar ausência a zero. Atalho da home abre hoje; a navegação normal do diário mantém a seleção. Passos exibem estado e valor registrados, com formulário existente. Sem marca externa, dependências ou migração. Cache home-day1. Teste de navegação, estado vazio, passos e larguras 320–768. Revisão visual e CI pendentes. Próximo incremento: facilitar lançamento alimentar.
