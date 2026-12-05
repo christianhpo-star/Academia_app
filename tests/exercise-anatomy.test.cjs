@@ -67,7 +67,7 @@ test('leg variants are mapped by movement rather than by their training block',(
     {ids:'pull-through-polia',view:'back',main:['glutes'],assist:['hamstrings']},
     {ids:'sumo-maquina agachamento-sumo-halter',view:'back',main:['glutes'],assist:['quadriceps','adductors']},
     {ids:'abdutora abducao-polia',view:'back',main:['hipAbductors'],assist:[]},
-    {ids:'extensao-lombar-45',view:'back',main:['glutes','hamstrings'],assist:[]},
+    {ids:'extensao-lombar-45 extensao-lombar-horizontal',view:'back',main:['glutes','hamstrings'],assist:[]},
     {ids:'passada-lateral-halter',view:'back',main:['hipAbductors','glutes'],assist:['quadriceps']},
     {ids:'panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-unilateral-pe panturrilha-smith panturrilha-sentada-maquina',view:'back',main:['calves'],assist:[]}
   ];
