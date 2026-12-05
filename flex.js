@@ -140,7 +140,7 @@
       ...(['prancha-frontal','prancha-joelhos','prancha-lateral'].includes(id)?
         {mode:'isometric',bodyweight:true,timeBased:true}:{}),
       ...(['prancha-lateral'].includes(id)?{repPerSide:true}:{}),
-      ...(['abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
+      ...(['extensao-lombar-horizontal','abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
       ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
   const REASONS = {
     '': 'Prefiro não informar',
