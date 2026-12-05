@@ -708,8 +708,7 @@
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
     return '<section class="card home-steps-quick" aria-labelledby="home-steps-title">'+
-      '<div class="row-between"><div><p class="eyebrow">REGISTRO DIÁRIO</p><h2 class="section-title" id="home-steps-title">Passos de hoje</h2></div><span class="home-steps-status">'+(current?'Registrado':'Ainda não informado')+'</span></div>'+
-      '<p class="small muted">Informe o total do Samsung Health ao final do dia.</p>'+
+      '<div class="row-between"><div><h2 class="section-title" id="home-steps-title">Passos de hoje</h2><p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro')+'</p></div><span class="home-steps-status">'+(current?'Registrado':'Samsung Health')+'</span></div>'+
       '<form id="home-steps-form" class="home-steps-form">'+
       '<div class="field"><label for="home-step-date">Data</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
       '<div class="field"><label for="home-step-count">Número de passos</label><input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
@@ -725,12 +724,31 @@
     if(!save()){state.activitySteps=before;return notify('Não foi possível salvar os passos. O histórico foi preservado.');}
     render();notify('Passos registrados para '+dateBR(date)+'.');
   }
+  // Home reads the same recorded subtotal and accepted target as the diary.
+  // Unknown energy is never represented as zero or as a complete day's intake.
+  function renderHomeNutrition(){
+    const date=today(),archive=state.nutrition;
+    const totals=NUTRITION.recordedBreakdown(archive.entries,date);
+    const base=window.ForjaNutritionGoals.active(archive.settings,date);
+    const adjusted=window.ForjaEnergyBalance?.planForDay(archive,state,date);
+    const goal=(adjusted&&base?adjusted.values:base?.values)?.energyKcal;
+    const kcal=totals.totals.energyKcal,quality=totals.counts.energyKcal;
+    const approximate=quality.estimated>0||quality.unknown>0;
+    const value=totals.mealsRecorded?(kcal==null?'Calorias não informadas':(approximate?'≈ ':'')+fmt(kcal)+' kcal registradas'):'Sem registros hoje';
+    const target=goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada';
+    const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
+    return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
+      '<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
+      (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
+      (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
+      '</span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
+  }
   function renderHome() {
     const next=getNext(),plan=next.id?planFor(next.id):null;
     const pending=dueKnee(),check=checkin();
     const checkLabel=check ? (check.energy==='baixa'?'Pouca energia':check.energy==='boa'?'Bem recuperado':'Energia normal') : 'Não informado';
     const block=ui.draft?planFor(ui.draft.planId):null;
-    return `${headline('Hoje','Seu próximo passo.')}
+    return `<header class="home-day-heading"><div><p class="eyebrow">CENTRAL DO DIA</p><h1 class="page-title">Hoje</h1></div><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-primary card" aria-labelledby="home-primary-title">
         <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':next.rest?'RECUPERAÇÃO SUGERIDA':'TREINO SUGERIDO'}</span>
           ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):next.rest?'Descanso':`Bloco ${next.id}`,ui.draft||!next.rest?'green':'amber')}</div>
@@ -754,13 +772,20 @@
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
-      <div class="home-minimal-links" role="group" aria-label="Registros rápidos">
-        <button class="home-muay-link" data-action="open-muay"><span>Registrar Muay Thai</span><span aria-hidden="true">›</span></button>
-        <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
-        <button class="home-muay-link" data-action="nutrition-open"><span>Registrar alimentação</span><span aria-hidden="true">›</span></button>
-      </div>
-      ${homeStepsCard()}
-      ${renderDailyRoutine()}
+      <section class="home-task-section" aria-labelledby="home-other-training">
+        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
+        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
+          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
+          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
+        </div>
+      </section>
+      <section class="home-task-section" aria-labelledby="home-daily-records">
+        <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
+        ${renderHomeNutrition()}
+        ${diary.homeClosing()}
+        ${homeStepsCard()}
+        ${renderDailyRoutine()}
+      </section>
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
   }
@@ -2853,7 +2878,10 @@
       handleReminderAction(btn);return;
     }
     if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);document.getElementById('goal-form')?.scrollIntoView({block:'start'});return;}
+    if(action==='nutrition-close-day'){diary.openClosing();return;}
+    if(action==='nutrition-close-dismiss'){diary.dismissClosing();render();return;}
     if(action==='nutrition-open'||action==='nutrition-goals'){
+      if(btn.dataset.homeToday==='true')diary.selectToday();
       ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);
       if(action==='nutrition-goals')diary.goals();return;
     }
@@ -3647,11 +3675,22 @@
     if(ui.tab==='home')render();
     else if(ui.tab==='progress'&&ui.evolutionView==='training')refreshMuscleMap();
   }
+  // Refresh the optional home suggestion when a retained PWA is resumed after
+  // the configured hour; never replace an open editor or write a diary entry.
+  function refreshClosingPrompt(){
+    if(ui.tab!=='home'||document.querySelector('dialog[open]'))return;
+    const nutrition=document.querySelector('.home-nutrition-link');
+    if(!nutrition)return;
+    const existing=document.querySelector('.home-day-close-card');
+    const html=diary.homeClosing();
+    if(existing&&!html)existing.remove();
+    else if(!existing&&html)nutrition.insertAdjacentHTML('afterend',html);
+  }
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible')refreshOnNewDay();
+    if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();mountRestTimer();});
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);
@@ -3662,7 +3701,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-muay-compact1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-close-day1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

@@ -54,7 +54,9 @@ with sync_playwright() as p:
     context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='pt-BR')
     errors = []
     page = open_app(context, {}, errors)
-    assert 'Seu próximo passo.' in page.locator('#screen').inner_text()
+    assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
+    assert page.locator('.home-primary').is_visible()
+    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
     assert 'Bloco A' in page.locator('#screen').inner_text()
     page.get_by_role('button', name='Escolher outro bloco').click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
@@ -101,7 +103,9 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Início', exact=True).click()
     home = page.locator('#screen').inner_text()
     assert 'Bloco A' in home
-    assert 'Seu próximo passo.' in home and 'Treino sugerido' in home.lower() or 'Seu próximo passo.' in home
+    assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
+    assert page.locator('.home-primary').is_visible()
+    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
     page.get_by_role('button', name='Treinos', exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()

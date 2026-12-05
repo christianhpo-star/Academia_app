@@ -283,6 +283,28 @@ def main():
         assert breakfast['items'][0]['quantity'] == 1
         assert entries(page)[:2] == historic
 
+        # Search is exhaustive and ranks personal history before new foods.
+        current = copy.deepcopy(entries(page))
+        page.locator('.nd-meal-top [data-nd="add"][data-meal="lunch"]').click()
+        page.locator('#nd-search').fill('a')
+        expected = page.evaluate("window.ForjaNutritionCatalog.search('a').map(f=>f.id)")
+        actual = page.locator('#nd-results [data-nd="pick"]').evaluate_all("nodes => nodes.map(node=>node.dataset.id)")
+        assert len(expected)>6
+        assert set(actual)==set(expected) and len(actual)==len(expected)
+        assert page.locator('#nd-results [data-nd="all"]').count()==0
+        page.locator('#nd-search').fill('bife de boi')
+        shortcut = page.locator('#nd-results .nd-recent-search[data-id="historic-beef"]')
+        assert shortcut.count() == 1
+        assert '121' in shortcut.inner_text()
+        assert page.locator('[data-nd="pick"][data-id="taco:2011:346"]').count() == 1
+        shortcut.click()
+        one_editor(page)
+        assert page.locator('#nd-qty-0').input_value() == '121'
+        page.locator('#nd-qty-0').fill('123,5')
+        assert entries(page) == current
+        discard(page)
+        assert entries(page) == current
+
         # Repeating yesterday is reviewable and preserves the historic entry.
         current = copy.deepcopy(entries(page))
         page.locator('.nd-meal-top [data-nd="add"][data-meal="lunch"]').click()
