@@ -2093,3 +2093,88 @@ html:has(.nd-editor[open]){overflow:hidden}
   .nd-editor .nd-editor-meta .field-row{grid-template-columns:1fr}
   .nd-editor .nd-save.nd-save-sticky{padding-left:12px;padding-right:12px}
 }
+
+
+/* FORJA UI System v88 — shared presentation primitives.
+   Keep existing semantic colors and layout/validation contracts. This layer is
+   intentionally incremental: no new dependencies, DOM or storage keys. */
+:root {
+  --forja-space-1: 4px;
+  --forja-space-2: 8px;
+  --forja-space-3: 12px;
+  --forja-space-4: 16px;
+  --forja-space-5: 20px;
+  --forja-radius-control: 12px;
+  --forja-radius-panel: 16px;
+  --forja-radius-small: 8px;
+  --forja-touch: 44px;
+  --forja-action-height: 48px;
+  --forja-type-label: 13px;
+  --forja-type-action: 14px;
+  --forja-type-input: 16px;
+  --forja-type-number: 24px;
+  --forja-surface-input: #101e2b;
+  --forja-border-input: #8299a8;
+  --forja-text-secondary: #b4c7d5;
+  --forja-focus: var(--blue);
+  --forja-accent: var(--lime);
+}
+/* Shared control geometry; existing narrow-screen layouts remain in charge. */
+.primary, .secondary, .ghost, .danger-button {
+  border-radius: var(--forja-radius-control);
+  min-height: var(--forja-touch);
+  font-size: var(--forja-type-action);
+}
+.primary { min-height: var(--forja-action-height); }
+.card, .evo-section { border-radius: var(--forja-radius-panel); }
+.top-settings { border-radius: var(--forja-radius-control); }
+.nav-link { min-height: var(--forja-touch); }
+.nav-link[aria-current="page"] { color: var(--forja-accent); }
+:where(button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--forja-focus);
+  outline-offset: 2px;
+}
+/* Use tabular numbers and a single input treatment where precision matters.
+   Do not remove field labels, RIR instructions, warnings or save status. */
+.focused-series, .full-exercise-fold {
+  border-radius: var(--forja-radius-control);
+}
+.focused-number-field, .focused-rir-field {
+  font-size: var(--forja-type-label);
+}
+.focused-number-field input, .focused-rir-field select {
+  background: var(--forja-surface-input);
+  border-color: var(--forja-border-input);
+  border-radius: var(--forja-radius-control);
+  min-height: 54px;
+}
+.focused-number-field input {
+  font-size: var(--forja-type-number);
+  font-variant-numeric: tabular-nums;
+}
+.focused-number-field small, .focused-rir-field small {
+  color: var(--forja-text-secondary);
+}
+.focused-series-confirm { min-height: var(--forja-action-height); }
+.focused-reference-line { border-radius: var(--forja-radius-small); }
+.nd-simple .nd-daily-summary { border-radius: var(--forja-radius-panel); }
+.nd-simple .nd-meal, .nd-simple .nd-meal .nd-add {
+  border-radius: var(--forja-radius-control);
+}
+.nd-editor .field input, .nd-editor .field select, .nd-editor .field textarea {
+  font-size: var(--forja-type-input);
+  border-radius: var(--forja-radius-control);
+}
+.nd-editor .nd-item-quantity input { font-size: 17px; font-variant-numeric: tabular-nums; }
+.nd-editor .nd-save-sticky button, .evo-cta {
+  border-radius: var(--forja-radius-control);
+  min-height: var(--forja-action-height);
+}
+.evo-tabs button { min-height: var(--forja-touch); }
+.evo-tabs, .nd-editor .nd-editor-tabs { border-radius: var(--forja-radius-control); }
+/* Compact spaces must not increase minimum column width or hide controls. */
+@media (max-width: 355px) {
+  .focused-set-fields { gap: var(--forja-space-2); }
+  .focused-series-editor { padding: var(--forja-space-2); }
+  .focused-number-field > span { overflow-wrap: anywhere; }
+}
