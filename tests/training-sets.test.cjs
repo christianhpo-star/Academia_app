@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const SETS = require('../training-sets.js');
 const set = (load = 0, reps = 12, warmup = false) => ({load, reps, warmup});
 
-test('zero external load is valid only for the two reviewed bodyweight IDs', () => {
-  for (const id of ['abdominal-solo', 'abdominal-inverso']) {
+test('zero external load is valid for reviewed bodyweight IDs including inclined crunch and lumbar extension', () => {
+  for (const id of ['abdominal-solo', 'abdominal-inverso', 'abdominal-inclinado', 'extensao-lombar-horizontal', 'extensao-lombar-45']) {
     assert.equal(SETS.allowsZero(id), true);
     assert.equal(SETS.allowsZero({id}), true);
     assert.equal(SETS.performed(set(), id), true);
