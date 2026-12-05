@@ -1065,6 +1065,25 @@
     return [['','Não informado'],['0','0 · Sem dor'],['1','1 · Mínima'],['2','2 · Leve'],['3','3 · Moderada'],['4','4 · Importante'],['5','5+ · Forte']]
       .map(([v,label])=>`<option value="${v}" ${String(current??'')===v?'selected':''}>${label}</option>`).join('');
   }
+  // Preserve contextual panels and focus across the academy editor's render cycle.
+  // These transient UI values never enter the saved training schema.
+  function renderAcademyUpdate(button, added=false){
+    const scroll=window.scrollY;
+    const panels=[...document.querySelectorAll('[data-muay-panel][open]')].map(node=>node.dataset.muayPanel);
+    const data={...button.dataset};
+    render();
+    document.querySelectorAll('[data-muay-panel]').forEach(node=>{
+      if(panels.includes(node.dataset.muayPanel))node.open=true;
+    });
+    window.scrollTo(0,scroll);
+    const target=[...document.querySelectorAll('.muay-academy-editor [data-action],.muay-academy-session [data-action]')].find(node=>
+      Object.entries(data).every(([key,value])=>node.dataset[key]===value));
+    if(target&&!target.disabled){
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest'});
+    }
+    if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
+  }
   function renderMuay() {
     return '<div class="tabs muay-mode-tabs"><button class="tab-chip" data-action="mode-strength">Musculação</button><button class="tab-chip selected" aria-current="page">Muay Thai</button></div>' +
       M.renderPage(state.muay,today(),recoverySettings())+
@@ -3249,10 +3268,10 @@
         if(prepared.error)return notify(prepared.error);
         draft.activities.push(prepared.activity);
         if(!save()){draft.activities.pop();return notify('Não foi possível salvar este bloco.');}
-        render();return;
+        renderAcademyUpdate(btn,true);return;
       }
       if(!save()){draft.quick=before;return notify('Não foi possível atualizar o registro.');}
-      render();return;
+      renderAcademyUpdate(btn);return;
     }
     if(action==='muay-preset' || action==='muay-custom'){
       const d=state.muay.draft;
@@ -3643,7 +3662,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-rest1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-muay-compact1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
