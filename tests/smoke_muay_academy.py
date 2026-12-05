@@ -54,6 +54,9 @@ with sync_playwright() as p:
     assert page.locator('[data-action="muay-quick-mode"][data-value="exhaustion"]').get_attribute('aria-pressed') == 'true'
     assert page.locator('[data-action="muay-quick-choice"][data-quick-field="preset"][data-value="50"]').get_attribute('aria-pressed') == 'true'
     assert page.get_by_text('Registrar treino na academia').count() == 1
+    assert page.locator('[data-muay-chip-group="limb"]').count() == 1
+    assert page.locator('[data-muay-chip-group="preset"]').count() == 1
+    assert page.locator('.muay-block-count').inner_text() == '0 blocos registrados'
     page.locator('[data-action="muay-quick-add"]').click()
     assert page.locator('.muay-academy-record').count() == 1
     assert '50 repetições por lado' in page.locator('.muay-academy-record').first.inner_text()
@@ -62,6 +65,8 @@ with sync_playwright() as p:
     for strike in ['jab', 'direto', 'chute_d', 'cruzado', 'joelho_d']:
         page.locator('[data-action="muay-combo-add"][data-value="%s"]' % strike).click()
     assert page.locator('.muay-combo-steps li').count() == 5
+    assert page.locator('[data-action="muay-combo-add"][data-value="joelho_d"]').evaluate('el => el === document.activeElement')
+    assert page.locator('#muay-sequence-minutes').bounding_box()['y'] < page.locator('.muay-combo-steps').bounding_box()['y']
     assert page.locator('#muay-sequence-minutes').input_value() == '5'
     page.locator('[data-action="muay-quick-add"]').click()
     assert page.locator('.muay-academy-record').count() == 2
@@ -69,10 +74,17 @@ with sync_playwright() as p:
     page.locator('[data-action="muay-quick-mode"][data-value="sparring"]').click()
     page.locator('[data-action="muay-quick-choice"][data-quick-field="exchange"][data-value="three"]').click()
     page.locator('[data-action="muay-quick-choice"][data-quick-field="rules"][data-value="kicks"]').click()
+    contact = page.locator('[data-muay-panel="contact"]')
+    contact.locator('summary').click()
+    contact.locator('[data-quick-field="contact"][data-value="technical"]').click()
+    assert contact.evaluate('el => el.open')
+    assert contact.locator('[data-value="technical"]').get_attribute('aria-pressed') == 'true'
+    assert contact.locator('[data-value="technical"]').evaluate('el => el === document.activeElement')
     page.locator('#muay-spar-rounds').fill('2')
     page.locator('#muay-spar-minutes').fill('4')
     page.locator('[data-action="muay-quick-add"]').click()
     assert page.locator('.muay-academy-record').count() == 3
+    assert page.locator('.muay-block-count').inner_text() == '3 blocos registrados'
     assert '2 round(s) × 4 min' in page.locator('.muay-academy-record').last.inner_text()
     page.locator('[data-action="muay-effort"][data-value="7"]').click()
 
@@ -103,6 +115,7 @@ with sync_playwright() as p:
     assert saved['activities'][2]['category'] == 'sparring'
     assert saved['activities'][2]['sets'] == 2 and saved['activities'][2]['quantity'] == 4
     assert saved['activities'][2]['rules'] == 'kicks' and saved['activities'][2]['exchange'] == 'three'
+    assert saved['activities'][2]['contact'] == 'technical'
     assert record['muay']['draft'] is None
     page.locator('.muay-record > summary').first.click()
     assert '3 golpes' in page.locator('.muay-record').first.inner_text()

@@ -2178,3 +2178,151 @@ html:has(.nd-editor[open]){overflow:hidden}
   .focused-series-editor { padding: var(--forja-space-2); }
   .focused-number-field > span { overflow-wrap: anywhere; }
 }
+
+/* FORJA v89 — compact execution, not a second workout screen.
+   Keep one cardio module, all validation messages and native controls. */
+.workout-focus-bar.focus-compact-toolbar {
+  padding: var(--forja-space-3);
+  margin-bottom: var(--forja-space-2);
+}
+.focus-compact-toolbar .focus-mode-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: var(--forja-space-2);
+  align-items: center;
+}
+.focus-compact-toolbar .focus-mode-row strong { font-size: 14px; line-height: 1.35; }
+.focus-compact-toolbar .focus-mode-row button {
+  min-width: 0; min-height: var(--forja-touch); padding: 6px 9px; font-size: 12px;
+}
+.focus-compact-toolbar .focus-progress-label { line-height: 1.4; font-size: 12px; }
+.focus-compact-toolbar .focus-step {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr);
+  gap: var(--forja-space-2);
+  align-items: stretch;
+}
+.focus-compact-toolbar .focus-step:has(.focus-utilities:only-child) { grid-template-columns: 1fr; }
+.focus-compact-toolbar .focus-navigation {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-1);
+  width: auto; min-width: 0;
+}
+/* Override the earlier header-adjacent 8px margin, not the test. */
+.workout-focus-bar.focus-compact-toolbar .focus-step .focus-utilities {
+  margin: 0; display: flex; min-width: 0; align-items: stretch;
+}
+.focus-compact-toolbar .focus-navigation button,
+.focus-compact-toolbar .focus-utilities button {
+  width: 100%; min-width: 0; min-height: var(--forja-touch);
+  padding: 6px 3px; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere;
+}
+.focus-compact-toolbar .focus-exercise-list { margin-top: 6px; padding-top: 0; }
+.focused-exercise-card .workout-exercise-title h3 { font-size: clamp(17px,5vw,21px); }
+.focused-exercise-card .focused-series-list { margin-top: var(--forja-space-2); }
+.focused-exercise-card .focused-rir-field {
+  grid-template-columns: minmax(0,1fr) minmax(92px,.85fr);
+  gap: 3px var(--forja-space-2);
+  align-items: center;
+}
+.focused-exercise-card .focused-rir-field > span,
+.focused-exercise-card .focused-rir-field > small { grid-column: 1; }
+.focused-exercise-card .focused-rir-field > select {
+  grid-column: 2; grid-row: 1 / 3; min-height: var(--forja-touch); font-size: 14px;
+}
+@media(max-width:355px) {
+  .focus-compact-toolbar { padding: var(--forja-space-2); }
+  .focus-compact-toolbar .focus-step { gap: var(--forja-space-1); }
+  .focus-compact-toolbar .focus-mode-row button { max-width: 126px; }
+  .focused-exercise-card .focused-rir-field { grid-template-columns: minmax(0,1fr) minmax(80px,.9fr); }
+}
+
+/* v89: secondary actions remain available without lengthening the focused editor. */
+.focus-add-set { display: flex; justify-content: flex-end; margin: var(--forja-space-2) 0; }
+.focus-add-set button { min-height: var(--forja-touch); padding: 7px 14px; font-size: 14px; }
+.focus-exercise-tools {
+  border-top: 1px solid var(--line);
+  margin-top: var(--forja-space-2);
+  min-width: 0;
+}
+.focus-exercise-tools > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--forja-space-2); min-height: var(--forja-touch); padding: 6px 2px;
+  cursor: pointer; font-size: 14px; font-weight: 700; list-style: none;
+}
+.focus-exercise-tools > summary::-webkit-details-marker { display: none; }
+.focus-exercise-tools > summary::after { content: '⌄'; color: var(--lime); }
+.focus-exercise-tools[open] > summary::after { transform: rotate(180deg); }
+.focus-exercise-tools .quick-log-tools { margin: 0; background: transparent; border: 0; padding: 4px 0 8px; }
+.focus-exercise-tools .quick-log-buttons {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-2);
+}
+.focus-exercise-tools .quick-log-buttons button {
+  min-width: 0; min-height: var(--forja-touch); overflow-wrap: anywhere;
+}
+.focus-exercise-tools .card-footer {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch;
+  gap: 4px; margin-top: 4px; padding-top: 4px;
+}
+.focus-exercise-tools .card-footer button {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 12px;
+}
+
+/* Optional rest clock: one compact row, never blocks logging. */
+.focus-rest {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(64px,auto) minmax(66px,auto);
+  align-items: center; gap: var(--forja-space-2);
+  margin-top: var(--forja-space-2); padding: var(--forja-space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.focus-rest-copy { min-width: 0; display: grid; gap: 2px; }
+.focus-rest-copy span { font-size: 12px; color: var(--muted); }
+.focus-rest-copy strong { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.focus-rest.is-running .focus-rest-copy strong,
+.focus-rest.is-finished .focus-rest-copy strong { color: var(--lime); }
+.focus-rest select {
+  min-width: 0; max-width: 100%; min-height: var(--forja-touch);
+  padding: 6px; border-radius: var(--forja-radius-control);
+  background: var(--forja-surface-input); color: var(--text); border: 1px solid var(--forja-border-input);
+  font-size: 13px;
+}
+.focus-rest button { min-height: var(--forja-touch); min-width: 0; padding: 6px 9px; font-size: 13px; }
+.focus-rest-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.focus-rest.is-finished .focus-rest-status { position: static; grid-column: 1/-1; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 12px; color: var(--lime); }
+@media(max-width:355px){.focus-rest{gap:4px}.focus-rest select,.focus-rest button{padding:6px 4px}}
+
+/* FORJA v89 — compact academy blocks. No change to home or legacy editors. */
+.muay-academy-heading .page-title { margin-bottom: var(--forja-space-2); }
+.muay-academy-editor,.muay-academy-session { padding: var(--forja-space-3); }
+.muay-academy-editor>.row-between { align-items: center; gap: 6px; }
+.muay-academy-editor>.row-between h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+.muay-block-count { font-size: 12px; color: var(--lime); font-weight: 700; }
+.muay-academy-modes { margin: var(--forja-space-3) 0 var(--forja-space-2); gap: 4px; }
+.muay-academy-mode { min-height: var(--forja-touch); font-size: 13px; padding: 6px 4px; border-radius: var(--forja-radius-control); }
+.muay-academy-form { padding: 0; }
+.muay-academy-form h3 { font-size: 13px; margin: 10px 0 5px; }
+.muay-academy-chips { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+.muay-academy-chips[data-muay-chip-group="limb"],
+.muay-academy-chips[data-muay-chip-group="exchange"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.muay-academy-chip { min-width: 0; min-height: var(--forja-touch); padding: 6px 4px; font-size: 13px; overflow-wrap: anywhere; }
+.muay-academy-chips[data-muay-chip-group="preset"] button:last-child { grid-column: 1/-1; }
+.muay-academy-number { margin-top: 8px; max-width: none; }
+.muay-academy-number input,.muay-academy-number-row input { font-size: 18px; font-variant-numeric: tabular-nums; }
+.muay-academy-number-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-2); }
+.muay-academy-number-row label { font-size: 12px; overflow-wrap: anywhere; }
+.muay-academy-number-row input,.muay-academy-number-row select { min-width: 0; }
+.muay-academy-form .muay-academy-help { margin: 8px 0 0; padding: 8px; }
+.muay-academy-add { margin-top: var(--forja-space-3); min-height: var(--forja-action-height); }
+.muay-combo-steps { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; margin: 6px 0; }
+.muay-combo-steps li { padding: 2px 4px 2px 6px; gap: 3px; }
+.muay-combo-steps li span { min-width: 0; font-size: 12px; }
+.muay-combo-steps li button { min-height: 44px; font-size: 11px; padding: 4px 2px; }
+.muay-strike-grid { gap: 4px; margin: 6px 0; }
+.muay-strike-add { min-height: var(--forja-touch); padding: 6px; font-size: 13px; }
+.muay-academy-records { gap: 4px; margin-top: 8px; }
+.muay-academy-record { padding: 7px 8px; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.muay-academy-record button { min-height: var(--forja-touch); padding: 4px; }
+@media(max-width:355px){
+  .muay-academy-editor,.muay-academy-session { padding: 10px; }
+  .muay-academy-mode,.muay-academy-chip { font-size: 12px; }
+  .muay-combo-steps { grid-template-columns: minmax(0,1fr); }
+}

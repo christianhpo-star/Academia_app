@@ -504,7 +504,7 @@
   }
 
   function academyChips(options,field,current,label){
-    return '<div class="muay-academy-chips" role="group" aria-label="'+esc(label)+'">'+
+    return '<div class="muay-academy-chips" data-muay-chip-group="'+esc(field)+'" role="group" aria-label="'+esc(label)+'">'+
       Object.entries(options).map(([value,name])=>
         '<button type="button" class="muay-academy-chip'+(String(current)===String(value)?' selected':'')+
         '" data-action="muay-quick-choice" data-quick-field="'+esc(field)+'" data-value="'+esc(value)+
@@ -529,7 +529,7 @@
     const ladderSum=q.preset==='ladderCumulative'?to*(to+1)*(to+2)/6:to*(to+1)/2;
     const exhaustion='<div class="muay-academy-form" aria-label="Bloco de exaustão">'+
       '<h3>Movimento</h3>'+movement+
-      '<h3>Contagem</h3>'+limbs+reps+
+      (q.movement==='agachamento'?'':'<h3>Lado</h3>')+limbs+'<h3>Repetições</h3>'+reps+
       (q.preset==='custom'?'<div class="field muay-academy-number"><label for="muay-quick-quantity">Repetições '+(q.movement==='agachamento'?'totais':'no lado escolhido')+'</label>'+
         '<input id="muay-quick-quantity" type="number" min="1" max="3000" step="1" inputmode="numeric" value="'+esc(q.quantity)+'" data-muay-quick-field="quantity"></div>':'')+
       (['ladder','ladderCumulative'].includes(q.preset)?'<p class="muay-academy-help" role="note">'+
@@ -548,11 +548,11 @@
         '" aria-label="Retirar '+esc(COMBO_STRIKES[id])+' da sequência">Retirar</button></li>').join('')+'</ol>':
       '<p class="muay-combo-empty">Toque nos golpes abaixo na ordem em que foram executados.</p>';
     const combination='<div class="muay-academy-form" aria-label="Bloco de sequência por tempo">'+
-      '<h3>Ordem da combinação</h3>'+comboSteps+
-      '<div class="muay-strike-grid" role="group" aria-label="Adicionar golpe à sequência">'+strikes+'</div>'+
-      '<p class="small muted">A sequência inteira é repetida durante o período escolhido. A quantidade de repetições não é presumida.</p>'+
-      '<div class="field muay-academy-number"><label for="muay-sequence-minutes">Por quantos minutos?</label>'+
+      '<div class="field muay-academy-number"><label for="muay-sequence-minutes">Duração da sequência (min)</label>'+
       '<input id="muay-sequence-minutes" type="number" min="1" max="90" step="1" inputmode="numeric" data-muay-quick-field="sequenceMinutes" value="'+esc(q.sequenceMinutes)+'"></div>'+
+      '<h3>Golpes em ordem</h3>'+comboSteps+
+      '<div class="muay-strike-grid" role="group" aria-label="Adicionar golpe à sequência">'+strikes+'</div>'+
+      '<p class="small muted">Repita a sequência durante o tempo informado. O número de repetições não é presumido.</p>'+
       '</div>';
     const rounds=Number(q.rounds)*Number(q.roundMinutes);
     const sparring='<div class="muay-academy-form" aria-label="Bloco de sparring">'+
@@ -566,7 +566,7 @@
       '<div class="field"><label for="muay-spar-minutes">Minutos por round</label>'+
       '<input id="muay-spar-minutes" type="number" min="1" max="30" step="1" inputmode="numeric" data-muay-quick-field="roundMinutes" value="'+esc(q.roundMinutes)+'"></div></div>'+
       '<p class="muay-academy-help">Tempo de rounds: <strong id="muay-spar-total">'+rounds+' min</strong> (intervalos não incluídos).</p>'+
-      '<details class="muay-advanced"><summary>Contato do sparring (opcional)</summary>'+
+      '<details class="muay-advanced" data-muay-panel="contact"><summary>Contato do sparring (opcional)</summary>'+
       academyChips(SPARRING_CONTACT,'contact',q.contact,'Intensidade de contato relatada')+
       '</details></div>';
     const builder=q.mode==='exhaustion'?exhaustion:q.mode==='combination'?combination:sparring;
@@ -581,8 +581,7 @@
     return '<section class="card muay-academy-editor" aria-labelledby="muay-academy-heading">'+
       '<div class="row-between"><h2 id="muay-academy-heading" class="section-title">'+
       (d.editingId?'Editar treino na academia':'Registrar treino na academia')+
-      '</h2><span class="pill green">Salvo neste aparelho</span></div>'+
-      '<p class="small muted">Registre um bloco de cada vez. Só aparece o que é necessário para o tipo escolhido.</p>'+
+      '</h2><span class="muay-block-count" role="status">'+d.activities.length+' '+(d.activities.length===1?'bloco registrado':'blocos registrados')+'</span></div>'+
       modeTabs+builder+
       '<button type="button" class="primary full muay-academy-add" data-action="muay-quick-add">'+
       '+ Adicionar bloco</button></section>'+
@@ -592,7 +591,7 @@
       blocks+
       '<div class="muay-quick-question"><strong>Esforço da sessão (opcional)</strong>'+
       quickChoice([['5','5/10'],['7','7/10'],['9','9/10']],'muay-effort',d.intensity)+'</div>'+
-      '<details class="muay-advanced"><summary>Duração, recuperação e observações</summary>'+
+      '<details class="muay-advanced" data-muay-panel="session"><summary>Duração, recuperação e observações</summary>'+
       '<div class="muay-academy-number-row mt-12"><div class="field"><label for="muay-duration">Duração total da aula (min)</label>'+
       '<input id="muay-duration" type="number" min="1" max="360" step="1" inputmode="numeric" data-muay-field="duration" value="'+esc(d.duration)+'" placeholder="Ex.: 50"></div>'+
       '<div class="field"><label for="muay-knee">Joelho após a aula</label>'+
@@ -605,7 +604,7 @@
       '<div class="field mt-12"><label for="muay-notes">Observações</label>'+
       '<textarea id="muay-notes" maxlength="1000" data-muay-field="notes">'+esc(d.notes)+'</textarea></div>'+
       '</details>'+
-      '<details class="muay-advanced"><summary>Como isso entra no mapa corporal?</summary>'+
+      '<details class="muay-advanced" data-muay-panel="map"><summary>Como isso entra no mapa corporal?</summary>'+
       '<p class="small muted">O mapa pode indicar regiões provavelmente envolvidas em golpes e deslocamentos. '+
       'Não mede ativação, assimetria, fadiga muscular nem converte repetições de Muay Thai em séries de musculação.</p>'+
       '</details>'+
@@ -680,8 +679,10 @@
       '<select id="muay-today-knee" data-recovery-field="kneePain">'+
       select({'':'Não informado','0':'0 · Sem dor','1':'1 · Mínima','2':'2 · Leve','3':'3 · Moderada','4':'4 · Importante','5':'5+ · Forte'},settings.kneePain??'')+
       '</select></div></div></section></details>';
-    return '<p class="eyebrow">Diário de atividades</p><h1 class="page-title">Muay Thai</h1>'+
-      '<p class="lead">Registre rapidamente o que fez, sem preencher um formulário longo.</p>'+
+    const academyActive=muay.draft?.place==='academia'&&Boolean(muay.draft.quick);
+    return '<div class="'+(academyActive?'muay-academy-heading':'muay-page-heading')+'">'+
+      (academyActive?'':'<p class="eyebrow">Diário de atividades</p>')+'<h1 class="page-title">Muay Thai</h1>'+
+      (academyActive?'':'<p class="lead">Registre rapidamente o que fez, sem preencher um formulário longo.</p>')+'</div>'+
       (muay.draft?(muay.draft.place==='academia'&&muay.draft.quick?renderAcademyEditor(muay.draft):renderEditor(muay.draft)):
         '<section class="card muay-start-card"><h2 class="section-title">Registrar treino realizado</h2>'+
         '<p class="small muted">Escolha onde treinou e adicione apenas as atividades que fez.</p>'+
