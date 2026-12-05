@@ -1,23 +1,23 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
-const CACHE = 'forja-shell-v85-20261204-catalog-graviton1';
+const CACHE = 'forja-shell-v86-20261204-catalog-lombar1';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261204-catalog-graviton1', './body-measures.js?v=20261204-catalog-graviton1', './activity.js?v=20261204-catalog-graviton1', './health-import.js?v=20261204-catalog-graviton1', './nutrition-goals.js?v=20261204-catalog-graviton1', './goal-planner.js?v=20261204-catalog-graviton1', './reminders.js?v=20261204-catalog-graviton1', './daily-routine.js?v=20261204-catalog-graviton1', './nutrition.js?v=20261204-catalog-graviton1', './nutrition-catalog.js?v=20261204-catalog-graviton1', './nutrition-prescription.json?v=20261204-catalog-graviton1', './nutrition-prescription-data.js?v=20261204-catalog-graviton1', './nutrition-presets.js?v=20261204-catalog-graviton1', './nutrition-balance.js?v=20261204-catalog-graviton1', './nutrition-ui.js?v=20261204-catalog-graviton1', './evolution-dashboard.js?v=20261204-catalog-graviton1', './performance-trends.js?v=20261204-catalog-graviton1', './exercise-anatomy.js?v=20261204-catalog-graviton1', './muscle-history.js?v=20261204-catalog-graviton1', './muscle-body.js?v=20261204-catalog-graviton1', './muscle-map.js?v=20261204-catalog-graviton1', './training-balance.js?v=20261204-catalog-graviton1', './catalog-recommendations.js?v=20261204-catalog-graviton1', './share-summary.js?v=20261204-catalog-graviton1', './share-sticker.js?v=20261204-catalog-graviton1',  './app.js?v=20261204-catalog-graviton1', './data.js?v=20261204-catalog-graviton1',
-  './cardio.js?v=20261204-catalog-graviton1', './training-sets.js?v=20261204-catalog-graviton1', './engine.js?v=20261204-catalog-graviton1', './muay-visuals.js?v=20261204-catalog-graviton1', './muay.js?v=20261204-catalog-graviton1', './calendar.js?v=20261204-catalog-graviton1', './flex.js?v=20261204-catalog-graviton1', './free-workout.js?v=20261204-catalog-graviton1', './catalog-session.js?v=20261204-catalog-graviton1', './dose.js?v=20261204-catalog-graviton1', './focus.js?v=20261204-catalog-graviton1', './catalog-advice.js?v=20261204-catalog-graviton1', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261204-catalog-lombar1', './body-measures.js?v=20261204-catalog-lombar1', './activity.js?v=20261204-catalog-lombar1', './health-import.js?v=20261204-catalog-lombar1', './nutrition-goals.js?v=20261204-catalog-lombar1', './goal-planner.js?v=20261204-catalog-lombar1', './reminders.js?v=20261204-catalog-lombar1', './daily-routine.js?v=20261204-catalog-lombar1', './nutrition.js?v=20261204-catalog-lombar1', './nutrition-catalog.js?v=20261204-catalog-lombar1', './nutrition-prescription.json?v=20261204-catalog-lombar1', './nutrition-prescription-data.js?v=20261204-catalog-lombar1', './nutrition-presets.js?v=20261204-catalog-lombar1', './nutrition-balance.js?v=20261204-catalog-lombar1', './nutrition-ui.js?v=20261204-catalog-lombar1', './evolution-dashboard.js?v=20261204-catalog-lombar1', './performance-trends.js?v=20261204-catalog-lombar1', './exercise-anatomy.js?v=20261204-catalog-lombar1', './muscle-history.js?v=20261204-catalog-lombar1', './muscle-body.js?v=20261204-catalog-lombar1', './muscle-map.js?v=20261204-catalog-lombar1', './training-balance.js?v=20261204-catalog-lombar1', './catalog-recommendations.js?v=20261204-catalog-lombar1', './share-summary.js?v=20261204-catalog-lombar1', './share-sticker.js?v=20261204-catalog-lombar1',  './app.js?v=20261204-catalog-lombar1', './data.js?v=20261204-catalog-lombar1',
+  './cardio.js?v=20261204-catalog-lombar1', './training-sets.js?v=20261204-catalog-lombar1', './engine.js?v=20261204-catalog-lombar1', './muay-visuals.js?v=20261204-catalog-lombar1', './muay.js?v=20261204-catalog-lombar1', './calendar.js?v=20261204-catalog-lombar1', './flex.js?v=20261204-catalog-lombar1', './free-workout.js?v=20261204-catalog-lombar1', './catalog-session.js?v=20261204-catalog-lombar1', './dose.js?v=20261204-catalog-lombar1', './focus.js?v=20261204-catalog-lombar1', './catalog-advice.js?v=20261204-catalog-lombar1', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 // Optional visuals cannot prevent installation of the core application.
 const VISUAL_FILES = [
-  "./assets/muay/reverse-lunge-start.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/reverse-lunge-end.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/rope-march-start.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/rope-march-end.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/thoracic-start.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/thoracic-end.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/leg-raise-start.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/leg-raise-end.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/adductors-start.webp?v=20261204-catalog-graviton1",
-  "./assets/muay/adductors-end.webp?v=20261204-catalog-graviton1"
+  "./assets/muay/reverse-lunge-start.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/reverse-lunge-end.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/rope-march-start.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/rope-march-end.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/thoracic-start.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/thoracic-end.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/leg-raise-start.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/leg-raise-end.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/adductors-start.webp?v=20261204-catalog-lombar1",
+  "./assets/muay/adductors-end.webp?v=20261204-catalog-lombar1"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
