@@ -23,6 +23,12 @@
     latPull:{view:'back',main:['lats'],assist:['biceps','midTraps'],
       primary:'Latíssimo do dorso',secondary:'Bíceps e musculatura escapular',
       cue:'Conduza os cotovelos para baixo, evitando impulsos com o tronco.'},
+    assistedDip:{view:'front',main:['chest','triceps'],assist:['frontDelts'],
+      primary:'Peitoral maior e tríceps',secondary:'Deltoide anterior',
+      cue:'Ajuste o contrapeso: mais kg significam mais assistência. Nas paralelas, desça em amplitude confortável e suba sem impulso.'},
+    declineCrunch:{view:'front',main:['abs'],assist:['obliques'],
+      primary:'Reto do abdômen',secondary:'Oblíquos (auxílio)',
+      cue:'No banco inclinado, mantenha os pés seguros e aproxime as costelas da pelve com controle; evite puxar a cabeça ou usar impulso.'},
     row:{view:'back',main:['lats','rhomboids','midTraps'],assist:['biceps'],
       primary:'Costas (dorsais e região média)',secondary:'Flexores do cotovelo',
       cue:'Puxe os cotovelos para trás com a coluna estável e sem balanço.'},
@@ -135,7 +141,9 @@
   assign('yRaise','elevacao-y-inclinada elevacao-y-elastico');
   assign('frontRaise','elevacao-frontal-polia elevacao-frontal-halteres');
   assign('facePull','face-pull face-pull-alto face-pull-elastico');
-  assign('latPull','pulley-aberto pulley-fechado puxada-neutra puxada-unilateral-polia');
+  assign('assistedDip','graviton-paralelas');
+  assign('declineCrunch','abdominal-inclinado');
+  assign('latPull','graviton-barra pulley-aberto pulley-fechado puxada-neutra puxada-unilateral-polia');
   assign('row','remada-baixa remada-cavalinho remada-unilateral-halter remada-articulada remada-peito-apoiado');
   assign('pullover','pullover-polia');
   assign('curl','rosca-w rosca-scott rosca-inclinada-halter rosca-polia-baixa');
