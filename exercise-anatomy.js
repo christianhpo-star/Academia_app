@@ -97,6 +97,9 @@
     backExtension:{body:'lower',view:'back',main:['glutes','hamstrings'],assist:[],
       primary:'Glúteos e posteriores da coxa',secondary:'Extensores da coluna auxiliam, mas a região lombar ainda não é quantificada no mapa.',
       cue:'Movimente o quadril com a coluna neutra. Não hiperestenda as costas nem acrescente carga sem controle.'},
+    horizontalBackExtension:{body:'lower',view:'back',main:['glutes','hamstrings'],assist:[],
+      primary:'Glúteos e posteriores da coxa',secondary:'Extensores lombares participam da extensão e estabilização do tronco; o mapa ainda não os representa separadamente.',
+      cue:'Ajuste o apoio da mesa horizontal abaixo do quadril, cruze os braços junto ao peito e eleve o tronco até alinhar com as pernas. Não hiperestenda a lombar nem balance o corpo.'},
     lateralLunge:{body:'lower',view:'back',main:['hipAbductors','glutes'],assist:['quadriceps'],
       primary:'Abdutores do quadril e glúteos',secondary:'Quadríceps',
       cue:'Dê um passo lateral em amplitude confortável, mantendo o pé estável e evitando forçar o joelho.'},
@@ -166,6 +169,7 @@
   assign('hangingKnee','elevacao-joelhos-suspenso');
   assign('cableRotation','woodchop-polia');
   assign('sideBend','flexao-lateral-polia');
+  assign('horizontalBackExtension','extensao-lombar-horizontal');
   assign('backExtension','extensao-lombar-45');
   assign('lateralLunge','passada-lateral-halter');
   assign('squat','agachamento-hack agachamento-livre agachamento-goblet agachamento-smith leg-press leg-press-horizontal bulgaro passada-reversa step-up-baixo');
