@@ -216,7 +216,7 @@
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
-    evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
+    evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
     evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
   };
@@ -1987,7 +1987,7 @@
         '<div class="evo-more-content">'+renderGoalPlannerSummary(PLANNER.plan(state,day))+'</div></details>'+
         '<details id="evo-weight-editor" class="evo-editor-fold"><summary>Registrar ou corrigir pesagem</summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
-        chartMode:ui.evolutionChartMode,measureKey:ui.evolutionMeasureKey,bodyToolsHTML,
+        chartMode:ui.evolutionChartMode,measureKey:ui.evolutionMeasureKey,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
       });
     }
     return '<div class="evo-shell">'+
@@ -3385,8 +3385,11 @@
     }
     else if(action==='evo-period'){
       const kind=btn.dataset.kind,days=Number(btn.dataset.days);
-      if(!['energy','macros','average','cardio','muayHome'].includes(kind)||![7,30,90].includes(days))return;
-      ui.evolutionPeriods[kind]=days;render();return;
+      if(!['energy','macros','average','cardio','muayHome','body'].includes(kind)||![7,30,90].includes(days))return;
+      ui.evolutionPeriods[kind]=days;
+      if(kind!=='body'){render();return;}
+      const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+      document.querySelector('[data-action="evo-period"][data-kind="'+kind+'"][data-days="'+days+'"]')?.focus({preventScroll:true});return;
     }
     else if(action==='evo-weight-more'){
       ui.evolutionWeightLimit=Math.min(100,ui.evolutionWeightLimit+10);render();return;
@@ -3701,7 +3704,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-close-day1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-muscle-compare1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

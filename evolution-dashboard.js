@@ -40,33 +40,49 @@
       history:all.slice().reverse().slice(0,Math.min(100,Math.max(1,limit))),
       hasUserWeighing:known.length>0};
   }
-  function weightSVG(model){
-    const all=model.all,period=all.slice(-30),reference=model.desired;
-    if(!period.length)return '<p class="evo-empty">Nenhuma pesagem disponível. Registre seu peso para iniciar a curva.</p>';
+  // Only measured endpoints inside the selected civil-date window count.
+  // Initial reference values remain visible, but are not measured changes.
+  function bodyPeriod(rows,endDay,days=30,valueKey='weight'){
+    const limit=periodDays(days),from=moveDate(endDay,1-limit);
+    const series=rows.filter(r=>N.dateOk(r.date)&&r.date>=from&&r.date<=endDay&&Number.isFinite(r[valueKey]))
+      .slice().sort((a,b)=>a.date.localeCompare(b.date));
+    const recorded=series.filter(r=>!r.initial);
+    const first=recorded[0]||null,last=recorded.at(-1)||null;
+    const change=recorded.length>=2?Math.round((last[valueKey]-first[valueKey])*1000)/1000:null;
+    return {days:limit,from,endDay,series,first,last,count:recorded.length,change};
+  }
+  function renderBodyComparison(period,key,unit){
+    const val=r=>r?fmt(r[key])+' '+unit:'—';
+    const change=period.change==null?'—':(period.change>0?'+':'')+fmt(period.change,2)+' '+unit;
+    const explanation=period.count>=2?period.count+' registros no período · diferença entre a primeira e a última aferição.':
+      period.count===1?'Somente uma aferição no período. A variação ainda não pode ser calculada.':'Nenhuma aferição real neste período.';
+    return '<div class="evo-body-comparison" aria-label="Comparação de registros no período">'+
+      '<div><span>Primeiro registro</span><strong>'+val(period.first)+'</strong><small>'+stamp(period.first?.date)+'</small></div>'+
+      '<div><span>Último registro</span><strong>'+val(period.last)+'</strong><small>'+stamp(period.last?.date)+'</small></div>'+
+      '<div class="evo-body-change"><span>Variação</span><strong>'+change+'</strong><small>'+period.days+' dias</small></div>'+
+      '</div><p class="evo-body-coverage">'+esc(explanation)+'</p>';
+  }
+  function weightSVG(model,periodInfo){
+    const period=periodInfo.series,reference=model.desired;
+    if(!period.length)return '<p class="evo-empty">Nenhuma pesagem disponível neste período. Escolha outro período ou registre seu peso.</p>';
     const values=period.map(x=>x.weight).concat(reference!=null?[reference]:[]);
     const realMin=Math.min(...values),realMax=Math.max(...values);
     const middle=(realMin+realMax)/2;
     const spread=Math.max(7,realMax-realMin+2);
     const bottom=middle-spread/2,top=middle+spread/2;
     const y=v=>Number((187-(v-bottom)/spread*148).toFixed(2));
-    const first=toUTC(period[0].date),span=Math.max(1,toUTC(period.at(-1).date)-first);
-    const x=d=>period.length===1?184:Number((43+(toUTC(d)-first)/span*305).toFixed(2));
+    const first=toUTC(periodInfo.from),span=Math.max(86400000,toUTC(periodInfo.endDay)-first);
+    const x=d=>Number((43+(toUTC(d)-first)/span*305).toFixed(2));
     const coords=period.map(r=>({x:x(r.date),y:y(r.weight),r}));
-    const path=coords.length>1?'M '+coords.map((p,i)=>{
-      if(i===0)return p.x+' '+p.y;
-      const prev=coords[i-1],next=coords[i+1]||p,prior=coords[i-2]||prev;
-      const startX=prev.x+(p.x-prior.x)/6,endX=p.x-(next.x-prev.x)/6;
-      const startY=prev.y+(p.y-prior.y)/6,endY=p.y-(next.y-prev.y)/6;
-      return 'C '+startX.toFixed(1)+' '+startY.toFixed(1)+' '+endX.toFixed(1)+' '+endY.toFixed(1)+' '+p.x+' '+p.y;
-    }).join(' '):'';
+    const path=coords.length>1?'M '+coords.map(p=>p.x+' '+p.y).join(' L '):'';
     const ticks=[0,1,2,3,4].map(i=>{const value=bottom+spread*i/4;return '<g><line x1="39" x2="351" y1="'+y(value)+'" y2="'+y(value)+'" stroke="#344658" stroke-width="1"/>'+
       '<text x="34" y="'+(y(value)+4)+'" fill="#B0C0D0" font-size="10" text-anchor="end">'+esc(fmt(value,0))+'</text></g>';}).join('');
     const goal=reference!=null&&y(reference)>=20&&y(reference)<=188?'<line x1="43" x2="351" y1="'+y(reference)+'" y2="'+y(reference)+'" stroke="#9DAFC0" stroke-width="1.4" stroke-dasharray="5 4"/>'+
       '<text x="351" y="'+(y(reference)-7)+'" font-size="10" text-anchor="end" fill="#C0D1E0">'+esc(fmt(reference))+' kg</text>':'';
-    const labels=[0,Math.floor((coords.length-1)/2),coords.length-1].filter((x,i,a)=>a.indexOf(x)===i).map(index=>'<text x="'+coords[index].x+
-      '" y="216" font-size="10" fill="#B0C0D0" text-anchor="'+(index===0?'start':index===coords.length-1?'end':'middle')+'">'+stamp(coords[index].r.date)+'</text>').join('');
-    const dots=coords.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="#142334" stroke-width="1.6" fill="#C5F56B"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>').join('');
-    return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Linha de '+period.length+' pesagens, peso atual '+fmt(model.latest?.weight)+' quilos, objetivo '+fmt(reference)+' quilos">'+
+    const labels=[periodInfo.from,moveDate(periodInfo.from,Math.floor((periodInfo.days-1)/2)),periodInfo.endDay].map((day,index)=>'<text x="'+x(day)+
+      '" y="216" font-size="10" fill="#B0C0D0" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+stamp(day)+'</text>').join('');
+    const dots=coords.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="'+(p.r.initial?'#9DAFC0':'#142334')+'" stroke-width="1.6" fill="'+(p.r.initial?'#142334':'#C5F56B')+'"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>').join('');
+    return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Linha de '+period.length+' pontos no período, '+periodInfo.count+' pesagens reais, última pesagem no período '+fmt(periodInfo.last?.weight)+' quilos, objetivo '+fmt(reference)+' quilos">'+
       ticks+goal+(path?'<path d="'+path+'" fill="none" stroke="#C5F56B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+
       dots+labels+'</svg></div>';
   }
@@ -79,14 +95,14 @@
       .map(r=>({date:r.date, value:r.values[field.id]})).reverse();
     return {field,all,latest:all.at(-1)||null,previous:all.length>1?all[all.length-2]:null};
   }
-  function measureSVG(model){
-    const series=model.all.slice(-30);
+  function measureSVG(model,periodInfo){
+    const series=periodInfo.series;
     if(!series.length)return '<p class="evo-empty">Sem medidas de '+esc(model.field.label.toLowerCase())+'. Registre uma aferição para acompanhar sua evolução.</p>';
     const vals=series.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals);
     const spread=Math.max(4,max-min+2),bottom=(max+min-spread)/2;
     const y=v=>Number((187-(v-bottom)/spread*148).toFixed(2));
-    const first=toUTC(series[0].date),range=Math.max(1,toUTC(series.at(-1).date)-first);
-    const x=d=>series.length===1?184:Number((43+(toUTC(d)-first)/range*305).toFixed(2));
+    const first=toUTC(periodInfo.from),range=Math.max(86400000,toUTC(periodInfo.endDay)-first);
+    const x=d=>Number((43+(toUTC(d)-first)/range*305).toFixed(2));
     const coordinates=series.map(r=>[x(r.date),y(r.value)]);
     const axes=[0,1,2,3,4].map(i=>{const v=bottom+spread*i/4;return '<g><line x1="39" y1="'+y(v)+'" x2="351" y2="'+y(v)+'" stroke="#344658"/><text x="34" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#B0C0D0">'+fmt(v,1)+'</text></g>';}).join('');
     const path=series.length>1?'<polyline fill="none" stroke="#C5F56B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+
@@ -94,9 +110,9 @@
     const dots=coordinates.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#C5F56B" stroke="#182636" stroke-width="2"><title>'+
       stamp(series[i].date)+' · '+fmt(series[i].value)+' cm</title></circle>').join('');
     return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Evolução de '+esc(model.field.label)+
-      '. '+series.length+' registros. Última medida: '+fmt(model.latest.value)+' centímetros.">'+axes+path+dots+
-      '<text x="43" y="215" font-size="10" fill="#B0C0D0">'+stamp(series[0].date)+'</text>'+
-      '<text x="348" y="215" font-size="10" text-anchor="end" fill="#B0C0D0">'+stamp(series.at(-1).date)+'</text></svg></div>';
+      '. '+series.length+' registros. Última medida: '+fmt(periodInfo.last?.value)+' centímetros.">'+axes+path+dots+
+      '<text x="43" y="215" font-size="10" fill="#B0C0D0">'+stamp(periodInfo.from)+'</text>'+
+      '<text x="348" y="215" font-size="10" text-anchor="end" fill="#B0C0D0">'+stamp(periodInfo.endDay)+'</text></svg></div>';
   }
   function groupVolume(state,endDay,days=30){
     const limit=periodDays(days),from=moveDate(endDay,1-limit);
@@ -187,11 +203,13 @@
   function renderWeight(state,day,limit,opts={}){
     const model=weightModel(state,day,limit),chartMode=opts.chartMode==='measures'?'measures':'weight';
     const metric=measuresModel(state,day,opts.measureKey||measureDefault);
-    const line=chartMode==='weight'?weightSVG(model):measureSVG(metric);
+    const days=periodDays(opts.bodyDays??30);
+    const period=chartMode==='weight'?bodyPeriod(model.all,day,days,'weight'):bodyPeriod(metric.all,day,days,'value');
+    const line=chartMode==='weight'?weightSVG(model,period):measureSVG(metric,period);
     const chartTitle=chartMode==='weight'?'Histórico de peso':metric.field.label;
     return '<section id="evo-panel-weight" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-weight">'+
       '<div class="evo-weight-kpis"><div><strong>'+fmt(model.initial)+'<small>kg</small></strong><span>Peso inicial</span></div>'+
-      '<div><strong>'+fmt(model.latest?.weight)+'<small>kg</small></strong><span>Peso atual</span></div>'+
+      '<div><strong>'+fmt(model.latest?.weight)+'<small>kg</small></strong><span>'+(model.hasUserWeighing?'Peso atual':model.latest?'Referência inicial':'Peso atual')+'</span></div>'+
       '<div><strong>'+fmt(model.desired)+'<small>kg</small></strong><span>Peso desejado</span></div></div>'+
       '<button type="button" class="evo-cta" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
       '<section class="evo-section evo-body-chart" aria-labelledby="evo-weight-heading">'+
@@ -204,13 +222,15 @@
         '<select id="evo-measure-field" aria-label="Selecionar medida corporal">'+BODY.FIELDS.map(f=>
         '<option value="'+esc(f.id)+'" '+(f.id===metric.field.id?'selected':'')+'>'+esc(f.label)+'</option>').join('')+
         '</select></div>':'')+
+      periodButtons('body',days)+
+      renderBodyComparison(period,chartMode==='weight'?'weight':'value',chartMode==='weight'?'kg':'cm')+
       line+
       (chartMode==='measures'?'<div class="evo-chart-bottom"><span>'+(
-        metric.latest?'Última medida: '+fmt(metric.latest.value)+' cm · '+stamp(metric.latest.date):
-        'Sem aferição nesta região')+'</span>'+
+        period.last?'Última medida no período: '+fmt(period.last.value)+' cm · '+stamp(period.last.date):
+        'Sem aferição nesta região no período')+'</span>'+
         '<button type="button" data-action="body-open">Ver mapa corporal ›</button></div>'+
         '<p class="evo-footnote">Aferições em condições diferentes não comprovam alteração de gordura.</p>':
-        '<p class="evo-footnote">Linha pontilhada: meta desejada. Oscilações diárias são normais.</p>')+
+        '<p class="evo-footnote">Linha pontilhada: meta desejada. Referências iniciais não entram na variação. Oscilações diárias são normais; peso não identifica isoladamente mudanças de gordura ou músculo.</p>')+
       '</section>'+
       '<details class="evo-history-fold"><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
       '<div class="evo-history-list">'+(model.history.length?model.history.map(row=>
@@ -370,7 +390,7 @@
       '<button type="button" class="evo-link" data-action="nutrition-open">Registrar ou revisar refeições <span aria-hidden="true">›</span></button>'+
       '</section>';
   }
-  const api={moveDate,periodDays,weightModel,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderNutrition,renderTreadmill};
+  const api={moveDate,periodDays,weightModel,bodyPeriod,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderNutrition,renderTreadmill};
   root.ForjaEvolutionDashboard=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

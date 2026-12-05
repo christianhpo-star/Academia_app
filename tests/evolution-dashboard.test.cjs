@@ -136,3 +136,23 @@ test('treadmill evolution preserves missing distances and uses separate units',(
  assert.match(html,/7,2/);
  assert.match(E.renderTreadmill({},date,30),/Nenhuma sessão de esteira/);
 });
+
+test('body period compares only real measurements in the chosen civil-date window',()=>{
+ const rows=[{date:'2026-10-21',weight:90,initial:true},{date:'2026-11-09',weight:88.8},{date:'2026-11-15',weight:87.2},{date:'2026-11-17',weight:88}];
+ const before=JSON.stringify(rows);
+ const month=E.bodyPeriod(rows,date,30);
+ assert.equal(month.from,'2026-10-18');assert.equal(month.count,2);
+ assert.equal(month.first.weight,88.8);assert.equal(month.last.weight,87.2);assert.equal(month.change,-1.6);
+ assert.equal(month.series.length,3);
+ const week=E.bodyPeriod(rows,date,7);assert.equal(week.count,1);assert.equal(week.change,null);
+ const empty=E.bodyPeriod([{date:'2026-11-10',weight:90,initial:true}],date,7);
+ assert.equal(empty.count,0);assert.equal(empty.change,null);
+ const stable=E.bodyPeriod([{date:'2026-11-10',weight:88},{date:'2026-11-15',weight:88}],date,7);
+ assert.equal(stable.change,0);
+ const measure=E.bodyPeriod([{date:'2026-11-10',value:92},{date:'2026-11-15',value:90}],date,7,'value');
+ assert.equal(measure.change,-2);assert.equal(JSON.stringify(rows),before);
+ const html=E.renderWeight({settings,weights:rows},date,8,{bodyDays:7});
+ assert.match(html,/Somente uma aferição/);
+ assert.match(html,/data-kind="body"/);
+ assert.match(html,/data-days="7" class="is-selected"/);
+});
