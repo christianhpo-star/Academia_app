@@ -3,7 +3,7 @@
  * execution when repetitions are missing, or when a different ID is supplied. */
 (function installTrainingSets(root) {
   'use strict';
-  const bodyweightIds = new Set(['abdominal-solo', 'abdominal-inverso', 'abdominal-bicicleta', 'elevacao-joelhos-suspenso', 'dead-bug', 'prancha-frontal', 'prancha-joelhos', 'prancha-lateral', 'extensao-lombar-45', 'crucifixo-inverso-elastico', 'face-pull-elastico', 'elevacao-y-elastico']);
+  const bodyweightIds = new Set(['abdominal-solo', 'abdominal-inverso', 'abdominal-bicicleta', 'elevacao-joelhos-suspenso', 'dead-bug', 'prancha-frontal', 'prancha-joelhos', 'prancha-lateral', 'extensao-lombar-45', 'extensao-lombar-horizontal', 'abdominal-inclinado', 'crucifixo-inverso-elastico', 'face-pull-elastico', 'elevacao-y-elastico']);
   const idFor = value => typeof value === 'string' ? value : value?.id;
   const timedIds = new Set(['prancha-frontal','prancha-joelhos','prancha-lateral']);
   const isTimed = value => timedIds.has(idFor(value));
