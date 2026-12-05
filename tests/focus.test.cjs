@@ -86,3 +86,15 @@ test('copiar zero adicional preserva a série e continua recusando zero em máqu
  assert.match(F.quickLoad(entry,0,'previous-session',[row(5,15)]).error,/repetições/);
  assert.match(F.quickLoad({id:'abdominal-polia',sets:[row('','')]},0,'previous-session',[row(0,12)]).error,/referência/);
 });
+
+test('optional rest clock uses an absolute deadline and never goes below zero',()=>{
+ const timer=F.startRest(90,1000);
+ assert.deepEqual(timer,{seconds:90,endAt:91000});
+ assert.equal(F.restRemaining(timer,1000),90);
+ assert.equal(F.restRemaining(timer,45001),46);
+ assert.equal(F.restRemaining(timer,91000),0);
+ assert.equal(F.restRemaining(timer,180000),0);
+ assert.equal(F.restRemaining(null,1000),0);
+ assert.equal(F.startRest(15,1000),null);
+ assert.equal(F.startRest(90,NaN),null);
+});

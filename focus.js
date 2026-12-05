@@ -68,6 +68,17 @@
     if(knee!=='' && (!Number.isInteger(Number(knee))||Number(knee)<0||Number(knee)>10))return null;
     return {day,energy:raw.energy,fatigue:raw.fatigue,kneePain:knee};
   }
-  root.ForjaFocus={performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin};
+  // An optional rest clock is purely UI state. An absolute deadline avoids drift
+  // when Android throttles background JavaScript. No storage or training effects.
+  const restDurations=Object.freeze([60,90,120,180]);
+  function startRest(seconds, now=Date.now()) {
+    if(!restDurations.includes(seconds)||!Number.isFinite(now))return null;
+    return {seconds,endAt:now+seconds*1000};
+  }
+  function restRemaining(timer, now=Date.now()) {
+    if(!timer||!Number.isFinite(timer.endAt)||!Number.isFinite(now))return 0;
+    return Math.max(0,Math.ceil((timer.endAt-now)/1000));
+  }
+  root.ForjaFocus={performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
   if(typeof module!=='undefined' && module.exports)module.exports=root.ForjaFocus;
 })(typeof globalThis !== 'undefined'?globalThis:this);

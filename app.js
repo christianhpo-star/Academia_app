@@ -187,6 +187,7 @@
       return null;
     }
   }
+  let restInterval=null;
   let state = load();
   const recoveredDraft = loadDraft(state.exercises);
   // Return directly to the in-progress Muay form after closing the browser.
@@ -205,7 +206,8 @@
     catalogDetailId:null,catalogConfirmId:null,catalogScrollY:0,
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
-    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, focusToolsOpen:{}, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
+    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, focusToolsOpen:{},
+    restSeconds:90, restTimer:null, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
@@ -263,6 +265,7 @@
     }
   }
   function clearDraft() {
+    resetRestTimer();
     try { localStorage.removeItem(DRAFT_KEY); }
     catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
     ui.draft = null;
@@ -535,6 +538,7 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    mountRestTimer();
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
@@ -1314,12 +1318,69 @@
     if (ui.draft) clearDraft();
     ui.plan=id;
     ui.tab='plans';ui.editor=null;
+    resetRestTimer();
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     currentExercises(id).forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
     render();window.scrollTo(0,0);
+  }
+  // Rest is a manual, optional convenience; never changes a set or writes storage.
+  function stopRestUpdates(){
+    if(restInterval!==null){clearInterval(restInterval);restInterval=null;}
+  }
+  function resetRestTimer(){
+    stopRestUpdates();ui.restTimer=null;ui.restSeconds=90;
+  }
+  function renderRestTimer(){
+    return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
+      '<div class="focus-rest-copy"><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div>'+
+      '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
+      '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
+      '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
+  }
+  function syncRestTimer(){
+    const panel=document.getElementById('focus-rest');
+    if(!panel){stopRestUpdates();return false;}
+    const remaining=FOCUS.restRemaining(ui.restTimer);
+    const running=remaining>0;
+    const finished=Boolean(ui.restTimer)&&!running;
+    const time=panel.querySelector('#focus-rest-time');
+    const value=ui.restTimer?String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0'):'--:--';
+    if(time.textContent!==value)time.textContent=value;
+    const duration=panel.querySelector('#focus-rest-duration');
+    duration.disabled=running;
+    const button=panel.querySelector('[data-action="rest-toggle"]');
+    const label=running?'Parar':'Iniciar';
+    if(button.textContent!==label)button.textContent=label;
+    button.setAttribute('aria-label',running?'Parar descanso':'Iniciar descanso');
+    const status=panel.querySelector('#focus-rest-status');
+    const message=finished?'Descanso concluído.':running?'Descanso em andamento.':'';
+    if(status.textContent!==message)status.textContent=message;
+    panel.classList.toggle('is-running',running);
+    panel.classList.toggle('is-finished',finished);
+    if(!running)stopRestUpdates();
+    return running;
+  }
+  function mountRestTimer(){
+    stopRestUpdates();
+    const panel=document.getElementById('focus-rest');
+    if(!panel)return;
+    const duration=panel.querySelector('#focus-rest-duration');
+    duration.onchange=()=>{
+      const seconds=Number(duration.value);
+      if(FOCUS.restDurations.includes(seconds))ui.restSeconds=seconds;
+    };
+    if(syncRestTimer()&&document.visibilityState!=='hidden'){
+      restInterval=setInterval(syncRestTimer,250);
+    }
+  }
+  function toggleRestTimer(){
+    if(!ui.draft||!ui.focusedMode||!document.getElementById('focus-rest'))return;
+    if(FOCUS.restRemaining(ui.restTimer)>0)ui.restTimer=null;
+    else ui.restTimer=FOCUS.startRest(ui.restSeconds);
+    mountRestTimer();
   }
   function renderTraining() {
     F.ensureDraft(ui.draft);
@@ -1347,6 +1408,7 @@
           </div>`:''}
           <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>
         </div>` : ''}
+        ${ui.focusedMode&&selected?renderRestTimer():''}
         ${ui.focusedMode && selected ? `
           <details class="focus-exercise-list"><summary>Exercícios da ficha (${ids.length})</summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
             ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
@@ -2841,6 +2903,7 @@
       document.querySelectorAll('.full-exercise-fold').forEach(panel=>{panel.open=ui.fullWorkoutExpanded;});
       btn.textContent=ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos';btn.setAttribute('aria-pressed',String(ui.fullWorkoutExpanded));return;
     }
+    if(action==='rest-toggle'){toggleRestTimer();return;}
     if(action==='focus-toggle'){if(!ui.draft)return;ui.focusedMode=!ui.focusedMode;render();window.scrollTo(0,0);return;}
     if(action==='focus-select' || action==='focus-next' || action==='focus-prev'){
       if(!ui.draft)return;
@@ -3567,8 +3630,9 @@
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='visible')refreshOnNewDay();
+    mountRestTimer();
   });
-  window.addEventListener('pageshow',refreshOnNewDay);
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();mountRestTimer();});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);
@@ -3579,7 +3643,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-compact2',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-rest1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

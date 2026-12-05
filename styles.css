@@ -2266,3 +2266,26 @@ html:has(.nd-editor[open]){overflow:hidden}
 .focus-exercise-tools .card-footer button {
   min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 12px;
 }
+
+/* Optional rest clock: one compact row, never blocks logging. */
+.focus-rest {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(64px,auto) minmax(66px,auto);
+  align-items: center; gap: var(--forja-space-2);
+  margin-top: var(--forja-space-2); padding: var(--forja-space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.focus-rest-copy { min-width: 0; display: grid; gap: 2px; }
+.focus-rest-copy span { font-size: 12px; color: var(--muted); }
+.focus-rest-copy strong { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.focus-rest.is-running .focus-rest-copy strong,
+.focus-rest.is-finished .focus-rest-copy strong { color: var(--lime); }
+.focus-rest select {
+  min-width: 0; max-width: 100%; min-height: var(--forja-touch);
+  padding: 6px; border-radius: var(--forja-radius-control);
+  background: var(--forja-surface-input); color: var(--text); border: 1px solid var(--forja-border-input);
+  font-size: 13px;
+}
+.focus-rest button { min-height: var(--forja-touch); min-width: 0; padding: 6px 9px; font-size: 13px; }
+.focus-rest-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.focus-rest.is-finished .focus-rest-status { position: static; grid-column: 1/-1; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 12px; color: var(--lime); }
+@media(max-width:355px){.focus-rest{gap:4px}.focus-rest select,.focus-rest button{padding:6px 4px}}
