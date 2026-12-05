@@ -3374,7 +3374,8 @@
     }
     else if(action==='evo-chart-mode'){
       if(!['weight','measures'].includes(btn.dataset.mode))return;
-      ui.evolutionChartMode=btn.dataset.mode;render();return;
+      const scroll=window.scrollY;ui.evolutionChartMode=btn.dataset.mode;render();window.scrollTo(0,scroll);
+      document.querySelector('[data-action="evo-chart-mode"][data-mode="'+ui.evolutionChartMode+'"]')?.focus({preventScroll:true});return;
     }
     else if(action==='evo-volume-days'){
       const days=Number(btn.dataset.days);
@@ -3608,7 +3609,10 @@
     }
     if(event.target.id==='evo-measure-field'){
       const id=event.target.value;
-      if(BODY.FIELDS.some(f=>f.id===id)){ui.evolutionMeasureKey=id;render();}
+      if(BODY.FIELDS.some(f=>f.id===id)){
+        const scroll=window.scrollY;ui.evolutionMeasureKey=id;render();window.scrollTo(0,scroll);
+        document.getElementById('evo-measure-field')?.focus({preventScroll:true});
+      }
       return;
     }
     if(event.target.id==='home-step-date'){
@@ -3704,7 +3708,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-muscle-compare1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-body-compact1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

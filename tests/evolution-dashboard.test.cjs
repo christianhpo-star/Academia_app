@@ -99,7 +99,7 @@ test('measure chart switches from weight and preserves the original body-record 
  const m=E.measuresModel(state,date,'chest');
  assert.equal(m.field.id,'chest');assert.equal(m.all.length,2);assert.equal(m.latest.value,104);
  const html=E.renderWeight(state,date,5,{chartMode:'measures',measureKey:'chest'});
- for(const label of ['Evolução corporal','Medidas','Peitoral','Ver mapa corporal','104 cm','evo-measure-field'])assert.ok(html.includes(label),label);
+ for(const label of ['Evolução corporal','Medidas','Peitoral','Registrar medidas','104 cm','evo-measure-field'])assert.ok(html.includes(label),label);
  assert.doesNotMatch(html,/Nenhuma pesagem disponível/);
  assert.equal(JSON.stringify(state.bodyMeasurements),previous);
  const empty=E.renderWeight({...state,bodyMeasurements:[]},date,5,{chartMode:'measures'});
@@ -155,4 +155,17 @@ test('body period compares only real measurements in the chosen civil-date windo
  assert.match(html,/Somente uma aferição/);
  assert.match(html,/data-kind="body"/);
  assert.match(html,/data-days="7" class="is-selected"/);
+});
+
+test('compact body overview is contextual, preserves dates, and avoids duplicate endpoint cards',()=>{
+ const state={settings,weights:[{date:'2026-10-01',weight:89,initial:false}],bodyMeasurements:[{id:'body-a',date:'2026-11-10',values:{abdomen:91}}]};
+ const weight=E.renderWeight(state,date,8,{bodyDays:7});
+ assert.match(weight,/fora do período/);assert.match(weight,/Peso desejado/);
+ assert.match(weight,/data-action="evo-add-weight"/);
+ assert.doesNotMatch(weight,/Primeiro registro|Último registro/);
+ const measures=E.renderWeight(state,date,8,{bodyDays:7,chartMode:'measures',measureKey:'abdomen'});
+ assert.match(measures,/Somente uma aferição/);assert.match(measures,/91 cm/);
+ assert.match(measures,/data-action="body-open"[^>]*>Registrar medidas/);
+ assert.doesNotMatch(measures,/Peso inicial|Peso atual|Peso desejado|evo-add-weight|Pesagens registradas|Primeiro registro|Último registro/);
+ assert.equal((measures.match(/class="evo-body-latest"/g)||[]).length,1);
 });
