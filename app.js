@@ -1334,18 +1334,20 @@
     const ids=Object.keys(entries);
     const focusIndex=Math.max(0,ids.indexOf(selected));
     return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span></div></header>
-      <section class="workout-focus-bar card" aria-label="Modo de visualização e andamento">
-        <div class="row-between focus-mode-row"><div><strong>Progresso da sessão</strong></div>
+      <section class="workout-focus-bar card ${ui.focusedMode?'focus-compact-toolbar':''}" aria-label="Modo de visualização e andamento">
+        <div class="row-between focus-mode-row"><div><strong>${ui.focusedMode&&selected?`Exercício ${focusIndex+1} de ${ids.length}`:'Progresso da sessão'}</strong></div>
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
         <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}</p>
-        ${ui.focusedMode ? `<div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>` : ''}
-        ${ui.focusedMode && selected ? `<div class="focus-step"><strong>Exercício ${focusIndex+1} de ${ids.length}</strong>
-          <div class="focus-navigation">
+        ${ui.focusedMode ? `<div class="focus-step">
+          ${selected?`<div class="focus-navigation" role="group" aria-label="Navegar entre exercícios">
             <button type="button" class="secondary small-button" data-action="focus-prev" ${focusIndex===0?'disabled':''}>Anterior</button>
             <button type="button" class="secondary small-button" data-action="focus-next" ${focusIndex===ids.length-1?'disabled':''}>Próximo</button>
-          </div></div>
+          </div>`:''}
+          <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>
+        </div>` : ''}
+        ${ui.focusedMode && selected ? `
           <details class="focus-exercise-list"><summary>Exercícios da ficha (${ids.length})</summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
             ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
           </div></details>` : ''}
@@ -1640,8 +1642,8 @@
     return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
-      return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
-      '<div class="focused-series-editor"><div class="focused-series-type"><span>Série '+(i+1)+' de '+en.sets.length+'</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
+      return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
+      '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day)+'</div>'+
       '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span><input type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—"'+attrs+' data-field="load" value="'+esc(set.load)+'"><small>Carga real (ajuste a referência)</small></label>'+
       '<label class="focused-number-field"><span>'+esc(countTitle)+'</span><input type="number" min="'+(SETS.isTimed(ex)?'5':'1')+'" max="'+(SETS.isTimed(ex)?'300':'100')+'" step="1" inputmode="numeric" placeholder="—"'+attrs+' data-field="reps" value="'+esc(set.reps)+'"><small>'+ (SETS.isTimed(ex)?'Segundos reais':'Repetições reais')+'</small></label></div>'+
@@ -1688,7 +1690,7 @@
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
-      ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''}
+      ${!ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${ui.focusedMode?'':`<p class="small muted">${SETS.isTimed(ex)?'Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.':'Toque no RIR para registrar o esforço. As repetições só contam quando você informar o que realmente fez.'}</p>`}
@@ -1709,6 +1711,7 @@
         </div>
         <button type="button" class="secondary quick-set-confirm ${FOCUS.performed(set,ex.id)?'is-done':''}" data-action="quick-set-confirm" data-ex="${esc(ex.id)}" data-index="${i}">${FOCUS.performed(set,ex.id)?'Série registrada ✓':'Conferir série'}</button>
       </div>`).join('')}</div>`}
+      ${ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
       <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
       <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
@@ -3568,7 +3571,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-ui-system1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-compact1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

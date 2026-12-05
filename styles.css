@@ -2178,3 +2178,57 @@ html:has(.nd-editor[open]){overflow:hidden}
   .focused-series-editor { padding: var(--forja-space-2); }
   .focused-number-field > span { overflow-wrap: anywhere; }
 }
+
+/* FORJA v89 — compact execution, not a second workout screen.
+   Keep one cardio module, all validation messages and native controls. */
+.workout-focus-bar.focus-compact-toolbar {
+  padding: var(--forja-space-3);
+  margin-bottom: var(--forja-space-2);
+}
+.focus-compact-toolbar .focus-mode-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: var(--forja-space-2);
+  align-items: center;
+}
+.focus-compact-toolbar .focus-mode-row strong { font-size: 14px; line-height: 1.35; }
+.focus-compact-toolbar .focus-mode-row button {
+  min-width: 0; min-height: var(--forja-touch); padding: 6px 9px; font-size: 12px;
+}
+.focus-compact-toolbar .focus-progress-label { line-height: 1.4; font-size: 12px; }
+.focus-compact-toolbar .focus-step {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr);
+  gap: var(--forja-space-2);
+  align-items: stretch;
+}
+.focus-compact-toolbar .focus-step:has(.focus-utilities:only-child) { grid-template-columns: 1fr; }
+.focus-compact-toolbar .focus-navigation {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-1);
+  width: auto; min-width: 0;
+}
+.focus-compact-toolbar .focus-utilities { margin: 0; display: flex; min-width: 0; }
+.focus-compact-toolbar .focus-navigation button,
+.focus-compact-toolbar .focus-utilities button {
+  width: 100%; min-width: 0; min-height: var(--forja-touch);
+  padding: 6px 3px; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere;
+}
+.focus-compact-toolbar .focus-exercise-list { margin-top: 6px; padding-top: 0; }
+.focused-exercise-card .workout-exercise-title h3 { font-size: clamp(17px,5vw,21px); }
+.focused-exercise-card .focused-series-list { margin-top: var(--forja-space-2); }
+.focused-exercise-card .focused-rir-field {
+  grid-template-columns: minmax(0,1fr) minmax(92px,.85fr);
+  gap: 3px var(--forja-space-2);
+  align-items: center;
+}
+.focused-exercise-card .focused-rir-field > span,
+.focused-exercise-card .focused-rir-field > small { grid-column: 1; }
+.focused-exercise-card .focused-rir-field > select {
+  grid-column: 2; grid-row: 1 / 3; min-height: var(--forja-touch); font-size: 14px;
+}
+@media(max-width:355px) {
+  .focus-compact-toolbar { padding: var(--forja-space-2); }
+  .focus-compact-toolbar .focus-step { gap: var(--forja-space-1); }
+  .focus-compact-toolbar .focus-mode-row button { max-width: 126px; }
+  .focused-exercise-card .focused-rir-field { grid-template-columns: minmax(0,1fr) minmax(80px,.9fr); }
+}
