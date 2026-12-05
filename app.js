@@ -782,6 +782,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${renderHomeNutrition()}
+        ${diary.homeClosing()}
         ${homeStepsCard()}
         ${renderDailyRoutine()}
       </section>
@@ -2877,6 +2878,8 @@
       handleReminderAction(btn);return;
     }
     if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);document.getElementById('goal-form')?.scrollIntoView({block:'start'});return;}
+    if(action==='nutrition-close-day'){diary.openClosing();return;}
+    if(action==='nutrition-close-dismiss'){diary.dismissClosing();render();return;}
     if(action==='nutrition-open'||action==='nutrition-goals'){
       if(btn.dataset.homeToday==='true')diary.selectToday();
       ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);
@@ -3672,11 +3675,22 @@
     if(ui.tab==='home')render();
     else if(ui.tab==='progress'&&ui.evolutionView==='training')refreshMuscleMap();
   }
+  // Refresh the optional home suggestion when a retained PWA is resumed after
+  // the configured hour; never replace an open editor or write a diary entry.
+  function refreshClosingPrompt(){
+    if(ui.tab!=='home'||document.querySelector('dialog[open]'))return;
+    const nutrition=document.querySelector('.home-nutrition-link');
+    if(!nutrition)return;
+    const existing=document.querySelector('.home-day-close-card');
+    const html=diary.homeClosing();
+    if(existing&&!html)existing.remove();
+    else if(!existing&&html)nutrition.insertAdjacentHTML('afterend',html);
+  }
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible')refreshOnNewDay();
+    if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();mountRestTimer();});
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);
@@ -3687,7 +3701,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-food-quick1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-close-day1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

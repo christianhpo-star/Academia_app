@@ -2418,3 +2418,23 @@ html:has(.nd-editor[open]){overflow:hidden}
  .nd-editor .nd-search-ranked{grid-template-columns:minmax(0,1fr) minmax(0,74px);gap:4px;}
  .nd-editor .nd-search-ranked .nd-food-thumb{display:none;}
 }
+
+/* Optional retrospective meal review: explicit confirmation, one dialog. */
+.home-day-close-card{margin:8px 0;padding:12px;border-color:#466659;background:#172b2b}
+.home-day-close-card h3{margin:0 0 6px;font-size:15px}
+.home-day-close-card p{margin:0 0 10px}
+.home-day-close-card .button-inline{min-height:44px;margin-top:4px}
+.nd-close-day-dialog{width:min(100% - 20px,580px);max-height:calc(100dvh - 20px);overflow:auto}
+#nd-close-day{display:grid;gap:10px;min-width:0}
+.nd-close-meal{min-width:0;margin:0;padding:10px;border:1px solid #3b5264;border-radius:12px}
+.nd-close-meal legend{font-weight:750;padding:0 6px}
+.nd-close-meal p{margin:4px 0 8px}
+.nd-close-check,.nd-close-food{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+.nd-close-check input,.nd-close-food input{flex:0 0 auto;width:20px;height:20px;accent-color:var(--lime)}
+.nd-close-food span{min-width:0;overflow-wrap:anywhere}
+.nd-close-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(68px,88px);gap:6px;align-items:center;border-top:1px solid #344658;padding:5px 0}
+.nd-close-item .field{min-width:0}
+.nd-close-item label{font-size:12px}
+.nd-close-item input[type=text]{min-width:0;width:100%;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+.nd-close-save{position:sticky;bottom:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--panel,#151e2c)}
+#nd-close-settings{display:grid;gap:12px}

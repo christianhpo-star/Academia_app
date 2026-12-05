@@ -15,7 +15,8 @@
     ['suggested','manual','professional'].includes(t.source)&&
     KEYS.every(k=>t.values?.[k]===null||range(t.values?.[k],1,k==='energyKcal'?10000:1000))&&
     (t.profile==null||validProfile(t.profile))&&typeof t.formula==='string'&&t.formula.length<80;}
-  function validSettings(s){return (s.profile===undefined||validProfile(s.profile))&&
+  function validSettings(s){return (s.closeDayHour===undefined||s.closeDayHour===null||(Number.isInteger(s.closeDayHour)&&s.closeDayHour>=0&&s.closeDayHour<=23))&&
+    (s.profile===undefined||validProfile(s.profile))&&
     (s.targets===undefined||(Array.isArray(s.targets)&&s.targets.length<=1000&&s.targets.every(validTarget)&&new Set(s.targets.map(t=>t.id)).size===s.targets.length));}
   function estimate(p){
     if(!validProfile(p)||!p.adultScope||Object.keys(profileKeys).some(k=>p[k]==null)||!p.sex)
