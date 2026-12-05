@@ -705,15 +705,21 @@
       render();notify(result.confirmed?'Confirmação registrada.':'Confirmação desfeita.');return;
     }
   }
+  // Keep today's entry immediately accessible; past dates use a native disclosure.
+  // The same form and saveHomeSteps handler preserve the existing data contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
     return '<section class="card home-steps-quick" aria-labelledby="home-steps-title">'+
-      '<div class="row-between"><div><h2 class="section-title" id="home-steps-title">Passos de hoje</h2><p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro')+'</p></div><span class="home-steps-status">'+(current?'Registrado':'Samsung Health')+'</span></div>'+
+      '<div class="home-steps-quick-top"><div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
+      '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
+      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
       '<form id="home-steps-form" class="home-steps-form">'+
-      '<div class="field"><label for="home-step-date">Data</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
-      '<div class="field"><label for="home-step-count">Número de passos</label><input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
-      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button></form>'+
-      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução dos passos <span aria-hidden="true">›</span></button></section>';
+      '<div class="field home-steps-count"><label for="home-step-count">Número de passos</label>'+
+      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
+      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
+      '<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+
+      '<div class="field"><label for="home-step-date">Data do registro</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
+      '</details></form></section>';
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -772,19 +778,19 @@
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
-      <section class="home-task-section" aria-labelledby="home-other-training">
-        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
-        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
-          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
-          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
-        </div>
-      </section>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${renderHomeNutrition()}
         ${diary.homeClosing()}
         ${homeStepsCard()}
         ${renderDailyRoutine()}
+      </section>
+      <section class="home-task-section" aria-labelledby="home-other-training">
+        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
+        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
+          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
+          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
+        </div>
       </section>
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
@@ -3618,6 +3624,7 @@
     if(event.target.id==='home-step-date'){
       const previous=(state.activitySteps||[]).find(row=>row.date===event.target.value);
       const input=screen.querySelector('#home-step-count');if(input)input.value=previous?String(previous.steps):'';
+      const submit=screen.querySelector('#home-steps-form button[type="submit"]');if(submit)submit.textContent=previous?'Atualizar':'Salvar';
       return;
     }
     if(event.target.id==='catalog-source-select'&&ui.tab==='catalog'&&catalogContext()==='replace'){
