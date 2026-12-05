@@ -24,7 +24,9 @@ with sync_playwright() as p:
     for js in ['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']:
         page.add_script_tag(path=str(root/js))
     page.wait_for_selector('.home-primary')
-    assert 'Seu próximo passo.' in page.locator('#screen').inner_text()
+    assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
+    assert page.locator('.home-primary').is_visible()
+    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
     assert page.locator('.hero').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     screenshots=root/'screenshots';screenshots.mkdir(exist_ok=True)

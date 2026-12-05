@@ -1,3 +1,6 @@
 # FORJA v90 — central do dia
 Base v89 1105e070eaabf037ecf77bd9f62a3085f3a7403a. Branch dependente, sem merge ou publicação.
 Primeiro incremento: título e data, treino prioritário, outros treinos, registros diários. Preserva alertas de recuperação/joelho, rotina e lembretes. Resumo alimentar usa recordedBreakdown, meta ativa e ajuste aceito do motor existente, sem gravar dados nem equiparar ausência a zero. Atalho da home abre hoje; a navegação normal do diário mantém a seleção. Passos exibem estado e valor registrados, com formulário existente. Sem marca externa, dependências ou migração. Cache home-day1. Teste de navegação, estado vazio, passos e larguras 320–768. Revisão visual e CI pendentes. Próximo incremento: facilitar lançamento alimentar.
+
+## Incremento 2: busca completa e hábitos
+Todos os resultados do catálogo correspondentes à busca, sem truncamento. Ordenação pelo número de dias distintos de consumo na refeição, frequência geral e recência. Quantidade habitual exata em dois ou mais dias, com unidade preservada; caso contrário última quantidade. Histórico manual incluído, rascunho editável, sem lançamento automático. Cache food-quick1. Testes de busca e histórico adicionados; corrigidas as asserções de texto antigo em smoke_browser e smoke_persistence após falha 47569694821. Sem merge ou publicação; revisão visual e CI pendentes.
