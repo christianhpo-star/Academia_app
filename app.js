@@ -205,7 +205,7 @@
     catalogDetailId:null,catalogConfirmId:null,catalogScrollY:0,
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
-    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
+    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, focusToolsOpen:{}, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
@@ -266,7 +266,7 @@
     try { localStorage.removeItem(DRAFT_KEY); }
     catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
     ui.draft = null;
-    ui.focusedSetByExercise={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
@@ -1314,7 +1314,7 @@
     if (ui.draft) clearDraft();
     ui.plan=id;
     ui.tab='plans';ui.editor=null;
-    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
+    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     currentExercises(id).forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
@@ -1682,6 +1682,8 @@
     const cls=reco.level==='protect'?'protect':['hold','confirm'].includes(reco.level)?'warn':'';
     const completedSets=FOCUS.summary({[en.id]:en}).effectiveSets;
     const elastic=ex.id.endsWith('-elastico');
+    // Required pain input stays outside optional tools in both views.
+    const kneeField=ex.knee?`<div class="field mt-12"><label for="pain-${esc(ex.id)}">Dor no joelho durante o exercício (0–5+)</label><select id="pain-${esc(ex.id)}" data-ex-pain="${esc(ex.id)}" required>${painOptions(en.pain)}</select><span class="field-help">Informe 0 quando não sentiu dor. Este registro é necessário para salvar uma série efetiva deste exercício.</span></div>`:'';
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
       <div class="workout-exercise-heading"><span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
@@ -1711,12 +1713,15 @@
         </div>
         <button type="button" class="secondary quick-set-confirm ${FOCUS.performed(set,ex.id)?'is-done':''}" data-action="quick-set-confirm" data-ex="${esc(ex.id)}" data-index="${i}">${FOCUS.performed(set,ex.id)?'Série registrada ✓':'Conferir série'}</button>
       </div>`).join('')}</div>`}
+      ${ui.focusedMode?kneeField:''}
+      ${ui.focusedMode?`<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="${esc(ex.id)}" ${en.sets.length>=12?'disabled':''}>+ Série</button></div>`:''}
       ${ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
+      ${ui.focusedMode?`<details class="focus-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>`:''}
       <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
       <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
-      <div class="card-footer"><button class="button-inline" data-action="add-set" data-ex="${esc(ex.id)}">+ Série</button><button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
-      ${ex.knee?`<div class="field mt-12"><label for="pain-${esc(ex.id)}">Dor no joelho durante o exercício (0–5+)</label><select id="pain-${esc(ex.id)}" data-ex-pain="${esc(ex.id)}" required>${painOptions(en.pain)}</select><span class="field-help">Informe 0 quando não sentiu dor. Este registro é necessário para salvar uma série efetiva deste exercício.</span></div>`:''}
+      <div class="card-footer">${ui.focusedMode?'':`<button class="button-inline" data-action="add-set" data-ex="${esc(ex.id)}">+ Série</button>`}<button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
+      ${ui.focusedMode?'</details>':kneeField}
     </section>`;
   }
   function renderGoalPlannerSummary(result){
@@ -2900,7 +2905,9 @@
       });
       if(!copied)return notify('Nenhuma carga pendente disponível para copiar.');
       if(!persistDraft()){en.sets=original;return notify('Não foi possível salvar as cargas preparadas.');}
-      render();notify(copied+' carga(s) preparadas. Registre repetições e RIR após executar.');return;
+      render();
+      if(ui.focusedMode)document.querySelector('.focus-exercise-tools > summary')?.focus({preventScroll:true});
+      notify(copied+' carga(s) preparadas. Registre repetições e RIR após executar.');return;
     }
     if(action==='body-open'){
       ui.bodyOpen=true;ui.bodyView='current';ui.bodyEditDate=null;ui.tab='progress';ui.evolutionView='weight';
@@ -3361,12 +3368,13 @@
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
   },true);
   screen.addEventListener('click',event=>{
-    const fullSummary=event.target.closest('.full-exercise-fold > summary,.workout-fold > summary');
+    const fullSummary=event.target.closest('.full-exercise-fold > summary,.workout-fold > summary,.focus-exercise-tools > summary');
     if(fullSummary){
       event.preventDefault();
       const panel=fullSummary.parentElement;panel.open=!panel.open;
       if(panel.dataset.fullExercise)ui.fullExerciseOpen[panel.dataset.fullExercise]=panel.open;
       else if(panel.dataset.workoutFold)ui.workoutFoldOpen[panel.dataset.workoutFold]=panel.open;
+      else if(panel.dataset.focusTools)ui.focusToolsOpen[panel.dataset.focusTools]=panel.open;
       return;
     }
     const summary=event.target.closest('.focused-series > summary');
@@ -3571,7 +3579,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-compact1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-focus-compact2',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

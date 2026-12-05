@@ -113,7 +113,13 @@ with sync_playwright() as p:
     page.locator('.focus-exercise-list > summary').click()
     assert '1 série efetiva registrada' in entry.locator('[data-exercise-count]').inner_text()
     assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
+    tools_panel=entry.locator('.focus-exercise-tools')
+    assert not tools_panel.evaluate('node => node.open')
+    assert entry.locator('[data-action="add-set"]').is_visible()
+    tools_panel.locator('summary').click()
+    assert tools_panel.evaluate('node => node.open')
     entry.locator('[data-action="quick-current"]').click()
+    assert tools_panel.evaluate('node => node.open')
     entry=page.locator('[data-exercise="'+first+'"]')
     assert entry.locator('[data-field="load"]').nth(1).input_value()=='55'
     assert entry.locator('[data-field="reps"]').nth(1).input_value()==''

@@ -2207,7 +2207,10 @@ html:has(.nd-editor[open]){overflow:hidden}
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-1);
   width: auto; min-width: 0;
 }
-.focus-compact-toolbar .focus-utilities { margin: 0; display: flex; min-width: 0; }
+/* Override the earlier header-adjacent 8px margin, not the test. */
+.workout-focus-bar.focus-compact-toolbar .focus-step .focus-utilities {
+  margin: 0; display: flex; min-width: 0; align-items: stretch;
+}
 .focus-compact-toolbar .focus-navigation button,
 .focus-compact-toolbar .focus-utilities button {
   width: 100%; min-width: 0; min-height: var(--forja-touch);
@@ -2231,4 +2234,35 @@ html:has(.nd-editor[open]){overflow:hidden}
   .focus-compact-toolbar .focus-step { gap: var(--forja-space-1); }
   .focus-compact-toolbar .focus-mode-row button { max-width: 126px; }
   .focused-exercise-card .focused-rir-field { grid-template-columns: minmax(0,1fr) minmax(80px,.9fr); }
+}
+
+/* v89: secondary actions remain available without lengthening the focused editor. */
+.focus-add-set { display: flex; justify-content: flex-end; margin: var(--forja-space-2) 0; }
+.focus-add-set button { min-height: var(--forja-touch); padding: 7px 14px; font-size: 14px; }
+.focus-exercise-tools {
+  border-top: 1px solid var(--line);
+  margin-top: var(--forja-space-2);
+  min-width: 0;
+}
+.focus-exercise-tools > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--forja-space-2); min-height: var(--forja-touch); padding: 6px 2px;
+  cursor: pointer; font-size: 14px; font-weight: 700; list-style: none;
+}
+.focus-exercise-tools > summary::-webkit-details-marker { display: none; }
+.focus-exercise-tools > summary::after { content: '⌄'; color: var(--lime); }
+.focus-exercise-tools[open] > summary::after { transform: rotate(180deg); }
+.focus-exercise-tools .quick-log-tools { margin: 0; background: transparent; border: 0; padding: 4px 0 8px; }
+.focus-exercise-tools .quick-log-buttons {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--forja-space-2);
+}
+.focus-exercise-tools .quick-log-buttons button {
+  min-width: 0; min-height: var(--forja-touch); overflow-wrap: anywhere;
+}
+.focus-exercise-tools .card-footer {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch;
+  gap: 4px; margin-top: 4px; padding-top: 4px;
+}
+.focus-exercise-tools .card-footer button {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: 12px;
 }

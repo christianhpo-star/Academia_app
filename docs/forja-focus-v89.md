@@ -14,3 +14,6 @@ Novo smoke de toolbar responsiva com 320/360/390/412/768 px, navegação e rascu
 
 ## Pendências
 Muay Thai e refinamentos de registro serão incrementos separados. Os PRs antigos de histórico e Android precisam conciliação. Não mesclar/publicar sem autorização específica.
+
+## Incremento 2 — 05/12/2026
+Run 47567764364 falhou exclusivamente em smoke_focus_compact.py: cardio 8px abaixo dos outros botões na largura 320px. A regra anterior de margem tinha maior especificidade; corrigida no CSS e mantida a asserção de alinhamento. Ações secundárias recolhidas apenas no modo focado, com estado temporário por exercício. + Série e avaliação de dor permanecem visíveis; não se alteram regras de persistência. Testes cobrem abrir/fechar e copiar cargas sem perder o rascunho. Cache compact2 sincronizado. Nova execução e inspeção visual ainda necessárias; sem merge/publicação. Cronômetro e Muay Thai permanecem pendentes.

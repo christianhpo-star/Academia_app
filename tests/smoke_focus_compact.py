@@ -19,7 +19,19 @@ with sync_playwright() as p:
     assert active.count() == 1
     assert active.locator(".focused-number-field").count() == 2
     assert active.locator(".focused-rir-field").is_visible()
+    tools = page.locator(".focus-exercise-tools")
+    assert tools.count() == 1
+    assert not tools.evaluate("el => el.open")
+    assert page.locator('[data-action="add-set"]').is_visible()
+    assert not tools.locator('[data-action="quick-current"]').is_visible()
     before = snapshot(page)
+    tools.locator("summary").click()
+    assert tools.evaluate("el => el.open")
+    assert tools.locator('[data-action="quick-current"]').is_visible()
+    assert snapshot(page) == before, "Opening options changed draft"
+    tools.locator("summary").click()
+    assert not tools.evaluate("el => el.open")
+    assert snapshot(page) == before, "Closing options changed draft"
     for width in (320, 360, 390, 412, 768):
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), width
