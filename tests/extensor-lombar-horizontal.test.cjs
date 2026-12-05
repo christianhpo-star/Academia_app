@@ -1,0 +1,21 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const DATA=require('../data.js');
+const F=require('../flex.js');
+const A=require('../exercise-anatomy.js');
+test('horizontal Roman chair is a separate, optional, searchable exercise',()=>{
+  const list=F.options(DATA.exercises);
+  const item=list.find(x=>x.id==='extensao-lombar-horizontal');
+  const angled=list.find(x=>x.id==='extensao-lombar-45');
+  assert.ok(item);assert.ok(angled);
+  assert.equal(item.group,'D');
+  assert.equal(item.active,false);
+  assert.ok(item.name.includes('horizontal'));
+  assert.ok(F.options(DATA.exercises,null,'extensor lombar').some(x=>x.id===item.id));
+  assert.ok(F.options(DATA.exercises,null,'mesa romana').some(x=>x.id===item.id));
+  assert.ok(F.options(DATA.exercises,null,'banco 45').some(x=>x.id===angled.id));
+  assert.equal(A.describe(item.id).type,'horizontalBackExtension');
+  assert.equal(A.describe(item.id).body,'lower');
+  assert.ok(A.describe(item.id).main.includes('glutes'));
+  assert.ok(A.describe(item.id).secondary.includes('Extensores lombares'));
+});

@@ -130,6 +130,8 @@
     ['panturrilha-sentada-maquina', 'Panturrilha sentada na máquina', 'D', 'Máquina', 'Panturrilhas', 3, 12, 20, 5, 'kg', false, ['sóleo','seated calf raise']],
     ['agachamento-sumo-halter', 'Agachamento sumô com halter', 'D', 'Halter', 'Glúteos / adutores / quadríceps', 2, 8, 12, 2.5, 'kg', true, ['agachamento sumô goblet','sumo dumbbell']],
     ['passada-lateral-halter', 'Passada lateral com halter', 'D', 'Halteres', 'Abdutores / glúteos / quadríceps', 2, 8, 12, 2.5, 'kg/halter', true, ['afundo lateral','lateral lunge']],
+    ['extensao-lombar-horizontal', 'Extensão lombar no banco romano horizontal', 'D', 'Banco romano horizontal / mesa extensora', 'Glúteos / posteriores / extensores da coluna', 2, 10, 15, 1, 'kg', false,
+      ['extensor lombar','mesa romana','mesa extensora lombar','banco romano horizontal','extensão lombar 90 graus','hiperextensão horizontal','roman chair horizontal','back extension']],
     ['extensao-lombar-45', 'Extensão de quadril no banco 45°', 'D', 'Banco 45°', 'Glúteos / posteriores (lombar estabiliza)', 2, 10, 15, 1, 'kg', false, ['banco romano','extensão 45','hip extension']],
   ].map(([id,name,group,equipment,muscle,sets,low,high,step,unit='kg',knee=false,aliases=[]]) =>
     ({id,name,group,equipment,muscle,sets,low,high,step,unit,knee,aliases,mode:'double',active:false,
