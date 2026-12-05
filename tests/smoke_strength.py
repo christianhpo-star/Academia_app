@@ -77,7 +77,7 @@ with sync_playwright() as p:
     state={
         'version':1,
         'settings':{'startWeight':88.3,'targetWeight':82,'goalDate':'2027-01-14','fatigue':'normal','kneePain':''},
-        'weights':[{'id':'start','date':'2026-10-30','weight':88.3}],
+        'weights':[{'id':'start','date':(datetime.now(timezone.utc)-timedelta(days=35)).date().isoformat(),'weight':88.3,'initial':False}],
         'sessions':sessions,'exercises':exercises,
     }
     page=open_app(context,{'forja.academia.v1':json.dumps(state,ensure_ascii=False)},errors)
@@ -104,7 +104,14 @@ with sync_playwright() as p:
     page.locator('#evo-measure-field').select_option('chest')
     assert 'Peitoral' in page.locator('.evo-body-chart').inner_text()
     page.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    # A 35-day-old measurement is outside the default 30-day view.
+    assert page.locator('.evo-body-chart svg[role="img"]').count()==0
+    assert 'Nenhuma pesagem disponível neste período' in page.locator('.evo-body-chart').inner_text()
+    page.locator('[data-action="evo-period"][data-kind="body"][data-days="90"]').click()
     assert page.locator('.evo-body-chart svg[role="img"]').count()==1
+    assert 'Somente uma aferição' in page.locator('.evo-body-chart').inner_text()
+    page.locator('[data-action="evo-period"][data-kind="body"][data-days="30"]').click()
+    assert page.locator('.evo-body-chart svg[role="img"]').count()==0
     page.locator('[data-action="evo-view"][data-view="training"]').click()
     assert page.locator('.progress-steps-card').count()==1
     path=ROOT/'screenshots';path.mkdir(exist_ok=True)
