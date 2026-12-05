@@ -271,6 +271,11 @@ def check_populated(context, seed, errors, folder):
     assert card.get_by_label('Explorar músculo', exact=True).input_value() == 'chest'
     assert card.locator('#muscle-map-detail').get_attribute('data-selected-muscle') == 'chest'
     assert card.locator('#muscle-map-detail').is_visible()
+    comparison = card.locator('.muscle-progress-compare')
+    assert comparison.count() == 1
+    assert comparison.get_by_role('heading', name='Comparar períodos').count() == 1
+    assert comparison.get_by_role('heading', name='Carga no mesmo exercício').count() == 1
+    assert 'Autorrelato geral' in comparison.inner_text()
     page.wait_for_function("""() => {
       const detail = document.getElementById('muscle-map-detail').getBoundingClientRect();
       const picker = document.getElementById('muscle-map-select').getBoundingClientRect();

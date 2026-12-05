@@ -2449,3 +2449,19 @@ html:has(.nd-editor[open]){overflow:hidden}
 .evo-body-comparison .evo-body-change{border-color:#8299a8}
 .evo-body-coverage{font-size:12px;line-height:1.4;color:var(--muted);margin:3px 0 8px}
 @media(max-width:355px){.evo-body-comparison{gap:4px}.evo-body-comparison>div{padding:6px 4px}}
+
+/* v91: compare equivalent muscle-history windows without changing map geometry. */
+.muscle-progress-compare{border-top:1px solid #365163;margin-top:14px;padding-top:10px;min-width:0}
+.muscle-progress-compare h4{font-size:13px;margin:12px 0 6px;line-height:1.35;color:var(--text)}
+.muscle-compare-table{border:1px solid #3c576b;border-radius:10px;padding:4px 7px}
+.muscle-compare-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:5px;align-items:center;padding:7px 0;border-bottom:1px solid #365163;font-size:11px;line-height:1.35}
+.muscle-compare-row:last-child{border-bottom:0}
+.muscle-compare-row>span,.muscle-compare-row>strong{min-width:0;overflow-wrap:anywhere}
+.muscle-compare-row>strong,.muscle-compare-head>span:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.muscle-compare-row>strong:last-child{color:var(--lime)}
+.muscle-compare-head{color:var(--muted);font-size:10px}
+.muscle-load-list{display:grid;gap:6px}
+.muscle-load-list>div{display:grid;gap:3px;padding:8px;border:1px solid #365163;border-radius:8px;overflow-wrap:anywhere}
+.muscle-load-list>div strong{font-size:12px}
+.muscle-load-list>div span{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
+.muscle-load-list>div small{color:var(--muted);font-size:11px}
