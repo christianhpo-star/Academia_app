@@ -754,34 +754,34 @@
     const pending=dueKnee(),check=checkin();
     const checkLabel=check ? (check.energy==='baixa'?'Pouca energia':check.energy==='boa'?'Bem recuperado':'Energia normal') : 'Não informado';
     const block=ui.draft?planFor(ui.draft.planId):null;
-    return `<header class="home-day-heading"><div><p class="eyebrow">CENTRAL DO DIA</p><h1 class="page-title">Hoje</h1></div><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
+    return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-primary card" aria-labelledby="home-primary-title">
         <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':next.rest?'RECUPERAÇÃO SUGERIDA':'TREINO SUGERIDO'}</span>
           ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):next.rest?'Descanso':`Bloco ${next.id}`,ui.draft||!next.rest?'green':'amber')}</div>
         <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):'Recuperar antes de treinar'}</h2>
-        <p class="home-primary-summary">${ui.draft?'Você já começou esta sessão. Continue de onde parou.':plan?esc(plan.subtitle):'Seus blocos continuam pendentes. Reavalie como você está antes de iniciar.'}</p>
+        ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':'Seus blocos continuam pendentes.'}</p>`:''}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action" data-action="resume">Continuar treino</button>`:
           plan?`<button class="primary full home-main-action" data-action="start" data-plan="${next.id}">Iniciar treino ${next.id}</button>`:
           `<button class="secondary full home-main-action" data-action="navigate" data-to="plans">Ver meus treinos</button>`}
         <div class="home-secondary-actions">
-          <button class="button-inline" data-action="navigate" data-to="plans">Escolher outro bloco</button>
-          ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary><p>${esc(next.reason)}</p></details>`:''}
+          <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
+          ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p></details>`:''}
         </div>
       </section>
-      ${pending.length?`<div class="callout warn home-pending"><strong>Joelho: avaliação pendente</strong>
-        <p>Há ${pending.length} treino(s) aguardando registro após 24h.
-        <button class="button-inline" data-action="history-knee">Avaliar no histórico</button></p></div>`:''}
+      ${pending.length?`<div class="callout warn home-pending"><div><strong>Joelho: avaliação pendente</strong>
+        <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div>
+        <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       <details class="home-recovery" ${ui.homeRecoveryOpen?'open':''}>
-        <summary><span><strong>Como está sua recuperação hoje?</strong><small>${esc(checkLabel)}</small></span>
+        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small></span>
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${renderHomeNutrition()}
-        ${diary.homeClosing()}
         ${homeStepsCard()}
+        ${diary.homeClosing()}
         ${renderDailyRoutine()}
       </section>
       <section class="home-task-section" aria-labelledby="home-other-training">
@@ -3720,7 +3720,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-polish5',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-home-density6',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
