@@ -1113,6 +1113,11 @@
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'nearest'});
     }
+    if(!target&&data.action==='muay-remove'){
+      const fallback=document.querySelector('.muay-previous-blocks > summary')||document.querySelector('.muay-academy-add');
+      fallback?.focus({preventScroll:true});
+      fallback?.scrollIntoView({block:'nearest'});
+    }
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
   }
   function renderMuay() {
@@ -2927,7 +2932,7 @@
         if(!['normal','moderada','alta'].includes(value))return;
         d.fatigue=d.fatigue===value?'':value;
       }
-      if(!save())return;render();return;
+      if(!save())return;if(d.place==='academia'&&d.quick)renderAcademyUpdate(btn);else render();return;
     }
     if(action==='cardio-add'){
       if(!ui.draft)return;
@@ -3318,7 +3323,7 @@
       const d=state.muay.draft;if(!d)return;
       const previous=d.activities;d.activities=previous.filter(a=>a.id!==btn.dataset.id);
       if(!save()){d.activities=previous;return notify('Não foi possível remover a atividade.');}
-      render();return;
+      if(d.place==='academia'&&d.quick)renderAcademyUpdate(btn);else render();return;
     }
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
@@ -3715,7 +3720,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-nutrition-compact3',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-muay-compact4',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

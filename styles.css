@@ -2517,3 +2517,13 @@ html:has(.nd-editor[open]){overflow:hidden}
 .nd-simple .nd-meal-details>summary{min-height:44px;padding:5px 0}
 .nd-simple .nd-add{min-width:44px;min-height:44px}
 @media(max-width:355px){.nd-simple .nd-quick-macros{gap:5px}.nd-simple .nd-meal-top{padding:6px 8px}}
+
+/* v92: preserve all Muay blocks, prioritizing the latest in the compact session. */
+.muay-academy-session .muay-previous-blocks{min-width:0;margin:6px 0}
+.muay-previous-blocks>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:750}
+.muay-previous-blocks>summary::after{content:'⌄';margin-left:auto}
+.muay-previous-blocks[open]>summary::after{transform:rotate(180deg)}
+.muay-previous-blocks>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.muay-academy-session .muay-latest-block{margin:4px 0 8px}
+.muay-academy-session>.row-between>.small{font-size:12px}
+.muay-academy-session .muay-save-actions{gap:6px;margin-top:8px}

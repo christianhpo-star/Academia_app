@@ -86,7 +86,16 @@ with sync_playwright() as p:
     assert page.locator('.muay-academy-record').count() == 3
     assert page.locator('.muay-block-count').inner_text() == '3 blocos registrados'
     assert '2 round(s) × 4 min' in page.locator('.muay-academy-record').last.inner_text()
+    previous = page.locator('.muay-previous-blocks')
+    assert not previous.evaluate('el => el.open')
+    assert page.locator('.muay-latest-block .muay-academy-record').is_visible()
+    previous.locator('summary').click()
+    assert previous.locator('.muay-academy-record').count() == 2
+    assert previous.locator('.muay-academy-record').first.is_visible()
     page.locator('[data-action="muay-effort"][data-value="7"]').click()
+    assert previous.evaluate('el => el.open'), 'opening earlier blocks should survive a session effort change'
+    previous.locator('summary').click()
+    assert not previous.evaluate('el => el.open')
 
     shots = ROOT / 'screenshots'
     shots.mkdir(exist_ok=True)

@@ -570,13 +570,19 @@
       academyChips(SPARRING_CONTACT,'contact',q.contact,'Intensidade de contato relatada')+
       '</details></div>';
     const builder=q.mode==='exhaustion'?exhaustion:q.mode==='combination'?combination:sparring;
-    const blocks=d.activities.length?
-      '<div class="muay-academy-records">'+d.activities.map((a,i)=>
+    // Keep the most recent block visible. Older blocks remain removable,
+    // in chronological order, inside a native disclosure (no data mutation).
+    const recordHTML=(a,i)=>
         '<div class="muay-academy-record"><div><span class="muay-record-index">'+(i+1)+' · '+
         esc(categories[a.category]||'Atividade')+'</span><strong>'+esc(a.name)+'</strong>'+
         '<small>'+esc(volumeText(a))+'</small></div>'+
         '<button type="button" class="button-inline" data-action="muay-remove" data-id="'+esc(a.id)+
-        '" aria-label="Remover bloco '+(i+1)+'">Remover</button></div>').join('')+'</div>':
+        '" aria-label="Remover bloco '+(i+1)+'">Remover</button></div>';
+    const count=d.activities.length;
+    const blocks=count?
+      (count>1?'<details class="muay-previous-blocks" data-muay-panel="blocks"><summary>Ver '+(count-1)+' '+(count===2?'bloco anterior':'blocos anteriores')+'</summary>'+
+      '<div class="muay-academy-records">'+d.activities.slice(0,-1).map(recordHTML).join('')+'</div></details>':'')+
+      '<div class="muay-academy-records muay-latest-block">'+recordHTML(d.activities[count-1],count-1)+'</div>':
       '<p class="small muted">Nenhum bloco registrado nesta sessão ainda.</p>';
     return '<section class="card muay-academy-editor" aria-labelledby="muay-academy-heading">'+
       '<div class="row-between"><h2 id="muay-academy-heading" class="section-title">'+
@@ -587,7 +593,7 @@
       '+ Adicionar bloco</button></section>'+
       '<section class="card muay-academy-session" aria-labelledby="muay-academy-records">'+
       '<div class="row-between"><h2 id="muay-academy-records" class="section-title">Blocos do treino</h2>'+
-      '<span class="pill">'+d.activities.length+' adicionado(s)</span></div>'+
+      '<span class="small muted">'+(count?'Último registrado':'Sem blocos')+'</span></div>'+
       blocks+
       '<div class="muay-quick-question"><strong>Esforço da sessão (opcional)</strong>'+
       quickChoice([['5','5/10'],['7','7/10'],['9','9/10']],'muay-effort',d.intensity)+'</div>'+

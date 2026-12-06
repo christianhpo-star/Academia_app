@@ -8,3 +8,6 @@ A seção "Registros de hoje" antecede agora "Outros treinos", sem remover os al
 
 ## Incremento 3 — Alimentação
 Resumo diário com proteínas, carboidratos e gorduras visíveis, usando os subtotais registrados existentes; ausência permanece — e valores estimados ou incompletos mantêm ≈. Metas, fibras e detalhes de qualidade continuam em seção recolhida. Refeições com menor altura, pictogramas originais, prévia e ações de 44px preservadas. Sem novos componentes externos, mudança de marca, alteração de cálculo, busca, histórico, rascunho ou fechamento diário. Cache nutrition-compact3 sincronizado e teste unitário atualizado para a nova estrutura. Validação em navegador e execução local ainda pendentes (DNS do ambiente não resolve github.com); sem merge ou publicação.
+
+## Incremento 4 — Muay Thai
+Registro rápido de academia mantém o último bloco visível e recolhe os anteriores em uma seção nativa com contagem, mantendo ações de remoção. A expansão permanece nas alterações de esforço, fadiga e escolhas do editor; após remover, o foco retorna ao resumo ou à ação de adicionar. Regras de exaustão, sequência e sparring, histórico e armazenamento não alterados. Cache muay-compact4; teste mobile atualizado; validação do novo SHA e inspeção de capturas pendentes. Sem merge/publicação.
