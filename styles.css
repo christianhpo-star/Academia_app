@@ -2527,3 +2527,9 @@ html:has(.nd-editor[open]){overflow:hidden}
 .muay-academy-session .muay-latest-block{margin:4px 0 8px}
 .muay-academy-session>.row-between>.small{font-size:12px}
 .muay-academy-session .muay-save-actions{gap:6px;margin-top:8px}
+
+/* v92: keep nonurgent Home review compact; no concealment of recovery alerts. */
+#screen:has(.home-day-heading) .balance-home-alert{padding:10px 12px;margin:10px 0;font-size:13px}
+#screen:has(.home-day-heading) .balance-home-alert p{margin:5px 0;line-height:1.45}
+#screen:has(.home-day-heading) .reminder-panel{margin:10px 0 12px;padding:12px;gap:6px}
+#screen:has(.home-day-heading) .home-pending{padding:10px 12px;margin:10px 0}

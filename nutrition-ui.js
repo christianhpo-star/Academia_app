@@ -143,11 +143,11 @@
     const preview=rows.length?rows.flatMap(e=>e.items.map(i=>shortFoodLabel(i.label))).slice(0,2).join(' · '):'';
     const main='<div class="nd-meal-top">'+mealSymbol(type)+
       '<div class="nd-meal-info"><h2 class="section-title">'+esc(label)+'</h2>'+
-      '<span class="nd-meal-calories">'+kcal+(foodCount?' · '+foodCount+' itens':'')+'</span>'+
+      '<span class="nd-meal-calories">'+kcal+(foodCount?' · '+foodCount+' '+(foodCount===1?'item':'itens'):'')+'</span>'+
       (preview?'<small class="nd-meal-preview">'+esc(preview)+'</small>':'')+'</div>'+
       button('add','+','data-meal="'+esc(type)+'" aria-label="Adicionar ao '+esc(label)+'"','nd-add')+'</div>';
     const details=rows.length?
-      '<details class="nd-meal-details"><summary>Ver '+foodCount+' alimento(s)<span class="nd-meal-chevron" aria-hidden="true">⌄</span></summary>'+
+      '<details class="nd-meal-details"><summary>Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+'<span class="nd-meal-chevron" aria-hidden="true">⌄</span></summary>'+
       rows.map((e,index)=>entryHTML(e,index)).join('')+'</details>':'';
     return '<section class="card nd-meal">'+main+details+'</section>';
   }

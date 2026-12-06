@@ -29,7 +29,8 @@ test('café da manhã mantém alimentos e porções editáveis em lista recolhid
  assert.match(html,/data-item-index="1" aria-label="Editar Banana/);
  assert.match(html,/class="nd-meal-details"/);
  assert.doesNotMatch(html,/<details class="nd-meal-details" open/);
- assert.match(html,/Ver 2 alimento\(s\)/);
+ assert.match(html,/Ver 2 alimentos/);
+ assert.match(html,/2 itens/);
  assert.match(html,/1 porção\(ões\)/);
  assert.match(html,/118 g/);
  assert.match(html,/Itambé morango/);
@@ -157,6 +158,9 @@ test('energia registrada continua um subtotal dos lançamentos',()=>{
  assert.match(html,/data-meal-kind="breakfast"/);
  assert.match(html,/nd-meal-preview/);
  assert.match(html,/Itambé morango/);
+ assert.match(html,/1 item<\/span>/);
+ assert.match(html,/Ver 1 alimento<span/);
+ assert.doesNotMatch(html,/1 itens/);
  assert.doesNotMatch(html,/N[Aa]o registrad[ao].*0 kcal/);
 });
 

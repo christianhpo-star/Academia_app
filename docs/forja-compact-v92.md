@@ -14,3 +14,6 @@ Registro rápido de academia mantém o último bloco visível e recolhe os anter
 
 ## Incremento 5 — Correção de regressões de teste
 Execução 47607061953, SHA 3f82c41693031d4062999d1c3498e8354ea66f6a: sintaxe, integridade PWA e 345 testes unitários aprovados; falhas em smoke_balance.py e smoke_nutrition.py por timeout no seletor removido .evo-weight-kpis. Os testes passam a verificar a região .evo-body-latest (valor de pesagem exato), .evo-body-goals (referências inicial/desejada visíveis) e .evo-body-change. Mantidas verificações de persistência, valores/metas, navegação e responsividade. Sem alteração de código de produção ou enfraquecimento dos contratos de teste. Nova execução pendente; revisão visual das capturas ainda pendente. Não publicado.
+
+## Incremento 6 — Acabamento após validação
+Execução 47607695439, SHA 0bd88057008aa9535df79494d4e6a3656eddd794: todos os 345 testes unitários e 43 scripts de navegador aprovados. Ajustes localizados de acabamento: concordância do contador de alimentos; revisão muscular não urgente deslocada para após os registros e outros treinos; redução do espaçamento dos avisos na Central do Dia, mantendo avaliação de joelho e recuperação em destaque. Cache polish5. Novos testes de rótulo e execução completa pendente. Sem merge/publicação.
