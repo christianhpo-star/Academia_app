@@ -42,6 +42,20 @@ with sync_playwright() as p:
     assert page.locator('#nav [data-tab="nutrition"]').count()==1
     assert page.locator('#nav [data-tab="settings"]').count()==0
     assert page.locator('.home-recovery').count()==1
+    # v92: quick daily records precede secondary training; alternative dates stay available.
+    assert page.locator('#home-daily-records').count()==1
+    assert page.locator('#home-steps-form #home-step-count').is_visible()
+    assert page.locator('#home-steps-form button[type="submit"]').is_visible()
+    assert not page.locator('#home-step-date').is_visible()
+    assert page.locator('#home-daily-records').evaluate('(el) => el.compareDocumentPosition(document.querySelector("#home-other-training")) & Node.DOCUMENT_POSITION_FOLLOWING')
+    page.locator('.home-steps-advanced > summary').click()
+    assert page.locator('#home-step-date').is_visible()
+    page.locator('#home-step-date').fill('2026-11-25')
+    assert page.locator('#home-steps-form button[type="submit"]').inner_text()=='Salvar'
+    page.locator('#home-step-count').fill('8100')
+    page.locator('#home-steps-form button[type="submit"]').click()
+    recorded=page.evaluate('JSON.parse(localStorage.getItem("forja.academia.v1")).activitySteps')
+    assert any(row['date']=='2026-11-25' and row['steps']==8100 for row in recorded)
     page.locator('.home-recovery > summary').click()
     assert page.locator('.recovery-checkin').count()==1
     page.locator('[data-action="recovery-energy"][data-value="boa"]').click()

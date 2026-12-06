@@ -29,7 +29,8 @@ test('café da manhã mantém alimentos e porções editáveis em lista recolhid
  assert.match(html,/data-item-index="1" aria-label="Editar Banana/);
  assert.match(html,/class="nd-meal-details"/);
  assert.doesNotMatch(html,/<details class="nd-meal-details" open/);
- assert.match(html,/Ver 2 alimento\(s\)/);
+ assert.match(html,/Ver 2 alimentos/);
+ assert.match(html,/2 itens/);
  assert.match(html,/1 porção\(ões\)/);
  assert.match(html,/118 g/);
  assert.match(html,/Itambé morango/);
@@ -65,7 +66,7 @@ test('energia e nutrientes registrados ficam claros quando ainda não há meta',
  archive.entries.push({id:'m-ux19',date:'2026-11-15',mealType:'breakfast',items:[item]});
  const html=UI.render({archive,date:'2026-11-15'});
  assert.match(html,/<strong>52<\/strong><span>kcal registradas · sem meta/);
- assert.match(html,/Proteínas 6 g/);
+ assert.match(html,/data-nutrient="proteinG"><span>Proteínas<\/span><strong>6 g<\/strong>/);
  assert.match(html,/<details class="nd-nutrients"><summary>/);
  assert.doesNotMatch(html,/class="nd-ring|class="nd-daily-track"/);
  assert.doesNotMatch(html,/<small>\/ — kcal<\/small>/);
@@ -157,6 +158,9 @@ test('energia registrada continua um subtotal dos lançamentos',()=>{
  assert.match(html,/data-meal-kind="breakfast"/);
  assert.match(html,/nd-meal-preview/);
  assert.match(html,/Itambé morango/);
+ assert.match(html,/1 item<\/span>/);
+ assert.match(html,/Ver 1 alimento<span/);
+ assert.doesNotMatch(html,/1 itens/);
  assert.doesNotMatch(html,/N[Aa]o registrad[ao].*0 kcal/);
 });
 
@@ -175,4 +179,21 @@ test('diário identifica a data selecionada; voltar para hoje é uma ação sepa
   assert.doesNotMatch(current,/data-nd="today"/);
   assert.match(current,/data-nd="next"[^>]*disabled/);
   assert.equal(archive.entries.length,0);
+});
+
+
+test('v92: resumo expõe os três macros, sem converter ausência em zero',()=>{
+ const archive=N.archive(),date='2026-11-16';
+ const empty=UI.render({archive,date,balanceDate:date});
+ for(const key of ['proteinG','carbsG','fatG']){
+  assert.match(empty,new RegExp('data-nutrient="'+key+'"><span>[^<]+</span><strong>—</strong>'));
+ }
+ const item=CAT.makeItem('photo:itambe-zero-morango-200g','pack',1,p=>p+'-v92');
+ archive.entries.push({id:'m-v92',date,mealType:'breakfast',items:[item]});
+ const html=UI.render({archive,date,balanceDate:date});
+ assert.ok(html.indexOf('class="nd-quick-macros"')<html.indexOf('class="nd-nutrients"'));
+ assert.match(html,/data-nutrient="proteinG"><span>Proteínas<\/span><strong>6 g<\/strong>/);
+ assert.match(html,/Ver nutrientes e metas/);
+ assert.match(html,/Não representa o consumo total do dia/);
+ assert.doesNotMatch(html,/<details class="nd-nutrients" open/);
 });

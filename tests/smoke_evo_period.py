@@ -38,14 +38,21 @@ with sync_playwright() as p:
     page.locator('#evo-measure-field').select_option('abdomen')
     assert period.filter(has_text='90 dias').get_attribute('aria-pressed')=='true'
     assert change.inner_text().replace('−','-')=='-3 cm'
+    assert page.locator('.evo-body-goals').count()==0
+    assert page.locator('[data-action="evo-add-weight"]').count()==0
+    assert page.locator('[data-action="body-open"]').inner_text()=='Registrar medidas'
+    assert page.locator('.evo-history-fold').count()==0
+    assert page.locator('.evo-body-latest').count()==1
     for width in (320,360,390,412,768):
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert all(b.bounding_box()['height']>=44 for b in period.all())
+        assert page.locator('[data-action="body-open"]').bounding_box()['height']>=44
+        assert page.locator('.evo-chart-selector button').first.bounding_box()['height']>=44
     assert_readonly(page,before)
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     page.set_viewport_size({'width':390,'height':844})
-    page.screenshot(path=str(shots/'navigation-evo-v91-period.png'),full_page=True)
+    page.screenshot(path=str(shots/'navigation-evo-v92-compact.png'),full_page=True)
     assert not errors,errors
     browser.close()
 print('PASS body period controls')

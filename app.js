@@ -705,15 +705,21 @@
       render();notify(result.confirmed?'Confirmação registrada.':'Confirmação desfeita.');return;
     }
   }
+  // Keep today's entry immediately accessible; past dates use a native disclosure.
+  // The same form and saveHomeSteps handler preserve the existing data contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
     return '<section class="card home-steps-quick" aria-labelledby="home-steps-title">'+
-      '<div class="row-between"><div><h2 class="section-title" id="home-steps-title">Passos de hoje</h2><p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro')+'</p></div><span class="home-steps-status">'+(current?'Registrado':'Samsung Health')+'</span></div>'+
+      '<div class="home-steps-quick-top"><div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
+      '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
+      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
       '<form id="home-steps-form" class="home-steps-form">'+
-      '<div class="field"><label for="home-step-date">Data</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
-      '<div class="field"><label for="home-step-count">Número de passos</label><input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
-      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button></form>'+
-      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução dos passos <span aria-hidden="true">›</span></button></section>';
+      '<div class="field home-steps-count"><label for="home-step-count">Número de passos</label>'+
+      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
+      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
+      '<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+
+      '<div class="field"><label for="home-step-date">Data do registro</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
+      '</details></form></section>';
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -763,7 +769,6 @@
           ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary><p>${esc(next.reason)}</p></details>`:''}
         </div>
       </section>
-      ${renderBalanceAlert()}
       ${pending.length?`<div class="callout warn home-pending"><strong>Joelho: avaliação pendente</strong>
         <p>Há ${pending.length} treino(s) aguardando registro após 24h.
         <button class="button-inline" data-action="history-knee">Avaliar no histórico</button></p></div>`:''}
@@ -772,13 +777,6 @@
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
-      <section class="home-task-section" aria-labelledby="home-other-training">
-        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
-        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
-          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
-          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
-        </div>
-      </section>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${renderHomeNutrition()}
@@ -786,6 +784,14 @@
         ${homeStepsCard()}
         ${renderDailyRoutine()}
       </section>
+      <section class="home-task-section" aria-labelledby="home-other-training">
+        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
+        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
+          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
+          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
+        </div>
+      </section>
+      ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
   }
@@ -1106,6 +1112,11 @@
     if(target&&!target.disabled){
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'nearest'});
+    }
+    if(!target&&data.action==='muay-remove'){
+      const fallback=document.querySelector('.muay-previous-blocks > summary')||document.querySelector('.muay-academy-add');
+      fallback?.focus({preventScroll:true});
+      fallback?.scrollIntoView({block:'nearest'});
     }
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
   }
@@ -2921,7 +2932,7 @@
         if(!['normal','moderada','alta'].includes(value))return;
         d.fatigue=d.fatigue===value?'':value;
       }
-      if(!save())return;render();return;
+      if(!save())return;if(d.place==='academia'&&d.quick)renderAcademyUpdate(btn);else render();return;
     }
     if(action==='cardio-add'){
       if(!ui.draft)return;
@@ -3312,7 +3323,7 @@
       const d=state.muay.draft;if(!d)return;
       const previous=d.activities;d.activities=previous.filter(a=>a.id!==btn.dataset.id);
       if(!save()){d.activities=previous;return notify('Não foi possível remover a atividade.');}
-      render();return;
+      if(d.place==='academia'&&d.quick)renderAcademyUpdate(btn);else render();return;
     }
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
@@ -3374,7 +3385,8 @@
     }
     else if(action==='evo-chart-mode'){
       if(!['weight','measures'].includes(btn.dataset.mode))return;
-      ui.evolutionChartMode=btn.dataset.mode;render();return;
+      const scroll=window.scrollY;ui.evolutionChartMode=btn.dataset.mode;render();window.scrollTo(0,scroll);
+      document.querySelector('[data-action="evo-chart-mode"][data-mode="'+ui.evolutionChartMode+'"]')?.focus({preventScroll:true});return;
     }
     else if(action==='evo-volume-days'){
       const days=Number(btn.dataset.days);
@@ -3608,12 +3620,16 @@
     }
     if(event.target.id==='evo-measure-field'){
       const id=event.target.value;
-      if(BODY.FIELDS.some(f=>f.id===id)){ui.evolutionMeasureKey=id;render();}
+      if(BODY.FIELDS.some(f=>f.id===id)){
+        const scroll=window.scrollY;ui.evolutionMeasureKey=id;render();window.scrollTo(0,scroll);
+        document.getElementById('evo-measure-field')?.focus({preventScroll:true});
+      }
       return;
     }
     if(event.target.id==='home-step-date'){
       const previous=(state.activitySteps||[]).find(row=>row.date===event.target.value);
       const input=screen.querySelector('#home-step-count');if(input)input.value=previous?String(previous.steps):'';
+      const submit=screen.querySelector('#home-steps-form button[type="submit"]');if(submit)submit.textContent=previous?'Atualizar':'Salvar';
       return;
     }
     if(event.target.id==='catalog-source-select'&&ui.tab==='catalog'&&catalogContext()==='replace'){
@@ -3704,7 +3720,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261205-muscle-compare1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-polish5',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

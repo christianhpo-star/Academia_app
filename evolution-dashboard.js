@@ -51,16 +51,22 @@
     const change=recorded.length>=2?Math.round((last[valueKey]-first[valueKey])*1000)/1000:null;
     return {days:limit,from,endDay,series,first,last,count:recorded.length,change};
   }
-  function renderBodyComparison(period,key,unit){
+  // Keep the latest overall record distinct from the selected window.
+  // Do not show two equal endpoint cards for a single observation.
+  function renderBodyComparison(period,key,unit,latest,initial,desired){
     const val=r=>r?fmt(r[key])+' '+unit:'—';
     const change=period.change==null?'—':(period.change>0?'+':'')+fmt(period.change,2)+' '+unit;
-    const explanation=period.count>=2?period.count+' registros no período · diferença entre a primeira e a última aferição.':
-      period.count===1?'Somente uma aferição no período. A variação ainda não pode ser calculada.':'Nenhuma aferição real neste período.';
-    return '<div class="evo-body-comparison" aria-label="Comparação de registros no período">'+
-      '<div><span>Primeiro registro</span><strong>'+val(period.first)+'</strong><small>'+stamp(period.first?.date)+'</small></div>'+
-      '<div><span>Último registro</span><strong>'+val(period.last)+'</strong><small>'+stamp(period.last?.date)+'</small></div>'+
-      '<div class="evo-body-change"><span>Variação</span><strong>'+change+'</strong><small>'+period.days+' dias</small></div>'+
-      '</div><p class="evo-body-coverage">'+esc(explanation)+'</p>';
+    const isWeight=key==='weight';
+    const label=isWeight?(latest?.initial?'Referência inicial':'Peso atual'):'Última medida';
+    const outside=latest&&latest.date<period.from;
+    const explanation=period.count>=2?period.count+' registros · '+stamp(period.first.date)+' ('+val(period.first)+') → '+stamp(period.last.date)+' ('+val(period.last)+').':
+      period.count===1?'Somente uma aferição no período · '+stamp(period.last.date)+'. Sem variação calculável.':'Nenhuma aferição real neste período.';
+    return '<div class="evo-body-overview" aria-label="Resumo corporal">'+
+      '<div class="evo-body-latest"><span>'+label+'</span><strong>'+val(latest)+'</strong><small>'+
+      (latest?stamp(latest.date)+(outside?' · fora do período':''):'Sem registro')+'</small></div>'+
+      '<div class="evo-body-change"><span>Variação no período</span><strong>'+change+'</strong><small>'+period.days+' dias</small></div></div>'+
+      (isWeight?'<div class="evo-body-goals"><span>Peso inicial: '+fmt(initial)+' kg</span><span>Peso desejado: '+fmt(desired)+' kg</span></div>':'')+
+      '<p class="evo-body-coverage">'+esc(explanation)+'</p>';
   }
   function weightSVG(model,periodInfo){
     const period=periodInfo.series,reference=model.desired;
@@ -193,8 +199,7 @@
   function renderHeader(state,endDay,view){
     const views=[['weight','Corpo'],['training','Treinos'],['nutrition','Nutrição']];
     return '<header class="evo-header">'+
-      '<p class="eyebrow">ACOMPANHAMENTO</p><h1 class="page-title">Sua evolução.</h1>'+
-      '<p class="evo-subhead">Corpo, alimentação e treinos em perspectiva.</p>'+
+      '<h1 class="page-title">Sua evolução.</h1>'+
       '<div class="evo-tabs" role="tablist" aria-label="Acompanhamento de evolução">'+
       views.map(([v,label])=>'<button id="evo-tab-'+v+'" type="button" role="tab" aria-selected="'+(v===view?'true':'false')+'" tabindex="'+(v===view?'0':'-1')+
         '" aria-controls="evo-panel-'+v+'" data-action="evo-view" data-view="'+v+'" class="'+(v===view?'is-selected':'')+'">'+
@@ -208,10 +213,7 @@
     const line=chartMode==='weight'?weightSVG(model,period):measureSVG(metric,period);
     const chartTitle=chartMode==='weight'?'Histórico de peso':metric.field.label;
     return '<section id="evo-panel-weight" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-weight">'+
-      '<div class="evo-weight-kpis"><div><strong>'+fmt(model.initial)+'<small>kg</small></strong><span>Peso inicial</span></div>'+
-      '<div><strong>'+fmt(model.latest?.weight)+'<small>kg</small></strong><span>'+(model.hasUserWeighing?'Peso atual':model.latest?'Referência inicial':'Peso atual')+'</span></div>'+
-      '<div><strong>'+fmt(model.desired)+'<small>kg</small></strong><span>Peso desejado</span></div></div>'+
-      '<button type="button" class="evo-cta" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
+
       '<section class="evo-section evo-body-chart" aria-labelledby="evo-weight-heading">'+
       '<div class="evo-card-heading"><div><h2 id="evo-weight-heading">Evolução corporal</h2><p>'+esc(chartTitle)+'</p></div>'+
       '<div class="evo-chart-selector" role="group" aria-label="Tipo do gráfico">'+
@@ -223,22 +225,21 @@
         '<option value="'+esc(f.id)+'" '+(f.id===metric.field.id?'selected':'')+'>'+esc(f.label)+'</option>').join('')+
         '</select></div>':'')+
       periodButtons('body',days)+
-      renderBodyComparison(period,chartMode==='weight'?'weight':'value',chartMode==='weight'?'kg':'cm')+
+      renderBodyComparison(period,chartMode==='weight'?'weight':'value',chartMode==='weight'?'kg':'cm',
+        chartMode==='weight'?model.latest:metric.latest,model.initial,model.desired)+
       line+
-      (chartMode==='measures'?'<div class="evo-chart-bottom"><span>'+(
-        period.last?'Última medida no período: '+fmt(period.last.value)+' cm · '+stamp(period.last.date):
-        'Sem aferição nesta região no período')+'</span>'+
-        '<button type="button" data-action="body-open">Ver mapa corporal ›</button></div>'+
+      (chartMode==='measures'?'<button type="button" class="evo-cta evo-body-register" data-action="body-open" title="Ver mapa corporal e histórico">Registrar medidas</button>'+
         '<p class="evo-footnote">Aferições em condições diferentes não comprovam alteração de gordura.</p>':
+        '<button type="button" class="evo-cta evo-body-register" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
         '<p class="evo-footnote">Linha pontilhada: meta desejada. Referências iniciais não entram na variação. Oscilações diárias são normais; peso não identifica isoladamente mudanças de gordura ou músculo.</p>')+
       '</section>'+
-      '<details class="evo-history-fold"><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
+      (chartMode==='weight'?'<details class="evo-history-fold"><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
       '<div class="evo-history-list">'+(model.history.length?model.history.map(row=>
         '<div class="evo-history-row"><strong>'+fmt(row.weight)+' kg</strong><span>'+
         new Date(toUTC(row.date)).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+
         (row.initial?' · referência':'')+'</span></div>').join(''):'<p class="evo-empty">Ainda não há pesagens.</p>')+'</div>'+
       (model.all.length>model.history.length?'<button class="evo-more-button" type="button" data-action="evo-weight-more">Ver mais pesagens ('+
-        (model.all.length-model.history.length)+')</button>':'')+'</details>'+(opts.bodyToolsHTML||'')+'</section>';
+        (model.all.length-model.history.length)+')</button>':'')+'</details>'+(opts.bodyToolsHTML||''):'')+'</section>';
   }
   function indexedEntries(nutrition){
     const map=new Map();

@@ -468,7 +468,13 @@ with sync_playwright() as p:
     evo.locator('#nav [data-tab="progress"]').click()
     assert evo.locator('.evo-tabs [data-action="evo-view"]').count()==3
     assert evo.locator('#evo-panel-weight').is_visible()
-    assert 'Peso inicial' in evo.locator('.evo-weight-kpis').inner_text()
+    # v92: retain visible initial and desired weight without duplicating the current value.
+    references=evo.locator('.evo-body-goals')
+    assert references.is_visible()
+    assert 'Peso inicial:' in references.inner_text()
+    assert 'Peso desejado:' in references.inner_text()
+    assert evo.locator('.evo-body-latest').is_visible()
+    assert evo.locator('.evo-body-change').is_visible()
     assert evo.locator('.evo-cta').is_visible()
     assert evo.locator('.evo-history-fold').count()==1
     assert evo.locator('.evo-more-tools').count()==1
