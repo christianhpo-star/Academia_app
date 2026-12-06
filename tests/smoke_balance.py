@@ -70,7 +70,15 @@ def weighing(context,seed,errors):
     assert updated['settings']['targetWeight']==goal
     assert json.dumps(updated['nutrition']['settings']['targets'],sort_keys=True)==targets
     assert any(x['date']=='2026-11-22' and x['weight']==84.6 for x in updated['weights'])
-    assert '84,6' in page.locator('.evo-weight-kpis').inner_text()
+    # v92: actual latest measurement and configured references occupy distinct regions.
+    latest=page.locator('.evo-body-latest')
+    assert latest.is_visible()
+    assert 'Peso atual' in latest.inner_text()
+    assert latest.locator('strong').inner_text()=='84,6 kg'
+    references=page.locator('.evo-body-goals')
+    assert references.is_visible()
+    assert 'Peso inicial:' in references.inner_text()
+    assert 'Peso desejado:' in references.inner_text()
     page.locator('.top-settings').click()
     assert '84,6 kg' in page.locator('#goal-form').inner_text()
     assert str(start) in page.locator('#initial-weight').input_value()

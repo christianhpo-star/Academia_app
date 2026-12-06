@@ -11,3 +11,6 @@ Resumo diário com proteínas, carboidratos e gorduras visíveis, usando os subt
 
 ## Incremento 4 — Muay Thai
 Registro rápido de academia mantém o último bloco visível e recolhe os anteriores em uma seção nativa com contagem, mantendo ações de remoção. A expansão permanece nas alterações de esforço, fadiga e escolhas do editor; após remover, o foco retorna ao resumo ou à ação de adicionar. Regras de exaustão, sequência e sparring, histórico e armazenamento não alterados. Cache muay-compact4; teste mobile atualizado; validação do novo SHA e inspeção de capturas pendentes. Sem merge/publicação.
+
+## Incremento 5 — Correção de regressões de teste
+Execução 47607061953, SHA 3f82c41693031d4062999d1c3498e8354ea66f6a: sintaxe, integridade PWA e 345 testes unitários aprovados; falhas em smoke_balance.py e smoke_nutrition.py por timeout no seletor removido .evo-weight-kpis. Os testes passam a verificar a região .evo-body-latest (valor de pesagem exato), .evo-body-goals (referências inicial/desejada visíveis) e .evo-body-change. Mantidas verificações de persistência, valores/metas, navegação e responsividade. Sem alteração de código de produção ou enfraquecimento dos contratos de teste. Nova execução pendente; revisão visual das capturas ainda pendente. Não publicado.
