@@ -2649,3 +2649,59 @@ html:has(.nd-editor[open]){overflow:hidden}
     }
   }
 }
+
+/* Task-first mobile layout: preserve the existing controls, data and anatomy. */
+.muscle-map-heading { align-items:center; margin-bottom:6px; gap:8px; }
+.muscle-map-heading h2 { flex:1; min-width:0; }
+.muscle-map-heading .muscle-map-view { flex:0 0 auto; width:144px; max-width:54%; padding:2px; gap:2px; margin:0; }
+.muscle-map-heading .muscle-map-view button { font-size:12px; }
+.muscle-map-card .evo-volume-periods { margin:2px 0 5px!important; padding:2px; gap:2px; }
+.muscle-map-period-label { margin:5px 0 7px; }
+.muscle-map-canvas { padding:8px 6px; }
+.muscle-map-activity-legend { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; justify-content:center; margin:8px 0 2px; color:var(--text); font-size:12px; line-height:1.4; }
+.muscle-map-activity-legend > span { display:inline-flex; align-items:center; gap:4px; }
+.muscle-map-activity-legend > small { flex-basis:100%; text-align:center; color:var(--muted); font-size:11px; }
+.muscle-map-activity-legend .muscle-map-stair-key, .muscle-map-activity-legend .muscle-map-muay-key { width:13px; height:13px; flex:0 0 13px; margin:0; }
+/* An empty journal has no macro values to display; all targets remain available in the disclosure. */
+.nd-simple .nd-daily-summary.is-empty .nd-quick-macros { display:none; }
+.nd-simple .nd-daily-summary.is-empty .nd-daily-energy { gap:2px; }
+.nd-simple .nd-diary-heading { margin:2px 0 3px; }
+/* Keep the rotation, choice and primary action together. Free training is secondary. */
+.workout-plan-top { margin:4px 0 8px; }
+.workout-plan-top .workout-queue-compact { margin:0; }
+.workout-plan-top .workout-queue-compact>summary { gap:6px; }
+.workout-plan-top .workout-plan-status { flex:1; justify-content:flex-start; gap:8px; flex-wrap:wrap; }
+.workout-plan-top .workout-queue-label { flex:0 0 auto; display:inline-flex; gap:5px; align-items:center; }
+.workout-plan-top .workout-queue-compact[open]>summary span { transform:none; }
+.workout-plan-top .workout-queue-compact[open]>summary .workout-queue-chevron { transform:rotate(180deg); }
+.workout-plan-top .plan-block-selector { margin:0; padding-bottom:0; }
+.free-entrypoint.free-entrypoint-compact { margin:8px 0 12px; padding:0; }
+.free-entrypoint-compact button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; min-height:44px; padding:7px 12px; }
+.free-entrypoint-compact button strong { display:block; font-size:13px; }
+.free-entrypoint-compact button small { display:block; font-size:11px; color:var(--muted); font-weight:500; margin-top:2px; }
+@media(max-width:719px){
+  .muscle-map-card { padding:10px 10px 12px; }
+  .muscle-map-card .muscle-body-svg { width:auto; max-width:100%; height:min(388px, 55dvh); max-height:none; }
+  .muscle-map-heading h2 { font-size:16px; }
+  .workout-plan-top .plan-block-choice { min-height:48px!important; padding:5px 8px!important; }
+  .workout-banner-compact .workout-main-heading { margin-bottom:6px; }
+  .workout-banner-compact { padding:12px; margin:6px 0 8px; }
+  .nd-simple .nd-daily-summary.is-empty { padding-top:8px; }
+}
+
+/* Beside the body, show the meaning of fills and outlines without another card. */
+.muscle-map-keys { min-width:0; }
+.muscle-map-key-title { display:block; text-align:center; font-size:12px; color:var(--text); margin:8px 0 0; }
+.muscle-map-canvas .muscle-map-legend { margin:6px 0; }
+@media(min-width:360px) and (max-width:719px){
+  .muscle-map-canvas { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,120px); align-items:center; gap:8px; }
+  .muscle-map-card .muscle-body-svg { width:100%; max-width:178px; height:auto; max-height:none; }
+  .muscle-map-key-title { text-align:left; margin:0; }
+  .muscle-map-keys .muscle-map-legend { display:grid; grid-template-columns:1fr; gap:8px; margin:10px 0; }
+  .muscle-map-keys .muscle-map-legend>span { flex-direction:row; text-align:left; font-size:11px; gap:6px; }
+  .muscle-map-keys .muscle-map-scale-note { text-align:left; font-size:10px; }
+  .muscle-map-keys .muscle-map-activity-legend { border-top:1px solid #354e61; padding-top:10px; margin-top:12px; display:grid; gap:7px; justify-content:start; }
+  .muscle-map-keys .muscle-map-activity-legend>span { font-size:11px; }
+  .muscle-map-keys .muscle-map-activity-legend>small { text-align:left; font-size:10px; }
+}
+@media(max-width:359px){.muscle-map-card .muscle-body-svg{height:min(324px, 48dvh);}}

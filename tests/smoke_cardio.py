@@ -210,8 +210,22 @@ def check_cardio(context, seed, errors, folder):
     treadmill.locator('[data-kind="cardio"][data-days="7"]').click()
     assert treadmill.locator('[data-kind="cardio"][data-days="7"]').get_attribute('aria-pressed')=='true'
     card=page.locator('.muscle-map-card')
-    assert 'Escada:' in card.inner_text() and '8 min' in card.inner_text()
-    assert '57,5 degraus/min' in card.inner_text()
+    # The compact map keeps minutes visible and puts detailed cadence in the
+    # interpretation disclosure. Verify both surfaces and the qualitative key.
+    legend=card.locator('.muscle-map-activity-legend')
+    assert legend.is_visible()
+    assert 'Escada' in legend.inner_text() and '8 min' in legend.inner_text()
+    assert 'participação provável, não séries' in legend.inner_text()
+    method=card.locator('.muscle-map-method')
+    assert not method.evaluate('node => node.open')
+    method.locator('summary').click()
+    stair=method.locator('.muscle-map-stair-summary')
+    assert stair.is_visible()
+    assert 'Escada:' in stair.inner_text() and '8 min' in stair.inner_text()
+    assert '57,5 degraus/min' in stair.inner_text()
+    assert 'participação provável, não séries' in stair.inner_text()
+    method.locator('summary').click()
+    assert not method.evaluate('node => node.open')
     quad=card.locator('svg [data-muscle-region="quadriceps"]')
     assert quad.get_attribute('data-stair-cardio') == 'true'
     assert quad.get_attribute('data-total') == '0'

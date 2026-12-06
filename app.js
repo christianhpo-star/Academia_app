@@ -1134,26 +1134,23 @@
     const isNext=next.pending[0]===ui.plan;
     return `<div class="tabs muay-mode-tabs"><button class="tab-chip selected" aria-current="page">Musculação</button><button class="tab-chip" data-action="mode-muay">Muay Thai</button></div>
       ${resumeBanner()}
-      <section class="card free-entrypoint"><div><strong>Treino livre</strong>
-        <p class="small muted">Fez só abdominal, flexão ou alguns exercícios após o Muay? Registre o que realmente executou, sem iniciar A/B/C/D.</p></div>
-        <button type="button" class="secondary full" data-action="free-start">+ Registrar treino livre</button></section>
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
-        <div class="workout-plan-status"><span>RODADA ${next.completedRounds+1}</span><strong>${next.completed.length}/${DATA.rotation.length} feitos</strong></div>
-        <details class="workout-queue-compact"><summary>Ver sequência de treinos <span aria-hidden="true">⌄</span></summary>
+        <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>RODADA ${next.completedRounds+1}</span><strong>${next.completed.length}/${DATA.rotation.length} feitos</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
-      </section>
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
         const label=plan.title.split(" ")[0];
         return `<button type="button" class="tab-chip plan-block-choice ${ui.plan===plan.id?'selected':''}" data-action="select-plan" data-plan="${plan.id}" aria-pressed="${ui.plan===plan.id}" aria-label="Bloco ${plan.id}: ${esc(label)}">
           <span class="plan-choice-code">BLOCO ${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
-      }).join('')}</div>
+      }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
         <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}</span><h1>${esc(p.title)}</h1></div>
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
         ${all.some(ex=>ex.active&&ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${all.filter(ex=>ex.active&&ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
         <button class="primary full" data-action="start" data-plan="${p.id}">Iniciar treino ${p.id}</button>
       </section>
+      <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
+        <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
       <details class="plan-exercises plan-editor-accordion" id="plan-editor">
         <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
@@ -3720,7 +3717,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-mobile-polish8',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-task-first9',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
