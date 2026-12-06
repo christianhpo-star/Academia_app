@@ -2533,3 +2533,43 @@ html:has(.nd-editor[open]){overflow:hidden}
 #screen:has(.home-day-heading) .balance-home-alert p{margin:5px 0;line-height:1.45}
 #screen:has(.home-day-heading) .reminder-panel{margin:10px 0 12px;padding:12px;gap:6px}
 #screen:has(.home-day-heading) .home-pending{padding:10px 12px;margin:10px 0}
+
+/* Home density follow-up: put the daily actions within reach of a short phone viewport.
+   The training reason remains available; all recovery alerts and 44px controls remain visible. */
+@media(max-width:719px){
+  .app-shell:has(.home-day-heading) .topbar{height:56px}
+  .app-shell:has(.home-day-heading) .brandmark{width:38px;height:38px;border-radius:11px}
+  #screen:has(.home-day-heading){padding-top:10px}
+  .home-day-heading{margin-bottom:8px}
+  .home-day-heading .page-title{font-size:24px;line-height:1.2}
+  .home-primary{padding:10px 12px;margin:0 0 8px;border-radius:var(--forja-radius-panel)}
+  .home-primary h2{margin:6px 0 0;font-size:clamp(19px,5vw,23px);line-height:1.2}
+  .home-primary .home-primary-summary,.home-primary .home-rest-reason{margin:5px 0 0;font-size:12px;line-height:1.45}
+  .home-primary .home-main-action{margin-top:8px;min-height:44px;padding:8px 12px;font-size:14px}
+  .home-primary .home-secondary-actions{margin-top:1px;gap:4px 10px;align-items:flex-start}
+  .home-primary .home-secondary-actions .button-inline,.home-primary .home-reason summary{min-height:44px;font-size:12px}
+  .home-primary .home-reason[open]{flex-basis:100%}
+  .home-primary .home-reason p{margin:0 0 6px}
+  .home-recovery{margin:7px 0;border-radius:12px}
+  .home-recovery>summary{min-height:48px;padding:6px 10px;flex-wrap:nowrap;gap:6px}
+  .home-recovery summary strong{font-size:13px;line-height:1.2}
+  .home-recovery summary small{margin-top:3px;font-size:11px}
+  .home-task-section{margin:8px 0}
+  .home-task-heading{margin-bottom:5px}
+  .home-nutrition-link{padding:8px 10px;border-radius:12px}
+  .home-nutrition-body{gap:3px}
+  .home-nutrition-body #home-nutrition-info{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+  .home-nutrition-body b{font-size:15px;line-height:1.3}
+  .home-nutrition-body small{font-size:12px}
+  .home-task-section .home-steps-quick{margin:6px 0;padding:8px 10px;border-radius:12px}
+  .home-steps-quick-top{flex-wrap:nowrap;gap:6px;align-items:center}
+  .home-steps-quick-top>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+  .home-steps-quick-top .home-steps-total{font-size:13px;margin:0}
+  .home-steps-quick-top .home-steps-trend{font-size:12px;white-space:normal;text-align:right}
+  .home-steps-quick .home-steps-form{margin-top:2px}
+  .home-steps-quick .home-steps-form .field label{font-size:11px}
+}
+#screen:has(.home-day-heading) .home-pending{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 10px;margin:7px 0;line-height:1.35}
+.home-pending strong{font-size:12px;line-height:1.25}
+.home-pending p{margin:2px 0 0;font-size:12px}
+.home-pending button{min-height:44px;padding:4px 2px;white-space:nowrap;font-size:12px}
