@@ -148,19 +148,26 @@
       muayRegions:data.muay?.regions?.map(row=>row.id)||[]});
     const stairSummary=data.stair?.minutes>0?'<p class="muscle-map-stair-summary">'+
       '<span class="muscle-map-stair-key" aria-hidden="true"></span><strong>Escada:</strong> '+fmt(data.stair.minutes)+' min em '+data.stair.sessions+
-      ' sessão'+(data.stair.sessions===1?'':'ões')+'. Contorno âmbar = participação provável, não séries.'+
+      (data.stair.sessions===1?' sessão':' sessões')+'. Contorno âmbar = participação provável, não séries.'+
       (data.stair.latestPace?' Último ritmo: '+escape(stairPace(data.stair.latestPace))+'.':'')+'</p>':'';
     const muaySummary=data.muay?.mappedActivities?'<div class="muscle-map-muay-summary" role="note">'+
       '<span class="muscle-map-muay-key" aria-hidden="true"></span>'+
       '<p><strong>Muay Thai:</strong> '+data.muay.sessions+' dia'+(data.muay.sessions===1?'':'s')+
       ' com registros estruturados; '+data.muay.regions.length+
       ' regiões com participação provável. Contorno violeta pontilhado = atividade, não séries.</p></div>':'';
+    // Keep the two qualitative activity keys beside the figure. Full counts,
+    // cadence and explanation stay in the existing interpretation disclosure.
+    const activityLegend=(stairSummary||muaySummary)?'<div class="muscle-map-activity-legend" aria-label="Contornos: atividade provável, não séries">'+
+      (stairSummary?'<span><i class="muscle-map-stair-key" aria-hidden="true"></i>Escada · '+fmt(data.stair.minutes)+' min</span>':'')+
+      (muaySummary?'<span><i class="muscle-map-muay-key" aria-hidden="true"></i>Muay Thai · '+data.muay.sessions+' dia'+(data.muay.sessions===1?'':'s')+'</span>':'')+
+      '<small>Contornos: participação provável, não séries.</small></div>':'';
     return '<p class="muscle-map-period-label">'+date(data.startDay)+' a '+date(data.endDay)+' · '+data.completedSessions+' treino'+(data.completedSessions===1?'':'s')+' registrado'+(data.completedSessions===1?'':'s')+'</p>'+
-      empty+stairSummary+muaySummary+'<div class="muscle-map-layout"><div class="muscle-map-visual"><div class="muscle-map-canvas">'+figures+'</div>'+
-      '<p class="muscle-map-tap-hint">Toque no corpo para escolher um músculo.</p>'+
+      empty+'<div class="muscle-map-layout"><div class="muscle-map-visual"><div class="muscle-map-canvas">'+figures+
+      '<div class="muscle-map-keys"><strong class="muscle-map-key-title">Volume de séries</strong>'+
       '<div class="muscle-map-legend" aria-label="Escala relativa de volume">'+LEVELS.map((label,i)=>'<span><i class="muscle-map-swatch muscle-level-'+i+'" aria-hidden="true"></i>'+label+'</span>').join('')+'</div>'+
-      '<p class="muscle-map-untracked"><i class="muscle-map-swatch is-untracked" aria-hidden="true"></i>Hachurado: região não estimada pelo catálogo.</p>'+
-      '<p class="muscle-map-scale-note">Cores comparadas entre músculos dentro deste período.</p></div>'+
+      '<p class="muscle-map-scale-note">Cores comparadas entre músculos dentro deste período.</p>'+activityLegend+'</div></div>'+
+      '<p class="muscle-map-tap-hint">Toque no corpo para escolher um músculo.</p>'+
+      '<p class="muscle-map-untracked"><i class="muscle-map-swatch is-untracked" aria-hidden="true"></i>Hachurado: região não estimada pelo catálogo.</p></div>'+
       '<div class="muscle-map-reading"><div class="muscle-map-picker"><label for="muscle-map-select">Explorar músculo</label><select id="muscle-map-select" aria-controls="muscle-map-detail"><option value="">Escolha uma região</option>'+
       data.regions.map(row=>'<option value="'+escape(row.id)+'"'+(row.id===selected?' selected':'')+'>'+escape(row.label)+' · '+LEVELS[row.level]+'</option>').join('')+'</select></div>'+
       detail(data,selected,state)+(selected?'<button type="button" class="muscle-map-return" data-action="muscle-map-return">Voltar ao corpo</button>':'')+'</div></div>'+coverage+
@@ -169,7 +176,7 @@
         insight(data,data.least,'Menor volume registrado',selected)+insight(data,data.zero,'Sem registro no período',selected)+'</div>':'')+
       '<div class="muscle-map-region-list">'+
       data.regions.slice().sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,'pt-BR')).map(row=>regionButton(row,selected,'row')).join('')+'</div></details>'+
-      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary>Como ler o mapa <span aria-hidden="true">⌄</span></summary><div>'+ 
+      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary>Como ler o mapa <span aria-hidden="true">⌄</span></summary><div>'+stairSummary+muaySummary+
       '<p>Menos registros ajudam a revisar a distribuição do treino; não indicam, por si só, falta de estímulo ou necessidade de aumentar séries.</p>'+
       '<p>O mapa usa as séries válidas dos treinos salvos: cada participação principal soma 1 e cada auxiliar soma 0,5. É a mesma convenção do quadro de volume, aplicada às regiões das ilustrações dos exercícios.</p>'+
       '<p>Menor volume: até um terço do maior valor da janela; intermediário: até dois terços; maior volume: acima disso. A escala é recalculada ao mudar o período. Um músculo pode aparecer em mais de uma vista; seu volume é o mesmo.</p>'+
@@ -183,9 +190,9 @@
   function render(state,day,options={}){
     const opts=optionsFor(options);
     return '<section class="evo-section evo-volume-card muscle-map-card" aria-labelledby="muscle-map-title" data-muscle-days="'+opts.days+'" data-muscle-view="'+opts.view+'">'+
-      '<div class="evo-card-heading"><div><h2 id="muscle-map-title">Mapa muscular</h2><p>Veja como seus treinos se distribuem pelo corpo.</p></div></div>'+
+      '<div class="evo-card-heading muscle-map-heading"><h2 id="muscle-map-title">Mapa muscular</h2>'+
+      '<div class="muscle-map-view" role="group" aria-label="Vista do corpo">'+['front','back'].map(view=>'<button type="button" data-action="muscle-map-view" data-view="'+view+'" aria-pressed="'+(view===opts.view)+'">'+(view==='front'?'Frente':'Costas')+'</button>').join('')+'</div></div>'+
       '<div class="evo-periods evo-volume-periods" role="group" aria-label="Período do treino">'+[7,30,90].map(days=>'<button type="button" data-action="evo-volume-days" data-days="'+days+'" aria-pressed="'+(days===opts.days)+'" class="'+(days===opts.days?'is-selected':'')+'">'+days+' dias</button>').join('')+'</div>'+
-      '<div class="muscle-map-view" role="group" aria-label="Vista do corpo">'+['front','back'].map(view=>'<button type="button" data-action="muscle-map-view" data-view="'+view+'" aria-pressed="'+(view===opts.view)+'">'+(view==='front'?'Frente':'Costas')+'</button>').join('')+'</div>'+
       '<div class="muscle-map-content">'+content(state,day,opts)+'</div></section>';
   }
   const api={LEVELS,validDays,model,regionProgress,content,render};
