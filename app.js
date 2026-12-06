@@ -647,10 +647,10 @@
         (slot.confirmed?'Desfazer':'Registrei')+'</button></div>';
     }).join('');
     return '<section class="daily-routine card" aria-label="Rotina diária opcional">'+
-      '<div class="row-between"><div><p class="eyebrow">ROTINA DO DIA</p><h2 class="section-title">Cuidados diários</h2></div>'+
+      '<div class="row-between"><div><h2 class="section-title">Cuidados diários</h2></div>'+
       '<button type="button" class="button-inline" data-action="routine-hide">Ocultar nesta abertura</button></div>'+
       actions+'<div class="routine-footer"><button type="button" class="button-inline" data-action="routine-manage">'+
-      'Editar rotina e horários'+'</button><p class="tiny muted">Registro voluntário. Sem alertas externos ou mudanças automáticas nos treinos e metas.</p></div></section>';
+      'Editar rotina e horários'+'</button><details class="routine-info"><summary>Sobre</summary><p class="tiny muted">Registro voluntário. Sem alertas externos ou mudanças automáticas nos treinos e metas.</p></details></div></section>';
   }
   function renderDailyRoutineSettings(){
     const archive=ROUTINE.normalize(state.dailyRoutine);
@@ -714,8 +714,8 @@
       '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
       '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
       '<form id="home-steps-form" class="home-steps-form">'+
-      '<div class="field home-steps-count"><label for="home-step-count">Número de passos</label>'+
-      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Ex.: 8500" required></div>'+
+      '<div class="field home-steps-count"><label for="home-step-count" class="home-step-label">Número de passos</label>'+
+      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Nº de passos (ex.: 8500)" required></div>'+
       '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
       '<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+
       '<div class="field"><label for="home-step-date">Data do registro</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
@@ -1010,7 +1010,7 @@
     const term=ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
     const count=shown.filter(ex=>catalogSearchText(ex).includes(term)).length;
     let shownSoFar=0;
-    return `${renderCatalogContext()}${headline('Biblioteca',inSession?'Escolha um exercício.':'Explore os exercícios.',inSession?'Mesma biblioteca, agora com a finalidade de '+(context==='replace'?'substituir':context==='extra'?'acrescentar uma série':'adicionar ao treino')+'.':'Pesquise por movimento ou equipamento, sem iniciar um treino.')}
+    return `${renderCatalogContext()}<h1 class="page-title catalog-compact-title">${inSession?'Escolha um exercício':'Catálogo'}</h1>
       <search class="catalog-browser-tools" aria-label="Pesquisar e filtrar exercícios">
         <label for="catalog-search">Buscar exercício ou equipamento</label>
         <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: supino, polia, halter..." autocomplete="off" aria-controls="catalog-browser-results" />
@@ -1033,8 +1033,8 @@
           '" data-action="catalog-style" data-style="'+key+'" aria-pressed="'+(ui.catalogStyle===key)+'">'+label+'</button>').join('')+
         '</div>':''}
       ${adviceContext.ready&&recommendations.size?
-        '<p class="small catalog-advice-intro">Recomendado: regiões com pouco trabalho direto registrado em comparação com seu histórico, respeitando o que já foi feito hoje e nos últimos 7 dias. Não significa que deva fazer todos.</p>':
-        '<p class="small muted">O selo Recomendado só aparece com histórico suficiente; não são impostas metas de séries.</p>'}
+        '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sugestões para sua ficha <span aria-hidden="true">ⓘ</span></summary><p class="small">Recomendado: regiões com pouco trabalho direto registrado em comparação com seu histórico, respeitando o que já foi feito hoje e nos últimos 7 dias. Não significa que deva fazer todos.</p></details>':
+        '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sobre as recomendações <span aria-hidden="true">ⓘ</span></summary><p class="small">O selo Recomendado só aparece com histórico suficiente; não são impostas metas de séries.</p></details>'}
       <div class="catalog-browser-head">
         <h2 class="section-title">Todos os exercícios</h2>
         <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
@@ -1049,25 +1049,19 @@
           const searchable=catalogSearchText(ex);
           const matches=searchable.includes(term);
           if(matches)shownSoFar++;
-          return `<article class="catalog-browser-item" data-catalog-item
+          return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item
                    data-search="${esc(searchable)}" ${matches&&shownSoFar<=ui.catalogLimit?'':'hidden'}>
+            <h3>${esc(ex.name)}</h3>
+            <p class="catalog-browser-description">${esc(description)}</p>
             <div class="catalog-browser-header">
-              <span class="catalog-group-code">BLOCO ${esc(ex.group)}</span>
+              <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
               <div class="catalog-badges">
                 ${recommended?'<span class="catalog-recommended-tag" aria-label="Recomendado para revisar '+esc(recommended.region)+'">Recomendado</span>':''}
                 ${variant?.difficulty==='easy'?'<span class="catalog-easy-tag">Mais simples</span>':''}
                 <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
               </div>
             </div>
-            <h3>${esc(ex.name)}</h3>
-            <p class="catalog-browser-description">${esc(description)}</p>
-            ${variant?'<p class="catalog-variant-tip">'+esc(variant.tip)+'</p>':''}
-            ${recommended?'<p class="catalog-reason">'+esc(recommended.region)+' · '+esc(recommended.reason)+'.</p>':''}
-            ${ANATOMY?.describe(ex.id)?'<small class="catalog-anatomy-note">Mapa muscular disponível nos detalhes</small>':''}
-            <div class="catalog-browser-bottom">
-              <span>${recommended?'Sugestão de ajuste nos detalhes':'Referência: '+ex.sets+' séries · '+ex.low+'–'+ex.high+' reps'}</span>
-              <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" aria-label="Ver detalhes de ${esc(ex.name)}">Ver detalhes</button>
-            </div>
+            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
           </article>`;
         }).join('')}
       </div>
@@ -1504,7 +1498,7 @@
       '<p>'+esc(primary.label)+': '+esc(primary.reason)+'. '+
       (count>1?'Outras '+(count-1)+' regiões também merecem revisão.':'')+
       '</p><button type="button" class="button-inline" data-action="balance-review">Ver opções na evolução</button>'+
-      '<p class="tiny muted">Baseado apenas nos treinos registrados. Não indica ausência comprovada de atividade nem exige adicionar séries.</p></aside>';
+      '<details class="home-balance-info"><summary>Sugestão opcional · sobre os dados</summary><p class="tiny muted">Baseado apenas nos treinos registrados. Não indica ausência comprovada de atividade nem exige adicionar séries.</p></details></aside>';
   }
   function renderSessionBalance(){
     const report=balanceReport();
@@ -3717,7 +3711,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-task-first9',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-task-first10',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
