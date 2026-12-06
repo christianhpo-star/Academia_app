@@ -60,7 +60,8 @@ test('prescrição permanece disponível como dados sem virar formulário ou con
  const entry=PLAN.makeEntry('breakfast-shake',day,id);archive.entries.push(entry);
  const snapshot=structuredClone(archive);
  const updated=UI.render({archive,date:day,balanceDate:day});
- assert.match(updated,/Ver 4 alimento\(s\)/);
+ assert.match(updated,/Ver 4 alimentos/);
+ assert.match(updated,/4 itens/);
  assert.doesNotMatch(updated,/data-plan-choice|data-nd="plan-confirm"/);
  assert.deepEqual(archive,snapshot);
 });
