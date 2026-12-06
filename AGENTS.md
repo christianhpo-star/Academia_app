@@ -1,0 +1,2 @@
+# FORJA — instruções de desenvolvimento
+Trabalhe apenas neste produto (Academia_app). Preserve os registros locais, chaves de armazenamento, regras de cálculo e identidade visual. Siga o protocolo de validação proporcional ao risco em [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md). Não repita toda a bateria de testes a cada ajuste local; agrupe mudanças, faça revisão visual e verifique o risco pelo diff. Não desative verificações de segurança ou persistência. Merge e publicação exigem autorização específica.
