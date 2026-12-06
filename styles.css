@@ -2573,3 +2573,79 @@ html:has(.nd-editor[open]){overflow:hidden}
 .home-pending strong{font-size:12px;line-height:1.25}
 .home-pending p{margin:2px 0 0;font-size:12px}
 .home-pending button{min-height:44px;padding:4px 2px;white-space:nowrap;font-size:12px}
+
+/* FORJA mobile polish: distinct selection versus action, one compact shell.
+   Preserve SVGs, labels, accessible state, geometry of primary inputs and the
+   existing in-flow header. No fixed header competing with the meal date bar. */
+:root {
+  --forja-selection-surface: #263e31;
+  --forja-selection-border: #668d51;
+  --forja-selection-text: #d4f1b2;
+}
+.training-destination.selected,
+.muay-mode-tabs .tab-chip.selected,
+.plan-block-selector .plan-block-choice.selected,
+.evo-tabs button.is-selected,
+.evo-periods button.is-selected,
+.history-filter.selected {
+  background: var(--forja-selection-surface);
+  color: var(--forja-selection-text);
+  border-color: var(--forja-selection-border);
+  box-shadow: inset 0 0 0 1px var(--forja-selection-border);
+}
+.plan-block-selector .plan-block-choice.selected .plan-choice-code,
+.plan-block-selector .plan-block-choice.selected .plan-choice-name,
+.history-filter.selected span { color: inherit; }
+.nav-link { border-radius: var(--forja-radius-control); }
+.nav-link[aria-current="page"] { background: #20362b; }
+.nav-link svg { flex: none; width: 20px; height: 20px; }
+.home-primary .home-secondary-actions .button-inline,
+.home-primary .home-reason summary,
+.home-recovery-action { color: var(--forja-text-secondary); }
+/* Give disclosures a consistent directional cue without adding a second action. */
+.home-primary .home-reason summary { gap: 5px; }
+.home-primary .home-reason summary::after {
+  content: ''; width: 7px; height: 7px; flex: none;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.home-primary .home-reason[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.home-recovery-action > span { display: inline-block; }
+.home-recovery[open] .home-recovery-action > span { transform: rotate(180deg); }
+.history-calendar-fold[open] > summary > span { transform: rotate(180deg); }
+/* Keep the same 44px interaction minimum. Space is recovered from chrome and
+   container padding, not by shrinking text, tap targets or hiding instructions. */
+@media (max-width:719px) {
+  .app-shell > .topbar,
+  .app-shell:has(.nd-simple) > .topbar,
+  .app-shell:has(.focused-workout-header) > .topbar,
+  .app-shell:has(.home-day-heading) > .topbar { height: 56px; }
+  .app-shell > .topbar .brandmark { width: 38px; height: 38px; border-radius: 11px; }
+  .topbar .top-settings { width: var(--forja-touch); min-width: var(--forja-touch); height: var(--forja-touch); }
+  #screen { padding-top: 10px; }
+  .bottom-nav { padding-top: 8px; padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
+  .training-destinations { margin: 4px 0 10px; padding: 4px; }
+  .training-destination { min-height: var(--forja-touch); padding: 8px 10px; }
+  .muay-mode-tabs { margin-bottom: 8px; padding-bottom: 4px; }
+  .muay-mode-tabs .tab-chip { min-height: var(--forja-touch); }
+  .free-entrypoint { padding: 10px 12px; margin: 8px 0; gap: 6px; }
+  .free-entrypoint button { min-height: var(--forja-touch); padding: 8px 12px; }
+  .history-filters { margin-bottom: 10px; }
+  .history-filter { min-height: 50px; gap: 2px; padding: 5px 4px; border-radius: var(--forja-radius-control); }
+  .history-calendar-fold { margin-bottom: 16px; }
+  .history-calendar-fold > summary { min-height: 48px; padding: 10px 12px; }
+}
+/* Progressive enhancement: only decorative brand content scales. The header
+   leaves the viewport normally; settings remains untransformed and focusable.
+   Unsupported browsers and reduced-motion settings retain the static shell. */
+@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 56px) {
+  @media (max-width:719px) and (prefers-reduced-motion:no-preference) {
+    @keyframes forja-brand-scroll { from { transform: scale(1); opacity: 1; } to { transform: scale(.86); opacity: .72; } }
+    .app-shell > .topbar .brandmark, .app-shell > .topbar .brandcopy {
+      animation: forja-brand-scroll linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 56px;
+      transform-origin: left center;
+    }
+  }
+}
