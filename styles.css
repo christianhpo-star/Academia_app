@@ -2500,3 +2500,20 @@ html:has(.nd-editor[open]){overflow:hidden}
 .home-steps-advanced input{width:100%}
 .home-steps-advanced>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:355px){.home-steps-quick-top{flex-wrap:wrap}.home-steps-quick .home-steps-form{grid-template-columns:minmax(0,1fr) auto;gap:6px}.home-steps-quick .home-steps-form .primary{min-width:80px}}
+
+/* v92: daily energy and primary macros at a glance; preserve touch controls. */
+.nd-simple .nd-daily-summary{padding:10px 12px 0}
+.nd-simple .nd-daily-energy strong{font-size:clamp(24px,7vw,30px);color:var(--lime)}
+.nd-simple .nd-daily-summary.is-empty .nd-daily-energy strong{font-size:17px;color:var(--text)}
+.nd-simple .nd-quick-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px;padding:9px 0 2px;border-top:1px solid #41565e}
+.nd-simple .nd-quick-macro{min-width:0;display:grid;gap:3px}
+.nd-simple .nd-quick-macro span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.nd-simple .nd-quick-macro strong{font-size:clamp(14px,4.5vw,20px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.nd-simple .nd-quick-macro[data-nutrient="proteinG"] strong{color:var(--lime)}
+.nd-simple .nd-nutrients>summary{font-size:13px}
+.nd-simple .nd-meals{gap:5px}
+.nd-simple .nd-meal-top{min-height:58px;padding:6px 9px;gap:8px}
+.nd-simple .nd-meal-preview{font-size:12px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.nd-simple .nd-meal-details>summary{min-height:44px;padding:5px 0}
+.nd-simple .nd-add{min-width:44px;min-height:44px}
+@media(max-width:355px){.nd-simple .nd-quick-macros{gap:5px}.nd-simple .nd-meal-top{padding:6px 8px}}
