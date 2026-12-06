@@ -531,7 +531,7 @@
       dialog.classList.add('nd-editor','nd-diary-dialog');
       dialog.querySelector('#nd-dialog-body').innerHTML=`<div class="nd-editor-scroll"><div class="nd-editor-context"><strong>${esc(labels[e.mealType])} · ${e.date===today()?'Hoje':dateBR(e.date)}</strong>${button('edit-context','Alterar','','button-inline')}</div>
       <section class="nd-search-section"><div class="field"><label for="nd-search">Buscar alimento</label><input id="nd-search" type="search" value="${esc(search)}" placeholder="Nome, produto ou ingrediente" autocomplete="off"></div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
-      ${previous?button('repeat-last','Repetir última refeição <span>De '+dateBR(previous.date)+' · '+previous.items.length+' alimentos</span>','','nd-repeat-last'):''}
+      ${previous?button('repeat-last','Repetir última refeição <span>De '+dateBR(previous.date)+' · '+previous.items.length+' '+(previous.items.length===1?'alimento':'alimentos')+'</span>','','nd-repeat-last'):''}
       <form id="nd-meal"><details class="nd-editor-meta" hidden><summary>Data e refeição</summary><div class="field-row">${field('mealDate','Data',e.date,`type="date" max="${today()}" required`)}${select('mealType','Refeição',labels,e.mealType)}</div></details><div class="nd-selected-heading" ${e.items.length?'':'hidden'}><h3 tabindex="-1">Selecionados <span>${e.items.length}</span></h3></div><div id="nd-items">${e.items.map(itemEditor).join('')}</div></form>
       <section class="nd-food-choices"><div id="nd-portion-panel"></div><div id="nd-results"></div><details class="nd-editor-more"><summary>Mais opções</summary><div class="btnrow">${button('mode','Catálogo','data-mode="search"')}${button('mode','Frutas','data-mode="fruits"')}${button('mode','Dividir porção','data-mode="portions"')}</div></details></section>
       <details class="nd-entry-options"><summary>Horário e observações</summary>${field('time','Horário',e.time,'type="time" form="nd-meal"')}${field('notes','Observações',e.notes,'maxlength="500" form="nd-meal"')}</details>
@@ -547,16 +547,22 @@
     function recentButton(row,searchMatch=false,catalogFood=null){
       const {i,e,habitual,mealCount,portionDays,latest}=row;
       const exact=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3}).format(v);
-      const amount=item=>exact(item.quantity)+' '+(units[item.unit]||item.unit)+
-        (item.grams!=null&&!['g','ml'].includes(item.unit)?' · '+exact(item.grams)+' g':'');
+      const amount=item=>{
+        const words={unit:['unidade','unidades'],spoon:['colher','colheres'],ladle:['concha','conchas'],portion:['porção','porções']};
+        return exact(item.quantity)+' '+(words[item.unit]?.[item.quantity===1?0:1]||units[item.unit]||item.unit)+
+          (item.grams!=null&&!['g','ml'].includes(item.unit)?' · '+exact(item.grams)+' g':'');
+      };
+      const days=n=>n+' '+(n===1?'dia':'dias');
       const value=amount(i);
-      const description=habitual?'Habitual: '+value+' · '+portionDays+' dias':
-        (mealCount?'Última nesta refeição: ':'Última em outra refeição: ')+value;
+      const description=habitual?'Habitual: '+value+' · '+days(portionDays):
+        (mealCount?'Última: ':'Última em outra refeição: ')+value;
+      // Habit frequency and frequency within the meal are not always equal.
+      // Omit only the duplicate count; retain differences and the latest portion.
       const different=habitual&&historicalPortionKey(i)!==historicalPortionKey(latest.i);
-      const context=(mealCount?mealCount+' '+(mealCount===1?'dia':'dias')+' nesta refeição':'Sem histórico nesta refeição')+
-        (different?' · última: '+amount(latest.i):'');
-      return button('recent',foodVisual(i)+'<span class="nd-result-copy"><strong>'+esc(catalogFood?.name||i.label)+'</strong><small>'+esc(description)+'</small><small class="nd-habit-context">'+esc(context)+'</small></span><span class="nd-recent-add" aria-hidden="true">+</span>',
-        `data-entry="${esc(e.id)}" data-id="${esc(i.id)}" aria-label="${esc('Adicionar '+i.label+' — '+description)}"`,'nd-result nd-food-result'+(searchMatch?' nd-recent-search':''));
+      const context=[mealCount?(habitual&&portionDays===mealCount?'':days(mealCount)+' nesta refeição'):'Sem histórico nesta refeição',
+        different?'Última: '+amount(latest.i):''].filter(Boolean).join(' · ');
+      return button('recent',foodVisual(i)+'<span class="nd-result-copy"><strong>'+esc(catalogFood?.name||i.label)+'</strong><small>'+esc(description)+'</small>'+(context?'<small class="nd-habit-context">'+esc(context)+'</small>':'')+'</span><span class="nd-recent-add" aria-hidden="true">+</span>',
+        `data-entry="${esc(e.id)}" data-id="${esc(i.id)}" aria-label="${esc('Adicionar '+i.label+' — '+description+(context?' · '+context:''))}"`,'nd-result nd-food-result'+(searchMatch?' nd-recent-search':''));
     }
     function catalogButton(f){
       return button('pick',foodVisual(f)+'<span class="nd-result-copy"><strong>'+esc(f.name)+'</strong><small>'+esc(f.category)+(f.estimate?' · estimativa':'')+(f.nutrientsPerServing?' · rótulo por porção':'')+(f.source?.name==='Growth Supplements — tabela nutricional oficial'?' · tabela oficial Growth':'')+'</small></span>',`data-id="${esc(f.id)}"`,'nd-result nd-food-result');

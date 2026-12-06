@@ -2705,3 +2705,58 @@ html:has(.nd-editor[open]){overflow:hidden}
   .muscle-map-keys .muscle-map-activity-legend>small { text-align:left; font-size:10px; }
 }
 @media(max-width:359px){.muscle-map-card .muscle-body-svg{height:min(324px, 48dvh);}}
+
+/* task-first10: one exercise per compact, keyboard-accessible result row. */
+.catalog-compact-title { margin:6px 0 12px; font-size:clamp(21px,5vw,27px); }
+.catalog-browser-tools label { margin-bottom:4px; }
+.catalog-browser-tools input { min-height:48px; padding:8px 12px; }
+.catalog-group-tabs { margin:8px 0 6px; padding-bottom:3px; gap:6px; }
+.catalog-advice-disclosure { border:0; padding:0; margin:2px 0 5px; color:#c7e4c0; }
+.catalog-advice-disclosure>summary { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; min-height:44px; font-size:13px; font-weight:700; list-style:none; }
+.catalog-advice-disclosure>summary::-webkit-details-marker { display:none; }
+.catalog-advice-disclosure>summary:focus-visible,.routine-info>summary:focus-visible,.home-balance-info>summary:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+.catalog-advice-disclosure p { margin:0 0 8px; line-height:1.45; }
+.catalog-browser-head { gap:8px; margin:4px 0 8px; }
+.catalog-browser-results { gap:6px; }
+.catalog-browser-item.catalog-compact-item { position:relative; padding:10px 36px 9px 12px; border-radius:12px; min-height:84px; }
+.catalog-compact-item h3 { margin:0 0 3px; font-size:15px; line-height:1.35; }
+.catalog-compact-item .catalog-browser-description { margin:0 0 5px; font-size:12px; line-height:1.4; }
+.catalog-compact-item .catalog-browser-header { justify-content:flex-start; flex-wrap:wrap; gap:4px 8px; }
+.catalog-compact-item .catalog-badges { justify-content:flex-start; gap:4px; }
+.catalog-compact-item .catalog-recommended-tag,.catalog-compact-item .catalog-easy-tag,.catalog-compact-item .catalog-state { padding:2px 5px; line-height:1.3; font-size:10px; }
+.catalog-compact-item .catalog-group-code { letter-spacing:0; font-size:11px; }
+.catalog-compact-item .catalog-view-button { position:absolute; inset:0; width:100%; height:100%; min-height:44px; margin:0; padding:0 12px 0 0; display:flex; justify-content:flex-end; align-items:center; background:transparent; border:0; border-radius:12px; font-size:23px; text-align:right; color:var(--lime); }
+.catalog-compact-item .catalog-view-button:focus-visible { outline-offset:-3px; }
+.catalog-compact-item:focus-within,.catalog-compact-item:hover { border-color:#718d5b; }
+/* Food recognition is one line of metadata when habitual and meal counts match. */
+.nd-editor>.row-between { min-height:54px; padding:5px 14px; }
+.nd-editor>.row-between h2 { font-size:18px; }
+.nd-editor .nd-editor-scroll { padding-top:6px; }
+.nd-editor .nd-editor-context { margin:0; }
+.nd-editor .nd-editor-tabs { margin-top:4px; padding:2px; gap:2px; }
+.nd-editor .nd-editor-tabs button { font-size:13px; padding:6px 3px; }
+.nd-editor .nd-repeat-last { padding:6px 10px; min-height:44px; margin:4px 0; }
+.nd-editor .nd-results-heading { margin:5px 0 1px; }
+.nd-editor .nd-result { min-height:52px; padding:7px 2px; gap:8px; }
+.nd-editor .nd-result-copy { gap:1px; }
+.nd-editor .nd-result strong { font-size:14px; line-height:1.35; }
+.nd-editor .nd-result small { font-size:12px; line-height:1.4; margin:0; }
+.nd-editor .nd-result .nd-habit-context { font-size:11px; }
+.nd-editor .nd-result .nd-food-thumb { width:32px; height:32px; min-width:32px; }
+.nd-editor .nd-save.nd-save-sticky { padding-top:6px; }
+.nd-editor .nd-save-sticky button { min-height:46px; }
+/* Preserve today's action and status; secondary explanations are available on demand. */
+.home-steps-count .home-step-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.home-steps-quick .home-steps-form input { min-height:44px; }
+.home-task-section .daily-routine { padding:10px 12px; gap:4px; }
+.home-task-section .routine-row { padding:6px 0; gap:2px 8px; }
+.home-task-section .routine-icon { grid-row:1 / span 2; }
+.home-task-section .routine-details { gap:2px; }
+.home-task-section .routine-footer { display:flex; flex-direction:row; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:4px; padding-top:2px; }
+.routine-info { flex:0 1 auto; min-width:0; }
+.routine-info[open] { flex-basis:100%; }
+.routine-info>summary,.home-balance-info>summary { min-height:44px; display:flex; align-items:center; cursor:pointer; gap:5px; color:var(--muted); font-size:12px; font-weight:650; list-style:none; }
+.routine-info>summary::after,.home-balance-info>summary::after { content:'⌄'; }
+.routine-info[open]>summary::after,.home-balance-info[open]>summary::after { transform:rotate(180deg); }
+.routine-info>summary::-webkit-details-marker,.home-balance-info>summary::-webkit-details-marker { display:none; }
+@media(max-width:359px){.catalog-compact-item h3{font-size:14px}.catalog-compact-item .catalog-browser-header{gap:4px}.nd-editor>.row-between{padding-inline:12px}.nd-editor .nd-editor-scroll{padding-inline:12px}}
