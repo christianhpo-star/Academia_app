@@ -249,8 +249,13 @@
     const dayContext=isToday?'Hoje · '+weekday:date===B.shift(todayDate,-1)?'Ontem · '+weekday:weekday;
     const energyApprox=energyMeta.estimated>0||energyMeta.unknown>0;
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
-    const protein=totals.totals.proteinG,proteinMeta=totals.counts.proteinG;
-    const proteinText=protein!=null?'Proteínas '+((proteinMeta.estimated||proteinMeta.unknown)?'≈':'')+fmt(protein)+' g':'';
+    // Keep the primary recorded macros visible without hiding uncertainty.
+    const macroSummary=['proteinG','carbsG','fatG'].map(k=>{
+      const value=totals.totals[k],count=totals.counts[k];
+      const approx=count.estimated>0||count.unknown>0;
+      return '<div class="nd-quick-macro" data-nutrient="'+k+'"><span>'+esc(nutrients[k])+'</span><strong>'+
+        (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong></div>';
+    }).join('');
     return `<div class="nutrition-screen nd-simple">
       <div class="nd-page-heading"><h1>Alimentação</h1>${button('goals',target?'Metas':'Configurar metas','','ghost nd-head-goals')}</div>
       <div class="nd-date-stick" id="nd-date-stick">
@@ -267,7 +272,8 @@
           '<strong>Sem registros '+(isToday?'hoje':'neste dia')+'</strong><span>'+(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+'</span>'}
         </div>
         ${progress!=null?'<div class="nd-daily-track" role="img" aria-label="'+esc(fmt(kcal)+' de '+fmt(goal)+' kcal registradas'+(energyApprox?' (valor aproximado ou parcial)':''))+'"><span style="width:'+progress.toFixed(1)+'%"></span></div>':''}
-        <details class="nd-nutrients"><summary><span>Ver nutrientes</span>${proteinText?'<small>'+esc(proteinText)+'</small>':''}</summary>
+        <div class="nd-quick-macros" aria-label="Macronutrientes registrados">${macroSummary}</div>
+        <details class="nd-nutrients"><summary><span>Ver nutrientes e metas</span></summary>
           <div class="nd-nutrient-grid">${G.KEYS.slice(1).map(k=>{
             const count=totals.counts[k],value=totals.totals[k],approx=count.estimated>0||count.unknown>0;
             return '<div class="nd-nutrient"><span>'+nutrients[k]+'</span><strong>'+(value!=null&&approx?'≈':'')+fmt(value)+' g</strong><small>'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
