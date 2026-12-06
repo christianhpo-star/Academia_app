@@ -2542,7 +2542,7 @@ html:has(.nd-editor[open]){overflow:hidden}
   #screen:has(.home-day-heading){padding-top:10px}
   .home-day-heading{margin-bottom:8px}
   .home-day-heading .page-title{font-size:24px;line-height:1.2}
-  .home-primary{padding:10px 12px;margin:0 0 8px;border-radius:15px}
+  .home-primary{padding:10px 12px;margin:0 0 8px;border-radius:var(--forja-radius-panel)}
   .home-primary h2{margin:6px 0 0;font-size:clamp(19px,5vw,23px);line-height:1.2}
   .home-primary .home-primary-summary,.home-primary .home-rest-reason{margin:5px 0 0;font-size:12px;line-height:1.45}
   .home-primary .home-main-action{margin-top:8px;min-height:44px;padding:8px 12px;font-size:14px}
