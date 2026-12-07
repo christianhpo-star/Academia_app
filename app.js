@@ -195,7 +195,7 @@
   let muayMode = !recoveredDraft && Boolean(state.muay.draft);
   const ui = {
     tab: (recoveredDraft || state.muay.draft) ? 'plans' : 'home',
-    plan: DATA.rotation.includes(recoveredDraft?.draft.planId)?recoveredDraft.draft.planId:'A', editor:null,
+    plan: DATA.rotation.includes(recoveredDraft?.draft.planId)?recoveredDraft.draft.planId:'A', editor:null, planEditorReturn:null,
     draft: recoveredDraft?.draft || null,
     recovered: Boolean(recoveredDraft),
     draftSavedAt: recoveredDraft?.savedAt || null,
@@ -538,6 +538,7 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
@@ -985,7 +986,7 @@
       (mode==='extra'?'':(window.ForjaEvidence?.renderRelated(ex.id,F.options(state.exercises,inSession?ui.draft:null),state.exercises)||''))+
       '<section class="card catalog-detail-actions" aria-label="Ações do catálogo"><h2>'+(inSession?'Nesta sessão':'Minha ficha')+'</h2>'+
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
-      action+'</section>'+(window.ForjaEvidence?.renderExercise(ex.id)||'')+'</section>';
+      action+'</section></section>';
   }
   function renderCatalog() {
     const context=catalogContext(),inSession=context!=='browse';
@@ -1039,7 +1040,6 @@
       ${adviceContext.ready&&recommendations.size?
         '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sugestões para sua ficha <span aria-hidden="true">ⓘ</span></summary><p class="small">Recomendado: regiões com pouco trabalho direto registrado em comparação com seu histórico, respeitando o que já foi feito hoje e nos últimos 7 dias. Não significa que deva fazer todos.</p></details>':
         '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sobre as recomendações <span aria-hidden="true">ⓘ</span></summary><p class="small">O selo Recomendado só aparece com histórico suficiente; não são impostas metas de séries.</p></details>'}
-      ${!inSession?(window.ForjaEvidence?.renderLibrary()||''):''}
       <div class="catalog-browser-head">
         <h2 class="section-title">Todos os exercícios</h2>
         <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
@@ -1130,6 +1130,7 @@
     const next=getNext(), p=planFor(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
     const activeCount=all.filter(x=>x.active).length;
+    const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=next.pending[0]===ui.plan;
     return `<div class="tabs muay-mode-tabs"><button class="tab-chip selected" aria-current="page">Musculação</button><button class="tab-chip" data-action="mode-muay">Muay Thai</button></div>
       ${resumeBanner()}
@@ -1150,13 +1151,13 @@
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
-      <details class="plan-exercises plan-editor-accordion" id="plan-editor">
-        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios</small></summary>
-        ${window.ForjaEvidence?.renderPlanReview(state.exercises,p.id,state.sessions,today(),SETS.workSets)||''}
+      <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
+        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
           <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
           <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
             <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
+            ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
             <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
           <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
         </article>`).join('')}</div>
@@ -2448,6 +2449,7 @@
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
         <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+      ${window.ForjaEvidence?.renderLibrary()||''}
       <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>
@@ -3443,8 +3445,8 @@
         clearDraft();if(id)showHistoryRecord(id);else render();
       }
     }
-    else if(action==='edit-ex'){ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
-    else if(action==='add-ex'){ui.editor={id:null,group:btn.dataset.plan};render();window.scrollTo(0,0);}
+    else if(action==='edit-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
+    else if(action==='add-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.editor={id:null,group:btn.dataset.plan};render();window.scrollTo(0,0);}
     else if(action==='exit-editor'){ui.editor=null;render();}
     else if(action==='save-knee')saveKnee(btn.dataset.id);
     else if(action==='export-json')exportJSON();
@@ -3664,7 +3666,7 @@
       return;
     }
     if(el.dataset.setting){state.settings[el.dataset.setting]=el.value;save();render();}
-    else if(el.dataset.exActive){const ex=exerciseFor(el.dataset.exActive);if(ex){ex.active=el.checked;save();render();}}
+    else if(el.dataset.exActive){const ex=exerciseFor(el.dataset.exActive);if(ex){if(el.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ex.active=el.checked;save();render();}}
   });
   screen.addEventListener('submit',event=>{
     event.preventDefault();
@@ -3717,7 +3719,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science12',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science13',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

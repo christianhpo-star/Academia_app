@@ -3,3 +3,5 @@ Trabalhe apenas neste produto (Academia_app). Preserve os registros locais, chav
 
 ## Ciência, aprendizagem e evolução corporal
 O FORJA é também um ambiente pessoal de aprendizagem sobre treino, alimentação, recuperação e evolução corporal. Seguir [docs/SCIENCE_POLICY.md](docs/SCIENCE_POLICY.md) e a base canônica [docs/evidence-register.json](docs/evidence-register.json). Toda recomendação nova ou alterada deve registrar literatura pertinente, limites, data, vínculo com objetivo e contexto de treino; distinguir evidência de heurística. Preservar identidade e histórico dos exercícios. Não alterar ficha personalizada, migrar ou excluir sem autorização específica. Em mudanças exclusivamente visuais, aplicar a validação pessoal simplificada aprovada em 07/12/2026, sem reduzir a proteção de dados ou regras.
+
+Diretriz de UX científica aprovada em 07/12/2026: a literatura pertence à base interna, não à interface cotidiana. Mostrar orientação prática curta e contextual, preservar fontes e limites em dados estruturados para o app e futura IA. Consulta humana opcional exclusivamente em Ajustes. Não adicionar listas de artigos ou revisão duplicada nas telas de treino.

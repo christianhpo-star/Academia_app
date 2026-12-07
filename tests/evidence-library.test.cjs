@@ -12,7 +12,7 @@ test('duplicate candidate and position-specific variants are advisory only',()=>
  assert.equal(E.familyFor('elevacao-lateral-polia').decision,'consolidar-proposta');
  assert.ok(E.familyFor('flexora-c').sources.includes('maeo-2021-leg-curl'));
  assert.ok(E.familyFor('panturrilha-banco').sources.includes('kinoshita-2023-calf'));
- const before=JSON.stringify(D.exercises);const html=E.renderExercise('flexora-d');assert.match(html,/Fundamentação e variantes/);assert.match(html,/33009197/);assert.match(E.renderLibrary(),/Base científica/);assert.match(E.renderExercise('custom-unknown'),/ainda não tem revisão/);assert.equal(JSON.stringify(D.exercises),before);
+ const before=JSON.stringify(D.exercises);const info=E.evidenceFor('flexora-d');assert.ok(info.reviewed);assert.ok(info.sources.some(s=>s.pmid==='33009197'));assert.match(E.renderLibrary(),/Base científica/);assert.equal(E.evidenceFor('custom-unknown').reviewed,false);assert.equal(JSON.stringify(D.exercises),before);
 });
 
 test('same-name grouping is a view, prioritizes existing active ID and preserves every choice',()=>{
@@ -41,6 +41,24 @@ test('plan review counts only effective recorded sets and does not merge history
  assert.equal(JSON.stringify({active,sessions}),before);
  const cross=D.exercises.filter(x=>['flexora-c','flexora-d'].includes(x.id));
  assert.equal(E.planReview(cross,'D',[],'2026-12-07',SETS.workSets)[0].kind,'entre-blocos');
- assert.match(E.renderClarification('flexora-d','Mesa ou cadeira flexora'),/mesa deitada/);
+ assert.match(E.renderClarification('flexora-d','Mesa ou cadeira flexora'),/Defina mesa ou cadeira flexora/);
  assert.equal(E.renderClarification('flexora-d','Minha flexora sentada'),'');
+});
+
+test('structured scientific retrieval is detached and retains sources and limits',()=>{
+ const v=E.evidenceFor('flexora-d');assert.equal(v.reviewed,true);assert.ok(v.family.summary&&v.family.basis);
+ assert.ok(v.sources.some(x=>x.id==='maeo-2021-leg-curl'&&x.limitationsPt&&x.doi));
+ const prev=E.familyFor('flexora-d').summary;v.family.summary='modified';assert.equal(E.familyFor('flexora-d').summary,prev);
+ const unknown=E.evidenceFor('custom-unknown');assert.equal(unknown.reviewed,false);assert.deepEqual(unknown.sources,[]);
+});
+test('inline hints use one existing active exercise row, keep provenance internal and preserve personal data',()=>{
+ const SETS=require('../training-sets.js'),before=JSON.stringify(D.exercises);
+ const hints=E.planHints(D.exercises,'D',[],'2026-12-07',SETS.workSets);
+ assert.ok(hints.some(x=>x.id==='flexora-d'&&x.kind==='entre-blocos'));
+ assert.equal(new Set(hints.map(x=>x.id)).size,hints.length);
+ for(const h of hints){assert.ok(D.exercises.some(e=>e.id===h.id&&e.group==='D'&&e.active));assert.ok(h.action.length<100&&h.sourceIds.length);assert.equal(h.recordedSets,0);assert.doesNotMatch(E.renderPlanHint(h),/PubMed|Estudos relacionados|Kassiano|Base da análise/);}
+ assert.equal(JSON.stringify(D.exercises),before);
+ assert.deepEqual(E.planHints(D.exercises.map(e=>({...e,active:false})),'D',[],'2026-12-07',SETS.workSets),[]);
+ const personal=D.exercises.map(e=>e.id==='stiff'?{...e,name:'Meu romeno com halteres'}:e);
+ assert.ok(!E.planHints(personal,'D',[],'2026-12-07',SETS.workSets).some(x=>x.id==='stiff'));
 });

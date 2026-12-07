@@ -1759,6 +1759,24 @@
       "triceps-corda": "Corda é acessório; identifique se os braços estão ao lado do tronco ou acima da cabeça.",
       "extensora-d": "Confirme se é o mesmo aparelho da extensora do bloco C.",
       "abdominal-inclinado": "Identifique se é flexão curta de tronco ou sit-up completo."
+    },
+    "shortActions": {
+      "flexora-d": "Defina mesa ou cadeira flexora.",
+      "panturrilha-banco": "Defina sentada ou em pé.",
+      "leg-press": "Identifique o aparelho.",
+      "stiff": "Defina barra ou halteres.",
+      "elevacao-pelvica": "Identifique o equipamento.",
+      "crucifixo-cabo": "Confira altura e direção do cabo.",
+      "desenvolvimento-halter": "Defina sentado ou em pé.",
+      "crucifixo-inverso-halter": "Confira apoio do tronco.",
+      "face-pull": "Confira altura e rotação dos braços.",
+      "rosca-scott": "Defina barra, halteres ou máquina.",
+      "agachamento-hack": "Identifique o aparelho.",
+      "sumo-maquina": "Identifique a máquina.",
+      "triceps-testa": "Confira a posição dos braços.",
+      "triceps-corda": "Confira braços ao lado ou acima da cabeça.",
+      "extensora-d": "Confira se é o aparelho do bloco C.",
+      "abdominal-inclinado": "Defina flexão curta ou completa."
     }
   }
 }

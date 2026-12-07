@@ -23,16 +23,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="training-destination"][data-to="catalog"]').click()
     baseline=page.evaluate('JSON.stringify(window.__testStorage)')
-    lib=page.locator('.science-library')
-    assert lib.is_visible() and not lib.evaluate('node=>node.open')
-    lib.locator('summary').first.click()
-    assert lib.evaluate('node=>node.open')
-    lib.locator('summary').filter(has_text='Treino e recuperação').click()
-    assert lib.locator('summary:visible').filter(has_text='Currier').count()==1
-    source=lib.locator('summary:visible').filter(has_text='Currier')
-    source.click()
-    assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
-    lib.locator('summary').first.click()
+    assert page.locator('.science-library,.science-reference').count()==0
     # Homonymous IDs form one row; both records remain explicitly selectable.
     page.locator('#catalog-search').fill('elevação lateral unilateral na polia')
     assert page.locator('.catalog-browser-item:visible').count()==1
@@ -46,13 +37,9 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
     page.locator('#catalog-search').fill('voador inverso')
     page.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').click()
-    panel=page.locator('.science-exercise')
-    assert not panel.evaluate('node=>node.open')
+    assert page.locator('.science-exercise,.science-reference,.science-library').count()==0
     assert page.locator('.catalog-detail-actions').is_visible()
-    panel.locator('summary').first.click()
-    assert 'Crucifixo inverso' in panel.inner_text()
-    panel.locator('summary').filter(has_text='Estudos relacionados').click()
-    assert panel.locator('summary').filter(has_text='Kassiano').count()==1
+    assert page.evaluate("ForjaEvidence.evidenceFor('voador-inverso').sources.some(s=>s.id==='kassiano-2022-variation')")
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     for width in (320,390):
         page.set_viewport_size({'width':width,'height':844})
@@ -65,16 +52,36 @@ with sync_playwright() as p:
     page.locator('[data-action="training-destination"][data-to="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="D"]').click()
     page.locator('#plan-editor > summary').click()
-    plan=page.locator('.science-plan-review')
-    assert plan.is_visible() and not plan.evaluate('node=>node.open')
-    plan.locator('summary').first.click()
-    assert 'Flexoras em blocos diferentes' in plan.inner_text()
-    assert '0 séries registradas em 7 dias' in plan.inner_text()
+    assert page.locator('.science-plan-review,.science-reference,.science-library').count()==0
+    plan=page.locator('#plan-editor')
+    hint=plan.locator('.plan-exercise-item').filter(has=page.locator('[data-ex-active="flexora-d"]')).locator('.science-inline-hint')
+    assert 'bloco C' in hint.inner_text()
+    assert plan.locator('.plan-exercise-item').count()==page.locator('[data-ex-active]').count()
+    assert plan.locator('.plan-exercise-item').count()==page.locator('.plan-exercise-edit').count()
+    assert plan.locator('.science-inline-hint').count()>0
     for width in (320,390):
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         page.screenshot(path=str(shots/f'catalog-science-plan-{width}.png'),full_page=True)
     assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
+    # Returning from editing preserves the plan context and does not write.
+    plan.locator('[data-action="edit-ex"][data-ex="flexora-d"]').click()
+    page.locator('[data-action="exit-editor"]').click()
+    assert page.locator('#plan-editor').evaluate('el=>el.open')
+    assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
+    # The optional human library has one destination: Settings.
+    page.locator('.top-settings').click()
+    lib=page.locator('.science-library')
+    assert lib.is_visible() and not lib.evaluate('node=>node.open')
+    lib.locator('summary').first.click()
+    assert lib.evaluate('node=>node.open')
+    lib.locator('summary').filter(has_text='Treino e recuperação').click()
+    assert lib.locator('summary:visible').filter(has_text='Currier').count()==1
+    source=lib.locator('summary:visible').filter(has_text='Currier')
+    source.click()
+    assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
+    lib.locator('summary').first.click()
+    assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
     assert not errors,errors
     browser.close()
-print('PASS science: library, contextual references, responsive widths, read-only data, search continuity')
+print('PASS science: optional settings library, inline guidance, responsive widths, read-only data, search and edit continuity')
