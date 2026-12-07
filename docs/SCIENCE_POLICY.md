@@ -13,3 +13,5 @@ Separar família, variante (equipamento, pegada, posição, amplitude, unilatera
 
 ## Consulta e UX
 Catálogo é destino principal da Base científica; o detalhe de exercício contém Fundamentação e variantes, recolhido por padrão. Ambos usam a mesma fonte, sem mudar o treino. Resumos disponíveis offline quando a versão tiver sido instalada; acesso à fonte externa exige conexão. Usar estrutura e identidade do próprio FORJA; sem rebranding ou importação de acervo Contrapelo não autorizado.
+
+Agrupamento de apresentação não é migração. Quando dois cadastros coincidem no nome e nas características revisadas, a busca pode exibir uma entrada que conserva acesso explícito a cada ID e suas referências de séries/carga. Não ocultar variantes personalizadas; não misturar cargas ou alterar a ficha sem escolha do usuário. O painel de revisão deve usar registros efetivos locais e mostrar séries planejadas separadamente.

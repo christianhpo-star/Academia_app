@@ -882,7 +882,7 @@
   // Text aliases are discoverability aids; neither search nor viewing alters a workout.
   function catalogSearchText(ex) {
     const variant=CRECO?.variant?.(ex);
-    return [ex.name,ex.muscle,ex.equipment,variant?.tip||'',...(ex.aliases||[])]
+    return [ex.name,ex.muscle,ex.equipment,variant?.tip||'',...(ex.aliases||[]),...(ex.reviewSearch||[])]
       .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   }
   // A catalog detail is informational: it reads catalog metadata and the
@@ -976,11 +976,13 @@
       '<div><small>Sugestão inicial</small><strong>'+esc(String(ex.sets))+' séries · '+esc(String(ex.low))+'–'+esc(String(ex.high))+' '+repsLabel(ex)+'</strong></div></div>'+
       (SETS.allowsZero(ex)?'<p class="small muted">'+(SETS.isTimed(ex)?'Prancha: registre a sustentação em segundos, não repetições. 0 kg indica nenhuma carga adicional.':ex.id.endsWith('-elastico')?'Resistência elástica: 0 kg registra uma série executada com a banda sem quantificar a tensão.':'Peso do corpo: registre 0 kg quando não usar carga adicional.')+'</p>':'')+
       (ex.repPerSide?'<p class="small muted">Faça os dois lados e registre '+(SETS.isTimed(ex)?'os segundos':'as repetições')+' por lado. A dupla conta como uma série.</p>':'')+
+      (window.ForjaEvidence?.renderClarification(ex.id,ex.name)||'')+
       '<div class="catalog-detail-technique"><h2>Execução</h2>'+
       (guide?'<p>'+esc(guide.cue)+'</p><p class="small muted">Mapa ilustrativo: a participação muscular varia com a técnica e o equipamento.</p>':
         '<p>Orientação técnica específica ainda não revisada. Consulte as instruções do equipamento e um profissional habilitado.</p>')+
       (ex.knee?'<p class="catalog-detail-knee">Movimento sinalizado para atenção ao joelho no seu planejamento. Respeite desconfortos durante a execução.</p>':'')+
       '</div></section>'+
+      (mode==='extra'?'':(window.ForjaEvidence?.renderRelated(ex.id,F.options(state.exercises,inSession?ui.draft:null),state.exercises)||''))+
       '<section class="card catalog-detail-actions" aria-label="Ações do catálogo"><h2>'+(inSession?'Nesta sessão':'Minha ficha')+'</h2>'+
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
       action+'</section>'+(window.ForjaEvidence?.renderExercise(ex.id)||'')+'</section>';
@@ -992,7 +994,7 @@
     if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
     const all=F.options(state.exercises,inSession?ui.draft:null);
     const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
-    const shown=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
+    const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
       (ui.catalogGroup!=='S'||ui.catalogStyle==='all'||(()=>{
         const v=CRECO?.variant?.(ex);
         return v&&(ui.catalogStyle==='easy'&&v.difficulty==='easy'||
@@ -1000,6 +1002,8 @@
           ui.catalogStyle==='machine'&&v.setting==='machine'||
           ui.catalogStyle==='free'&&v.setting==='free');
       })()));
+    // Group homonymous catalog rows only; extra mode retains exact eligibility.
+    const shown=context==='extra'?eligible:(window.ForjaEvidence?.catalogRows(eligible,state.exercises)||eligible);
     const adviceContext=catalogAdviceContext();
     const actual=adviceContext.workload||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const recommendations=CRECO?.ranked?.(shown,adviceContext)||new Map();
@@ -1053,7 +1057,7 @@
           return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item
                    data-search="${esc(searchable)}" ${matches&&shownSoFar<=ui.catalogLimit?'':'hidden'}>
             <h3>${esc(ex.name)}</h3>
-            <p class="catalog-browser-description">${esc(description)}</p>
+            <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
             <div class="catalog-browser-header">
               <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
               <div class="catalog-badges">
@@ -1062,7 +1066,7 @@
                 <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
               </div>
             </div>
-            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
+            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
           </article>`;
         }).join('')}
       </div>
@@ -1148,6 +1152,7 @@
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
       <details class="plan-exercises plan-editor-accordion" id="plan-editor">
         <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios</small></summary>
+        ${window.ForjaEvidence?.renderPlanReview(state.exercises,p.id,state.sessions,today(),SETS.workSets)||''}
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
           <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
           <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
@@ -3084,7 +3089,7 @@
     if(action==='catalog-view'){
       const ex=F.options(state.exercises,null).find(item=>item.id===btn.dataset.ex);
       if(ui.tab!=='catalog'||!ex)return;
-      ui.catalogScrollY=window.scrollY;
+      if(!ui.catalogDetailId)ui.catalogScrollY=window.scrollY;
       ui.catalogDetailId=ex.id;
       ui.catalogConfirmId=null;
       render();window.scrollTo(0,0);
@@ -3097,7 +3102,7 @@
       ui.catalogConfirmId=null;
       render();window.scrollTo(0,ui.catalogScrollY||0);
       Array.from(document.querySelectorAll('[data-action="catalog-view"]'))
-        .find(item=>item.dataset.ex===id)?.focus({preventScroll:true});return;
+        .find(item=>item.dataset.ex===id||(item.dataset.reviewIds||'').split(' ').includes(id))?.focus({preventScroll:true});return;
     }
     if(action==='catalog-intent'){
       if(ui.tab!=='catalog'||ui.catalogDetailId!==btn.dataset.ex)return;
@@ -3712,7 +3717,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science11',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science12',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

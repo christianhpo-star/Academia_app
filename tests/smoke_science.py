@@ -33,6 +33,17 @@ with sync_playwright() as p:
     source.click()
     assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
     lib.locator('summary').first.click()
+    # Homonymous IDs form one row; both records remain explicitly selectable.
+    page.locator('#catalog-search').fill('elevação lateral unilateral na polia')
+    assert page.locator('.catalog-browser-item:visible').count()==1
+    assert '2 cadastros' in page.locator('.catalog-browser-item:visible').inner_text()
+    page.locator('.catalog-browser-item:visible [data-action="catalog-view"]').click()
+    page.locator('.science-choice [data-ex="elevacao-lateral-unilateral-polia"]').click()
+    assert page.locator('.science-choice').get_by_text('Cadastro em consulta',exact=False).count()==1
+    page.locator('[data-action="catalog-back"]').click()
+    assert page.locator('#catalog-search').input_value()=='elevação lateral unilateral na polia'
+    assert page.locator('.catalog-browser-item:visible [data-action="catalog-view"]').evaluate('node=>document.activeElement===node')
+    assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
     page.locator('#catalog-search').fill('voador inverso')
     page.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').click()
     panel=page.locator('.science-exercise')
@@ -49,6 +60,20 @@ with sync_playwright() as p:
         page.screenshot(path=str(shots/f'catalog-science-{width}.png'),full_page=True)
     page.locator('[data-action="catalog-back"]').click()
     assert page.locator('#catalog-search').input_value()=='voador inverso'
+    assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
+    # Review lives inside the existing plan editor, not in the workout.
+    page.locator('[data-action="training-destination"][data-to="plans"]').click()
+    page.locator('[data-action="select-plan"][data-plan="D"]').click()
+    page.locator('#plan-editor > summary').click()
+    plan=page.locator('.science-plan-review')
+    assert plan.is_visible() and not plan.evaluate('node=>node.open')
+    plan.locator('summary').first.click()
+    assert 'Flexoras em blocos diferentes' in plan.inner_text()
+    assert '0 séries registradas em 7 dias' in plan.inner_text()
+    for width in (320,390):
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.screenshot(path=str(shots/f'catalog-science-plan-{width}.png'),full_page=True)
     assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
     assert not errors,errors
     browser.close()

@@ -758,7 +758,7 @@
           "elevacao-lateral"
         ],
         "decision": "consolidar-proposta",
-        "summary": "Dois IDs têm nome idêntico 'Elevação lateral unilateral na polia', unidade kg e mesma classe anatômica; descrição de polia/polia baixa e prescrições iniciais diferem. Candidato a nome canônico elevacao-lateral-polia, com alias legado elevacao-lateral-unilateral-polia, após confirmar técnica. Manter máquina e halteres como variantes.",
+        "summary": "Dois cadastros têm nome idêntico e unidade kg, mas diferentes descrições de polia e sugestões iniciais. A lista agora os agrupa, preservando escolha explícita de cadastro e histórico independente. A equivalência física precisa ser confirmada; máquina e halteres continuam como variantes.",
         "sources": [
           "jackson-2013-names",
           "nuzzo-2021-names",
@@ -1723,6 +1723,42 @@
         "group": "B"
       }
     ],
-    "caveat": "Propostas consultivas. Não alteram ficha, exercícios, IDs, cargas, histórico, rascunhos nem recomendações automáticas."
+    "caveat": "Agrupamento visual de um par de nomes coincidentes, sem consolidar identidade. Demais decisões consultivas. Nenhuma alteração automática de ficha, IDs, cargas, histórico, rascunhos ou motor de recomendações.",
+    "presentationGroups": [
+      {
+        "id": "lateral-cable-name",
+        "exerciseIds": [
+          "elevacao-lateral-polia",
+          "elevacao-lateral-unilateral-polia"
+        ],
+        "preferredId": "elevacao-lateral-polia",
+        "kind": "possible-duplicate",
+        "title": "Elevação lateral unilateral na polia",
+        "reason": "Dois cadastros com o mesmo nome, unidade e família. A descrição de equipamento e a sugestão de séries/repetições são diferentes. Mostrar uma entrada na busca, preservar a escolha explícita dos dois cadastros e verificar a execução real antes de unificar.",
+        "sources": [
+          "jackson-2013-names",
+          "nuzzo-2021-names",
+          "kassiano-2022-variation"
+        ]
+      }
+    ],
+    "clarificationById": {
+      "flexora-d": "Confirme: mesa deitada ou cadeira sentada? Mantenha históricos de aparelhos distintos separados.",
+      "panturrilha-banco": "Confirme: joelho flexionado (sentada) ou estendido (em pé)? São variantes distintas.",
+      "leg-press": "Confirme: leg press inclinado, horizontal ou outro aparelho?",
+      "stiff": "Identifique barra/halteres e a execução; não trate automaticamente stiff e terra romeno como sinônimos.",
+      "elevacao-pelvica": "Identifique se é com barra, máquina ou peso corporal.",
+      "crucifixo-cabo": "Identifique altura do cabo e direção. Pode coincidir com crossover na polia alta.",
+      "desenvolvimento-halter": "Identifique posição em pé ou sentada e apoio do tronco.",
+      "crucifixo-inverso-halter": "Identifique se o tronco está apoiado no banco inclinado.",
+      "face-pull": "Identifique altura e rotação dos braços antes de comparar com face pull alto.",
+      "rosca-scott": "Identifique se usa barra, halteres ou máquina.",
+      "agachamento-hack": "Identifique o aparelho; hack e Smith não são automaticamente equivalentes.",
+      "sumo-maquina": "Identifique a máquina e a posição usada.",
+      "triceps-testa": "Identifique posição do braço e direção do cabo.",
+      "triceps-corda": "Corda é acessório; identifique se os braços estão ao lado do tronco ou acima da cabeça.",
+      "extensora-d": "Confirme se é o mesmo aparelho da extensora do bloco C.",
+      "abdominal-inclinado": "Identifique se é flexão curta de tronco ou sit-up completo."
+    }
   }
 }
