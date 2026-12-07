@@ -1,0 +1,15 @@
+# FORJA — política científica permanente
+
+Aprovada pelo responsável em 07/12/2026 nesta conversa: o app é também um ambiente de aprendizagem e evolução corporal, fundamentado em ciência e adaptado aos objetivos e treino do usuário. A política vale para desenvolvimento, recomendação e revisão futura.
+
+## Evidência e decisão
+- Fonte canônica: docs/evidence-register.json. Conservar metadados, identificador estável (DOI/PMID quando disponível), tipo, população e método, síntese própria em português, limites, afirmações sustentadas e não sustentadas, data e vínculo à decisão. Não armazenar cópias não licenciadas dos artigos. O snapshot evidence-library.js é gerado a partir do JSON, e a igualdade é testada. Para atualizar: substituir o objeto literal register do módulo pela serialização JSON da fonte canônica (JSON.stringify), mantendo a função de renderização. Nunca editar os dois como fontes independentes.
+- Priorizar diretrizes atuais e revisões pertinentes, complementar com ensaios longitudinais quando específicos. Diferenciar evidência direta, indireta, EMG agudo, anatomia, heurística, preferência e incerteza. Não apresentar dados populacionais como garantia individual nem prescrições clínicas. Não reclassificar estudos antigos como revisados só porque outro foi adicionado.
+- Para sugerir mudanças, considerar objetivo explícito, volume real direto e auxiliar, evolução de cargas/repetições/RIR, frequência, recuperação, equipamento, conforto, preferência e atividades concomitantes. Muay Thai/cardio não equivalem a séries de musculação. Ausência de registros não prova ausência de treino. Não impor volume nem alterar meta ou ficha sem contexto e confirmação. Não substituir avaliação profissional em caso de dor persistente ou limitação clínica.
+- Antes de adicionar exercício, verificar alternativas e estímulos já presentes. Priorizar estabilidade da progressão, manutenção ou substituição quando apropriada. Alterar regras de recomendação somente após documentar fonte, aplicação, limites e teste.
+
+## Identidade dos movimentos
+Separar família, variante (equipamento, pegada, posição, amplitude, unilateralidade, resistência/assistência e unidade), slot/bloco e ID histórico. Sinônimos pesquisáveis não justificam fundir registros. Mesmo movimento em blocos diferentes pode ser intencional. Somente consolidar duplicidade confirmada, com alias e preservação de IDs legados e histórico. Não converter cargas de aparelhos, unidades ou tempos. Antes de migração/desativação/exclusão apresentar impacto, confirmação específica e teste integral. Não apagar registros. Preferir revisão consultiva até haver evidência sobre uso real.
+
+## Consulta e UX
+Catálogo é destino principal da Base científica; o detalhe de exercício contém Fundamentação e variantes, recolhido por padrão. Ambos usam a mesma fonte, sem mudar o treino. Resumos disponíveis offline quando a versão tiver sido instalada; acesso à fonte externa exige conexão. Usar estrutura e identidade do próprio FORJA; sem rebranding ou importação de acervo Contrapelo não autorizado.

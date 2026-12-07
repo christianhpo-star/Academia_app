@@ -983,7 +983,7 @@
       '</div></section>'+
       '<section class="card catalog-detail-actions" aria-label="Ações do catálogo"><h2>'+(inSession?'Nesta sessão':'Minha ficha')+'</h2>'+
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
-      action+'</section></section>';
+      action+'</section>'+(window.ForjaEvidence?.renderExercise(ex.id)||'')+'</section>';
   }
   function renderCatalog() {
     const context=catalogContext(),inSession=context!=='browse';
@@ -1035,6 +1035,7 @@
       ${adviceContext.ready&&recommendations.size?
         '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sugestões para sua ficha <span aria-hidden="true">ⓘ</span></summary><p class="small">Recomendado: regiões com pouco trabalho direto registrado em comparação com seu histórico, respeitando o que já foi feito hoje e nos últimos 7 dias. Não significa que deva fazer todos.</p></details>':
         '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sobre as recomendações <span aria-hidden="true">ⓘ</span></summary><p class="small">O selo Recomendado só aparece com histórico suficiente; não são impostas metas de séries.</p></details>'}
+      ${!inSession?(window.ForjaEvidence?.renderLibrary()||''):''}
       <div class="catalog-browser-head">
         <h2 class="section-title">Todos os exercícios</h2>
         <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
@@ -3711,7 +3712,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-task-first10',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science11',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
