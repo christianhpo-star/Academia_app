@@ -254,8 +254,8 @@
       "doi": "10.1007/s40279-025-02344-w",
       "locator": "https://pubmed.ncbi.nlm.nih.gov/41343037/",
       "type": "meta-regression",
-      "populationAndMethod": "Metarregressão de estudos de treino resistido; publicado online em 2025, fascículo de 2026.",
-      "summaryPt": "Revisar volume e frequência em conjunto, considerando séries diretas e indiretas. Retornos de volume tendem a diminuir.",
+      "populationAndMethod": "67 estudos, 2.058 participantes; publicado online em 2025, fascículo de 2026.",
+      "summaryPt": "A contagem fracionada das séries indiretas (0,5) teve melhor suporte relativo nos modelos. Ganhos de volume apresentam retornos decrescentes; frequência teve relação mais clara com força do que com hipertrofia.",
       "limitationsPt": "Contagem fracionada é aproximação de modelagem, não medida individual de ativação ou limiar obrigatório.",
       "supports": [
         "direct_indirect_set_review",

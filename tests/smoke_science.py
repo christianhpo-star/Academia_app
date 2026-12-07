@@ -28,7 +28,10 @@ with sync_playwright() as p:
     lib.locator('summary').first.click()
     assert lib.evaluate('node=>node.open')
     lib.locator('summary').filter(has_text='Treino e recuperação').click()
-    assert lib.locator('summary').filter(has_text='Currier').count()==1
+    assert lib.locator('summary:visible').filter(has_text='Currier').count()==1
+    source=lib.locator('summary:visible').filter(has_text='Currier')
+    source.click()
+    assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
     lib.locator('summary').first.click()
     page.locator('#catalog-search').fill('voador inverso')
     page.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').click()

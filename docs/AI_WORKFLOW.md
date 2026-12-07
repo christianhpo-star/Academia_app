@@ -4,7 +4,7 @@ Decisão aprovada pelo responsável do projeto na conversa de 06/12/2026 ("Goste
 
 ## Fluxo de trabalho
 - Agrupar mudanças relacionadas antes de enviar ao GitHub. Trabalhar localmente quando o código estiver disponível.
-- Antes de subir: revisar o diff, verificar sintaxe e executar apenas os testes diretamente afetados. Alterações visuais exigem inspeção de uma captura real, inclusive em tela estreita; não confundir mockup com aplicativo renderizado.
+- Antes de subir: revisar o diff, verificar sintaxe e executar apenas os testes diretamente afetados. Alterações visuais exigem conferência de legibilidade e ações essenciais; para escopo visual de baixo risco, a revisão real em tela estreita pode ser feita pelo responsável durante o uso, conforme a decisão de 07/12/2026. Não confundir mockup com aplicativo renderizado.
 - Cores, espaçamento, tamanho, ícones e rótulos: revisão visual e testes focalizados conforme o impacto. Novos alimentos e exercícios: validar dados, unidades, fontes e cálculo/cadastro afetado. Novas funções: testar o fluxo e regressões específicas.
 - Dados persistidos, cálculos nutricionais, prescrição, motor de treino, recomendações, importação/exportação, cache comportamental, migrações, contratos e alterações estruturais: preservar os testes de regressão completos. Também executar a bateria integral em grandes versões.
 - Não corrigir teste apenas para fazê-lo passar; reproduzir a causa. Não repetir resultados atribuídos a outro SHA. Não publicar se a validação exigida falhou.
