@@ -264,3 +264,44 @@ test('science14 uses reported Muay exposure without converting it to strength se
  assert.equal(C.forExercise(trap,incomplete),null);
  assert.equal(C.prescription({...args,exercise:trap,context,muaySessions:[session]}).recovery.demandingSessions,1);
 });
+
+test('science15 shares the recovery guard across catalog, dose, balance and progression',()=>{
+ const E=require('../engine.js'),AD=require('../catalog-advice.js'),BAL=require('../training-balance.js');
+ const ex=DATA.exercises.find(x=>x.id==='supino-halteres');
+ const muaySessions=[{id:'m',day:'2026-11-21',intensity:5,fatigue:'normal'}];
+ const inputs={...args,muaySessions};
+ const context=C.status(inputs);
+ assert.deepEqual(context.recovery,DOSE.recoveryContext(inputs));
+ assert.equal(context.recovery.blockOptional,true);
+ const history=['2026-11-18','2026-11-20'].map((day,i)=>({id:'load'+i,day,timestamp:day+'T12:00:00Z',
+   entries:[{id:ex.id,sets:[{load:25,reps:ex.high,rir:2,warmup:false}]}]}));
+ assert.equal(E.recommend(ex,history).level,'increase');
+ const reason=DOSE.recoverySignal({...inputs,profile:DOSE.MAP[ex.id]});
+ assert.equal(E.recommend(ex,history,reason).level,'protect');
+ assert.equal(E.recommend(ex,history,reason).next,25);
+ const draft={planId:'B',energy:'leve',entries:{[ex.id]:work(ex.id)},skipped:[]};
+ assert.equal(DOSE.analyze({...inputs,draft}).candidates.length,0);
+ assert.equal(BAL.evaluate({...inputs,draft}).recommendations.length,0);
+ const advice=AD.suggest({...inputs,draft,dose:DOSE,mode:'extra',options:F.options(DATA.exercises,draft)});
+ assert.equal(advice.recommendations.length,0);
+});
+test('science15 local AI consultation is minimized, detached and does not export notes or full backup',()=>{
+ const AI=require('../ai-context.js'),ex=DATA.exercises.find(x=>x.id==='supino-halteres');
+ const inputs={...args,exercises:[{...ex,active:true},{...ex,id:'private-id',name:'private-name',active:true}],
+   settings:{goalMode:'recomposition',medication:'secret-medication',notes:'private-note'},
+   strengthSessions:[{id:'private-session',day:args.today,notes:'private-note',entries:[work(ex.id)]}],
+   muaySessions:[{id:'private-muay',day:args.today,intensity:8,activities:[{category:'exhaustion',movement:'soco'}]}]};
+ const before=structuredClone(inputs);
+ const context=AI.build(inputs),prompt=AI.prepare({...inputs,intent:'recovery'});
+ assert.equal(context.format,'FORJA_AI_TRAINING_CONTEXT_V1');
+ assert.equal(context.history.sets7,3);
+ assert.equal(context.plan.length,1);
+ assert.equal(context.omittedCustomizedExercises,1);
+ assert.equal(context.plan[0].recordedSets7,3);
+ assert.ok(context.recovery.regions.includes('sideDelts'));
+ assert.ok(context.references.some(x=>x.id==='schumann-2022-concurrent'));
+ assert.match(prompt,/Revise o contexto de recuperação/);
+ assert.doesNotMatch(prompt,/private-id|private-name|private-note|secret-medication|private-session|private-muay/);
+ assert.deepEqual(inputs,before);
+ assert.match(AI.renderPanel(),/sem modelo conectado/);
+});

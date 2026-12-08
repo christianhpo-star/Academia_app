@@ -66,6 +66,7 @@ jobs:
           node --check share-summary.js
           node --check share-sticker.js
           node --check evidence-library.js
+          node --check ai-context.js
       - name: Validate manifest and deployed assets
         if: steps.scope.outputs.level != 'docs'
         run: python3 tests/check_assets.py

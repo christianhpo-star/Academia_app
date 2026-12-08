@@ -1792,8 +1792,14 @@
     const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
     return '<details class="full-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary><span class="full-exercise-order">'+(index+1)+'</span><span class="full-exercise-name"><strong>'+esc(ex?.name||en.id)+'</strong><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small></span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
   }
+  function recommendationForToday(ex){
+    const profile=DOSE.MAP[ex.id]||(ex.knee?{direct:['quadriceps'],indirect:[]}:null);
+    const reason=DOSE.recoverySignal({settings:state.settings,muaySessions:state.muay.sessions,
+      today:today(),draft:ui.draft,profile});
+    return E.recommend(ex,state.sessions,reason);
+  }
   function renderExercise(en,index=0,total=1) {
-    const ex=exerciseFor(en.id), reco=E.recommend(ex,state.sessions), previousSession=history(ex.id)[0], previousEntry=previousSession?.entry, hasData=!!previousEntry;
+    const ex=exerciseFor(en.id), reco=recommendationForToday(ex), previousSession=history(ex.id)[0], previousEntry=previousSession?.entry, hasData=!!previousEntry;
     const cls=reco.level==='protect'?'protect':['hold','confirm'].includes(reco.level)?'warn':'';
     const completedSets=FOCUS.summary({[en.id]:en}).effectiveSets;
     const elastic=ex.id.endsWith('-elastico');
@@ -2449,6 +2455,7 @@
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
         <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+      ${window.ForjaAI?.renderPanel()||''}
       ${window.ForjaEvidence?.renderLibrary()||''}
       <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
@@ -2643,6 +2650,31 @@
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportJSON() {download(`forja-backup-${today()}.json`,JSON.stringify(state,null,2),'application/json;charset=utf-8');notify('Backup exportado. Guarde em local seguro.');}
+  function prepareAIConsultation(){
+    const panel=document.querySelector('.ai-panel');
+    if(!panel||!window.ForjaAI)return;
+    const output=panel.querySelector('#ai-consultation-text');
+    const result=panel.querySelector('.ai-result');
+    try{
+      output.value=window.ForjaAI.prepare({strengthSessions:state.sessions,
+        muaySessions:state.muay.sessions,exercises:state.exercises,settings:state.settings,
+        nutritionGoal:state.nutrition?.settings?.profile?.goal||'',today:today(),
+        intent:panel.querySelector('#ai-consultation-intent').value});
+      result.hidden=false;
+      panel.querySelector('#ai-consultation-status').textContent='Consulta pronta. Revise os dados antes de compartilhar.';
+      output.focus();
+    }catch(err){
+      output.value='';result.hidden=true;
+      panel.querySelector('#ai-consultation-status').textContent='Não foi possível preparar a consulta. Nenhum dado foi enviado.';
+    }
+  }
+  function copyAIConsultation(){
+    const field=document.getElementById('ai-consultation-text');
+    if(!field?.value)return;
+    const fallback=()=>{field.focus();field.select();notify('Selecione e copie o texto manualmente.');};
+    if(!navigator.clipboard?.writeText)return fallback();
+    navigator.clipboard.writeText(field.value).then(()=>notify('Consulta copiada. Você decide onde compartilhar.'),fallback);
+  }
   function exportForAI(){
     // Generate a single analysis file on-device. FORJA never uploads this data.
     let strengthDraft=null;
@@ -3372,7 +3404,7 @@
     }}
     else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set){set.warmup=!set.warmup;persistDraft();render();}}
     else if(action==='apply-reco'){
-      const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex], rec=E.recommend(ex,state.sessions);
+      const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex], rec=recommendationForToday(ex);
       if(en&&rec.level==='increase'){
         const work=en.sets.filter(s=>!s.warmup);const heaviest=work.reduce((best,s)=> Number(s.load)>=Number(best?.load??-1)?s:best,null);
         if(heaviest) {heaviest.load=rec.next;persistDraft();render();notify('Carga sugerida aplicada à série mais pesada. Ajuste conforme sua execução.');}
@@ -3451,6 +3483,8 @@
     else if(action==='save-knee')saveKnee(btn.dataset.id);
     else if(action==='export-json')exportJSON();
     else if(action==='export-ai')exportForAI();
+    else if(action==='ai-prepare')prepareAIConsultation();
+    else if(action==='ai-copy')copyAIConsultation();
     else if(action==='import-health')document.getElementById('import-health-file').click();
     else if(action==='export-csv')exportCSV();
     else if(action==='import-json')document.getElementById('import-file').click();
@@ -3719,7 +3753,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-science14',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-science15',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

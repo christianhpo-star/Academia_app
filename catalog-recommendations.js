@@ -12,7 +12,7 @@
   const F=root.ForjaFlex||(node?require('./flex.js'):null);
   // Evidence loads after this module in the browser; resolve on demand.
   const science=()=>root.ForjaEvidence||(node?require('./evidence-library.js'):null);
-  const muay=()=>root.ForjaMuay||(node?require('./muay.js'):null);
+  const dose=()=>root.ForjaDose||(node?require('./dose.js'):null);
   const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   // Only recognize standard exercise names. A personal rename can indicate
   // different technique. Family membership is a review signal, not equivalence.
@@ -37,25 +37,8 @@
   }
   // Count only real recent sessions; intensity and fatigue are reported, not
   // derived from duration or punch count. Unknown effort stays unknown.
-  function recoveryContext({muaySessions=[],today='',settings={},draft=null}={}){
-    const seen=new Set(),recent=[];
-    for(const session of muaySessions||[]){
-      const gap=since(today,session?.day);
-      if(!Number.isFinite(gap)||gap<0||gap>1)continue;
-      if(session?.id&&seen.has(session.id))continue;
-      if(session?.id)seen.add(session.id);
-      recent.push(session);
-    }
-    const demanding=recent.filter(s=>s.fatigue==='alta'||s.fatigue==='moderada'||Number(s.intensity)>=7);
-    const exposure=muay()?.exposure?.(demanding,today,7);
-    const regions=Object.keys(exposure?.byId||{});
-    const incomplete=demanding.some(s=>!Array.isArray(s.activities)||!s.activities.length)||
-      !!exposure?.unclassifiedActivities||!regions.length;
-    return {recentSessions:recent.length,demandingSessions:demanding.length,
-      unknownEffortSessions:recent.filter(s=>(s.intensity==null||s.intensity==='')&&!s.fatigue).length,
-      regions,unmappedDemanding:demanding.length>0&&incomplete,
-      fatigue:settings.fatigue==='alta'||draft?.energy==='intenso',
-      kneePain:recent.some(s=>Number(s.kneePain)>0),basis:'reported-only'};
+  function recoveryContext(args={}){
+    return dose().recoveryContext(args);
   }
   // Planned work and completed work stay distinct. A same-family overlap
   // prompts comparison/substitution, never automatic removal or pooled loads.
@@ -326,16 +309,10 @@
     const dayEquivalent=Math.max(0,...used.map(row=>row.today));
     const weekEquivalent=Math.max(0,...used.map(row=>row.week));
     const yesterdayEquivalent=Math.max(0,...used.map(row=>row.yesterday));
-    const fatigue=draft?.energy==='intenso'||settings.fatigue==='alta';
-    const recentMuay=(muaySessions||[]).some(s=>{
-      const gap=since(today,s?.day);return gap>=0&&gap<=1;
-    });
-    const pain=Number(settings.kneePain)>0 ||
-      Object.values(draft?.entries||{}).some(e=>Number(e?.pain)>0);
     const enough=dayEquivalent>=guard.day||weekEquivalent>=guard.week;
     const recovery=recoveryContext({muaySessions,today,settings,draft});
     const movement=movementRelation(exercise,context||{});
-    const extraRecovery=fatigue||recentMuay||pain||recovery.kneePain;
+    const extraRecovery=recovery.blockOptional||recovery.joint;
     let sets=2,level='consider';
     if(enough){sets=1;level='hold';}
     else if(dayEquivalent>=2||yesterdayEquivalent>=2){sets=1;level='reduce';}

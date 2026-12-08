@@ -168,24 +168,45 @@
     return ranked[0]||null;
   }
   function kneeRelevant(profile) {
-    return [...profile.direct,...profile.indirect].some(id=>['quadriceps','posteriores','gluteos'].includes(id));
+    return [...profile.direct,...profile.indirect].some(id=>['quadriceps','posteriores','gluteos','panturrilhas','adutores','abdutores'].includes(id));
   }
   function currentPain(draft,id) {
     const raw=draft?.entries?.[id];
     return raw ? number(raw.pain) : null;
   }
+  // Shared read-only context: a conservative product guard, not an estimate
+  // of physiological readiness. Never turn combat work into strength sets.
+  function recoveryContext({muaySessions=[],today='',settings={},draft=null}={}){
+    const seen=new Set(),recent=[];
+    for(const session of muaySessions||[]){
+      const gap=dayAge(today,session?.day);
+      if(!Number.isFinite(gap)||gap<0||gap>1)continue;
+      if(session?.id&&seen.has(session.id))continue;
+      if(session?.id)seen.add(session.id);
+      recent.push(session);
+    }
+    const demanding=recent.filter(s=>s.fatigue==='alta'||s.fatigue==='moderada'||Number(s.intensity)>=7);
+    // AcademiaMuay is the browser export. Resolve lazily for Node and browser.
+    const muay=root.AcademiaMuay||(typeof module!=='undefined'&&module.exports?require('./muay.js'):null);
+    const exposure=muay?.exposure?.(demanding,today,7);
+    const regions=Object.keys(exposure?.byId||{});
+    const incomplete=demanding.some(s=>!Array.isArray(s.activities)||!s.activities.length)||
+      !!exposure?.unclassifiedActivities||!regions.length;
+    const fatigue=settings.fatigue==='alta'||draft?.energy==='intenso'||
+      (draft?.skipped||[]).some(row=>row.reason==='fadiga');
+    const kneePain=Number(settings.kneePain)>0||recent.some(s=>Number(s.kneePain)>0)||
+      Object.values(draft?.entries||{}).some(row=>Number(row?.pain)>0);
+    const joint=kneePain||(draft?.skipped||[]).some(row=>row.reason==='desconforto');
+    return {recentSessions:recent.length,demandingSessions:demanding.length,
+      unknownEffortSessions:recent.filter(s=>(s.intensity==null||s.intensity==='')&&!s.fatigue).length,
+      regions,unmappedDemanding:demanding.length>0&&incomplete,
+      fatigue,kneePain,joint,blockOptional:fatigue||recent.length>0,basis:'reported-only'};
+  }
   function recoverySignal({settings={},muaySessions=[],today,draft=null,profile=null}={}) {
-    if(settings.fatigue==='alta')return 'Você informou fadiga alta.';
-    if(draft?.energy==='intenso')return 'Você informou muita fadiga na sessão.';
-    if(settings.kneePain!=='' && settings.kneePain!=null && number(settings.kneePain)>0 &&
-       profile && kneeRelevant(profile))return 'Há desconforto atual no joelho.';
-    const recentMuay=(muaySessions||[]).filter(s=>{
-      const age=dayAge(today,s?.day);
-      return age>=0 && age<=1;
-    });
-    if(recentMuay.some(s=>{
-      const n=number(s.intensity);return s.day===today || n===null || n>=7;
-    }))return 'Há Muay Thai hoje ou sessão recente intensa ou sem esforço informado. Não aumente o volume automaticamente.';
+    const context=recoveryContext({settings,muaySessions,today,draft});
+    if(context.fatigue)return 'Fadiga elevada informada. Priorize recuperação antes de aumentar carga ou volume.';
+    if(context.joint&&profile&&kneeRelevant(profile))return 'Há desconforto registrado. Não aumente carga ou volume de pernas.';
+    if(context.recentSessions)return 'Há Muay Thai registrado hoje ou ontem. Confirme recuperação antes de aumentar carga ou volume.';
     return null;
   }
   function candidateFor(exercise,sessionRows,draft,summary,settings,muaySessions,today) {
@@ -307,6 +328,6 @@
     </section>`;
   }
   root.ForjaDose={MUSCLES,MAP,validDate,dayAge,workSets,volume,
-    candidateFor,recoverySignal,analyze,renderPanel};
+    candidateFor,recoverySignal,recoveryContext,analyze,renderPanel};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaDose;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
