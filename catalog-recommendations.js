@@ -10,6 +10,76 @@
   const H=root.ForjaMuscleHistory||(node?require('./muscle-history.js'):null);
   const SETS=root.ForjaTrainingSets||(node?require('./training-sets.js'):null);
   const F=root.ForjaFlex||(node?require('./flex.js'):null);
+  // Evidence loads after this module in the browser; resolve on demand.
+  const science=()=>root.ForjaEvidence||(node?require('./evidence-library.js'):null);
+  const muay=()=>root.ForjaMuay||(node?require('./muay.js'):null);
+  const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  // Only recognize standard exercise names. A personal rename can indicate
+  // different technique. Family membership is a review signal, not equivalence.
+  function reviewedFamily(exercise){
+    const evidence=science();
+    const item=evidence?.register?.exerciseReview?.inventory?.find(x=>x.id===exercise?.id);
+    if(!item||fold(item.name)!==fold(exercise?.name))return null;
+    return evidence.familyFor(exercise.id);
+  }
+  function evidenceBasis(exercise){
+    const E=science(),family=reviewedFamily(exercise);
+    const ids=[...new Set(['currier-2026-acsm','pelland-2026-dose','schumann-2022-concurrent',
+      'kassiano-2022-variation',...(family?.sources||[])])];
+    const sources=(E?.register?.entries||[]).filter(x=>ids.includes(x.id));
+    return JSON.parse(JSON.stringify({version:1,reviewedFamily:family?.id||null,
+      sourceIds:sources.map(x=>x.id),sources,
+      method:'recorded work + reviewed movement family + qualitative concurrent exposure',
+      heuristics:['goal-specific caution thresholds','single recommendation per family and region',
+        'recent demanding Muay caution','potential family overlap, not identity'],
+      limits:['No individual physiological dose or recovery prediction','Missing records are not proof of inactivity',
+        'Muay is not resistance sets','No automatic plan changes or merging of exercise IDs']}));
+  }
+  // Count only real recent sessions; intensity and fatigue are reported, not
+  // derived from duration or punch count. Unknown effort stays unknown.
+  function recoveryContext({muaySessions=[],today='',settings={},draft=null}={}){
+    const seen=new Set(),recent=[];
+    for(const session of muaySessions||[]){
+      const gap=since(today,session?.day);
+      if(!Number.isFinite(gap)||gap<0||gap>1)continue;
+      if(session?.id&&seen.has(session.id))continue;
+      if(session?.id)seen.add(session.id);
+      recent.push(session);
+    }
+    const demanding=recent.filter(s=>s.fatigue==='alta'||s.fatigue==='moderada'||Number(s.intensity)>=7);
+    const exposure=muay()?.exposure?.(demanding,today,7);
+    const regions=Object.keys(exposure?.byId||{});
+    const incomplete=demanding.some(s=>!Array.isArray(s.activities)||!s.activities.length)||
+      !!exposure?.unclassifiedActivities||!regions.length;
+    return {recentSessions:recent.length,demandingSessions:demanding.length,
+      unknownEffortSessions:recent.filter(s=>(s.intensity==null||s.intensity==='')&&!s.fatigue).length,
+      regions,unmappedDemanding:demanding.length>0&&incomplete,
+      fatigue:settings.fatigue==='alta'||draft?.energy==='intenso',
+      kneePain:recent.some(s=>Number(s.kneePain)>0),basis:'reported-only'};
+  }
+  // Planned work and completed work stay distinct. A same-family overlap
+  // prompts comparison/substitution, never automatic removal or pooled loads.
+  function movementRelation(exercise,context){
+    const family=reviewedFamily(exercise);
+    if(!family)return {kind:'unreviewed',familyId:null,related:[]};
+    const known=context?.exerciseNames||{};
+    const related=family.exerciseIds.filter(id=>id!==exercise.id).flatMap(id=>{
+      const item=known[id];
+      const planned=context?.plannedIds?.includes(id)||false;
+      const performed=context?.workload?.byExercise?.[id]?.today||0;
+      return (planned||performed)&&item&&reviewedFamily(item)?.id===family.id?
+        [{id,planned,performed}]:[];
+    });
+    return {kind:related.length?'review-overlap':'no-same-family-recorded-today',
+      familyId:family.id,related};
+  }
+  function movementContext(exercises,draft,work){
+    const names=Object.fromEntries((F?.options?.(exercises,null)||exercises||[]).map(ex=>[ex.id,{id:ex.id,name:ex.name}]));
+    const excluded=new Set((draft?.skipped||[]).map(x=>typeof x==='string'?x:x?.id));
+    const plannedIds=Object.values(draft?.entries||{}).filter(x=>x?.id&&!x.skipped&&
+      x.status!=='skipped'&&!excluded.has(x.id)).map(x=>x.id);
+    return {exerciseNames:names,plannedIds,workload:work};
+  }
   const isValidDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   const since=(today,day)=>isValidDate(today)&&isValidDate(day)?
     Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(day+'T12:00:00Z'))/86400000):NaN;
@@ -76,7 +146,7 @@
   // Planned blank rows and Muay activities do not become strength sets.
   function workload({strengthSessions=[],draft=null,today='',muaySessions=[]}={}){
     const out={today:{exercises:0,sets:0},week:{exercises:0,sets:0},
-      byRegion:{},muayToday:0,muayWeek:0,unmappedSets:0};
+      byRegion:{},byExercise:Object.create(null),muayToday:0,muayWeek:0,unmappedSets:0};
     if(!isValidDate(today)||Number.isNaN(since(today,today)))return out;
     const todayIds=new Set(),weekIds=new Set(),seenSessions=new Set();
     function count(entries,day,skipped=[]){
@@ -88,6 +158,8 @@
         const n=SETS?.workSets?.(entry)?.length||0;
         if(n===0)continue;
         out.week.sets+=n;weekIds.add(entry.id);
+        const recorded=out.byExercise[entry.id]||(out.byExercise[entry.id]={today:0,week:0});
+        recorded.week+=n;if(age===0)recorded.today+=n;
         if(age===0){out.today.sets+=n;todayIds.add(entry.id);}
         const anatomy=A?.describe?.(entry.id);
         const direct=new Set(anatomy?.main||[]);
@@ -113,9 +185,13 @@
     }
     if(draft?.entries)count(Object.values(draft.entries),today,draft.skipped);
     out.today.exercises=todayIds.size;out.week.exercises=weekIds.size;
+    const seenMuay=new Set();
     for(const session of muaySessions||[]){
       const age=since(today,session?.day);
-      if(Number.isFinite(age)&&age>=0&&age<7){out.muayWeek++;if(age===0)out.muayToday++;}
+      if(!Number.isFinite(age)||age<0||age>=7)continue;
+      if(session?.id&&seenMuay.has(session.id))continue;
+      if(session?.id)seenMuay.add(session.id);
+      out.muayWeek++;if(age===0)out.muayToday++;
     }
     return out;
   }
@@ -149,9 +225,11 @@
       .filter(value=>Number.isFinite(value)&&value>0).sort((a,b)=>a-b);
     const median=positives.length?positives[Math.floor(positives.length/2)]:0;
     const goal=resolveGoal(settings,nutritionGoal);
+    const work=workload({strengthSessions,muaySessions,draft,today});
     return {ready:!!balance.ready,reason:balance.message||'',caution:balance.caution||'',
       alerts:balance.alerts||[],recent,byRegion,totals:totalReport?.byId||{},medianRecorded:median,
-      goal,goalLabel:GOAL_LABELS[goal],workload:workload({strengthSessions,muaySessions,draft,today})};
+      goal,goalLabel:GOAL_LABELS[goal],...movementContext(exercises,draft,work),
+      recovery:recoveryContext({muaySessions,today,settings,draft})};
   }
   function forExercise(ex,context) {
     if(!ex||!context?.ready)return null;
@@ -165,24 +243,33 @@
         // TODAY or in the previous 7 days. These are conservative guardrails,
         // not universal set targets for individual deltoid/trapezius regions.
         if(actual.today>=guard.day||actual.week>=guard.week)return false;
+        const recovery=context.recovery;
+        if(recovery?.fatigue||recovery?.unmappedDemanding||recovery?.regions?.includes(alert.id))return false;
+        if(recovery?.kneePain&&['quadriceps','hamstrings','glutes','calves','hipAbductors','adductors'].includes(alert.id))return false;
         return total===0||total<context.medianRecorded;
       })
       .sort((a,b)=>a.rank-b.rank);
     if(!candidates.length)return null;
     const alert=candidates[0];
     return {exerciseId:ex.id,regionId:alert.id,region:alert.label,reason:alert.reason,
+      movement:movementRelation(ex,context),evidence:evidenceBasis(ex),
       direct30:alert.direct30,indirect30:alert.indirect30,rank:alert.rank,
       message:'Trabalha '+alert.label.toLowerCase()+', com '+alert.reason.toLowerCase()+
         '. Comparação apenas de séries registradas, sem garantia de resultado.'};
   }
   function ranked(exercises,context,maxPerRegion=3) {
-    const counts=new Map(),recommended=new Map();
+    const counts=new Map(),recommended=new Map(),families=new Set();
     const candidates=(exercises||[]).map(ex=>({ex,advice:forExercise(ex,context)}))
       .filter(row=>row.advice).sort((a,b)=>a.advice.rank-b.advice.rank||
+        Number(a.advice.movement.kind==='review-overlap')-Number(b.advice.movement.kind==='review-overlap')||
         a.ex.name.localeCompare(b.ex.name,'pt-BR'));
     for(const item of candidates){
       const key=item.advice.regionId;
       if((counts.get(key)||0)>=maxPerRegion)continue;
+      const family=item.advice.movement.familyId;
+      const familyKey=family?key+':'+family:null;
+      if(familyKey&&families.has(familyKey))continue;
+      if(familyKey)families.add(familyKey);
       counts.set(key,(counts.get(key)||0)+1);
       recommended.set(item.ex.id,item.advice);
     }
@@ -246,7 +333,9 @@
     const pain=Number(settings.kneePain)>0 ||
       Object.values(draft?.entries||{}).some(e=>Number(e?.pain)>0);
     const enough=dayEquivalent>=guard.day||weekEquivalent>=guard.week;
-    const extraRecovery=fatigue||recentMuay||pain;
+    const recovery=recoveryContext({muaySessions,today,settings,draft});
+    const movement=movementRelation(exercise,context||{});
+    const extraRecovery=fatigue||recentMuay||pain||recovery.kneePain;
     let sets=2,level='consider';
     if(enough){sets=1;level='hold';}
     else if(dayEquivalent>=2||yesterdayEquivalent>=2){sets=1;level='reduce';}
@@ -271,10 +360,12 @@
       todayEquivalent:dayEquivalent,weekEquivalent,
       todayExercises:observed.today.exercises,todaySets:observed.today.sets,
       weekExercises:observed.week.exercises,weekSets:observed.week.sets,
+      movement,recovery,evidence:evidenceBasis(exercise),
       caution:extraRecovery?'Recuperação/Muay Thai ou desconforto registrado: não aumentar volume automaticamente.':enough?
-        'O total recente já é elevado para adicionar uma série opcional desta região.':''};
+        'O total recente já é elevado para adicionar uma série opcional desta região.':
+        movement.kind==='review-overlap'?'Há uma variante da mesma família nesta sessão ou nos registros de hoje. Confira se vale substituir em vez de somar.':''};
   }
-  const api=Object.freeze({VERSION:2,GOAL_LABELS,GUARDS,status,forExercise,ranked,prescription,resolveGoal,workload,variant});
+  const api=Object.freeze({VERSION:3,GOAL_LABELS,GUARDS,status,forExercise,ranked,prescription,resolveGoal,workload,variant,recoveryContext,movementRelation,evidenceBasis});
   root.ForjaCatalogRecommendations=api;
   if(node)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
