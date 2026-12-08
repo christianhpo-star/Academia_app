@@ -195,7 +195,7 @@
   let muayMode = !recoveredDraft && Boolean(state.muay.draft);
   const ui = {
     tab: (recoveredDraft || state.muay.draft) ? 'plans' : 'home',
-    plan: DATA.rotation.includes(recoveredDraft?.draft.planId)?recoveredDraft.draft.planId:'A', editor:null,
+    plan: DATA.rotation.includes(recoveredDraft?.draft.planId)?recoveredDraft.draft.planId:'A', editor:null, planEditorReturn:null,
     draft: recoveredDraft?.draft || null,
     recovered: Boolean(recoveredDraft),
     draftSavedAt: recoveredDraft?.savedAt || null,
@@ -538,6 +538,7 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
@@ -882,7 +883,7 @@
   // Text aliases are discoverability aids; neither search nor viewing alters a workout.
   function catalogSearchText(ex) {
     const variant=CRECO?.variant?.(ex);
-    return [ex.name,ex.muscle,ex.equipment,variant?.tip||'',...(ex.aliases||[])]
+    return [ex.name,ex.muscle,ex.equipment,variant?.tip||'',...(ex.aliases||[]),...(ex.reviewSearch||[])]
       .join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
   }
   // A catalog detail is informational: it reads catalog metadata and the
@@ -976,11 +977,13 @@
       '<div><small>Sugestão inicial</small><strong>'+esc(String(ex.sets))+' séries · '+esc(String(ex.low))+'–'+esc(String(ex.high))+' '+repsLabel(ex)+'</strong></div></div>'+
       (SETS.allowsZero(ex)?'<p class="small muted">'+(SETS.isTimed(ex)?'Prancha: registre a sustentação em segundos, não repetições. 0 kg indica nenhuma carga adicional.':ex.id.endsWith('-elastico')?'Resistência elástica: 0 kg registra uma série executada com a banda sem quantificar a tensão.':'Peso do corpo: registre 0 kg quando não usar carga adicional.')+'</p>':'')+
       (ex.repPerSide?'<p class="small muted">Faça os dois lados e registre '+(SETS.isTimed(ex)?'os segundos':'as repetições')+' por lado. A dupla conta como uma série.</p>':'')+
+      (window.ForjaEvidence?.renderClarification(ex.id,ex.name)||'')+
       '<div class="catalog-detail-technique"><h2>Execução</h2>'+
       (guide?'<p>'+esc(guide.cue)+'</p><p class="small muted">Mapa ilustrativo: a participação muscular varia com a técnica e o equipamento.</p>':
         '<p>Orientação técnica específica ainda não revisada. Consulte as instruções do equipamento e um profissional habilitado.</p>')+
       (ex.knee?'<p class="catalog-detail-knee">Movimento sinalizado para atenção ao joelho no seu planejamento. Respeite desconfortos durante a execução.</p>':'')+
       '</div></section>'+
+      (mode==='extra'?'':(window.ForjaEvidence?.renderRelated(ex.id,F.options(state.exercises,inSession?ui.draft:null),state.exercises)||''))+
       '<section class="card catalog-detail-actions" aria-label="Ações do catálogo"><h2>'+(inSession?'Nesta sessão':'Minha ficha')+'</h2>'+
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
       action+'</section></section>';
@@ -992,7 +995,7 @@
     if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
     const all=F.options(state.exercises,inSession?ui.draft:null);
     const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
-    const shown=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
+    const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
       (ui.catalogGroup!=='S'||ui.catalogStyle==='all'||(()=>{
         const v=CRECO?.variant?.(ex);
         return v&&(ui.catalogStyle==='easy'&&v.difficulty==='easy'||
@@ -1000,6 +1003,8 @@
           ui.catalogStyle==='machine'&&v.setting==='machine'||
           ui.catalogStyle==='free'&&v.setting==='free');
       })()));
+    // Group homonymous catalog rows only; extra mode retains exact eligibility.
+    const shown=context==='extra'?eligible:(window.ForjaEvidence?.catalogRows(eligible,state.exercises)||eligible);
     const adviceContext=catalogAdviceContext();
     const actual=adviceContext.workload||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const recommendations=CRECO?.ranked?.(shown,adviceContext)||new Map();
@@ -1052,7 +1057,7 @@
           return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item
                    data-search="${esc(searchable)}" ${matches&&shownSoFar<=ui.catalogLimit?'':'hidden'}>
             <h3>${esc(ex.name)}</h3>
-            <p class="catalog-browser-description">${esc(description)}</p>
+            <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
             <div class="catalog-browser-header">
               <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
               <div class="catalog-badges">
@@ -1061,7 +1066,7 @@
                 <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
               </div>
             </div>
-            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
+            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
           </article>`;
         }).join('')}
       </div>
@@ -1125,6 +1130,7 @@
     const next=getNext(), p=planFor(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
     const activeCount=all.filter(x=>x.active).length;
+    const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=next.pending[0]===ui.plan;
     return `<div class="tabs muay-mode-tabs"><button class="tab-chip selected" aria-current="page">Musculação</button><button class="tab-chip" data-action="mode-muay">Muay Thai</button></div>
       ${resumeBanner()}
@@ -1145,12 +1151,13 @@
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
-      <details class="plan-exercises plan-editor-accordion" id="plan-editor">
-        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios</small></summary>
+      <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
+        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
           <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
           <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
             <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
+            ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
             <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
           <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
         </article>`).join('')}</div>
@@ -2442,6 +2449,7 @@
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
         <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+      ${window.ForjaEvidence?.renderLibrary()||''}
       <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>
@@ -3083,7 +3091,7 @@
     if(action==='catalog-view'){
       const ex=F.options(state.exercises,null).find(item=>item.id===btn.dataset.ex);
       if(ui.tab!=='catalog'||!ex)return;
-      ui.catalogScrollY=window.scrollY;
+      if(!ui.catalogDetailId)ui.catalogScrollY=window.scrollY;
       ui.catalogDetailId=ex.id;
       ui.catalogConfirmId=null;
       render();window.scrollTo(0,0);
@@ -3096,7 +3104,7 @@
       ui.catalogConfirmId=null;
       render();window.scrollTo(0,ui.catalogScrollY||0);
       Array.from(document.querySelectorAll('[data-action="catalog-view"]'))
-        .find(item=>item.dataset.ex===id)?.focus({preventScroll:true});return;
+        .find(item=>item.dataset.ex===id||(item.dataset.reviewIds||'').split(' ').includes(id))?.focus({preventScroll:true});return;
     }
     if(action==='catalog-intent'){
       if(ui.tab!=='catalog'||ui.catalogDetailId!==btn.dataset.ex)return;
@@ -3437,8 +3445,8 @@
         clearDraft();if(id)showHistoryRecord(id);else render();
       }
     }
-    else if(action==='edit-ex'){ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
-    else if(action==='add-ex'){ui.editor={id:null,group:btn.dataset.plan};render();window.scrollTo(0,0);}
+    else if(action==='edit-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
+    else if(action==='add-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.editor={id:null,group:btn.dataset.plan};render();window.scrollTo(0,0);}
     else if(action==='exit-editor'){ui.editor=null;render();}
     else if(action==='save-knee')saveKnee(btn.dataset.id);
     else if(action==='export-json')exportJSON();
@@ -3658,7 +3666,7 @@
       return;
     }
     if(el.dataset.setting){state.settings[el.dataset.setting]=el.value;save();render();}
-    else if(el.dataset.exActive){const ex=exerciseFor(el.dataset.exActive);if(ex){ex.active=el.checked;save();render();}}
+    else if(el.dataset.exActive){const ex=exerciseFor(el.dataset.exActive);if(ex){if(el.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ex.active=el.checked;save();render();}}
   });
   screen.addEventListener('submit',event=>{
     event.preventDefault();
@@ -3711,7 +3719,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261206-task-first10',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science13',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

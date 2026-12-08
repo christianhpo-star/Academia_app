@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE='20261206-task-first10'
+RELEASE='20261207-science13'
 CACHE=f'forja-shell-v92-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
@@ -34,7 +34,7 @@ try:
         assert page.evaluate("""async ({cacheName,release}) => {
             if (!await caches.has(cacheName)) return false;
             const cache=await caches.open(cacheName);
-            const paths=['app.js','assets/muay/reverse-lunge-start.webp','assets/muay/reverse-lunge-end.webp'];
+            const paths=['app.js','evidence-library.js','assets/muay/reverse-lunge-start.webp','assets/muay/reverse-lunge-end.webp'];
             const responses=await Promise.all(paths.map(path=>cache.match(new URL(path+'?v='+release,location.href).href)));
             return responses.every(response=>response && response.ok);
         }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
