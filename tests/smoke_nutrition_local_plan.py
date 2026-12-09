@@ -125,6 +125,8 @@ def backup_roundtrip(context, stored, errors, raw):
     target=open_app(context,{},errors,legacy=False)
     assert KEY not in snapshot(target)
     target.locator('.top-settings').click()
+    if not target.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+        target.locator('[data-settings-fold="goal"] > summary').click()
     for selector in ('#initial-weight','#target-weight','#goal-date'):
         assert target.locator(selector).input_value()==''
     assert 'Não informado' in target.locator('#goal-form').inner_text()

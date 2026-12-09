@@ -80,6 +80,8 @@ def weighing(context,seed,errors):
     assert 'Peso inicial:' in references.inner_text()
     assert 'Peso desejado:' in references.inner_text()
     page.locator('.top-settings').click()
+    if not page.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+        page.locator('[data-settings-fold="goal"] > summary').click()
     assert '84,6 kg' in page.locator('#goal-form').inner_text()
     assert page.locator('#initial-weight').input_value()==('' if start is None else str(start))
     assert page.locator('#target-weight').input_value()==('' if goal is None else str(goal))

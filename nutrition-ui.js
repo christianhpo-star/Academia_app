@@ -649,6 +649,18 @@
       const searching=Boolean(search.trim());
       const recent=recentFoodChoices(archive().entries,draft.entry.date,draft.entry.mealType);
       const target=dialog.querySelector('#nd-results');
+      // While querying, keep results and portion editor directly after the search.
+      // Move existing nodes; do not rebuild the active input or the selected items.
+      const choices=target.closest('.nd-food-choices'), form=dialog.querySelector('#nd-meal');
+      const searchSection=dialog.querySelector('.nd-search-section'), tabs=dialog.querySelector('.nd-editor-tabs');
+      if(searching){
+        if(searchSection.nextElementSibling!==choices)searchSection.after(choices);
+        if(choices.nextElementSibling!==tabs)choices.after(tabs);
+      }else{
+        if(tabs.parentElement!==searchSection)searchSection.append(tabs);
+        if(form.nextElementSibling!==choices)form.after(choices);
+      }
+      dialog.classList.toggle('nd-query-active',searching);
       dialog.querySelectorAll('.nd-editor-tabs [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(!searching&&b.dataset.mode===mode)));
       if(picked||sharedPicked){target.innerHTML='';return;}
       if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[],selectedPlan())||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}

@@ -568,8 +568,20 @@
     </section>` : ''}`;
   }
   let shareRenderVersion=0;
+  // Disclosure state is transient UI state, not a new storage contract.
+  const settingsOpened=new Map();
+  function settingsFold(id,title,content,initial=false){
+    const open=settingsOpened.has(id)?settingsOpened.get(id):initial;
+    return `<details class="settings-fold card" data-settings-fold="${id}" ${open?'open':''}><summary>${title}</summary><div class="settings-fold-body">${content}</div></details>`;
+  }
+  function openSettingsSection(selector){
+    const node=document.querySelector(selector);
+    const fold=node?.closest('details[data-settings-fold]');if(fold)fold.open=true;
+    node?.scrollIntoView({block:'start'});
+  }
   function render() {
     const main = document.getElementById('screen');
+    main.querySelectorAll('details[data-settings-fold]').forEach(node=>settingsOpened.set(node.dataset.settingsFold,node.open));
     if (loadFailure) {
       main.innerHTML = '<section class="card" role="alert" aria-label="Proteção de histórico">'+
         '<h1>Seus dados precisam ser recuperados.</h1>'+
@@ -736,7 +748,7 @@
     const action=btn.dataset.action;
     if(action==='routine-hide'){ui.routineHidden=true;render();return;}
     if(action==='routine-show'){ui.routineHidden=false;render();return;}
-    if(action==='routine-manage'){ui.tab='settings';render();document.getElementById('routine-settings')?.scrollIntoView({block:'start'});return;}
+    if(action==='routine-manage'){ui.tab='settings';render();openSettingsSection('#routine-settings');return;}
     if(action==='routine-enable'){
       const result=ROUTINE.setEnabled(state.dailyRoutine,ROUTINE.normalize(state.dailyRoutine).enabled===false);
       if(result.error)return notify(result.error);
@@ -1495,7 +1507,10 @@
     const focusIndex=Math.max(0,ids.indexOf(selected));
     return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span></div></header>
       <section class="workout-focus-bar card ${ui.focusedMode?'focus-compact-toolbar':''}" aria-label="Modo de visualização e andamento">
-        <div class="row-between focus-mode-row"><div><strong>${ui.focusedMode&&selected?`Exercício ${focusIndex+1} de ${ids.length}`:'Progresso da sessão'}</strong></div>
+        <div class="row-between focus-mode-row">${ui.focusedMode && selected ? `
+          <details class="focus-exercise-list"><summary><strong>Exercício ${focusIndex+1} de ${ids.length}</strong><span class="sr-only">Escolher exercício da ficha</span></summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
+            ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
+          </div></details>` : '<div><strong>Progresso da sessão</strong></div>'}
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
@@ -1508,10 +1523,7 @@
           <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>
         </div>` : ''}
         ${ui.focusedMode&&selected?renderRestTimer():''}
-        ${ui.focusedMode && selected ? `
-          <details class="focus-exercise-list"><summary>Exercícios da ficha (${ids.length})</summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
-            ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
-          </div></details>` : ''}
+
       </section>
       <section class="session-exercises" aria-labelledby="session-exercises-title">
         <div class="session-exercises-header ${ui.focusedMode?'focused-section-heading':'full-exercises-header'}"><h2 id="session-exercises-title">${ui.focusedMode?'Exercício atual':'Exercícios da sessão'}</h2>${ui.focusedMode?'':'<button type="button" class="button-inline full-expand-control" data-action="full-expand" aria-pressed="'+ui.fullWorkoutExpanded+'">'+(ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos')+'</button>'}</div>
@@ -2473,7 +2485,7 @@
       const previous=state;
       state=result.next;
       if(!validState(state)||!save()){state=previous;throw new Error('Falha de armazenamento. Histórico anterior preservado.');}
-      ui.tab='settings';render();
+      ui.tab='settings';render();openSettingsSection('[data-settings-fold="health"]');
       notify('Histórico Samsung Health importado. '+summary);
     }catch(err){notify('Importação não concluída: '+err.message);}
     finally{const input=document.getElementById('import-health-file');if(input)input.value='';}
@@ -2481,24 +2493,24 @@
   function renderSettings() {
     return `${headline('Preferências','Seus ajustes.','Dados no próprio aparelho. Sem login, mensalidade ou envio para servidores.')}
       <button class="secondary full mb-8" data-action="nutrition-goals">Perfil e metas de alimentação · altura e idade</button>
-      ${renderReminderPreferences()}
-      ${renderDailyRoutineSettings()}
-      <form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
+      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences())}
+      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings())}
+      ${settingsFold('goal','Objetivo e prazo',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
       <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
-      <button class="primary full mt-12" type="submit">Salvar meta</button></form>
-      <section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>
-      <section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
+      <button class="primary full mt-12" type="submit">Salvar meta</button></form>`)}
+      ${settingsFold('health','Samsung Health',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>`)}
+      ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>
+        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true)}
       ${window.ForjaEvidence?.renderLibrary()||''}
-      <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      ${settingsFold('about','Sobre as sugestões e segurança',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
-      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>
+      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`)}
       <p class="small muted">FORJA · MVP 1.0 · Funciona offline depois do primeiro acesso seguro (HTTPS). Código aberto e armazenamento local.</p>`;
   }
   function collectDraft(event) {
@@ -2968,11 +2980,11 @@
     if(action==='routine-confirm'||action==='routine-hide'||action==='routine-show'||action==='routine-manage'||action==='routine-enable'){
       handleDailyRoutineAction(btn);return;
     }
-    if(action==='reminder-manage'){ui.tab='settings';render();document.querySelector('.reminder-settings')?.scrollIntoView({block:'start'});return;}
+    if(action==='reminder-manage'){ui.tab='settings';render();openSettingsSection('.reminder-settings');return;}
     if(action==='reminder-open'||action==='reminder-snooze'||action==='reminder-dismiss'||action==='reminder-toggle'){
       handleReminderAction(btn);return;
     }
-    if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);document.getElementById('goal-form')?.scrollIntoView({block:'start'});return;}
+    if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);openSettingsSection('#goal-form');return;}
     if(action==='nutrition-close-day'){diary.openClosing();return;}
     if(action==='nutrition-close-dismiss'){diary.dismissClosing();render();return;}
     if(action==='nutrition-open'||action==='nutrition-goals'){
@@ -2997,7 +3009,7 @@
     }
     if(action==='history-data'){
       ui.tab='settings';ui.editor=null;render();
-      document.getElementById('settings-data')?.scrollIntoView({block:'start'});
+      openSettingsSection('#settings-data');
       document.getElementById('settings-data-title')?.focus({preventScroll:true});return;
     }
     if(action==='history-more'){
@@ -3804,7 +3816,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan6',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261209-forja-mobile1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
