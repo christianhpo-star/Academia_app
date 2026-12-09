@@ -21,8 +21,6 @@ jobs:
     env:
       CI: 'true'
       SOURCE_SHA: f734fe8311595cf2c7e7901bd869907cef495cfd
-      WORK: ${{ runner.temp }}/forja-debug
-      REPORT: ${{ runner.temp }}/forja-android-report
       npm_config_registry: https://registry.npmjs.org/
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +37,8 @@ jobs:
           test -d "$JAVA_HOME_21_X64"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "WORK=$RUNNER_TEMP/forja-debug" >> "$GITHUB_ENV"
+          echo "REPORT=$RUNNER_TEMP/forja-android-report" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
