@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text())
 HTML=HTML.replace('<link rel="stylesheet" href="./styles.css?v=20261115-diary1" />','')
-SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']
+SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8'))
 def open_app(ctx, storage, errors, width):
     page=ctx.new_page()
     page.set_viewport_size({'width':width,'height':800})
@@ -123,7 +123,8 @@ with sync_playwright() as p:
     assert page.locator('#workout-review').count()==1
     supino.locator('[data-action="quick-set-confirm"][data-index="1"]').click()
     assert 'Informe a carga' in page.locator('#toast').inner_text()
-    for i in range(4):
+    for i, load in enumerate(['14','16','18','18']):
+        supino.locator('[data-field="load"]').nth(i).fill(load)
         supino.locator('[data-field="reps"]').nth(i).fill('12')
         supino.locator('[data-field="rir"]').nth(i).fill('2')
     page.get_by_role('button',name='Salvar treino',exact=True).click()
@@ -136,7 +137,7 @@ with sync_playwright() as p:
     assert cards.count()>=4
     first=cards.first
     assert first.locator('.history-metric').count()==3
-    assert '20' in first.locator('.history-metric').nth(0).inner_text()
+    assert '14' in first.locator('.history-metric').nth(0).inner_text()
     assert '12' in first.locator('.history-metric').nth(1).inner_text()
     assert '2' in first.locator('.history-metric').nth(2).inner_text()
     assert 'REFERÊNCIA ANTERIOR' in first.inner_text()
@@ -150,7 +151,7 @@ with sync_playwright() as p:
         if width in [320,390]:page.screenshot(path=str(shots/f'previous-series-{width}.png'),full_page=True)
     # Editing a new set recomputes feedback without erasing the reference.
     supino.locator('[data-field="reps"]').nth(0).fill('10')
-    assert '20' in first.locator('.history-metric').nth(0).inner_text()
+    assert '14' in first.locator('.history-metric').nth(0).inner_text()
     assert not errors,errors
     print('PASS UX: block names 320/390/768, prior series metrics, no overflow, dynamic comparison')
     browser.close()

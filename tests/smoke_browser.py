@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.set_content(html)
     page.evaluate("Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem(){return null},setItem(){}}})")
     page.add_style_tag(path=str(root/'styles.css'))
-    for js in ['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']:
+    for js in re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (root/'index.html').read_text(encoding='utf-8')):
         page.add_script_tag(path=str(root/js))
     page.wait_for_selector('.home-primary')
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
@@ -41,9 +41,11 @@ with sync_playwright() as p:
     cards=page.locator('.exercise-card')
     assert cards.count()>=5
     first=page.locator('[data-exercise="supino-halteres"]')
-    assert first.locator('[data-field="load"]').first.input_value()=='20'
-    assert first.locator('[data-field="load"]').nth(1).input_value()=='22.5'
-    assert 'não é histórico' in first.inner_text().lower()
+    assert first.locator('[data-field="load"]').first.input_value()==''
+    assert first.locator('[data-field="load"]').nth(1).input_value()==''
+    assert 'Primeiro registro' in first.inner_text()
+    for i, load in enumerate(['14','16','18','18']):
+        first.locator('[data-field="load"]').nth(i).fill(load)
     page.screenshot(path=str(screenshots/'treino.png'),full_page=True)
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
@@ -52,7 +54,7 @@ with sync_playwright() as p:
     assert 'Seu histórico' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
     page.locator('.history-card > summary').first.click()
-    assert '25 kg/halter' in page.locator('#screen').inner_text()
+    assert '18 kg/halter' in page.locator('#screen').inner_text()
     page.get_by_role('button',name='Início',exact=True).click()
     assert page.locator('.home-primary').count()==1
     page.get_by_role('button',name='Treinos',exact=True).click()
@@ -67,9 +69,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Iniciar treino B').click()
     expand_workout(page)
     first=page.locator('[data-exercise="supino-halteres"]')
-    assert 'Pode testar 27,5' in first.inner_text()
-    first.get_by_role('button',name='Usar 27,5 kg/halter').click()
-    assert first.locator('[data-field="load"]').nth(3).input_value()=='27.5'
+    assert 'Pode testar 20,5' in first.inner_text()
+    first.get_by_role('button',name='Usar 20,5 kg/halter').click()
+    assert first.locator('[data-field="load"]').nth(3).input_value()=='20.5'
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors,errors
     print('Smoke browser OK. Screenshots:',screenshots)

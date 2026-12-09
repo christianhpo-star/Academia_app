@@ -34,7 +34,7 @@ def open_app(context, storage, errors):
       });
     }""", storage)
     page.add_style_tag(path=str(ROOT / 'styles.css'))
-    for script in ['data.js', 'training-sets.js', 'engine.js', 'muay.js', 'calendar.js', 'flex.js','free-workout.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js','activity.js','health-import.js', 'nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js', 'nutrition-catalog.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js','cardio.js','app.js']:
+    for script in re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8')):
         page.add_script_tag(path=str(ROOT / script))
     page.wait_for_selector('#screen h1')
     expand_workout(page)
@@ -68,7 +68,9 @@ with sync_playwright() as p:
     assert not indicator.evaluate('node => node.classList.contains("save-error")')
     assert 'forja.academia.draft.v1' in storage_snapshot(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
-    assert supino.locator('[data-field="load"]').nth(0).input_value() == '20'
+    assert supino.locator('[data-field="load"]').nth(0).input_value() == ''
+    for i, load in enumerate(['14','16','18','18']):
+        supino.locator('[data-field="load"]').nth(i).fill(load)
     supino.locator('[data-field="reps"]').nth(0).fill('12')
     supino.locator('[data-field="rir"]').nth(0).fill('5')
     supino.locator('[data-field="reps"]').nth(3).fill('10')
@@ -99,7 +101,7 @@ with sync_playwright() as p:
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
     page.locator('.history-details summary').first.click()
-    assert '25 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
+    assert '18 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
     page.get_by_role('button', name='Início', exact=True).click()
     home = page.locator('#screen').inner_text()
     assert 'Bloco A' in home
@@ -113,7 +115,7 @@ with sync_playwright() as p:
     supino = page.locator('[data-exercise="supino-halteres"]')
     prior=supino.locator('.previous-workout-reference').last
     assert prior.locator('.history-metric').count()==3
-    assert '25' in prior.locator('.history-metric').first.inner_text()
+    assert '18' in prior.locator('.history-metric').first.inner_text()
     assert '10' in prior.locator('.history-metric').nth(1).inner_text()
     assert 'REFERÊNCIA ANTERIOR' in prior.inner_text()
     supino.locator('[data-field="reps"]').nth(3).fill('12')
@@ -149,6 +151,7 @@ with sync_playwright() as p:
     failed.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(failed)
     failed_supino = failed.locator('[data-exercise="supino-halteres"]')
+    failed_supino.locator('[data-field="load"]').nth(1).fill('16')
     failed_supino.locator('[data-field="reps"]').nth(1).fill('10')
     failed_supino.locator('[data-field="rir"]').nth(1).fill('2')
     failed.evaluate("""() => {

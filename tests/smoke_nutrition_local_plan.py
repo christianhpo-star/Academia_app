@@ -75,6 +75,9 @@ def backup_roundtrip(context, stored, errors, raw):
     seed=json.loads(stored[KEY])
     seed['settings'].update(startWeight=72,targetWeight=75,goalDate='2027-04-01')
     seed['weights']=[{'id':'synthetic-baseline','date':'2026-11-01','weight':72,'initial':True}]
+    # Reference loads on existing exercises are owner data and must survive.
+    local_ex=next(e for e in seed['exercises'] if e['id']=='supino-halteres')
+    local_ex['example']=[{'load':v,'reps':'','rir':'','warmup':i==0} for i,v in enumerate([11,13,15,15])]
     seed['nutrition']['settings']['priorPrescriptionTarget']={
         'id':'synthetic-prior-reference','from':'2026-10-10','source':'professional',
         'formula':'synthetic-reference','profile':None,
@@ -91,13 +94,16 @@ def backup_roundtrip(context, stored, errors, raw):
     source=open_app(context,{KEY:json.dumps(seed)},errors,legacy=False)
     before=state(source)
     assert before['nutrition']['settings']==seed['nutrition']['settings']
+    assert before['exercises']==seed['exercises']
     source.locator('#nav [data-tab="nutrition"]').click()
     source.locator('.nd-head-goals').click()
     assert source.locator('[data-nd="apply-professional"]').count()==1
     reference=source.locator('.nd-professional-recipe')
     assert '1.900' in reference.inner_text() and 'Referência profissional salva' in reference.inner_text()
     assert state(source)==before
+    source.once('dialog', lambda d: d.accept())
     source.locator('[data-nd="close"]').click()
+    assert source.locator('dialog[open]').count()==0
     exported=export_backup(source)
     assert exported==before
     assert exported['nutrition']['localMealPlan']==raw
@@ -118,11 +124,23 @@ def backup_roundtrip(context, stored, errors, raw):
     # Fresh runtime without a bundled prescription: no fictional options.
     target=open_app(context,{},errors,legacy=False)
     assert KEY not in snapshot(target)
+    target.locator('.top-settings').click()
+    for selector in ('#initial-weight','#target-weight','#goal-date'):
+        assert target.locator(selector).input_value()==''
+    assert 'Não informado' in target.locator('#goal-form').inner_text()
+    pristine=export_backup(target)
+    assert pristine['weights']==[]
+    assert all(pristine['settings'][k] is None for k in ('startWeight','targetWeight','goalDate'))
+    assert not any(e.get('example') for e in pristine['exercises'])
+    assert pristine['nutrition']['settings']['targets']==[]
+    assert KEY not in snapshot(target)
     target.locator('#nav [data-tab="nutrition"]').click()
     target.get_by_text('Meta não informada',exact=True).wait_for()
     target.locator('.nd-head-goals').click()
     assert target.locator('[data-nd="apply-professional"]').count()==0
+    target.once('dialog', lambda d: d.accept())
     target.locator('[data-nd="close"]').click()
+    assert target.locator('dialog[open]').count()==0
     target.locator('[data-nd="diet"]').click()
     target.get_by_text('Nenhum plano disponível.',exact=False).wait_for()
     assert target.locator('[data-nd="plan-export"]').count()==0
