@@ -1,0 +1,25 @@
+{
+  "name": "forja-android-debug",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/android": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.1.3"
+    }
+  }
+}
