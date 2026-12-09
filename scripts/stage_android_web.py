@@ -1,0 +1,121 @@
+"""Stage committed FORJA web assets for an Android proof of concept, without npm or network."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+# Explicit review boundary: never copy entire repo, even when a new file is tracked.
+ROOT_ASSETS = set('''index.html styles.css sw.js manifest.webmanifest nutrition-prescription.json
+activity.js app.js body-measures.js calendar.js cardio.js catalog-advice.js
+catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
+evidence-library.js evolution-dashboard.js exercise-anatomy.js flex.js focus.js free-workout.js
+goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
+muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
+nutrition-photo.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js
+performance-trends.js reminders.js share-sticker.js share-summary.js training-balance.js training-sets.js
+icons/icon-192.png icons/icon-512.png'''.split())
+ALLOWED = ROOT_ASSETS | {
+    f'assets/muay/{name}-{phase}.webp'
+    for name in ('adductors', 'leg-raise', 'reverse-lunge', 'rope-march', 'thoracic')
+    for phase in ('start', 'end')
+}
+
+
+def git(repo, *args):
+    return subprocess.check_output(['git', '-C', str(repo), *args], stderr=subprocess.PIPE)
+
+
+def local_path(value):
+    if not isinstance(value, str) or not value.startswith('./'):
+        raise ValueError(f'Expected relative app asset: {value!r}')
+    parsed = urlsplit(value)
+    path = parsed.path[2:] or 'index.html'
+    if parsed.scheme or parsed.netloc or path not in ALLOWED:
+        raise ValueError(f'Asset outside reviewed allowlist: {value!r}')
+    return path
+
+
+def cache_paths(source, name):
+    # Parse only the known literal-array declaration. Never execute service worker JS.
+    pattern = rf'\bconst\s+{name}\s*=\s*\[([^\]]*)\]\s*;'
+    matches = re.findall(pattern, source, re.S)
+    if len(matches) != 1:
+        raise ValueError(f'Expected one literal array: {name}')
+    body = matches[0]
+    tokens = re.findall(r'''(['"])([^'"\\\r\n]+)\1''', body)
+    rest = re.sub(r'''(['"])([^'"\\\r\n]+)\1''', '', body)
+    if not tokens or re.search(r'[^\s,]', rest):
+        raise ValueError(f'Nonliteral or empty asset list: {name}')
+    return {local_path(value) for _, value in tokens}
+
+
+class PageAssets(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'script' and 'src' in attrs:
+            self.paths.add(local_path(attrs['src']))
+        if tag == 'link' and 'href' in attrs:
+            self.paths.add(local_path(attrs['href']))
+        if tag in ('img', 'source', 'video', 'audio', 'iframe') and 'src' in attrs:
+            self.paths.add(local_path(attrs['src']))
+
+
+def stage(repo, ref, out):
+    """Use only committed, regular blobs from one pinned revision; refuse overwrite."""
+    repo, out = Path(repo).resolve(), Path(out).resolve()
+    if out.exists():
+        raise ValueError('Output already exists; choose a new directory')
+    sha = git(repo, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').decode().strip()
+    tree = {}
+    for entry in git(repo, 'ls-tree', '-r', '-z', sha).split(b'\0'):
+        if not entry:
+            continue
+        meta, path = entry.split(b'\t', 1)
+        mode, kind, blob = meta.decode().split()
+        tree[path.decode()] = (mode, kind, blob)
+
+    def read(path):
+        entry = tree.get(path)
+        if not entry or entry[0] not in ('100644', '100755') or entry[1] != 'blob':
+            raise ValueError(f'Missing or nonregular committed asset: {path}')
+        return git(repo, 'cat-file', 'blob', entry[2])
+
+    sw = read('sw.js').decode('utf-8')
+    paths = cache_paths(sw, 'APP_FILES') | cache_paths(sw, 'VISUAL_FILES') | {'sw.js'}
+    page = PageAssets()
+    page.feed(read('index.html').decode('utf-8'))
+    manifest = json.loads(read('manifest.webmanifest'))
+    referenced = page.paths | {local_path(icon['src']) for icon in manifest['icons']}
+    if not referenced <= paths or not {'index.html', 'app.js', 'styles.css', 'manifest.webmanifest'} <= paths:
+        raise ValueError('Offline list does not cover the app entry point and referenced assets')
+    # Read and validate all inputs before creating any output directory.
+    blobs = {path: read(path) for path in sorted(paths)}
+    records = [{'path': p, 'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()} for p, b in blobs.items()]
+    out.mkdir(parents=True, exist_ok=False)
+    web = out / 'www'
+    for path, data in blobs.items():
+        target = web / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    report = {'commit': sha, 'files': records, 'bytes': sum(r['bytes'] for r in records),
+              'status': 'staging-only', 'nativeRuntimeValidated': False}
+    (out / 'bundle-manifest.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', default='.')
+    parser.add_argument('--ref', required=True)
+    parser.add_argument('--out', required=True, type=Path)
+    args = parser.parse_args()
+    report = stage(args.repo, args.ref, args.out)
+    print(f"Staged {len(report['files'])} committed files at {report['commit']} (no APK built)")
