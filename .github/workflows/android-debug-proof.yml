@@ -1,0 +1,85 @@
+name: FORJA Android - prova de compilacao debug
+on:
+  push:
+    branches: [feat/android-debug-foundation]
+    paths:
+      - '.github/workflows/android-debug-proof.yml'
+      - 'scripts/android_debug_ci.py'
+      - 'tests/test_android_debug_ci.py'
+
+permissions:
+  contents: read
+concurrency:
+  group: forja-android-debug-proof
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      SOURCE_SHA: f734fe8311595cf2c7e7901bd869907cef495cfd
+      WORK: ${{ runner.temp }}/forja-debug
+      REPORT: ${{ runner.temp }}/forja-android-report
+      npm_config_registry: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Android environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          node --version
+      - name: Validate Android build preparation
+        run: |
+          python3 -m unittest discover -s tests -p test_stage_android_web.py -v
+          python3 -m unittest discover -s tests -p test_prepare_android_debug.py -v
+          python3 -m unittest discover -s tests -p test_android_debug_ci.py -v
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          python3 scripts/prepare_android_debug.py --repo . --ref "$SOURCE_SHA" --out "$WORK" --app-id br.com.forja.app.debug
+          node --check "$WORK/www/app.js"
+      - name: Resolve and inspect dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$WORK" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          python3 scripts/android_debug_ci.py check-lock --work "$WORK"
+      - name: Install locked dependencies and generate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run android:add
+      - name: Inspect and restrict debug manifest
+        run: python3 scripts/android_debug_ci.py harden --work "$WORK"
+      - name: Compile debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          cd "$WORK/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Verify APK identity, signature, permissions and embedded assets
+        run: python3 scripts/android_debug_ci.py verify --work "$WORK" --build-tools "$ANDROID_HOME/build-tools/36.0.0" --report "$REPORT"
+      - name: Upload technical report only (no APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: forja-android-debug-build-report
+          path: ${{ runner.temp }}/forja-android-report/
+          if-no-files-found: error
+          retention-days: 1
