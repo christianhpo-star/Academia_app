@@ -40,3 +40,20 @@ O ambiente atual possui Java, mas não Android SDK, Gradle, adb, clone local aut
 ## Preparação de release 1.0
 
 Scripts `scripts/prepare_android_release.py` e `tests/test_prepare_android_release.py`: sete testes locais sintéticos aprovados na preparação anterior, arquivos recuperados e hashes Git conferidos. Validação contra o projeto Android efetivamente gerado e compilação release ainda pendentes. Nenhuma chave gerada ou recebida; não armazenar senhas no Git ou no chat. O relatório técnico independente foi recuperado e seu ZIP e bundle conferidos novamente. Não usar flag de primeira instalação sem verificar o aparelho.
+
+
+## Gate complementar: conteúdo da política de backup compilada
+
+09/12/2026. O verificador anterior valida a presença do atributo de política, mas não seu conteúdo. Acrescentado `scripts/verify_android_backup.py`, exclusivamente para inspeção local de release, sem alterar fonte web, manifesto gerado, lock, identidade ou o registro da prova Android. Usa aapt para identificar o recurso efetivamente vinculado no manifesto e a única configuração padrão da tabela de recursos; usa o APK Analyzer oficial do SDK para decodificar o XML compilado. Rejeita recurso ausente/ambíguo, exclusões parciais, domínios faltantes, duplicidade e seções adicionais. Conferir o SHA-256 igual ao relatório de `verify_android_release.py` para o mesmo APK.
+
+```sh
+PYTHONPATH=scripts python3 -m unittest discover -s tests -p test_verify_android_backup.py -v
+python3 scripts/verify_android_backup.py \
+  --apk CAMINHO_APK_ASSINADO \
+  --aapt CAMINHO_BUILD_TOOLS_36/aapt \
+  --apkanalyzer CAMINHO_SDK/cmdline-tools/VERSAO/bin/apkanalyzer
+```
+
+Esperado: 18 exclusões integrais (nove domínios por modo), política compilada verificada, nenhuma alegação de teste físico. Quatro testes sintéticos passaram localmente; não houve execução contra aapt, apkanalyzer ou APK release real. Se o formato real da saída divergir, corrigir o parser com a evidência real sem aceitar política incompleta. O relatório antigo ainda declara `backupRulesContentsReviewed: false`; o complemento deve ser juntado ao resultado antigo, não substituir os demais gates. Referências: https://developer.android.com/identity/data/autobackup e https://developer.android.com/tools/apkanalyzer . Sem novo build ou custo. Não distribuir antes de ambas as verificações e da autorização específica.
+
+A prova técnica 16249805109 foi recuperada novamente em 09/12/2026. ZIP e bundle-manifest.json conferidos byte a byte pelos hashes fixados acima; o ZIP contém somente oito relatórios técnicos e nenhum APK ou chave privada. Guardar a cópia do arquivo forja-android-proof-48227951620.zip antes da expiração do artifact no GitHub. O ambiente atual continua sem clone, SDK Android e Gradle; a assinatura permanente e a preparação do release real exigem o ambiente local autorizado. Não incluir senhas/keystore no Git.
