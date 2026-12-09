@@ -1,0 +1,90 @@
+name: FORJA Android - auditoria de dependencias fixadas
+on:
+  push:
+    branches: [review/android-dependency-audit]
+    paths: ['.github/workflows/android-dependency-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      npm_config_registry: https://registry.npmjs.org/
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover report from the successful proof
+        uses: actions/download-artifact@v4
+        with:
+          name: forja-android-debug-build-report
+          run-id: '48201810013'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/forja-proof
+      - name: Check exact historical lock and prepare audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WORK="$RUNNER_TEMP/forja-dependency-audit"
+          mkdir -p "$WORK"
+          python3 - <<'PY'
+          import os, json, hashlib, pathlib, shutil
+          proof = pathlib.Path(os.environ['RUNNER_TEMP']) / 'forja-proof'
+          work = pathlib.Path(os.environ['WORK'])
+          info = json.loads((proof / 'build-info.json').read_text())
+          assert info['sourceCommit'] == 'f734fe8311595cf2c7e7901bd869907cef495cfd'
+          assert info['apkSha256'] == '2bd1f5bcf65b79b90854482229d57a2292a36d14a72a21319fee9ed7fb29e526'
+          lock = (proof / 'package-lock.json').read_bytes()
+          assert hashlib.sha256(lock).hexdigest() == 'ece0d2932e7fc31faa32def983f1ada6f6cd79d58a0f64156bc080405f5ca960'
+          data = json.loads(lock)
+          root = data['packages']['']
+          package = {k: root[k] for k in ('name', 'version', 'dependencies', 'devDependencies', 'engines')}
+          package['private'] = True
+          (work / 'package.json').write_text(json.dumps(package, indent=2) + '\n')
+          (work / 'package-lock.json').write_bytes(lock)
+          PY
+          python3 scripts/android_debug_ci.py check-lock --work "$WORK"
+          # The exact public dependency lock (no credentials or personal records) is
+          # exported as labeled chunks to allow verified preservation via the Git API.
+          base64 -w 120 "$WORK/package-lock.json" | sed 's/^/FORJA_LOCK_CHUNK:/'
+      - name: Audit npm lock without installing dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/forja-dependency-audit"
+          set +e
+          timeout 90s npm audit --package-lock-only --ignore-scripts --json --audit-level=low --fetch-retries=1 --fetch-timeout=20000 > npm-audit.json 2> npm-audit.stderr
+          rc=$?
+          set -e
+          export AUDIT_RC="$rc"
+          python3 - <<'PY'
+          import json, os, pathlib
+          rc = int(os.environ['AUDIT_RC'])
+          try:
+              report = json.loads(pathlib.Path('npm-audit.json').read_text())
+              counts = report['metadata']['vulnerabilities']
+              if 'error' in report or not isinstance(counts.get('total'), int): raise ValueError('audit incomplete')
+          except Exception:
+              print('FORJA_AUDIT_STATUS:UNAVAILABLE')
+              raise SystemExit(2)
+          print('FORJA_AUDIT_COUNTS:' + json.dumps(counts, sort_keys=True))
+          for name, v in sorted(report.get('vulnerabilities', {}).items()):
+              print('FORJA_AUDIT_FINDING:' + json.dumps({'package': name, 'severity': v.get('severity'), 'direct': v.get('isDirect'), 'fixAvailable': v.get('fixAvailable')}, sort_keys=True))
+          print('FORJA_AUDIT_STATUS:' + ('CLEAR' if rc == 0 and counts['total'] == 0 else 'REVIEW_REQUIRED'))
+          raise SystemExit(0 if rc == 0 and counts['total'] == 0 else 1)
+          PY
+      - name: Preserve small dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forja-android-lock-audit
+          path: ${{ runner.temp }}/forja-dependency-audit/
+          if-no-files-found: warn
+          retention-days: 1
