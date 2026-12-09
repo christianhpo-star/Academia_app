@@ -1,0 +1,105 @@
+name: FORJA Android - compatibilidade isolada do tar 8
+on:
+  push:
+    branches: [review/android-tar8-compat]
+    paths: ['.github/workflows/android-tar8-compat.yml']
+permissions:
+  contents: read
+jobs:
+  compat:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      npm_config_registry: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare synthetic project with a single proposed override
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WORK="$RUNNER_TEMP/forja-tar8"
+          mkdir -p "$WORK/www"
+          python3 - <<'PY'
+          import os, json, hashlib, pathlib
+          work = pathlib.Path(os.environ['WORK'])
+          old = pathlib.Path('android-build/package-lock.json').read_bytes()
+          assert hashlib.sha256(old).hexdigest() == 'ece0d2932e7fc31faa32def983f1ada6f6cd79d58a0f64156bc080405f5ca960'
+          lock = json.loads(old)
+          root = lock['packages']['']
+          package = {k: root[k] for k in ('name','version','dependencies','devDependencies','engines')}
+          package['private'] = True
+          package['overrides'] = {'@capacitor/cli': {'tar': '8.1.3'}}
+          (work/'package.json').write_text(json.dumps(package,indent=2)+'\n')
+          (work/'package-lock.json').write_bytes(old)
+          (work/'capacitor.config.json').write_text(json.dumps({'appId':'br.com.forja.compat.test','appName':'FORJA Synthetic Test','webDir':'www','server':{'hostname':'localhost','androidScheme':'https','cleartext':False}}))
+          (work/'www'/'index.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Fixture</title></head><body>FORJA synthetic test</body></html>\n')
+          PY
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+      - name: Resolve and inspect candidate lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --fetch-retries=1 --fetch-timeout=30000
+          python3 "$GITHUB_WORKSPACE/scripts/android_debug_ci.py" check-lock --work "$WORK"
+          python3 - <<'PY'
+          import json, pathlib, os, hashlib
+          old=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'android-build/package-lock.json').read_text())['packages']
+          new=json.loads(pathlib.Path('package-lock.json').read_text())['packages']
+          tars=[(k,v.get('version')) for k,v in new.items() if k.endswith('/tar')]
+          assert tars and all(v=='8.1.3' for _,v in tars), tars
+          assert all(new['node_modules/@capacitor/'+k]['version']=='8.6.3' for k in ('cli','core','android'))
+          delta=[{'path':k,'before':old.get(k,{}).get('version'),'after':new.get(k,{}).get('version')} for k in sorted(set(old)|set(new)) if old.get(k)!=new.get(k)]
+          print('FORJA_TAR8_DELTA:'+json.dumps(delta))
+          print('FORJA_TAR8_LOCK_SHA256:'+hashlib.sha256(pathlib.Path('package-lock.json').read_bytes()).hexdigest())
+          PY
+      - name: Audit candidate and fail closed on findings
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          set +e
+          timeout 90s npm audit --package-lock-only --ignore-scripts --json --audit-level=low --fetch-retries=1 --fetch-timeout=20000 > npm-audit.json 2> npm-audit.stderr
+          rc=$?
+          set -e
+          export AUDIT_RC="$rc"
+          python3 - <<'PY'
+          import json, os
+          data=json.load(open('npm-audit.json'))
+          counts=data['metadata']['vulnerabilities']
+          print('FORJA_TAR8_AUDIT:'+json.dumps(counts,sort_keys=True))
+          assert 'error' not in data and counts['total']==0 and int(os.environ['AUDIT_RC'])==0
+          PY
+      - name: Exercise Capacitor add and sync using only synthetic files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls tar --all
+          node node_modules/@capacitor/cli/bin/capacitor add android
+          node node_modules/@capacitor/cli/bin/capacitor sync android
+          test -f android/gradlew
+          test -f android/app/src/main/AndroidManifest.xml
+          cmp www/index.html android/app/src/main/assets/public/index.html
+          printf 'FORJA_TAR8_COMPAT:PASS\n'
+          base64 -w 120 package-lock.json | sed 's/^/FORJA_TAR8_LOCK_CHUNK:/'
+      - name: Preserve technical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forja-tar8-compat-report
+          path: |
+            ${{ runner.temp }}/forja-tar8/package.json
+            ${{ runner.temp }}/forja-tar8/package-lock.json
+            ${{ runner.temp }}/forja-tar8/npm-audit.json
+            ${{ runner.temp }}/forja-tar8/npm-audit.stderr
+          if-no-files-found: warn
+          retention-days: 1
