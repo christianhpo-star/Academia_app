@@ -78,31 +78,54 @@ with sync_playwright() as p:
     page.locator('[data-draft-meta="notes"]').fill('Muay Thai antes do treino; fadiga moderada')
     raw = storage_snapshot(page).get('forja.academia.draft.v1')
     assert raw and '"planId":"B"' in raw and '"reps":"10"' in raw
+    # Leaving a focused textarea fires change after input and legitimately
+    # updates the autosave timestamp. Verify that it preserves the draft, then
+    # take the exact byte snapshot used to test navigation and export purity.
+    page.locator('[data-draft-meta="notes"]').blur()
     snapshot = storage_snapshot(page)
+    settled = json.loads(snapshot['forja.academia.draft.v1'])
+    assert settled['draft'] == json.loads(raw)['draft']
+    assert json.loads(raw)['savedAt'] <= settled['savedAt']
     # Portable backup includes active work even with no completed history.
     page.locator('.top-settings').click()
+    assert storage_snapshot(page) == snapshot
     with page.expect_download() as exported:
         page.locator('[data-action="export-json"]').click()
     backup=json.loads(exported.value.path().read_text(encoding='utf-8'))
     record=backup['strengthDraft']
-    assert record['draft']==json.loads(raw)['draft']
+    assert record == settled
     assert storage_snapshot(page)==snapshot
     assert backup['sessions']==[]
 
-    def restore(target, document, accept=True):
+    def restore(target, document, accept=True, expect_dialog=True):
         target.locator('.top-settings').click()
-        target.once('dialog',lambda d:d.accept() if accept else d.dismiss())
-        target.locator('#import-file').set_input_files({
-            'name':'synthetic-workout-backup.json','mimeType':'application/json',
-            'buffer':json.dumps(document,ensure_ascii=False).encode('utf-8')})
-        target.wait_for_function("document.getElementById('import-file').value === ''",timeout=10000)
+        dialogs = []
+
+        def confirm_import(dialog):
+            dialogs.append(dialog.type)
+            if accept and expect_dialog:
+                dialog.accept()
+            else:
+                dialog.dismiss()
+
+        # Invalid backups must fail before confirmation. Scope the listener to
+        # this operation so it cannot accept a later, unrelated import.
+        target.on('dialog', confirm_import)
+        try:
+            target.locator('#import-file').set_input_files({
+                'name':'synthetic-workout-backup.json','mimeType':'application/json',
+                'buffer':json.dumps(document,ensure_ascii=False).encode('utf-8')})
+            target.wait_for_function("document.getElementById('import-file').value === ''",timeout=10000)
+        finally:
+            target.remove_listener('dialog', confirm_import)
+        assert dialogs == (['confirm'] if expect_dialog else []), dialogs
 
     target=open_app(context,{},errors)
     restore(target,backup,accept=False)
     assert storage_snapshot(target)=={}
     malformed=copy.deepcopy(backup)
     malformed['strengthDraft']['draft']['entries']['missing-exercise']={'id':'missing-exercise','sets':[{}]}
-    restore(target,malformed)
+    restore(target,malformed,expect_dialog=False)
     assert storage_snapshot(target)=={}
     assert 'Não foi possível importar' in target.locator('#toast').inner_text()
     target.evaluate("""() => {
@@ -137,7 +160,9 @@ with sync_playwright() as p:
     target_supino=target.locator('[data-exercise="supino-halteres"]')
     assert target_supino.locator('[data-field="reps"]').nth(3).input_value()=='10'
     target_supino.locator('[data-field="reps"]').nth(3).fill('9')
+    target_supino.locator('[data-field="reps"]').nth(3).blur()
     current=storage_snapshot(target)['forja.academia.draft.v1']
+    assert json.loads(current)['draft']['entries']['supino-halteres']['sets'][3]['reps']=='9'
     restore(target,backup)
     assert 'Rascunho deste aparelho mantido' in target.locator('#toast').inner_text()
     assert storage_snapshot(target)['forja.academia.draft.v1']==current
