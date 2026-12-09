@@ -33,6 +33,8 @@ with sync_playwright() as p:
  errors=[]
  page=launch(context,{},errors)
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="goal"] > summary').click()
  page.locator('#goal-form button[type="submit"]').click()
  baseline=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')"))
  today=date.fromisoformat(page.evaluate("""() => {
@@ -63,6 +65,8 @@ with sync_playwright() as p:
  page=launch(context,{KEY:json.dumps(persisted)},errors)
  assert page.locator('.reminder-panel').count()==0, 'Snooze should persist across page reload'
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="reminders"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="reminders"] > summary').click()
  assert page.locator('.reminder-settings').count()==1
  page.locator('[data-action="reminder-toggle"]').click()
  assert stored()['reminderPrefs']['enabled'] is False

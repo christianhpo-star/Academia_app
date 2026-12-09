@@ -28,6 +28,8 @@ with sync_playwright() as p:
     for script in SCRIPTS:page.add_script_tag(path=str(ROOT/script))
     page.wait_for_selector('#screen h1')
     page.locator('.top-settings').click()
+    if not page.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+        page.locator('[data-settings-fold="goal"] > summary').click()
     assert page.locator('#goal-mode').count()==1
     assert page.locator('#goal-mode option').count()==5
     page.locator('#goal-mode').select_option('muscle_gain')
