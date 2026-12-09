@@ -1,23 +1,23 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
-const CACHE = 'forja-shell-v92-20261208-photo-foundation2';
+const CACHE = 'forja-shell-v92-20261208-science14-photo3';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261208-photo-foundation2', './body-measures.js?v=20261208-photo-foundation2', './activity.js?v=20261208-photo-foundation2', './health-import.js?v=20261208-photo-foundation2', './nutrition-goals.js?v=20261208-photo-foundation2', './goal-planner.js?v=20261208-photo-foundation2', './reminders.js?v=20261208-photo-foundation2', './daily-routine.js?v=20261208-photo-foundation2', './nutrition.js?v=20261208-photo-foundation2', './nutrition-catalog.js?v=20261208-photo-foundation2', './nutrition-photo.js?v=20261208-photo-foundation2', './nutrition-photo-ui.js?v=20261208-photo-foundation2', './nutrition-prescription.json?v=20261208-photo-foundation2', './nutrition-prescription-data.js?v=20261208-photo-foundation2', './nutrition-presets.js?v=20261208-photo-foundation2', './nutrition-balance.js?v=20261208-photo-foundation2', './nutrition-ui.js?v=20261208-photo-foundation2', './evolution-dashboard.js?v=20261208-photo-foundation2', './performance-trends.js?v=20261208-photo-foundation2', './exercise-anatomy.js?v=20261208-photo-foundation2', './muscle-history.js?v=20261208-photo-foundation2', './muscle-body.js?v=20261208-photo-foundation2', './muscle-map.js?v=20261208-photo-foundation2', './training-balance.js?v=20261208-photo-foundation2', './catalog-recommendations.js?v=20261208-photo-foundation2', './share-summary.js?v=20261208-photo-foundation2', './share-sticker.js?v=20261208-photo-foundation2',  './evidence-library.js?v=20261208-photo-foundation2', './app.js?v=20261208-photo-foundation2', './data.js?v=20261208-photo-foundation2',
-  './cardio.js?v=20261208-photo-foundation2', './training-sets.js?v=20261208-photo-foundation2', './engine.js?v=20261208-photo-foundation2', './muay-visuals.js?v=20261208-photo-foundation2', './muay.js?v=20261208-photo-foundation2', './calendar.js?v=20261208-photo-foundation2', './flex.js?v=20261208-photo-foundation2', './free-workout.js?v=20261208-photo-foundation2', './catalog-session.js?v=20261208-photo-foundation2', './dose.js?v=20261208-photo-foundation2', './focus.js?v=20261208-photo-foundation2', './catalog-advice.js?v=20261208-photo-foundation2', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261208-science14-photo3', './body-measures.js?v=20261208-science14-photo3', './activity.js?v=20261208-science14-photo3', './health-import.js?v=20261208-science14-photo3', './nutrition-goals.js?v=20261208-science14-photo3', './goal-planner.js?v=20261208-science14-photo3', './reminders.js?v=20261208-science14-photo3', './daily-routine.js?v=20261208-science14-photo3', './nutrition.js?v=20261208-science14-photo3', './nutrition-catalog.js?v=20261208-science14-photo3', './nutrition-photo.js?v=20261208-science14-photo3', './nutrition-photo-ui.js?v=20261208-science14-photo3', './nutrition-prescription.json?v=20261208-science14-photo3', './nutrition-prescription-data.js?v=20261208-science14-photo3', './nutrition-presets.js?v=20261208-science14-photo3', './nutrition-balance.js?v=20261208-science14-photo3', './nutrition-ui.js?v=20261208-science14-photo3', './evolution-dashboard.js?v=20261208-science14-photo3', './performance-trends.js?v=20261208-science14-photo3', './exercise-anatomy.js?v=20261208-science14-photo3', './muscle-history.js?v=20261208-science14-photo3', './muscle-body.js?v=20261208-science14-photo3', './muscle-map.js?v=20261208-science14-photo3', './training-balance.js?v=20261208-science14-photo3', './catalog-recommendations.js?v=20261208-science14-photo3', './share-summary.js?v=20261208-science14-photo3', './share-sticker.js?v=20261208-science14-photo3',  './evidence-library.js?v=20261208-science14-photo3', './app.js?v=20261208-science14-photo3', './data.js?v=20261208-science14-photo3',
+  './cardio.js?v=20261208-science14-photo3', './training-sets.js?v=20261208-science14-photo3', './engine.js?v=20261208-science14-photo3', './muay-visuals.js?v=20261208-science14-photo3', './muay.js?v=20261208-science14-photo3', './calendar.js?v=20261208-science14-photo3', './flex.js?v=20261208-science14-photo3', './free-workout.js?v=20261208-science14-photo3', './catalog-session.js?v=20261208-science14-photo3', './dose.js?v=20261208-science14-photo3', './focus.js?v=20261208-science14-photo3', './catalog-advice.js?v=20261208-science14-photo3', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 // Optional visuals cannot prevent installation of the core application.
 const VISUAL_FILES = [
-  "./assets/muay/reverse-lunge-start.webp?v=20261208-photo-foundation2",
-  "./assets/muay/reverse-lunge-end.webp?v=20261208-photo-foundation2",
-  "./assets/muay/rope-march-start.webp?v=20261208-photo-foundation2",
-  "./assets/muay/rope-march-end.webp?v=20261208-photo-foundation2",
-  "./assets/muay/thoracic-start.webp?v=20261208-photo-foundation2",
-  "./assets/muay/thoracic-end.webp?v=20261208-photo-foundation2",
-  "./assets/muay/leg-raise-start.webp?v=20261208-photo-foundation2",
-  "./assets/muay/leg-raise-end.webp?v=20261208-photo-foundation2",
-  "./assets/muay/adductors-start.webp?v=20261208-photo-foundation2",
-  "./assets/muay/adductors-end.webp?v=20261208-photo-foundation2"
+  "./assets/muay/reverse-lunge-start.webp?v=20261208-science14-photo3",
+  "./assets/muay/reverse-lunge-end.webp?v=20261208-science14-photo3",
+  "./assets/muay/rope-march-start.webp?v=20261208-science14-photo3",
+  "./assets/muay/rope-march-end.webp?v=20261208-science14-photo3",
+  "./assets/muay/thoracic-start.webp?v=20261208-science14-photo3",
+  "./assets/muay/thoracic-end.webp?v=20261208-science14-photo3",
+  "./assets/muay/leg-raise-start.webp?v=20261208-science14-photo3",
+  "./assets/muay/leg-raise-end.webp?v=20261208-science14-photo3",
+  "./assets/muay/adductors-start.webp?v=20261208-science14-photo3",
+  "./assets/muay/adductors-end.webp?v=20261208-science14-photo3"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
