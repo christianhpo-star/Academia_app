@@ -89,3 +89,29 @@ test('unknown catalog reference stays an unknown nutritional snapshot',()=>{
   assert.equal(entry.items[0].foodId,null);
   assert.equal(entry.items[0].nutrientsPer100g.proteinG,null);
 });
+
+test('optional local document roundtrips with the full original metadata and no history mutation',()=>{
+  const doc=fixture();doc.source={description:'Synthetic metadata preserved outside projection'};
+  const raw=JSON.stringify(doc,null,2);
+  const a={...N.archive(),localMealPlan:raw};
+  assert.ok(N.validArchive(a));
+  assert.equal(PLAN.documentForArchive(a),raw);
+  assert.deepEqual(N.merge(undefined,JSON.parse(JSON.stringify(a))),a);
+  assert.equal(PLAN.forArchive(a).find('fixture-lunch').title,'Opção de teste');
+  assert.equal(Object.hasOwn(PLAN.forArchive(a).data,'source'),false);
+  const other=fixture();other.meals.lunch[0].id='backup-lunch';
+  const b={...N.archive(),localMealPlan:encode(other)};
+  assert.equal(N.merge(a,b).localMealPlan,raw);
+  assert.equal(N.merge(N.archive(),b).localMealPlan,b.localMealPlan);
+  assert.equal(N.merge(a,N.archive()).localMealPlan,raw);
+  assert.equal(N.validArchive({...a,localMealPlan:'{invalid'}),false);
+  assert.equal(N.validArchive({...a,localMealPlan:null}),false);
+});
+test('legacy backup export reads whole bundled document without activating it',()=>{
+  const a=N.archive(),before=encode(a);
+  const raw=PLAN.documentForArchive(a);
+  assert.deepEqual(JSON.parse(raw),PLAN.data);
+  assert.equal(encode(a),before);
+  assert.equal(PLAN.forArchive(a),PLAN);
+  assert.equal(N.merge(a,N.archive()).localMealPlan,undefined);
+});

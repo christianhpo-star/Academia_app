@@ -2,7 +2,7 @@ name: FORJA - contrato local de plano alimentar
 on:
   push:
     branches: [feat/local-meal-plan-foundation]
-    paths: ['nutrition-presets.js', 'tests/nutrition-local-plan.test.cjs', '.github/workflows/local-meal-plan-contract.yml']
+    paths: ['nutrition-presets.js', 'nutrition-plan-contract.js', 'nutrition.js', 'nutrition-ui.js', 'app.js', 'tests/nutrition-local-plan.test.cjs', 'tests/smoke_nutrition_local_plan.py', '.github/workflows/local-meal-plan-contract.yml']
 permissions:
   contents: read
 jobs:
@@ -17,5 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check nutrition-presets.js
+      - run: |
+          node --check nutrition-plan-contract.js
+          node --check nutrition-presets.js
+          node --check nutrition.js
+          node --check nutrition-ui.js
+          node --check app.js
+          python3 tests/check_assets.py
       - run: node --test tests/nutrition-local-plan.test.cjs
+      - name: Install browser for focused synthetic flow
+        run: |
+          python3 -m pip install --user playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/smoke_nutrition_local_plan.py

@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE='20261208-science14-photo3'
+RELEASE='20261208-local-plan1'
 CACHE=f'forja-shell-v92-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):

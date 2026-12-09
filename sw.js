@@ -1,23 +1,23 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
-const CACHE = 'forja-shell-v92-20261208-science14-photo3';
+const CACHE = 'forja-shell-v92-20261208-local-plan1';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261208-science14-photo3', './body-measures.js?v=20261208-science14-photo3', './activity.js?v=20261208-science14-photo3', './health-import.js?v=20261208-science14-photo3', './nutrition-goals.js?v=20261208-science14-photo3', './goal-planner.js?v=20261208-science14-photo3', './reminders.js?v=20261208-science14-photo3', './daily-routine.js?v=20261208-science14-photo3', './nutrition.js?v=20261208-science14-photo3', './nutrition-catalog.js?v=20261208-science14-photo3', './nutrition-photo.js?v=20261208-science14-photo3', './nutrition-photo-ui.js?v=20261208-science14-photo3', './nutrition-prescription.json?v=20261208-science14-photo3', './nutrition-prescription-data.js?v=20261208-science14-photo3', './nutrition-presets.js?v=20261208-science14-photo3', './nutrition-balance.js?v=20261208-science14-photo3', './nutrition-ui.js?v=20261208-science14-photo3', './evolution-dashboard.js?v=20261208-science14-photo3', './performance-trends.js?v=20261208-science14-photo3', './exercise-anatomy.js?v=20261208-science14-photo3', './muscle-history.js?v=20261208-science14-photo3', './muscle-body.js?v=20261208-science14-photo3', './muscle-map.js?v=20261208-science14-photo3', './training-balance.js?v=20261208-science14-photo3', './catalog-recommendations.js?v=20261208-science14-photo3', './share-summary.js?v=20261208-science14-photo3', './share-sticker.js?v=20261208-science14-photo3',  './evidence-library.js?v=20261208-science14-photo3', './app.js?v=20261208-science14-photo3', './data.js?v=20261208-science14-photo3',
-  './cardio.js?v=20261208-science14-photo3', './training-sets.js?v=20261208-science14-photo3', './engine.js?v=20261208-science14-photo3', './muay-visuals.js?v=20261208-science14-photo3', './muay.js?v=20261208-science14-photo3', './calendar.js?v=20261208-science14-photo3', './flex.js?v=20261208-science14-photo3', './free-workout.js?v=20261208-science14-photo3', './catalog-session.js?v=20261208-science14-photo3', './dose.js?v=20261208-science14-photo3', './focus.js?v=20261208-science14-photo3', './catalog-advice.js?v=20261208-science14-photo3', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261208-local-plan1', './body-measures.js?v=20261208-local-plan1', './activity.js?v=20261208-local-plan1', './health-import.js?v=20261208-local-plan1', './nutrition-goals.js?v=20261208-local-plan1', './goal-planner.js?v=20261208-local-plan1', './reminders.js?v=20261208-local-plan1', './daily-routine.js?v=20261208-local-plan1', './nutrition-plan-contract.js?v=20261208-local-plan1', './nutrition.js?v=20261208-local-plan1', './nutrition-catalog.js?v=20261208-local-plan1', './nutrition-photo.js?v=20261208-local-plan1', './nutrition-photo-ui.js?v=20261208-local-plan1', './nutrition-prescription.json?v=20261208-local-plan1', './nutrition-prescription-data.js?v=20261208-local-plan1', './nutrition-presets.js?v=20261208-local-plan1', './nutrition-balance.js?v=20261208-local-plan1', './nutrition-ui.js?v=20261208-local-plan1', './evolution-dashboard.js?v=20261208-local-plan1', './performance-trends.js?v=20261208-local-plan1', './exercise-anatomy.js?v=20261208-local-plan1', './muscle-history.js?v=20261208-local-plan1', './muscle-body.js?v=20261208-local-plan1', './muscle-map.js?v=20261208-local-plan1', './training-balance.js?v=20261208-local-plan1', './catalog-recommendations.js?v=20261208-local-plan1', './share-summary.js?v=20261208-local-plan1', './share-sticker.js?v=20261208-local-plan1',  './evidence-library.js?v=20261208-local-plan1', './app.js?v=20261208-local-plan1', './data.js?v=20261208-local-plan1',
+  './cardio.js?v=20261208-local-plan1', './training-sets.js?v=20261208-local-plan1', './engine.js?v=20261208-local-plan1', './muay-visuals.js?v=20261208-local-plan1', './muay.js?v=20261208-local-plan1', './calendar.js?v=20261208-local-plan1', './flex.js?v=20261208-local-plan1', './free-workout.js?v=20261208-local-plan1', './catalog-session.js?v=20261208-local-plan1', './dose.js?v=20261208-local-plan1', './focus.js?v=20261208-local-plan1', './catalog-advice.js?v=20261208-local-plan1', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 // Optional visuals cannot prevent installation of the core application.
 const VISUAL_FILES = [
-  "./assets/muay/reverse-lunge-start.webp?v=20261208-science14-photo3",
-  "./assets/muay/reverse-lunge-end.webp?v=20261208-science14-photo3",
-  "./assets/muay/rope-march-start.webp?v=20261208-science14-photo3",
-  "./assets/muay/rope-march-end.webp?v=20261208-science14-photo3",
-  "./assets/muay/thoracic-start.webp?v=20261208-science14-photo3",
-  "./assets/muay/thoracic-end.webp?v=20261208-science14-photo3",
-  "./assets/muay/leg-raise-start.webp?v=20261208-science14-photo3",
-  "./assets/muay/leg-raise-end.webp?v=20261208-science14-photo3",
-  "./assets/muay/adductors-start.webp?v=20261208-science14-photo3",
-  "./assets/muay/adductors-end.webp?v=20261208-science14-photo3"
+  "./assets/muay/reverse-lunge-start.webp?v=20261208-local-plan1",
+  "./assets/muay/reverse-lunge-end.webp?v=20261208-local-plan1",
+  "./assets/muay/rope-march-start.webp?v=20261208-local-plan1",
+  "./assets/muay/rope-march-end.webp?v=20261208-local-plan1",
+  "./assets/muay/thoracic-start.webp?v=20261208-local-plan1",
+  "./assets/muay/thoracic-end.webp?v=20261208-local-plan1",
+  "./assets/muay/leg-raise-start.webp?v=20261208-local-plan1",
+  "./assets/muay/leg-raise-end.webp?v=20261208-local-plan1",
+  "./assets/muay/adductors-start.webp?v=20261208-local-plan1",
+  "./assets/muay/adductors-end.webp?v=20261208-local-plan1"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(

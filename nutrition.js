@@ -3,6 +3,7 @@
   'use strict';
 
   const VERSION = 1;
+  const PLAN=root.ForjaMealPlanContract||(typeof require==='function'?require('./nutrition-plan-contract.js'):null);
   const GOALS = root.ForjaNutritionGoals || (typeof require==='function' ? require('./nutrition-goals.js') : null);
   const NUTRIENTS = ['energyKcal', 'proteinG', 'carbsG', 'fatG'];
   const ALL_NUTRIENTS = [...NUTRIENTS, 'fiberG'];
@@ -146,6 +147,7 @@
     if (value === undefined) return true; // Pre-nutrition FORJA v1 backups.
     return isObject(value) && value.schemaVersion === VERSION &&
       isObject(value.settings) && MODES.includes(value.settings.mode) && GOALS.validSettings(value.settings) &&
+      (value.localMealPlan===undefined || PLAN.validDocument(value.localMealPlan)) &&
       (value.balance===undefined || validBalance(value.balance)) &&
       (value.draft==null || validDraft(value.draft)) &&
       Array.isArray(value.foods) && value.foods.length <= 500 &&
@@ -195,6 +197,10 @@
       mealTemplates: union(a.mealTemplates, b.mealTemplates),
       entries: union(a.entries, b.entries),
       settings: { ...b.settings, ...a.settings },
+      // The selected plan is an independent document, never a union of recipes.
+      // Existing local selection wins; old backups without this field remain valid.
+      ...(a.localMealPlan!==undefined?{localMealPlan:a.localMealPlan}:
+        b.localMealPlan!==undefined?{localMealPlan:b.localMealPlan}:{}),
       ...(a.draft||b.draft?{draft:a.draft||b.draft}:{}),
       ...(a.balance||b.balance?{balance:mergeBalance(a.balance,b.balance)}:{}),
     };

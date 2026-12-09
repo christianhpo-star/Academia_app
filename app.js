@@ -220,7 +220,7 @@
     evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
   };
-  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,
+  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
     commitSteps(next){
       if(!ACT.validSteps(next))return false;
       const old=state.activitySteps;state.activitySteps=next;
@@ -2642,7 +2642,16 @@
     const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportJSON() {download(`forja-backup-${today()}.json`,JSON.stringify(state,null,2),'application/json;charset=utf-8');notify('Backup exportado. Guarde em local seguro.');}
+  function exportJSON() {
+    // Export a copy so a legacy plan is included without mutating this device.
+    const snapshot=copy(state);let planIncluded=true;
+    try{
+      const raw=window.ForjaMealPresets.documentForArchive(snapshot.nutrition);
+      if(raw!==null)snapshot.nutrition.localMealPlan=raw;
+    }catch(_){planIncluded=false;}
+    download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');
+    notify(planIncluded?'Backup exportado. Guarde em local seguro.':'Histórico exportado. O plano não pôde ser incluído; preserve o arquivo original.');
+  }
   function exportForAI(){
     // Generate a single analysis file on-device. FORJA never uploads this data.
     let strengthDraft=null;
@@ -2671,6 +2680,10 @@
         watchBioimpedance:(state.bioimpedance||[]).length,stepDays:(state.activitySteps||[]).length,healthMonths:(state.healthMonthly||[]).length,reportedWeightDays:(state.healthWeightReports||[]).length,meals:(state.nutrition?.entries||[]).length},
       state:copy(state),strengthDraft,
     };
+    // The complete imported prescription is not part of the legacy analysis
+    // export. Only explicit backup/plan export includes the original document.
+    delete payload.state.nutrition.localMealPlan;
+    payload.interpretation.push('O documento integral do plano alimentar local foi excluído desta exportação de análise; o backup JSON inclui esse documento.');
     download('forja-todos-dados-para-ia-'+today()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
     notify('Exportação gerada no aparelho. Confira a pasta Downloads e proteja o arquivo.');
   }
@@ -2736,13 +2749,14 @@
         state.weights.filter(item=>!item.initial).length+(state.bodyMeasurements||[]).length+
         (state.nutrition?.entries||[]).length+(state.nutrition?.foods||[]).length+
         (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length;
-      const hasCurrent=existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||(state.nutrition.settings.targets||[]).length>0;
+      const hasCurrent=existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined||(state.nutrition.settings.targets||[]).length>0;
       const action=hasCurrent?'mesclados aos atuais (sem substituir registros de mesmo ID)':
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
         ' Muay Thai, '+parsed.weights.length+' pesagem(ns) e '+
         (parsed.bodyMeasurements||[]).length+' medição(ões) corporais';
       if(!confirm('Importar '+counts+'? Os registros serão '+action+'. '+
+        (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
         'A FORJA preserva as informações legadas sem completar dados antigos. '+
         'Se houver treinos novos no aparelho, recomendamos exportar um backup antes.'))return;
       const oldState=state;
@@ -3719,7 +3733,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-science14-photo3',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

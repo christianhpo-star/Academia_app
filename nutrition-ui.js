@@ -156,9 +156,9 @@
     return '<section class="card nd-meal">'+main+details+'</section>';
   }
 
-  function recipeSuggestionsHTML(type,rows){
-    if(!PRESETS || rows.length || !['breakfast','lunch','snack','dinner'].includes(type))return '';
-    const ideas=PRESETS.forMeal(type);
+  function recipeSuggestionsHTML(type,rows,presets=PRESETS){
+    if(!presets || rows.length || !Object.hasOwn(labels,type))return '';
+    const ideas=presets.forMeal(type);
     if(!ideas.length)return '';
     const optionCard=recipe=>{
       const groups=recipe.groups.map((group,i)=>{
@@ -170,7 +170,7 @@
           '<small class="nd-plan-unit" data-plan-unit data-group="'+i+'">'+esc(first.unit)+'</small></div>';
       }).join('');
       return '<details class="nd-plan-option" data-recipe-card="'+esc(recipe.id)+'">'+
-        '<summary class="nd-plan-option-head"><strong>'+esc(recipe.title)+'</strong><small>PDF p. '+recipe.page+'</small></summary>'+
+        '<summary class="nd-plan-option-head"><strong>'+esc(recipe.title)+'</strong><small>'+(recipe.page==null?'Plano alimentar':'PDF p. '+esc(recipe.page))+'</small></summary>'+
         '<div class="nd-plan-choice-list">'+groups+'</div>'+
         (recipe.notes.length?'<details class="nd-plan-notes"><summary>Orientações da opção</summary>'+recipe.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</details>':'')+
         '<div class="nd-plan-actions">'+button('plan-adjust','Usar esta opção','data-recipe="'+esc(recipe.id)+'"','secondary nd-plan-adjust')+'</div></details>';
@@ -393,9 +393,9 @@
         sameKind,items:clone(sample.items)}];
     });
   }
-  function controller({get,commit,commitSteps,notify,today,refresh}){
+  function controller({get,commit,commitSteps,notify,today,refresh,download}){
     let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
-    let closingReview=null,dismissedClosingDay=null;
+    let closingReview=null,dismissedClosingDay=null,planPending=null,planEpoch=0;
     const photoReview=root.ForjaMealPhotoUI?.create({onApply:applyPhotoItems,onClose:leavePhoto,remaining:()=>Math.max(0,30-(draft?.entry.items.length||0))});
     function photoView(active){
       const normal=dialog?.querySelector('#nd-normal-editor'),footer=dialog?.querySelector('.nd-save-sticky');
@@ -416,6 +416,7 @@
       draft=next;photoReview.reset();mealBody();error('');return true;
     }
     const archive=()=>get().nutrition;
+    const selectedPlan=()=>PRESETS.forArchive(archive());
     const transact=change=>{const next=clone(archive());change(next);return commit(next);};
     function saveDraft(){if(!N.validDraft(draft)){error('Revise as quantidades e os dados da refeição antes de continuar.');return false;}const ok=transact(a=>{a.draft=clone(draft);});if(!ok)error('Rascunho não salvo. Mantenha esta janela aberta e tente novamente.');return ok;}
     function error(message){const el=dialog?.querySelector('[role="alert"]');if(el)el.textContent=message;else notify(message);}
@@ -438,6 +439,7 @@
         else if(!saveDraft())return;
       }
       if(!force&&!draft&&dialog?.querySelector('#nd-profile')&&!confirm('Fechar? Alterações ainda não salvas serão descartadas.'))return;
+      planEpoch++;planPending=null;
       photoReview?.reset();dialog?.close();dialog?.remove();dialog=null;draft=null;suggestion=null;closingReview=null;saving=false;
       if(!force&&hadDraft)refresh();
       if(returnFocus?.isConnected)returnFocus.focus();else document.querySelector('[data-nd="goals"]')?.focus();
@@ -566,8 +568,57 @@
     }
     function preview(){if(!draft)return;const e=draft.entry,el=dialog.querySelector('#nd-preview'),valid=validEditor();if(el){const total=N.validEntry(e)?N.recordedBreakdown([e],e.date):null;el.textContent=!valid?'Confira a quantidade ou o campo destacado.':total?(total.counts.energyKcal.estimated||total.counts.energyKcal.unknown?'≈':'')+fmt(total.totals.energyKcal)+' kcal · '+e.items.length+' alimento(s)'+(total.counts.energyKcal.unknown?' · composição incompleta':''):'Selecione os alimentos que você comeu.';}const b=dialog.querySelector('.nd-save-sticky button');if(b){b.disabled=!e.items.length||saving||!valid;b.textContent=saving?'Salvando…':'Salvar refeição';}}
     function dietBody(){
+      planEpoch++;planPending=null;
       openModal('Minha dieta');dialog.classList.add('nd-diet-dialog');
-      dialog.querySelector('#nd-dialog-body').innerHTML='<div class="nd-diet-library"><p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+Object.keys(labels).filter(type=>PRESETS?.forMeal(type).length).map(type=>recipeSuggestionsHTML(type,[])).join('')+'</div>';
+      const presets=selectedPlan(),local=archive().localMealPlan!==undefined;
+      const library=Object.keys(labels).filter(type=>presets.forMeal(type).length).map(type=>recipeSuggestionsHTML(type,[],presets)).join('');
+      dialog.querySelector('#nd-dialog-body').innerHTML='<div class="nd-diet-library">'+
+        '<div class="row-between"><strong>'+(local?'Plano local':'Plano disponível')+'</strong>'+button('plan-file','Importar plano','','button-inline')+'</div>'+
+        '<input type="file" id="nd-local-plan-file" accept=".json,application/json" hidden>'+
+        '<p id="nd-local-plan-status" class="small muted" role="status" aria-live="polite"></p>'+
+        '<div id="nd-local-plan-preview" hidden><p id="nd-local-plan-summary" class="small"></p><div class="btnrow">'+button('plan-use','Usar plano','','primary')+button('plan-cancel','Cancelar','','ghost')+'</div></div>'+
+        (library?'<p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+library:'<p class="small muted">Nenhum plano disponível. Importe um arquivo ou continue registrando manualmente.</p>')+
+        (presets.recipes.length?button('plan-export','Exportar plano completo','','secondary full'):'')+'</div>';
+    }
+    function clearPlanPreview(message=''){
+      planEpoch++;planPending=null;
+      const panel=dialog?.querySelector('#nd-local-plan-preview');
+      if(panel)panel.hidden=true;
+      const status=dialog?.querySelector('#nd-local-plan-status');if(status)status.textContent=message;
+    }
+    async function readLocalPlan(input){
+      const file=input.files?.[0];input.value='';
+      if(!file)return;
+      clearPlanPreview('Conferindo arquivo…');error('');
+      const epoch=planEpoch;
+      try{
+        if(file.size<1||file.size>2*1024*1024)throw Error('Arquivo inválido.');
+        const raw=await file.text(),parsed=PRESETS.fromLocalPlan(raw);
+        if(epoch!==planEpoch||!input.isConnected)return;
+        planPending={raw};
+        const panel=dialog.querySelector('#nd-local-plan-preview');
+        panel.hidden=false;
+        dialog.querySelector('#nd-local-plan-summary').textContent=parsed.recipes.length+' opções de refeições encontradas. Usar este plano não altera metas, refeições registradas ou rascunhos.';
+        dialog.querySelector('#nd-local-plan-status').textContent='Arquivo pronto para revisão.';
+        panel.querySelector('[data-nd="plan-use"]')?.focus({preventScroll:true});
+      }catch(_){
+        if(epoch!==planEpoch||!input.isConnected)return;
+        clearPlanPreview();error('Plano incompatível. Nenhum registro ou plano foi alterado.');
+      }
+    }
+    function applyLocalPlan(){
+      if(!planPending)return;
+      const raw=planPending.raw;
+      if(!transact(a=>{a.localMealPlan=raw;}))return error('Não foi possível salvar. O plano anterior foi mantido.');
+      dietBody();refresh();notify('Plano local salvo. Metas e histórico preservados.');
+    }
+    function exportLocalPlan(){
+      try{
+        const raw=PRESETS.documentForArchive(archive());
+        if(raw===null||typeof download!=='function')return error('Nenhum plano disponível para exportar.');
+        download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8');
+        notify('Plano completo exportado. Guarde em local privado.');
+      }catch(_){error('Não foi possível exportar. Preserve o arquivo original.');}
     }
     function recentButton(row,searchMatch=false,catalogFood=null){
       const {i,e,habitual,mealCount,portionDays,latest}=row;
@@ -599,7 +650,7 @@
       const target=dialog.querySelector('#nd-results');
       dialog.querySelectorAll('.nd-editor-tabs [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(!searching&&b.dataset.mode===mode)));
       if(picked||sharedPicked){target.innerHTML='';return;}
-      if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[])||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
+      if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[],selectedPlan())||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
       if(searching){
         const found=CAT.search(search),ranked=rankFoodSearch(found,recent,search);
         prefix='<h3 class="nd-results-heading" role="status">'+ranked.length+' '+(ranked.length===1?'resultado':'resultados')+'</h3>';
@@ -984,9 +1035,10 @@
       if(el.closest('#nd-meal')||el.form?.id==='nd-meal'){editorContext();preview();if(validEditor()&&N.validDraft(draft))saveDraft();if(el.name==='mealType')results();}
     }
     function change(e){
+      if(e.target.id==='nd-local-plan-file'){readLocalPlan(e.target);return;}
       if(e.target.closest('#nd-close-day')){previewClosing(e.target.closest('form'));return;}
       if(e.target.matches('[data-plan-choice]')){
-        const card=e.target.closest('[data-recipe-card]'),recipe=PRESETS?.find(card?.dataset.recipeCard),idx=Number(e.target.dataset.group),choice=recipe?.groups[idx]?.choices[Number(e.target.value)];
+        const card=e.target.closest('[data-recipe-card]'),recipe=selectedPlan().find(card?.dataset.recipeCard),idx=Number(e.target.dataset.group),choice=recipe?.groups[idx]?.choices[Number(e.target.value)];
         if(choice){const input=card.querySelector('[data-plan-qty][data-group="'+idx+'"]'),unit=card.querySelector('[data-plan-unit][data-group="'+idx+'"]');if(input)input.value=choice.qty??'';if(unit)unit.textContent=choice.unit;}
         return;
       }
@@ -1002,6 +1054,10 @@
     }
     function modalClick(event){const b=event.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd;
       if(a==='close')return close();
+      if(a==='plan-file'){dialog.querySelector('#nd-local-plan-file')?.click();return;}
+      if(a==='plan-cancel'){clearPlanPreview();error('');dialog.querySelector('[data-nd="plan-file"]')?.focus();return;}
+      if(a==='plan-use')return applyLocalPlan();
+      if(a==='plan-export')return exportLocalPlan();
       if(a==='photo-open')return openPhoto();
       if(a==='edit-context'){const context=dialog.querySelector('.nd-editor-meta');context.hidden=false;context.open=!context.open;return;}
       if(a==='plan-adjust'||a==='plan-confirm')return action(b);
@@ -1123,14 +1179,14 @@
         return;
       }
       if(a==='plan-confirm'||a==='plan-adjust'){
-        const recipe=PRESETS?.find(b.dataset.recipe);
+        const recipe=selectedPlan().find(b.dataset.recipe);
         if(!recipe)return error('Opção de refeição não encontrada.');
         const card=b.closest('[data-recipe-card]');
         const selections=recipe.groups.map((g,i)=>Number(card?.querySelector('[data-plan-choice][data-group="'+i+'"]')?.value??0));
         const quantities=recipe.groups.map((g,i)=>card?.querySelector('[data-plan-qty][data-group="'+i+'"]')?.value);
         if(recipe.groups.some((g,i)=>quantities[i]==null||String(quantities[i]).trim()===''||!Number.isFinite(num(quantities[i]))||num(quantities[i])<0))
           return error('Informe a quantidade dos alimentos escolhidos antes de registrar.');
-        const entry=PRESETS.makeEntry(recipe.id,draft?.entry.date||day,id,selections,quantities);
+        const entry=selectedPlan().makeEntry(recipe.id,draft?.entry.date||day,id,selections,quantities);
         if(!entry)return error('Confira as quantidades e seleções. Nenhum alimento foi registrado.');
         // Prescription choices only prepare editable items; they never count as consumption here.
         if(draft){mode=archive().entries.length?'recent':'search';search='';return addItems(entry.items);}
@@ -1185,7 +1241,7 @@
         screen.addEventListener('change',e=>{
           const select=e.target.closest('[data-plan-choice]');
           if(!select)return;
-          const card=select.closest('[data-recipe-card]'),recipe=PRESETS?.find(card?.dataset.recipeCard);
+          const card=select.closest('[data-recipe-card]'),recipe=selectedPlan().find(card?.dataset.recipeCard);
           const idx=Number(select.dataset.group),choice=recipe?.groups[idx]?.choices[Number(select.value)];
           if(!choice)return;
           const input=card.querySelector('[data-plan-qty][data-group="'+idx+'"]');
