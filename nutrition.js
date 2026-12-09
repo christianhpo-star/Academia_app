@@ -147,7 +147,7 @@
     if (value === undefined) return true; // Pre-nutrition FORJA v1 backups.
     return isObject(value) && value.schemaVersion === VERSION &&
       isObject(value.settings) && MODES.includes(value.settings.mode) && GOALS.validSettings(value.settings) &&
-      (value.localMealPlan===undefined || PLAN.validDocument(value.localMealPlan)) &&
+      (value.localMealPlan===undefined || PLAN?.validDocument(value.localMealPlan)===true) &&
       (value.balance===undefined || validBalance(value.balance)) &&
       (value.draft==null || validDraft(value.draft)) &&
       Array.isArray(value.foods) && value.foods.length <= 500 &&

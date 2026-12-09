@@ -7,7 +7,7 @@ HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read
 HTML=re.sub(r'<link rel="stylesheet" href="./styles.css\?v=[^"]+" />','',HTML)
 SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js',
  'catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js',
- 'goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-prescription-data.js','nutrition-presets.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','performance-trends.js','cardio.js','app.js']
+ 'goal-planner.js','reminders.js','daily-routine.js','nutrition-plan-contract.js','nutrition.js','nutrition-catalog.js','nutrition-prescription-data.js','nutrition-presets.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','performance-trends.js','cardio.js','app.js']
 with sync_playwright() as p:
     browser_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
     opts={'headless':True,'args':['--no-sandbox']}

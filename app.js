@@ -2734,6 +2734,9 @@
     };
   }
   async function importJSON(file) {
+    // Keep the File reference but clear the picker before any asynchronous work.
+    // A cancelled or failed import can be retried with the same file.
+    const input=document.getElementById('import-file');if(input)input.value='';
     if(!file)return;
     if(file.size>5*1024*1024)return notify('Arquivo muito grande (limite de 5 MB).');
     try{
@@ -2749,7 +2752,11 @@
         state.weights.filter(item=>!item.initial).length+(state.bodyMeasurements||[]).length+
         (state.nutrition?.entries||[]).length+(state.nutrition?.foods||[]).length+
         (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length;
-      const hasCurrent=existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined||(state.nutrition.settings.targets||[]).length>0;
+      // First-run defaults are not saved user records. They must not win over
+      // a complete backup. Conversely, a persisted archive with only preferences
+      // still deserves protection, even without a single recorded session.
+      const persisted=localStorage.getItem(KEY)!==null;
+      const hasCurrent=persisted||existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined;
       const action=hasCurrent?'mesclados aos atuais (sem substituir registros de mesmo ID)':
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
@@ -2759,19 +2766,21 @@
         (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
         'A FORJA preserva as informações legadas sem completar dados antigos. '+
         'Se houver treinos novos no aparelho, recomendamos exportar um backup antes.'))return;
-      const oldState=state;
-      state=hasCurrent?mergeImportedHistory(state,parsed):parsed;
-      DATA.ensureAbdomen(state);
-      DATA.ensurePlank(state);
-      DATA.ensureUpperBalance(state);
-      if(!validState(state)||!M.validArchive(state.muay)){state=oldState;throw new Error('Falha ao validar estado mesclado.');}
+      // Prepare and validate an isolated candidate before changing live state.
+      // Merge helpers can retain nested references, so clone the candidate before
+      // migrations. Failure cannot mutate the currently loaded records.
+      const next=hasCurrent?copy(mergeImportedHistory(state,parsed)):parsed;
+      DATA.ensureAbdomen(next);
+      DATA.ensurePlank(next);
+      DATA.ensureUpperBalance(next);
+      if(!validState(next)||!M.validArchive(next.muay))throw new Error('Falha ao validar estado mesclado.');
+      const oldState=state;state=next;
       if(!save()){state=oldState;return notify('Importação não concluída. Seu histórico anterior foi mantido.');}
       if(!hasCurrent)clearDraft();
       muayMode=false;ui.editor=null;ui.tab='home';render();
       notify(hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.');
     }catch(err){console.warn('Importação não concluída',err);
       notify('Não foi possível importar: verifique o backup FORJA e os registros informados.');}
-    document.getElementById('import-file').value='';
   }
   function commitSessionCatalogChoice(id){
     const mode=catalogContext();
@@ -3733,7 +3742,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan2',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
