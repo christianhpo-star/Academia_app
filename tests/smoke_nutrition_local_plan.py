@@ -75,6 +75,10 @@ def backup_roundtrip(context, stored, errors, raw):
     seed=json.loads(stored[KEY])
     seed['settings'].update(startWeight=72,targetWeight=75,goalDate='2027-04-01')
     seed['weights']=[{'id':'synthetic-baseline','date':'2026-11-01','weight':72,'initial':True}]
+    seed['nutrition']['settings']['priorPrescriptionTarget']={
+        'id':'synthetic-prior-reference','from':'2026-10-10','source':'professional',
+        'formula':'synthetic-reference','profile':None,
+        'values':{'energyKcal':1900,'proteinG':110,'carbsG':190,'fatG':50,'fiberG':None}}
     seed['nutrition']['settings']['targets']=[{
         'id':'synthetic-manual-goal','from':'2026-11-22','source':'manual','formula':'manual-v1',
         'profile':None,'values':{'energyKcal':2300,'proteinG':120,'carbsG':275,'fatG':80,'fiberG':25}}]
@@ -86,6 +90,14 @@ def backup_roundtrip(context, stored, errors, raw):
     seed['nutrition']['entries']=[meal]
     source=open_app(context,{KEY:json.dumps(seed)},errors,legacy=False)
     before=state(source)
+    assert before['nutrition']['settings']==seed['nutrition']['settings']
+    source.locator('#nav [data-tab="nutrition"]').click()
+    source.locator('.nd-head-goals').click()
+    assert source.locator('[data-nd="apply-professional"]').count()==1
+    reference=source.locator('.nd-professional-recipe')
+    assert '1.900' in reference.inner_text() and 'Referência profissional salva' in reference.inner_text()
+    assert state(source)==before
+    source.locator('[data-nd="close"]').click()
     exported=export_backup(source)
     assert exported==before
     assert exported['nutrition']['localMealPlan']==raw
@@ -107,6 +119,10 @@ def backup_roundtrip(context, stored, errors, raw):
     target=open_app(context,{},errors,legacy=False)
     assert KEY not in snapshot(target)
     target.locator('#nav [data-tab="nutrition"]').click()
+    target.get_by_text('Meta não informada',exact=True).wait_for()
+    target.locator('.nd-head-goals').click()
+    assert target.locator('[data-nd="apply-professional"]').count()==0
+    target.locator('[data-nd="close"]').click()
     target.locator('[data-nd="diet"]').click()
     target.get_by_text('Nenhum plano disponível.',exact=False).wait_for()
     assert target.locator('[data-nd="plan-export"]').count()==0

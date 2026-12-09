@@ -223,13 +223,14 @@
   function metabolismCardHTML(state,archive,date,target){
     const rest=G.restingFromState({...state,nutrition:archive},date);
     const professional=target?.source==='professional';
+    const reference=G.professionalReference(archive.settings,date);
     const difference=target?G.difference(target.values):null;
     const present=rest.valueKcal!=null;
     return '<section class="nd-metabolism" aria-label="Referência profissional e metabolismo de repouso">'+
       '<div class="nd-metabolism-kpis"><div><span>Meta '+(professional?'da prescrição':'ajustada')+'</span><strong>'+fmt(target?.values.energyKcal)+' <small>kcal/dia</small></strong></div>'+
       '<div><span>Repouso estimado</span><strong>'+(present?fmt(rest.valueKcal):'—')+' <small>'+(present?'kcal/dia':'a calcular')+'</small></strong></div></div>'+
       (present&&target?.values.energyKcal?'<div class="nd-metabolism-track" role="img" aria-label="Repouso estimado '+fmt(rest.valueKcal)+' kcal e meta diária '+fmt(target.values.energyKcal)+' kcal"><span style="width:'+Math.min(100,Math.max(0,rest.valueKcal/target.values.energyKcal*100)).toFixed(1)+'%"></span></div>':'')+
-      '<p class="nd-metabolism-caption">PDF original: 1.710 kcal; o valor de 2.170 kcal é uma escolha de uso do app, não está no documento.</p>'+
+      (reference?'<p class="nd-metabolism-caption">Referência profissional salva em '+esc(dateBR(reference.from))+(reference.values.energyKcal!=null?': '+fmt(reference.values.energyKcal)+' kcal/dia':': sem meta energética informada')+'. A meta vigente é independente dessa referência.</p>':'<p class="nd-metabolism-caption">Nenhuma referência profissional salva para esta data. Você pode registrar metas informadas por um profissional.</p>')+
       '<p class="nd-metabolism-caption">'+(present?'Estimativa Mifflin–St Jeor, não medida nem gasto diário total. Peso usado: '+fmt(rest.weightKg)+' kg'+(rest.weightDate?' ('+esc(dateBR(rest.weightDate))+')':'')+'.':'Para calcular, informe '+esc(rest.missing.join(', '))+' em Minhas metas.')+'</p>'+
       (difference!=null&&Math.abs(difference)>20?'<p class="nd-prescription-diff">Meta energética e macros informados não coincidem pelo cálculo 4/4/9 (diferença: '+fmt(difference)+' kcal). Valores mantidos sem correção.</p>':'')+
       '<div class="nd-metabolism-actions">'+button('goals',present?'Ver cálculo':'Completar perfil','','button-inline')+'</div></section>';
@@ -830,14 +831,16 @@
     }
     function goalsBody(){
       const p=profileDraft,current=G.active(archive().settings,day);
+      const reference=G.professionalReference(archive().settings,today());
       const latest=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
       dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg','Peso atual (kg)',p.weightKg,'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
       ${latest?`<p class="small">Última pesagem: ${fmt(latest.weight)} kg em ${dateBR(latest.date)}. ${button('use-weight','Usar este peso','','button-inline')}</p>`:''}
-      <div class="nd-professional-recipe"><strong>Prescrição nutricional · 13/11/2026</strong><p>1.710 kcal · 159 g proteínas · 146 g carboidratos · 28 g gorduras. Meta de fibra não informada.</p>
-      <p class="small muted">A energia e os macronutrientes diferem em cerca de 238 kcal pelo cálculo 4/4/9. Mantemos as quantidades originais; confirme a divergência na próxima consulta.</p>
-      ${button('apply-professional',current?.source==='professional'?'Prescrição vigente — reaplicar':'Usar metas da nutricionista','','secondary full')}</div>
+      ${reference?`<div class="nd-professional-recipe"><strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong>
+      <p>${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'não informado':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
+      ${G.difference(reference.values)!=null&&Math.abs(G.difference(reference.values))>20?`<p class="small muted">Energia e macros diferem em ${fmt(G.difference(reference.values))} kcal pelo cálculo 4/4/9. Valores originais mantidos.</p>`:''}
+      ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:'<p class="small muted">Para registrar uma orientação profissional, use Editar metas manualmente e selecione a origem correspondente.</p>'}
       ${select('goal','Objetivo',{recomposition:'Recomposição corporal',loss:'Redução de gordura',maintain:'Manutenção',gain:'Ganho gradual'},p.goal)}
       ${select('activity','Atividade habitual, incluindo treinos',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Atividade leve (1,375)','1.55':'Atividade moderada (1,55)','1.725':'Atividade alta (1,725)','1.9':'Atividade muito alta (1,9)'},p.activity??'')}
       <p class="small muted">Considere trabalho, deslocamentos e frequência/duração dos treinos. Fatores são aproximações; não escolha apenas pela modalidade. Não somamos calorias de exercícios novamente.</p>
@@ -1139,12 +1142,12 @@
       if(a==='goals')return goals();
       if(a==='diet'){dietBody();return;}
       if(a==='apply-professional'){
-        const target=G.professionalTarget(today());
-        if(!target)return notify('Data da prescrição inválida.');
+        const target=G.professionalTarget(today(),G.professionalReference(archive().settings,today()));
+        if(!target)return notify('Nenhuma referência profissional disponível para reaplicar.');
         const current=G.active(archive().settings,today());
         if(current?.source==='professional'&&G.difference(current.values)===G.difference(target.values)&&
             JSON.stringify(current.values)===JSON.stringify(target.values))return notify('A prescrição já está vigente.');
-        if(!confirm('Tornar a prescrição da nutricionista a meta vigente a partir de hoje? O histórico anterior será preservado.'))return;
+        if(!confirm('Tornar a referência profissional salva a meta vigente a partir de hoje? O histórico anterior será preservado.'))return;
         if((archive().settings.targets||[]).some(x=>x.from===today()))
           target.id=id('target');
         return saveTarget(target);

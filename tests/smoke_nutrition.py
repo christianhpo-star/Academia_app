@@ -66,7 +66,7 @@ with sync_playwright() as p:
     assert len(dinners)==1
     labels=[i['label'] for i in dinners[0]['items']]
     assert labels==['Base B','Recheio B'],labels
-    assert after['nutrition']['settings']['targets'][0]['values']['energyKcal']==2170
+    assert after['nutrition']['settings']['targets']==[], 'Selecting a meal must never create a nutritional goal'
     probe.close()
     # All 52 synthetic alternatives remain available in the single selection.
     fruitprobe=start(context,{},errors,prescription=FIXTURE)
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     fruits=fruitprobe.locator('[data-recipe-card="fixture-shake"] [data-plan-choice][data-group="3"]')
     assert fruits.locator('option').count()==52
     fruitprobe.close()
-    # First launch installs the professional reference without inventing personal measurements.
+    # First launch has no assigned nutritional goal or professional reference.
     first=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')") or 'null')
     # The in-memory initial state is persisted after a first normal interaction.
     page.locator('#nav [data-tab="nutrition"]').click()
@@ -84,7 +84,8 @@ with sync_playwright() as p:
     page.locator('.nd-head-goals').click()
     assert page.locator('.nd-metabolism').count()==1
     page.locator('.nd-goal-reference > summary').click()
-    assert '1.710' in page.locator('.nd-metabolism').inner_text()
+    assert 'Nenhuma referência profissional salva' in page.locator('.nd-metabolism').inner_text()
+    assert page.locator('[data-nd="apply-professional"]').count()==0
     assert 'altura' in page.locator('.nd-metabolism').inner_text()
     assert page.locator('[data-nd="plan-confirm"]').count()==0
     page.locator('[data-nd="close"]').click()

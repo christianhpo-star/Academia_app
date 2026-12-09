@@ -33,18 +33,31 @@ test('contexto compara medidas no mesmo local sem inferir gordura',()=>{
 });
 
 
-test('prescrição profissional permanece independente e não sobrescreve metas existentes',()=>{
- const settings={mode:'simple'};
- assert.equal(G.professionalDefault(settings,'2026-11-16'),true);
- assert.equal(G.professionalDefault(settings,'2026-11-17'),false);
- assert.equal(settings.targets.length,1);
- assert.equal(settings.targets[0].source,'professional');
- assert.deepEqual(settings.targets[0].values,{energyKcal:1710,proteinG:159,carbsG:146,fatG:28,fiberG:null});
- assert.equal(G.difference(settings.targets[0].values),238);
+test('referências profissionais existem somente a partir de registros locais explícitos',()=>{
+ const settings={mode:'simple',targets:[]};
+ assert.equal(G.professionalReference(settings,'2026-11-16'),null);
+ assert.equal(G.professionalTarget('2026-11-16'),null);
+ assert.deepEqual(settings.targets,[]);
+ const prior={...target('synthetic-prior','2026-10-01','professional'),values:{energyKcal:1900,proteinG:110,carbsG:190,fatG:50,fiberG:null}};
+ const latest=target('synthetic-current','2026-11-14','professional');
+ const future=target('synthetic-future','2026-12-01','professional');
+ settings.priorPrescriptionTarget=prior;
+ settings.targets=[target('manual','2026-11-13'),latest,future];
+ const before=structuredClone(settings);
+ assert.equal(G.professionalReference(settings,'2026-11-12').id,prior.id);
+ assert.equal(G.professionalReference(settings,'2026-11-16').id,latest.id);
+ assert.equal(G.professionalReference(settings,'2026-09-30'),null);
+ const reapplied=G.professionalTarget('2026-11-16',prior);
+ assert.equal(reapplied.source,'professional');
+ assert.equal(reapplied.from,'2026-11-16');
+ assert.deepEqual(reapplied.values,prior.values);
+ assert.equal(G.difference(reapplied.values),250);
+ reapplied.values.energyKcal=2000;
+ assert.deepEqual(settings,before);
+ assert.equal(G.professionalTarget('2026-11-16',future),null);
+ assert.equal(G.professionalTarget('2026-11-16',settings.targets[0]),null);
+ assert.equal(G.professionalReference({targets:[],priorPrescriptionTarget:{source:'professional'}},'2026-11-16'),null);
  assert.equal(G.validSettings(settings),true);
- const existing={mode:'simple',targets:[target('keep','2026-10-31')]};
- assert.equal(G.professionalDefault(existing,'2026-11-16'),false);
- assert.equal(existing.targets[0].id,'keep');
 });
 test('repouso estimado usa pesagem mais recente e exige altura, idade e parâmetro da fórmula',()=>{
  const st={nutrition:{settings:{mode:'simple',profile:{...profile,weightKg:79,activity:null,adultScope:false}}},

@@ -201,7 +201,8 @@ def main():
         assert page.locator('#screen [data-plan-choice]').count() == 0
         assert page.locator('#screen .nd-metabolism, #screen .nd-balance').count() == 0
         assert 'Sem registros' in page.locator('#screen').inner_text()
-        assert '2.170' in page.locator('#screen').inner_text()
+        assert 'Meta não informada' in page.locator('#screen').inner_text()
+        assert targets == []
         assert not page.locator('#screen .nd-meal-details[open]').count()
         for width in (320, 390):
             page.set_viewport_size({'width': width, 'height': 844})

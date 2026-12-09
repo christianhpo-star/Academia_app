@@ -39,7 +39,7 @@ with sync_playwright() as p:
     page.locator('#goal-form button[type="submit"]').click()
     saved=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')"))
     assert saved['settings']['goalMode']=='muscle_gain'
-    assert len(saved['nutrition']['settings'].get('targets',[]))==1 and saved['nutrition']['settings']['targets'][0]['source']=='manual'
+    assert saved['nutrition']['settings'].get('targets',[])==[], 'Changing a body goal must never assign nutrition targets'
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('.evo-more-tools > summary').click()
     assert page.locator('.goal-plan-card').count()==1

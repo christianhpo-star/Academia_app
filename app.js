@@ -65,7 +65,8 @@
   const copy = obj => JSON.parse(JSON.stringify(obj));
   function initial() {
     const nutrition=NUTRITION.archive();
-    window.ForjaNutritionGoals.useUserTarget(nutrition.settings,today());
+    // No personal energy target is assigned to a fresh installation.
+    nutrition.settings.targets=[];
     return {
       version: 1,
       referenceDefaultsVersion: 1,
@@ -85,7 +86,6 @@
       if (!validState(parsed)) throw new Error('Backup incompatível');
       const upgradedMuay = M.ensureArchive(parsed);
       const upgradedNutrition = NUTRITION.ensureArchive(parsed);
-      const upgradedProfessionalTarget = window.ForjaNutritionGoals.useUserTarget(parsed.nutrition.settings,today());
       if (!M.validArchive(parsed.muay)) throw new Error('Dados Muay Thai incompatíveis');
       const upgradedRecovery = !Array.isArray(parsed.recoveryHistory);
       if(upgradedRecovery)parsed.recoveryHistory=[];
@@ -97,7 +97,7 @@
       const upgradedAbdomen = DATA.ensureAbdomen(parsed);
       const upgradedPlank = DATA.ensurePlank(parsed);
       const upgradedUpperBalance = DATA.ensureUpperBalance(parsed);
-      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedProfessionalTarget || upgradedRecovery) {
+      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedRecovery) {
         preserveValidatedSnapshot(raw);
         try { localStorage.setItem(KEY, JSON.stringify(parsed)); }
         catch (err) { console.warn('Não foi possível persistir as referências iniciais.', err); }
@@ -3742,7 +3742,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan3',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan4',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
