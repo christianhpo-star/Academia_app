@@ -1,0 +1,106 @@
+name: FORJA Android - prova com lock revisado
+on:
+  push:
+    branches: [prep/android-locked-candidate]
+    paths:
+      - 'android-build/candidate/approved-source.json'
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: forja-android-locked-proof
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      npm_config_registry: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # This file alone does not start a build. The approval record is added only
+      # after full web CI and content review. Verify it again against GitHub.
+      - name: Verify exact approved web revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          record=android-build/candidate/approved-source.json
+          sha=$(jq -er '.webSha | select(type == "string" and test("^[0-9a-f]{40}$"))' "$record")
+          run=$(jq -er '.runId | select(type == "number" and . == floor and . > 0)' "$record")
+          gh api "repos/$GITHUB_REPOSITORY/pulls/102" > "$RUNNER_TEMP/forja-pr.json"
+          jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '.state == "open" and .head.sha == $sha and .head.repo.full_name == $repo and .head.ref == "review/local-profile-android"' "$RUNNER_TEMP/forja-pr.json" > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > "$RUNNER_TEMP/forja-web-ci.json"
+          jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '.head_sha == $sha and .head_repository.full_name == $repo and .name == "Validate FORJA" and .path == ".github/workflows/validate.yml" and .event == "pull_request" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/forja-web-ci.json" > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/forja-web-jobs.json"
+          jq -e 'any(.jobs[]; .name == "verify" and .conclusion == "success" and any(.steps[]; .name == "Browser smoke - selected regressions" and .conclusion == "success"))' "$RUNNER_TEMP/forja-web-jobs.json" > /dev/null
+          git cat-file -e "$sha^{commit}"
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Android environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "WORK=$RUNNER_TEMP/forja-debug" >> "$GITHUB_ENV"
+          echo "REPORT=$RUNNER_TEMP/forja-android-report" >> "$GITHUB_ENV"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          node --version
+      - name: Validate Android build preparation
+        run: |
+          python3 -m unittest discover -s tests -p test_stage_android_web.py -v
+          python3 -m unittest discover -s tests -p test_prepare_android_debug.py -v
+          python3 -m unittest discover -s tests -p test_android_debug_ci.py -v
+          python3 -m unittest discover -s tests -p test_prepare_android_locked.py -v
+          python3 scripts/prepare_android_locked.py --repo . --ref "$SOURCE_SHA" --out "$WORK" --app-id br.com.forja.app.debug
+          node --check "$WORK/www/app.js"
+      - name: Audit the reviewed npm lock without resolving dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/android_debug_ci.py check-lock --work "$WORK"
+          mkdir -p "$REPORT"
+          (cd "$WORK" && npm audit --json --audit-level=low > "$REPORT/npm-audit.json") || { cat "$REPORT/npm-audit.json"; exit 1; }
+      - name: Install locked dependencies and generate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run android:add
+          npm run android:sync
+          git diff --exit-code
+      - name: Inspect and restrict debug manifest
+        run: python3 scripts/android_debug_ci.py harden --work "$WORK"
+      - name: Compile debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          cd "$WORK/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --no-daemon :app:dependencies --configuration debugRuntimeClasspath > "$REPORT/gradle-debug-runtime-dependencies.txt"
+      - name: Verify APK identity, signature, permissions and embedded assets
+        run: python3 scripts/android_debug_ci.py verify --work "$WORK" --build-tools "$ANDROID_HOME/build-tools/36.0.0" --report "$REPORT"
+      - name: Upload technical report only (no APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: forja-android-locked-build-report
+          path: ${{ runner.temp }}/forja-android-report/
+          if-no-files-found: error
+          retention-days: 1
