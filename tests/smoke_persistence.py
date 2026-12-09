@@ -51,7 +51,7 @@ with sync_playwright() as p:
     if chrome:
         kwargs['executable_path'] = chrome
     browser = p.chromium.launch(**kwargs)
-    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='pt-BR')
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='pt-BR', accept_downloads=True)
     errors = []
     page = open_app(context, {}, errors)
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
@@ -79,6 +79,79 @@ with sync_playwright() as p:
     raw = storage_snapshot(page).get('forja.academia.draft.v1')
     assert raw and '"planId":"B"' in raw and '"reps":"10"' in raw
     snapshot = storage_snapshot(page)
+    # Portable backup includes active work even with no completed history.
+    page.locator('.top-settings').click()
+    with page.expect_download() as exported:
+        page.locator('[data-action="export-json"]').click()
+    backup=json.loads(exported.value.path().read_text(encoding='utf-8'))
+    record=backup['strengthDraft']
+    assert record['draft']==json.loads(raw)['draft']
+    assert storage_snapshot(page)==snapshot
+    assert backup['sessions']==[]
+
+    def restore(target, document, accept=True):
+        target.locator('.top-settings').click()
+        target.once('dialog',lambda d:d.accept() if accept else d.dismiss())
+        target.locator('#import-file').set_input_files({
+            'name':'synthetic-workout-backup.json','mimeType':'application/json',
+            'buffer':json.dumps(document,ensure_ascii=False).encode('utf-8')})
+        target.wait_for_function("document.getElementById('import-file').value === ''",timeout=10000)
+
+    target=open_app(context,{},errors)
+    restore(target,backup,accept=False)
+    assert storage_snapshot(target)=={}
+    malformed=copy.deepcopy(backup)
+    malformed['strengthDraft']['draft']['entries']['missing-exercise']={'id':'missing-exercise','sets':[{}]}
+    restore(target,malformed)
+    assert storage_snapshot(target)=={}
+    assert 'Não foi possível importar' in target.locator('#toast').inner_text()
+    target.evaluate("""() => {
+      const setter=localStorage.setItem.bind(localStorage);
+      localStorage.setItem=(k,v)=>{if(k==='forja.academia.v1')throw Error('synthetic quota');setter(k,v);};
+    }""")
+    restore(target,backup)
+    assert storage_snapshot(target)=={}
+    target.close()
+
+    # Fail only the separate draft write. The backup must remain retryable.
+    target=open_app(context,{},errors)
+    target.evaluate("""() => {
+      const setter=localStorage.setItem.bind(localStorage);
+      window.__originalSetter=setter;
+      localStorage.setItem=(k,v)=>{if(k==='forja.academia.draft.v1')throw Error('synthetic quota');setter(k,v);};
+    }""")
+    restore(target,backup)
+    assert 'rascunho não foi gravado' in target.locator('#toast').inner_text()
+    partial=storage_snapshot(target)
+    assert 'forja.academia.draft.v1' not in partial
+    assert 'strengthDraft' not in json.loads(partial['forja.academia.v1'])
+    target.evaluate("localStorage.setItem=window.__originalSetter")
+    restore(target,backup)
+    assert 'Rascunho de musculação restaurado' in target.locator('#toast').inner_text()
+    restored=storage_snapshot(target)
+    assert json.loads(restored['forja.academia.draft.v1'])==record
+    assert json.loads(restored['forja.academia.v1'])['sessions']==[]
+    target.close()
+    target=open_app(context,restored,errors)
+    assert 'Treino recuperado após interrupção.' in target.locator('#screen').inner_text()
+    target_supino=target.locator('[data-exercise="supino-halteres"]')
+    assert target_supino.locator('[data-field="reps"]').nth(3).input_value()=='10'
+    target_supino.locator('[data-field="reps"]').nth(3).fill('9')
+    current=storage_snapshot(target)['forja.academia.draft.v1']
+    restore(target,backup)
+    assert 'Rascunho deste aparelho mantido' in target.locator('#toast').inner_text()
+    assert storage_snapshot(target)['forja.academia.draft.v1']==current
+    legacy=copy.deepcopy(backup)
+    del legacy['strengthDraft']
+    restore(target,legacy)
+    assert storage_snapshot(target)['forja.academia.draft.v1']==current
+    target.close()
+
+    clean=open_app(context,{},errors)
+    restore(clean,backup)
+    assert 'Rascunho de musculação restaurado' in clean.locator('#toast').inner_text()
+    assert json.loads(storage_snapshot(clean)['forja.academia.draft.v1'])==record
+    clean.close()
     page.close()
     page = open_app(context, snapshot, errors)
     assert 'Treino recuperado após interrupção.' in page.locator('#screen').inner_text()

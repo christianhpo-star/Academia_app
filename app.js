@@ -163,29 +163,75 @@
     value.referenceDefaultsVersion = 1;
     return true;
   }
+  // Shared draft shape validation for local recovery and portable backup.
+  function decodeDraft(record,exercises) {
+    const draft = record?.draft;
+    F.ensureDraft(draft);
+    const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
+    if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
+        new Set(staged.map(ex=>ex.id)).size!==staged.length||
+        (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
+      throw new Error('Edição inválida');
+    if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
+        !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
+        !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
+          [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
+          en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
+      throw new Error('Rascunho inválido');
+    return {version:1,draft,savedAt:record.savedAt};
+  }
   function loadDraft(exercises) {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      const record = JSON.parse(raw);
-      const draft = record?.draft;
-      F.ensureDraft(draft);
-      const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
-      if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
-          new Set(staged.map(ex=>ex.id)).size!==staged.length||
-          (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
-        throw new Error('Edição inválida');
-      if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
-          !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
-          !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
-            [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
-            en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
-        throw new Error('Rascunho inválido');
-      return {draft, savedAt:record.savedAt};
-    } catch (err) {
-      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.', err);
+      const raw=localStorage.getItem(DRAFT_KEY);
+      return raw?decodeDraft(JSON.parse(raw),exercises):null;
+    }catch(err){
+      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.',err);
       return null;
     }
+  }
+  // Validate an isolated record before writing either storage key.
+  function portableDraft(record,archive){
+    if(!record||typeof record!=='object'||Array.isArray(record)||record.version!==1||
+       typeof record.savedAt!=='string'||record.savedAt.length>40||!Number.isFinite(Date.parse(record.savedAt))||
+       JSON.stringify(record).length>524288)throw Error('Rascunho de backup incompatível.');
+    const decoded=decodeDraft(copy(record),archive.exercises),d=decoded.draft;
+    if(Object.keys(d.entries).length>30||d.plannedIds.length>200||d.addedIds.length>30||d.skipped.length>200||
+       (d.day!==undefined&&!FREE.validDay(d.day))||
+       (d.notes!==undefined&&(typeof d.notes!=='string'||d.notes.length>10000)))
+      throw Error('Rascunho de backup incompatível.');
+    const known=new Set([...archive.exercises,...(FREE.isHistoryEdit(d)?d.editExercises:[])].map(e=>e.id));
+    if([...d.plannedIds,...d.addedIds].some(id=>typeof id!=='string'||!known.has(id))||
+       d.skipped.some(row=>!row||!known.has(row.id)))
+      throw Error('Rascunho referencia exercícios ausentes.');
+    if(FREE.isHistoryEdit(d)){
+      const original=archive.sessions.find(s=>s.id===d.editingId);
+      if(!original||JSON.stringify(original)!==d.editOriginal)
+        throw Error('Rascunho de edição sem registro original correspondente.');
+    }
+    return decoded;
+  }
+  // No multi-key transaction in localStorage. Save history first, never replace
+  // an existing draft, and report a failed second write for safe retry.
+  function restorePortableDraft(record){
+    if(!record)return '';
+    let raw;
+    try{raw=localStorage.getItem(DRAFT_KEY);}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    if(ui.draft||raw!==null)
+      return ' Rascunho deste aparelho mantido. Guarde o backup para recuperar o outro, se necessário.';
+    let checked;
+    try{checked=portableDraft(record,state);}
+    catch(_){return ' Rascunho não restaurado por conflito com os registros locais. Guarde o backup.';}
+    try{localStorage.setItem(DRAFT_KEY,JSON.stringify(checked));}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    resetRestTimer();
+    ui.draft=checked.draft;ui.draftSavedAt=checked.savedAt;ui.draftSaveOk=true;ui.recovered=true;
+    ui.plan=DATA.rotation.includes(ui.draft.planId)?ui.draft.planId:'A';
+    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};
+    ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.freeAll=FREE.isHistoryEdit(ui.draft);
+    ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
+    return ' Rascunho de musculação restaurado. Continue pela tela inicial.';
   }
   let restInterval=null;
   let state = load();
@@ -2448,7 +2494,7 @@
       <section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>
       ${window.ForjaEvidence?.renderLibrary()||''}
       <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
@@ -2646,13 +2692,21 @@
   }
   function exportJSON() {
     // Export a copy so a legacy plan is included without mutating this device.
-    const snapshot=copy(state);let planIncluded=true;
+    const snapshot=copy(state);let planIncluded=true,draftIncluded=true;
     try{
       const raw=window.ForjaMealPresets.documentForArchive(snapshot.nutrition);
       if(raw!==null)snapshot.nutrition.localMealPlan=raw;
     }catch(_){planIncluded=false;}
+    try{
+      const raw=localStorage.getItem(DRAFT_KEY);
+      const record=ui.draft?{version:1,savedAt:ui.draftSaveOk&&ui.draftSavedAt?ui.draftSavedAt:new Date().toISOString(),draft:ui.draft}:raw?JSON.parse(raw):null;
+      if(record)snapshot.strengthDraft=portableDraft(record,snapshot);
+    }catch(_){draftIncluded=false;}
     download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');
-    notify(planIncluded?'Backup exportado. Guarde em local seguro.':'Histórico exportado. O plano não pôde ser incluído; preserve o arquivo original.');
+    notify((planIncluded&&draftIncluded?'Backup exportado.':'Histórico exportado com ressalvas.')+
+      (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+
+      (draftIncluded?'':' Rascunho de musculação não incluído; preserve o treino no aparelho de origem.')+
+      ' Guarde em local seguro.');
   }
   function exportForAI(){
     // Generate a single analysis file on-device. FORJA never uploads this data.
@@ -2745,6 +2799,8 @@
     try{
       const parsed=JSON.parse(await file.text());
       if(!validState(parsed))throw new Error('Estrutura incompatível');
+      const incomingDraft=Object.hasOwn(parsed,'strengthDraft')?portableDraft(parsed.strengthDraft,parsed):null;
+      delete parsed.strengthDraft; // envelope field, not part of the primary archive
       M.ensureArchive(parsed);
       NUTRITION.ensureArchive(parsed);
       if(!M.validArchive(parsed.muay))throw new Error('Histórico de Muay Thai inválido');
@@ -2759,7 +2815,8 @@
       // a complete backup. Conversely, a persisted archive with only preferences
       // still deserves protection, even without a single recorded session.
       const persisted=localStorage.getItem(KEY)!==null;
-      const hasCurrent=persisted||existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined;
+      const hasLocalDraft=Boolean(ui.draft)||localStorage.getItem(DRAFT_KEY)!==null;
+      const hasCurrent=persisted||existing>0||hasLocalDraft||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined;
       const action=hasCurrent?'mesclados aos atuais (sem substituir registros de mesmo ID)':
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
@@ -2767,6 +2824,7 @@
         (parsed.bodyMeasurements||[]).length+' medição(ões) corporais';
       if(!confirm('Importar '+counts+'? Os registros serão '+action+'. '+
         (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
+        (incomingDraft?(hasLocalDraft?'O rascunho deste aparelho será mantido. ':'O backup contém um rascunho de musculação; será restaurado se compatível. '):'')+
         'A FORJA preserva as informações legadas sem completar dados antigos. '+
         'Se houver treinos novos no aparelho, recomendamos exportar um backup antes.'))return;
       // Prepare and validate an isolated candidate before changing live state.
@@ -2779,9 +2837,9 @@
       if(!validState(next)||!M.validArchive(next.muay))throw new Error('Falha ao validar estado mesclado.');
       const oldState=state;state=next;
       if(!save()){state=oldState;return notify('Importação não concluída. Seu histórico anterior foi mantido.');}
-      if(!hasCurrent)clearDraft();
+      const draftResult=restorePortableDraft(incomingDraft);
       muayMode=false;ui.editor=null;ui.tab='home';render();
-      notify(hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.');
+      notify((hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.')+draftResult);
     }catch(err){console.warn('Importação não concluída',err);
       notify('Não foi possível importar: verifique o backup FORJA e os registros informados.');}
     finally{if(input)input.value='';}
@@ -3746,7 +3804,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan5',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan6',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

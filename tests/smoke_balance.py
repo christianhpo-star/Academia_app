@@ -81,7 +81,8 @@ def weighing(context,seed,errors):
     assert 'Peso desejado:' in references.inner_text()
     page.locator('.top-settings').click()
     assert '84,6 kg' in page.locator('#goal-form').inner_text()
-    assert str(start) in page.locator('#initial-weight').input_value()
+    assert page.locator('#initial-weight').input_value()==('' if start is None else str(start))
+    assert page.locator('#target-weight').input_value()==('' if goal is None else str(goal))
     page.close()
 
 def main():
@@ -95,6 +96,9 @@ def main():
         seed=make_seed(ctx,errors)
         run(ctx,seed,errors)
         weighing(ctx,seed,errors)
+        configured=json.loads(seed[KEY])
+        configured['settings'].update(startWeight=91,targetWeight=78,goalDate='2027-04-01')
+        weighing(ctx,{**seed,KEY:json.dumps(configured)},errors)
         assert not errors,errors
         browser.close()
     print('PASS balance: session-only replacement, 3 viewport widths, inactive library additions, no history loss, weight source updated')

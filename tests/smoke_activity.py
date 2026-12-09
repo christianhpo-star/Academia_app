@@ -49,8 +49,16 @@ with sync_playwright() as p:
     page.locator('#nd-profile button[type="submit"]').click()
     assert page.locator('.nd-goal-recommendation').count()==1
     state=lambda: json.loads(page.evaluate('localStorage.getItem("forja.academia.v1")'))
-    assert len(state()['nutrition']['settings'].get('targets',[]))==1 and state()['nutrition']['settings']['targets'][0]['source']=='manual'
+    assert state()['nutrition']['settings'].get('targets',[])==[], 'Profile save must not assign a goal'
     assert state()['nutrition']['settings']['profile']['activity']==1.725
+    # Create an explicit synthetic goal, then check it remains untouched.
+    page.locator('.nd-goals-manual > summary').click()
+    page.locator('#nd-target-energyKcal').fill('1950')
+    page.locator('#nd-target-proteinG').fill('115')
+    page.locator('#nd-target button[type="submit"]').click()
+    manual_targets=copy.deepcopy(state()['nutrition']['settings']['targets'])
+    assert len(manual_targets)==1 and manual_targets[0]['source']=='manual'
+    page.locator('[data-nd="goals"]').first.click()
     page.locator('[data-nd="show-steps"]').click()
     assert page.locator('#nd-steps-panel').get_attribute('open') is not None
     today=datetime.strptime(page.locator('#nd-step-date').get_attribute('max'),'%Y-%m-%d').date()
@@ -67,7 +75,7 @@ with sync_playwright() as p:
     assert state()['nutrition']['settings']['profile']['activity']==1.725
     page.locator('#nd-profile button[type="submit"]').click()
     assert state()['nutrition']['settings']['profile']['activity']==1.55
-    assert len(state()['nutrition']['settings'].get('targets',[]))==1 and state()['nutrition']['settings']['targets'][0]['source']=='manual'
+    assert state()['nutrition']['settings']['targets']==manual_targets, 'Activity revision must not change the accepted goal'
     page.locator('[data-nd="accept"]').click()
     assert len(state()['nutrition']['settings']['targets'])==1
     assert state()['nutrition']['settings']['targets'][0]['profile']['activity']==1.55
