@@ -197,3 +197,16 @@ test('v92: resumo expõe os três macros, sem converter ausência em zero',()=>{
  assert.match(html,/Não representa o consumo total do dia/);
  assert.doesNotMatch(html,/<details class="nd-nutrients" open/);
 });
+
+test('estimativa de foto parcial não exibe faixa inventada nem macros desconhecidos como zero',()=>{
+  const empty={energyKcal:null,proteinG:null,carbsG:null,fatG:null};
+  const date='2026-12-08';
+  const item={id:'photo-example',label:'Exemplo sintético',quantity:100,unit:'g',grams:null,source:{name:'Fonte de teste'},
+    nutrientsPer100g:{...empty},estimate:{confidence:'low',servingLabel:'1 g',assumptions:'Peso visual',
+      low:{...empty},central:{...empty,energyKcal:1.5,proteinG:0.25},high:{...empty}}};
+  const e={id:'meal-photo',date,mealType:'lunch',items:[item]};
+  const html=UI.render({archive:{...N.archive(),entries:[e]},date});
+  assert.match(html,/sem faixa completa confiável/);
+  assert.match(html,/150/);
+  assert.equal(N.recordedBreakdown([e],date).totals.carbsG,null);
+});
