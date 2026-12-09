@@ -112,8 +112,11 @@
           'data-id="'+esc(e.id)+'" data-item-index="'+itemIndex+'" aria-label="Editar '+esc(item.label)+', '+esc(portionLabel(item))+'"',
           'nd-food-line');
       }).join('')+'</div>'+
-      (estimate.estimatedItems?'<details class="nd-estimate-detail"><summary>Sobre as estimativas</summary><p class="small">Estimativa de confiança baixa: '+fmt(estimate.totals.central.energyKcal)+
-        ' kcal (faixa '+fmt(estimate.totals.low.energyKcal)+'–'+fmt(estimate.totals.high.energyKcal)+'). Incluída no total registrado com ≈.</p>'+
+      (estimate.estimatedItems?'<details class="nd-estimate-detail"><summary>Sobre as estimativas</summary><p class="small">Estimativa de confiança baixa: '+
+        (estimate.totals.central.energyKcal==null?'calorias incompletas':fmt(estimate.totals.central.energyKcal)+' kcal')+
+        (estimate.totals.low.energyKcal!=null&&estimate.totals.high.energyKcal!=null?
+          ' (faixa '+fmt(estimate.totals.low.energyKcal)+'–'+fmt(estimate.totals.high.energyKcal)+')':' (sem faixa completa confiável)')+
+        '. Valores disponíveis incluídos no total registrado com ≈.</p>'+
         e.items.filter(i=>i.estimate).map(i=>'<p class="small">'+esc(i.estimate.assumptions)+'</p>').join('')+'</details>':'')+
       '<details class="nd-entry-actions"><summary>Mais ações</summary><div class="btnrow">'+button('edit','Editar refeição','data-id="'+esc(e.id)+'"')+
       button('repeat','Repetir nesta data','data-id="'+esc(e.id)+'"')+
@@ -662,7 +665,7 @@
       const detail=N.recordedBreakdown([{id:'preview-shared',date:day,mealType:'other',items:out.items}],day);
       const t=detail.totals,range=detail.ranges.energyKcal;
       el.textContent='Você: '+fmt(out.consumedGrams)+' g do total estimado de '+fmt(out.wholeGrams)+
-        ' g · ≈'+fmt(t.energyKcal)+' kcal'+(range?' (faixa ilustrativa '+fmt(range.low)+'–'+fmt(range.high)+')':'')+
+        ' g · ≈'+fmt(t.energyKcal)+' kcal'+(range?.low!=null&&range?.high!=null?' (faixa ilustrativa '+fmt(range.low)+'–'+fmt(range.high)+')':'')+
         ' · Proteínas ≈'+fmt(t.proteinG)+' g · Carboidratos ≈'+fmt(t.carbsG)+
         ' g · Gorduras ≈'+fmt(t.fatG)+' g. Estimativa de baixa confiança.';
     }
