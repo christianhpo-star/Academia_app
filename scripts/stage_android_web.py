@@ -15,7 +15,7 @@ catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js e
 evidence-library.js evolution-dashboard.js exercise-anatomy.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
 muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
-nutrition-photo.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js
+nutrition-photo.js nutrition-plan-contract.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js
 performance-trends.js reminders.js share-sticker.js share-summary.js training-balance.js training-sets.js
 icons/icon-192.png icons/icon-512.png'''.split())
 ALLOWED = ROOT_ASSETS | {
