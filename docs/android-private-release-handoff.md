@@ -4,7 +4,9 @@
 
 CI Maven 48217229868, tooling 09c54b2acc58e354cbdd7882eb5153ba2062ed77: 5 testes aprovados, 50 coordenadas Maven consultadas, zero alertas OSV. Artefato 16243787787, SHA-256 81684d8c1c3ce199bbbf2e1f93ecc9da7c61f12dec6714ee6fa142934aa0d874. Não é auditoria de toda a plataforma nem validação da variante release.
 
-Fonte web atual: PR #103, `2a292950af94b8956da440c3aa0b3f8051417e2c`, CI integral 48226978094 concluída com sucesso. Prova experimental da nova identidade: run 48227951620, tooling `5f8d43422bd9700b459c097b901383da7c8d66f2`. A primeira tentativa falhou no download do Gradle (Connection reset); a segunda ainda estava em execução na última conferência. **Não avançar à assinatura até obter sucesso e preservar o novo ZIP técnico, conferindo seu digest e SHA-256 do bundle-manifest.json independente.** O ZIP anterior, artefato 16243831631, e seus hashes só servem como evidência histórica do SHA web 045f5397; não usar na nova entrega. Reaproveitar testes e auditoria anteriores quando a comparação do inventário de dependências comprovar ausência de mudança. Conferir especificamente o resultado da compilação e dos recursos nativos nesta revisão.
+Fonte web atual: PR #103, `2a292950af94b8956da440c3aa0b3f8051417e2c`, CI integral 48226978094 concluída com sucesso. Prova experimental da nova identidade: run 48227951620, tentativa 2, tooling `5f8d43422bd9700b459c097b901383da7c8d66f2`, conclusão success. 29 testes de preparação, 58 assets web conferidos, npm audit de 94 dependências sem alertas, APK debug com 4.798.894 bytes, SHA-256 da1f7c4d274cff5d66e39b3921d11ad71c996629e9370a9a3464812d50c884f8. Recursos de launcher e splash confirmados na tabela compilada; fundo #171717. Permissões limitadas a INTERNET e receiver não exportado específico do app. Backup e tráfego cleartext desativados. Assinatura debug efêmera, sem distribuição ou teste físico.
+
+Relatório técnico novo: artifact 16249805109, ZIP SHA-256 d9cf256c8ae2ecf1e9bec02488f833c6f11594f63fca4677e4092cc540dcb046; `bundle-manifest.json` SHA-256 7e0474b4b286ed588b6b0470154e07adfc9ff5f74b497137ca0ee39deb93a10e. ZIP baixado e verificado, retenção de um dia no GitHub; preservar cópia independente antes de assinar. Lock npm idêntico byte a byte à prova anterior, SHA-256 8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c. Inventário debugRuntimeClasspath também idêntico byte a byte, SHA-256 5dbf0a8036af8988913a176cbbadc1a71fbb1f10c1fe2d2432456dfeb8d6161e. Reaproveitar a auditoria Maven anterior para essas coordenadas; comparar variante release antes de autorizar instalação. Os hashes da prova web antiga não devem ser usados para esta entrega. Etapas 1 e 2 (build debug e inspeção estática) concluídas. Próximos gates: ID definitivo, chave sob controle do proprietário, release local, teste físico e migração autorizada.
 
 ## Execução local pelo Codex/Antigravity
 
@@ -25,7 +27,7 @@ python3 scripts/verify_android_release.py \
   --app-id ID_CONFIRMADO --version-code CODIGO_NOVO --previous-version-code CODIGO_ANTERIOR \
   --certificate-sha256 FINGERPRINT_PREVIAMENTE_CONFERIDO \
   --web-sha 2a292950af94b8956da440c3aa0b3f8051417e2c \
-  --bundle-sha256 SHA256_DO_NOVO_BUNDLE_VERIFICADO
+  --bundle-sha256 7e0474b4b286ed588b6b0470154e07adfc9ff5f74b497137ca0ee39deb93a10e
 ```
 
 O código anterior é 0 apenas na primeira instalação. O gate exige identidade não debug, código crescente, assinatura verificada por apksigner com um único certificado esperado, permissões limitadas, atributos de segurança do manifesto, inventário web independente e origem WebView invariável. Cinco testes sintéticos locais aprovados. Ainda não testado em APK release real; a validação automatizada da presença de dataExtractionRules não certifica o conteúdo dessas regras. Inspecionar XML compilado e não interpretar o relatório como autorização para instalar. Em caso de incompatibilidade com saídas reais do aapt, corrigir a causa com evidência e não desativar as verificações.
