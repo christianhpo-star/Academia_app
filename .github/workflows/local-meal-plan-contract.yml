@@ -1,0 +1,21 @@
+name: FORJA - contrato local de plano alimentar
+on:
+  push:
+    branches: [feat/local-meal-plan-foundation]
+    paths: ['nutrition-presets.js', 'tests/nutrition-local-plan.test.cjs', '.github/workflows/local-meal-plan-contract.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check nutrition-presets.js
+      - run: node --test tests/nutrition-local-plan.test.cjs
