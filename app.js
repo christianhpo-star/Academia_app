@@ -65,15 +65,17 @@
   const copy = obj => JSON.parse(JSON.stringify(obj));
   function initial() {
     const nutrition=NUTRITION.archive();
-    window.ForjaNutritionGoals.useUserTarget(nutrition.settings,today());
+    // No personal energy target is assigned to a fresh installation.
+    nutrition.settings.targets=[];
     return {
       version: 1,
       referenceDefaultsVersion: 1,
       abdomenDefaultsVersion: 1,
       plankDefaultsVersion: 1,
       upperBalanceDefaultsVersion: 1,
-      settings: { startWeight: 88.3, targetWeight: 82, goalDate: '2027-01-14', fatigue: 'normal', kneePain: '' },
-      weights: [{ id:'initial-2026-10-30', date:'2026-10-30', weight:88.3, initial:true }],
+      // A new installation has no measured weight, reference weight or deadline.
+      settings: { startWeight: null, targetWeight: null, goalDate: null, fatigue: 'normal', kneePain: '' },
+      weights: [],
       sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
     };
   }
@@ -85,7 +87,6 @@
       if (!validState(parsed)) throw new Error('Backup incompatível');
       const upgradedMuay = M.ensureArchive(parsed);
       const upgradedNutrition = NUTRITION.ensureArchive(parsed);
-      const upgradedProfessionalTarget = window.ForjaNutritionGoals.useUserTarget(parsed.nutrition.settings,today());
       if (!M.validArchive(parsed.muay)) throw new Error('Dados Muay Thai incompatíveis');
       const upgradedRecovery = !Array.isArray(parsed.recoveryHistory);
       if(upgradedRecovery)parsed.recoveryHistory=[];
@@ -97,7 +98,7 @@
       const upgradedAbdomen = DATA.ensureAbdomen(parsed);
       const upgradedPlank = DATA.ensurePlank(parsed);
       const upgradedUpperBalance = DATA.ensureUpperBalance(parsed);
-      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedProfessionalTarget || upgradedRecovery) {
+      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedRecovery) {
         preserveValidatedSnapshot(raw);
         try { localStorage.setItem(KEY, JSON.stringify(parsed)); }
         catch (err) { console.warn('Não foi possível persistir as referências iniciais.', err); }
@@ -128,7 +129,7 @@
     return value && value.version === 1 && value.settings &&
       Number.isFinite(Number(value.settings.startWeight)) &&
       Number.isFinite(Number(value.settings.targetWeight)) &&
-      /^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '') &&
+      (value.settings.goalDate===null||/^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '')) &&
       Array.isArray(value.weights) && value.weights.length <= 10000 &&
       value.weights.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && Number(x.weight)>0 && Number(x.weight)<500) &&
       BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
@@ -150,42 +151,87 @@
     for (const [id, old] of Object.entries(previous)) {
       const current = value.exercises.find(ex => ex.id === id);
       const template = DATA.exercises.find(ex => ex.id === id);
-      if (!current || !template || !Array.isArray(template.example)) continue;
+      if (!current || !template) continue;
       const unchanged = current.name === old.name &&
         Number(current.sets) === old.sets && current.unit === old.unit;
       if (!unchanged) continue;
       current.name = template.name;
       current.sets = template.sets;
       current.unit = template.unit;
-      if (!Array.isArray(current.example) || current.example.length === 0)
-        current.example = copy(template.example);
+      // Existing archived reference loads remain local; never seed personal loads.
     }
     value.referenceDefaultsVersion = 1;
     return true;
   }
+  // Shared draft shape validation for local recovery and portable backup.
+  function decodeDraft(record,exercises) {
+    const draft = record?.draft;
+    F.ensureDraft(draft);
+    const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
+    if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
+        new Set(staged.map(ex=>ex.id)).size!==staged.length||
+        (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
+      throw new Error('Edição inválida');
+    if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
+        !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
+        !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
+          [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
+          en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
+      throw new Error('Rascunho inválido');
+    return {version:1,draft,savedAt:record.savedAt};
+  }
   function loadDraft(exercises) {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      const record = JSON.parse(raw);
-      const draft = record?.draft;
-      F.ensureDraft(draft);
-      const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
-      if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
-          new Set(staged.map(ex=>ex.id)).size!==staged.length||
-          (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
-        throw new Error('Edição inválida');
-      if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
-          !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
-          !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
-            [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
-            en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
-        throw new Error('Rascunho inválido');
-      return {draft, savedAt:record.savedAt};
-    } catch (err) {
-      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.', err);
+      const raw=localStorage.getItem(DRAFT_KEY);
+      return raw?decodeDraft(JSON.parse(raw),exercises):null;
+    }catch(err){
+      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.',err);
       return null;
     }
+  }
+  // Validate an isolated record before writing either storage key.
+  function portableDraft(record,archive){
+    if(!record||typeof record!=='object'||Array.isArray(record)||record.version!==1||
+       typeof record.savedAt!=='string'||record.savedAt.length>40||!Number.isFinite(Date.parse(record.savedAt))||
+       JSON.stringify(record).length>524288)throw Error('Rascunho de backup incompatível.');
+    const decoded=decodeDraft(copy(record),archive.exercises),d=decoded.draft;
+    if(Object.keys(d.entries).length>30||d.plannedIds.length>200||d.addedIds.length>30||d.skipped.length>200||
+       (d.day!==undefined&&!FREE.validDay(d.day))||
+       (d.notes!==undefined&&(typeof d.notes!=='string'||d.notes.length>10000)))
+      throw Error('Rascunho de backup incompatível.');
+    const known=new Set([...archive.exercises,...(FREE.isHistoryEdit(d)?d.editExercises:[])].map(e=>e.id));
+    if([...d.plannedIds,...d.addedIds].some(id=>typeof id!=='string'||!known.has(id))||
+       d.skipped.some(row=>!row||!known.has(row.id)))
+      throw Error('Rascunho referencia exercícios ausentes.');
+    if(FREE.isHistoryEdit(d)){
+      const original=archive.sessions.find(s=>s.id===d.editingId);
+      if(!original||JSON.stringify(original)!==d.editOriginal)
+        throw Error('Rascunho de edição sem registro original correspondente.');
+    }
+    return decoded;
+  }
+  // No multi-key transaction in localStorage. Save history first, never replace
+  // an existing draft, and report a failed second write for safe retry.
+  function restorePortableDraft(record){
+    if(!record)return '';
+    let raw;
+    try{raw=localStorage.getItem(DRAFT_KEY);}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    if(ui.draft||raw!==null)
+      return ' Rascunho deste aparelho mantido. Guarde o backup para recuperar o outro, se necessário.';
+    let checked;
+    try{checked=portableDraft(record,state);}
+    catch(_){return ' Rascunho não restaurado por conflito com os registros locais. Guarde o backup.';}
+    try{localStorage.setItem(DRAFT_KEY,JSON.stringify(checked));}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    resetRestTimer();
+    ui.draft=checked.draft;ui.draftSavedAt=checked.savedAt;ui.draftSaveOk=true;ui.recovered=true;
+    ui.plan=DATA.rotation.includes(ui.draft.planId)?ui.draft.planId:'A';
+    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};
+    ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.freeAll=FREE.isHistoryEdit(ui.draft);
+    ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
+    return ' Rascunho de musculação restaurado. Continue pela tela inicial.';
   }
   let restInterval=null;
   let state = load();
@@ -220,7 +266,7 @@
     evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
   };
-  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,
+  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
     commitSteps(next){
       if(!ACT.validSteps(next))return false;
       const old=state.activitySteps;state.activitySteps=next;
@@ -1282,7 +1328,7 @@
       return s.map(item=>({load:item.load,reps:'',rir:'',warmup:!!item.warmup}));
     }
     if(ex.example) return copy(ex.example);
-    return Array.from({length:ex.sets},()=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:false}));
+    return Array.from({length:ex.sets},(_,i)=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:ex.warmupFirst===true&&i===0}));
   }
   function showHistoryRecord(id){
     ui.tab='history';ui.editor=null;ui.historyFilter='all';muayMode=false;
@@ -1815,7 +1861,7 @@
       <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode||reco.level==='protect')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
-      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Modelo do seu supino: 20 → 22,5 → 25 → 25 kg por halter. Não é histórico registrado.</p>':''}
+      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):`<div class="set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">${SETS.allowsZero(ex)?'Extra':'Carga'}<br>(${esc(ex.unit)})</div><div class="caption">${SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps')}</div><div class="caption">RIR</div>
       ${en.sets.map((set,i)=>`<div class="cell-label">${i+1}</div><button class="button-inline set-type ${set.warmup?'warmup':'work'}" data-action="toggle-warmup" data-ex="${esc(ex.id)}" data-index="${i}" title="Alternar entre aquecimento e série efetiva">${set.warmup?'Aquec.':'Efetiva'}</button>
       <input aria-label="Série ${i+1}, carga ${SETS.allowsZero(ex)?'adicional ':''}${esc(ex.unit)} em ${esc(ex.name)}" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="load" value="${esc(set.load)}" />
@@ -1914,12 +1960,13 @@
   function renderProgressLegacy() {
     const goalPlan=PLANNER.plan(state,today());
     const p=E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    const days=dayGap(today(),state.settings.goalDate);
-    const pace=days>0 && p.remaining>0 ? (p.remaining/days*7) : 0;
+    const days=PLANNER.dateOK(state.settings.goalDate)?dayGap(today(),state.settings.goalDate):null;
     const all=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
     const items=all.slice(-12), ys=items.map(x=>Number(x.weight));
-    const min=Math.min(...ys,Number(state.settings.targetWeight))-1;
-    const max=Math.max(...ys,Number(state.settings.startWeight))+1;
+    const reference=[state.settings.startWeight,state.settings.targetWeight].filter(v=>v!=null&&Number(v)>0).map(Number);
+    const range=ys.concat(reference);
+    const min=range.length?Math.min(...range)-1:0;
+    const max=range.length?Math.max(...range)+1:1;
     const x=i=>items.length===1?160:24+i*(272/(items.length-1));
     const y=val=>122-((val-min)/Math.max(.1,max-min))*100;
     const points=items.map((it,i)=>`${x(i)},${y(it.weight)}`).join(' ');
@@ -1930,12 +1977,11 @@
         <span><strong>Medidas corporais</strong><small>${bm?'Última aferição: '+dateBR(bm.date)+' · '+Object.keys(bm.values).length+' regiões':'Circunferências por região e histórico'}</small></span>
         <span aria-hidden="true">›</span>
       </button>
-      <div class="kpi-row"><div class="kpi"><strong>${fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${fmt(Number(p.current)-Number(state.settings.startWeight))}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
+      <div class="kpi-row"><div class="kpi"><strong>${p.current==null?'—':fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${p.lost==null?'—':fmt(-p.lost)}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
       <div class="card"><div class="row-between"><h2 class="section-title">Histórico de peso</h2>${tag(`${items.length} registro(s)`,'green')}</div>
-      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. Atual ${fmt(p.current)} quilos, meta ${fmt(state.settings.targetWeight)} quilos.">
+      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. ${p.current==null?'Sem pesagem':('Atual '+fmt(p.current)+' quilos')}. ${state.settings.targetWeight==null?'Sem meta de peso':('Meta '+fmt(state.settings.targetWeight)+' quilos')}.">
       <line x1="18" y1="122" x2="305" y2="122" stroke="#526477" stroke-width="1" />
-      <line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" />
-      <text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>
+      ${state.settings.targetWeight==null?'':`<line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" /><text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>`}
       ${items.length>1?`<polyline points="${points}" fill="none" stroke="#80beff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
       ${items.map((it,i)=>`<circle cx="${x(i)}" cy="${y(it.weight)}" r="4" fill="#80beff" stroke="#152231" stroke-width="2"/>`).join('')}
       ${items.length?`<text x="24" y="148" fill="#a7b7c7" font-size="10">${dateBR(items[0].date)}</text><text x="299" y="148" fill="#a7b7c7" font-size="10" text-anchor="end">${dateBR(items[items.length-1].date)}</text>`:''}
@@ -2439,16 +2485,16 @@
       ${renderDailyRoutineSettings()}
       <form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
-      <p class="small muted">Peso atual: <strong>${fmt(PLANNER.latestWeight(state,today())?.weight||state.settings.startWeight)} kg</strong>, calculado pela última pesagem. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
-      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.startWeight}" required /></div>
-      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.targetWeight}" required /></div></div>
-      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${state.settings.goalDate}" required /></div><p class="small muted">Prazo desejado, não garantia de resultado. Nenhuma mudança de calorias é aplicada automaticamente.</p>
+      <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
+      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
+      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
+      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>
       <section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>
       ${window.ForjaEvidence?.renderLibrary()||''}
       <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
@@ -2518,12 +2564,14 @@
     render();notify('Peso atual atualizado na evolução, objetivo e perfil nutricional. A meta alimentar permanece igual.');
   }
   function setGoal(form) {
-    const data=new FormData(form), start=E.cleanNumber(data.get('startWeight')),goal=E.cleanNumber(data.get('targetWeight'));
-    const deadline=String(data.get('goalDate')),mode=String(data.get('goalMode')||'weight');
-    if(start===null||goal===null||start<30||start>350||goal<30||goal>350||!PLANNER.dateOK(deadline)||!(mode in PLANNER.MODES))
+    const data=new FormData(form),rawStart=String(data.get('startWeight')??'').trim(),rawGoal=String(data.get('targetWeight')??'').trim();
+    const start=E.cleanNumber(rawStart),goal=E.cleanNumber(rawGoal);
+    const deadline=String(data.get('goalDate')||'')||null,mode=String(data.get('goalMode')||'weight');
+    const validOptional=(raw,n)=>raw===''?n===null:n!==null&&n>=30&&n<=350;
+    if(!validOptional(rawStart,start)||!validOptional(rawGoal,goal)||(deadline!==null&&!PLANNER.dateOK(deadline))||!Object.hasOwn(PLANNER.MODES,mode))
       return notify('Confira pesos, modalidade e data-alvo.');
-    if(mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
-    if(mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
     const old=copy(state.settings);
     Object.assign(state.settings,{startWeight:start,targetWeight:goal,goalDate:deadline,goalMode:mode});
     if(!save()){state.settings=old;return notify('Não foi possível salvar. Sua meta anterior permanece.');}
@@ -2642,7 +2690,24 @@
     const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportJSON() {download(`forja-backup-${today()}.json`,JSON.stringify(state,null,2),'application/json;charset=utf-8');notify('Backup exportado. Guarde em local seguro.');}
+  function exportJSON() {
+    // Export a copy so a legacy plan is included without mutating this device.
+    const snapshot=copy(state);let planIncluded=true,draftIncluded=true;
+    try{
+      const raw=window.ForjaMealPresets.documentForArchive(snapshot.nutrition);
+      if(raw!==null)snapshot.nutrition.localMealPlan=raw;
+    }catch(_){planIncluded=false;}
+    try{
+      const raw=localStorage.getItem(DRAFT_KEY);
+      const record=ui.draft?{version:1,savedAt:ui.draftSaveOk&&ui.draftSavedAt?ui.draftSavedAt:new Date().toISOString(),draft:ui.draft}:raw?JSON.parse(raw):null;
+      if(record)snapshot.strengthDraft=portableDraft(record,snapshot);
+    }catch(_){draftIncluded=false;}
+    download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');
+    notify((planIncluded&&draftIncluded?'Backup exportado.':'Histórico exportado com ressalvas.')+
+      (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+
+      (draftIncluded?'':' Rascunho de musculação não incluído; preserve o treino no aparelho de origem.')+
+      ' Guarde em local seguro.');
+  }
   function exportForAI(){
     // Generate a single analysis file on-device. FORJA never uploads this data.
     let strengthDraft=null;
@@ -2671,6 +2736,10 @@
         watchBioimpedance:(state.bioimpedance||[]).length,stepDays:(state.activitySteps||[]).length,healthMonths:(state.healthMonthly||[]).length,reportedWeightDays:(state.healthWeightReports||[]).length,meals:(state.nutrition?.entries||[]).length},
       state:copy(state),strengthDraft,
     };
+    // The complete imported prescription is not part of the legacy analysis
+    // export. Only explicit backup/plan export includes the original document.
+    delete payload.state.nutrition.localMealPlan;
+    payload.interpretation.push('O documento integral do plano alimentar local foi excluído desta exportação de análise; o backup JSON inclui esse documento.');
     download('forja-todos-dados-para-ia-'+today()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
     notify('Exportação gerada no aparelho. Confira a pasta Downloads e proteja o arquivo.');
   }
@@ -2698,7 +2767,9 @@
     const newWeights=incoming.weights.filter(item=>!existingDates.has(item.date)&&!existingWeightIds.has(item.id));
     return {
       ...incoming,...current,
-      settings:current.settings,
+      settings:current.settings.goalMode===undefined&&current.settings.startWeight===null&&current.settings.targetWeight===null&&current.settings.goalDate===null?
+        {...current.settings,startWeight:incoming.settings.startWeight,targetWeight:incoming.settings.targetWeight,goalDate:incoming.settings.goalDate,
+          ...(incoming.settings.goalMode!==undefined?{goalMode:incoming.settings.goalMode}:{})}:current.settings,
       referenceDefaultsVersion:Math.max(current.referenceDefaultsVersion||0,incoming.referenceDefaultsVersion||0),
       abdomenDefaultsVersion:Math.max(current.abdomenDefaultsVersion||0,incoming.abdomenDefaultsVersion||0),
       plankDefaultsVersion:Math.max(current.plankDefaultsVersion||0,incoming.plankDefaultsVersion||0),
@@ -2721,11 +2792,15 @@
     };
   }
   async function importJSON(file) {
+    // Clear the picker on completion, including cancellation or failure.
+    const input=document.getElementById('import-file');
     if(!file)return;
-    if(file.size>5*1024*1024)return notify('Arquivo muito grande (limite de 5 MB).');
+    if(file.size>5*1024*1024){if(input)input.value='';return notify('Arquivo muito grande (limite de 5 MB).');}
     try{
       const parsed=JSON.parse(await file.text());
       if(!validState(parsed))throw new Error('Estrutura incompatível');
+      const incomingDraft=Object.hasOwn(parsed,'strengthDraft')?portableDraft(parsed.strengthDraft,parsed):null;
+      delete parsed.strengthDraft; // envelope field, not part of the primary archive
       M.ensureArchive(parsed);
       NUTRITION.ensureArchive(parsed);
       if(!M.validArchive(parsed.muay))throw new Error('Histórico de Muay Thai inválido');
@@ -2736,28 +2811,38 @@
         state.weights.filter(item=>!item.initial).length+(state.bodyMeasurements||[]).length+
         (state.nutrition?.entries||[]).length+(state.nutrition?.foods||[]).length+
         (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length;
-      const hasCurrent=existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||(state.nutrition.settings.targets||[]).length>0;
+      // First-run defaults are not saved user records. They must not win over
+      // a complete backup. Conversely, a persisted archive with only preferences
+      // still deserves protection, even without a single recorded session.
+      const persisted=localStorage.getItem(KEY)!==null;
+      const hasLocalDraft=Boolean(ui.draft)||localStorage.getItem(DRAFT_KEY)!==null;
+      const hasCurrent=persisted||existing>0||hasLocalDraft||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined;
       const action=hasCurrent?'mesclados aos atuais (sem substituir registros de mesmo ID)':
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
         ' Muay Thai, '+parsed.weights.length+' pesagem(ns) e '+
         (parsed.bodyMeasurements||[]).length+' medição(ões) corporais';
       if(!confirm('Importar '+counts+'? Os registros serão '+action+'. '+
+        (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
+        (incomingDraft?(hasLocalDraft?'O rascunho deste aparelho será mantido. ':'O backup contém um rascunho de musculação; será restaurado se compatível. '):'')+
         'A FORJA preserva as informações legadas sem completar dados antigos. '+
         'Se houver treinos novos no aparelho, recomendamos exportar um backup antes.'))return;
-      const oldState=state;
-      state=hasCurrent?mergeImportedHistory(state,parsed):parsed;
-      DATA.ensureAbdomen(state);
-      DATA.ensurePlank(state);
-      DATA.ensureUpperBalance(state);
-      if(!validState(state)||!M.validArchive(state.muay)){state=oldState;throw new Error('Falha ao validar estado mesclado.');}
+      // Prepare and validate an isolated candidate before changing live state.
+      // Merge helpers can retain nested references, so clone the candidate before
+      // migrations. Failure cannot mutate the currently loaded records.
+      const next=hasCurrent?copy(mergeImportedHistory(state,parsed)):parsed;
+      DATA.ensureAbdomen(next);
+      DATA.ensurePlank(next);
+      DATA.ensureUpperBalance(next);
+      if(!validState(next)||!M.validArchive(next.muay))throw new Error('Falha ao validar estado mesclado.');
+      const oldState=state;state=next;
       if(!save()){state=oldState;return notify('Importação não concluída. Seu histórico anterior foi mantido.');}
-      if(!hasCurrent)clearDraft();
+      const draftResult=restorePortableDraft(incomingDraft);
       muayMode=false;ui.editor=null;ui.tab='home';render();
-      notify(hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.');
+      notify((hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.')+draftResult);
     }catch(err){console.warn('Importação não concluída',err);
       notify('Não foi possível importar: verifique o backup FORJA e os registros informados.');}
-    document.getElementById('import-file').value='';
+    finally{if(input)input.value='';}
   }
   function commitSessionCatalogChoice(id){
     const mode=catalogContext();
@@ -3719,7 +3804,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science13',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan6',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

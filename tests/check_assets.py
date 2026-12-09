@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 text_assets = [
     'index.html', 'styles.css', 'app.js', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js',
-    'muay-visuals.js', 'muay.js', 'calendar.js', 'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition.js', 'nutrition-catalog.js', 'nutrition-prescription-data.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'sw.js', 'evidence-library.js', 'docs/evidence-register.json', 'manifest.webmanifest', 'README.md',
+    'muay-visuals.js', 'muay.js', 'calendar.js', 'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-prescription-data.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'sw.js', 'evidence-library.js', 'docs/evidence-register.json', 'manifest.webmanifest', 'README.md',
     'tests/engine.test.cjs', 'tests/smoke_browser.py'
 ]
 for path in text_assets:
@@ -16,12 +16,14 @@ for path in text_assets:
     assert '\x00' not in content, f'{path} contains binary or null data'
 
 index = (root / 'index.html').read_text(encoding='utf-8')
-for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./nutrition.js', './nutrition-catalog.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './app.js', './styles.css', './manifest.webmanifest']:
+for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./nutrition-plan-contract.js', './nutrition.js', './nutrition-catalog.js', './nutrition-photo.js', './nutrition-photo-ui.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './app.js', './styles.css', './manifest.webmanifest']:
     assert path in index, f'index.html must reference {path}'
 
 prescription=json.loads((root / 'nutrition-prescription.json').read_text(encoding='utf-8'))
-assert prescription['source']['pages']==13
-assert len(prescription['fruits']['equivalents'])==52
+assert prescription == {'schemaVersion': 2, 'meals': {}}, 'Public runtime must not bundle a personal meal plan'
+fixture = json.loads((root / 'tests/fixtures/synthetic-meal-plan.json').read_text(encoding='utf-8'))
+assert fixture['source']['type'] == 'synthetic-test'
+assert len(fixture['meals']['breakfast'][0]['groups'][3]['choices']) == 52
 manifest = json.loads((root / 'manifest.webmanifest').read_text(encoding='utf-8'))
 assert manifest['start_url'] == './'
 assert manifest['scope'] == './'
@@ -37,11 +39,11 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261207-science13'
+release = '20261208-local-plan6'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
-          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition.js', 'nutrition-catalog.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'app.js']
+          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'app.js']
 for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'

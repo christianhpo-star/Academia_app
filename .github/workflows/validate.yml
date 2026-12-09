@@ -49,8 +49,11 @@ jobs:
           node --check goal-planner.js
           node --check reminders.js
           node --check daily-routine.js
+          node --check nutrition-plan-contract.js
           node --check nutrition.js
           node --check nutrition-catalog.js
+          node --check nutrition-photo.js
+          node --check nutrition-photo-ui.js
           node --check nutrition-prescription-data.js
           node --check nutrition-presets.js
           node --check nutrition-balance.js
@@ -71,7 +74,7 @@ jobs:
         run: python3 tests/check_assets.py
       - name: Test progression rules
         if: steps.scope.outputs.level == 'full'
-        run: node --test tests/training-sets.test.cjs tests/abdomen-plan.test.cjs tests/plank-timed.test.cjs tests/upper-balance-plan.test.cjs tests/cardio.test.cjs tests/daily-routine.test.cjs tests/reminders.test.cjs tests/goal-planner.test.cjs tests/health-import.test.cjs tests/activity.test.cjs tests/nutrition-goals.test.cjs tests/nutrition-balance.test.cjs tests/engine.test.cjs tests/muay.test.cjs tests/muay-visuals.test.cjs tests/muay-quick.test.cjs tests/free-workout.test.cjs tests/calendar.test.cjs tests/flex.test.cjs tests/catalog-session.test.cjs tests/catalog-expansion.test.cjs tests/exercise-anatomy.test.cjs tests/muscle-history.test.cjs tests/muscle-map.test.cjs tests/dose.test.cjs tests/focus.test.cjs tests/catalog-advice.test.cjs tests/body-measures.test.cjs tests/nutrition.test.cjs tests/nutrition-catalog.test.cjs tests/joelho-frango.test.cjs tests/hamburgao-assado.test.cjs tests/nutrition-presets.test.cjs tests/performance-trends.test.cjs tests/nutrition-ui.test.cjs tests/evolution-dashboard.test.cjs tests/share-summary.test.cjs tests/training-balance.test.cjs tests/catalog-recommendations.test.cjs tests/evidence-library.test.cjs
+        run: node --test tests/training-sets.test.cjs tests/abdomen-plan.test.cjs tests/plank-timed.test.cjs tests/upper-balance-plan.test.cjs tests/cardio.test.cjs tests/daily-routine.test.cjs tests/reminders.test.cjs tests/goal-planner.test.cjs tests/health-import.test.cjs tests/activity.test.cjs tests/nutrition-goals.test.cjs tests/nutrition-balance.test.cjs tests/engine.test.cjs tests/muay.test.cjs tests/muay-visuals.test.cjs tests/muay-quick.test.cjs tests/free-workout.test.cjs tests/calendar.test.cjs tests/flex.test.cjs tests/catalog-session.test.cjs tests/catalog-expansion.test.cjs tests/exercise-anatomy.test.cjs tests/muscle-history.test.cjs tests/muscle-map.test.cjs tests/dose.test.cjs tests/focus.test.cjs tests/catalog-advice.test.cjs tests/body-measures.test.cjs tests/nutrition.test.cjs tests/nutrition-catalog.test.cjs tests/joelho-frango.test.cjs tests/hamburgao-assado.test.cjs tests/nutrition-presets.test.cjs tests/nutrition-local-plan.test.cjs tests/performance-trends.test.cjs tests/nutrition-ui.test.cjs tests/evolution-dashboard.test.cjs tests/share-summary.test.cjs tests/training-balance.test.cjs tests/catalog-recommendations.test.cjs tests/evidence-library.test.cjs
       - name: Install browser smoke dependencies
         if: steps.scope.outputs.level != 'docs'
         run: |

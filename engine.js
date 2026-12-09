@@ -265,12 +265,14 @@
       .slice(0, limit);
   }
   function progress(weights, start, goal) {
-    const latest = [...(weights || [])].sort((a,b)=> (b.date || '').localeCompare(a.date || ''))[0];
-    const current = latest ? Number(latest.weight) : Number(start);
-    const lost = Number(start) - current;
-    const total = Number(start) - Number(goal);
-    return { current, lost: roundWeight(lost), remaining: roundWeight(current - Number(goal)),
-      percent: total > 0 ? Math.max(0, Math.min(100, Math.round(lost / total * 100))) : 0 };
+    const weight=v=>{const n=cleanNumber(v);return n!==null&&n>0?n:null;};
+    const latest = [...(weights || [])].filter(row=>row&&weight(row.weight)!==null).sort((a,b)=> (b.date || '').localeCompare(a.date || ''))[0];
+    const initial=weight(start),target=weight(goal);
+    const current = latest ? weight(latest.weight) : initial;
+    const lost = initial!==null&&current!==null?initial-current:null;
+    const total = initial!==null&&target!==null?initial-target:null;
+    return { current, lost: lost===null?null:roundWeight(lost), remaining: current!==null&&target!==null?roundWeight(current-target):null,
+      percent: lost===null||total===null?null:total>0?Math.max(0, Math.min(100, Math.round(lost / total * 100))):0 };
   }
   const api = { workSets, historyOf, topSet, cleanNumber, formatWeight, successful, kneeSafe, recommend, pendingWorkouts, nextWorkout, compareSet, estimateStrength, entryStrength, strengthSeries, exerciseStrength, groupStrength, strengthLeaders, progress };
   root.AcademiaEngine = api;

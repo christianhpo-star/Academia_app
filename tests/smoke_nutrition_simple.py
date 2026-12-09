@@ -181,7 +181,8 @@ def main():
         errors = []
         screenshots = ROOT / 'screenshots'
         screenshots.mkdir(exist_ok=True)
-        page = open_app(context, {}, errors)
+        fixture=json.loads((ROOT/'tests/fixtures/synthetic-meal-plan.json').read_text(encoding='utf-8'))
+        page = open_app(context, {}, errors, prescription=fixture)
         page.on('dialog', lambda dialog: dialog.accept())
         # The first-run defaults live in memory until an ordinary save. Persist
         # the canonical fixture through a non-meal action, as the shared helper
@@ -200,7 +201,8 @@ def main():
         assert page.locator('#screen [data-plan-choice]').count() == 0
         assert page.locator('#screen .nd-metabolism, #screen .nd-balance').count() == 0
         assert 'Sem registros' in page.locator('#screen').inner_text()
-        assert '2.170' in page.locator('#screen').inner_text()
+        assert 'Meta não informada' in page.locator('#screen').inner_text()
+        assert targets == []
         assert not page.locator('#screen .nd-meal-details[open]').count()
         for width in (320, 390):
             page.set_viewport_size({'width': width, 'height': 844})
@@ -223,7 +225,7 @@ def main():
         assert entries(page) == before
         assert not state(page)['nutrition'].get('draft')
         assert state(page)['nutrition']['settings']['targets'] == targets
-        recipe = page.locator('[data-recipe-card="breakfast-shake"]')
+        recipe = page.locator('[data-recipe-card="fixture-shake"]')
         recipe.locator('summary').first.click()
         assert recipe.locator('[data-plan-choice][data-group="3"] option').count() == 52
         recipe.locator('[data-nd="plan-adjust"]').click()

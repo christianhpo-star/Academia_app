@@ -5,9 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text(encoding='utf-8'))
 HTML=re.sub(r'<link rel="stylesheet" href="./styles.css\?v=[^"]+" />','',HTML)
-SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js',
- 'catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js',
- 'goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-prescription-data.js','nutrition-presets.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','performance-trends.js','cardio.js','app.js']
+SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8'))
 with sync_playwright() as p:
     browser_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
     opts={'headless':True,'args':['--no-sandbox']}
@@ -39,7 +37,7 @@ with sync_playwright() as p:
     page.locator('#goal-form button[type="submit"]').click()
     saved=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')"))
     assert saved['settings']['goalMode']=='muscle_gain'
-    assert len(saved['nutrition']['settings'].get('targets',[]))==1 and saved['nutrition']['settings']['targets'][0]['source']=='manual'
+    assert saved['nutrition']['settings'].get('targets',[])==[], 'Changing a body goal must never assign nutrition targets'
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('.evo-more-tools > summary').click()
     assert page.locator('.goal-plan-card').count()==1

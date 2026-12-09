@@ -34,7 +34,7 @@ def open_app(context, storage, errors):
       });
     }""", storage)
     page.add_style_tag(path=str(ROOT / 'styles.css'))
-    for script in ['data.js', 'training-sets.js', 'engine.js', 'muay.js', 'calendar.js', 'flex.js','free-workout.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js','activity.js','health-import.js', 'nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js', 'nutrition-catalog.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js','cardio.js','app.js']:
+    for script in re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8')):
         page.add_script_tag(path=str(ROOT / script))
     page.wait_for_selector('#screen h1')
     expand_workout(page)
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     if chrome:
         kwargs['executable_path'] = chrome
     browser = p.chromium.launch(**kwargs)
-    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='pt-BR')
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='pt-BR', accept_downloads=True)
     errors = []
     page = open_app(context, {}, errors)
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
@@ -68,7 +68,9 @@ with sync_playwright() as p:
     assert not indicator.evaluate('node => node.classList.contains("save-error")')
     assert 'forja.academia.draft.v1' in storage_snapshot(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
-    assert supino.locator('[data-field="load"]').nth(0).input_value() == '20'
+    assert supino.locator('[data-field="load"]').nth(0).input_value() == ''
+    for i, load in enumerate(['14','16','18','18']):
+        supino.locator('[data-field="load"]').nth(i).fill(load)
     supino.locator('[data-field="reps"]').nth(0).fill('12')
     supino.locator('[data-field="rir"]').nth(0).fill('5')
     supino.locator('[data-field="reps"]').nth(3).fill('10')
@@ -76,7 +78,105 @@ with sync_playwright() as p:
     page.locator('[data-draft-meta="notes"]').fill('Muay Thai antes do treino; fadiga moderada')
     raw = storage_snapshot(page).get('forja.academia.draft.v1')
     assert raw and '"planId":"B"' in raw and '"reps":"10"' in raw
+    # Leaving a focused textarea fires change after input and legitimately
+    # updates the autosave timestamp. Verify that it preserves the draft, then
+    # take the exact byte snapshot used to test navigation and export purity.
+    page.locator('[data-draft-meta="notes"]').blur()
     snapshot = storage_snapshot(page)
+    settled = json.loads(snapshot['forja.academia.draft.v1'])
+    assert settled['draft'] == json.loads(raw)['draft']
+    assert json.loads(raw)['savedAt'] <= settled['savedAt']
+    # Portable backup includes active work even with no completed history.
+    page.locator('.top-settings').click()
+    assert storage_snapshot(page) == snapshot
+    with page.expect_download() as exported:
+        page.locator('[data-action="export-json"]').click()
+    backup=json.loads(exported.value.path().read_text(encoding='utf-8'))
+    record=backup['strengthDraft']
+    assert record == settled
+    assert storage_snapshot(page)==snapshot
+    assert backup['sessions']==[]
+
+    def restore(target, document, accept=True, expect_dialog=True):
+        target.locator('.top-settings').click()
+        dialogs = []
+
+        def confirm_import(dialog):
+            dialogs.append(dialog.type)
+            if accept and expect_dialog:
+                dialog.accept()
+            else:
+                dialog.dismiss()
+
+        # Invalid backups must fail before confirmation. Scope the listener to
+        # this operation so it cannot accept a later, unrelated import.
+        target.on('dialog', confirm_import)
+        try:
+            target.locator('#import-file').set_input_files({
+                'name':'synthetic-workout-backup.json','mimeType':'application/json',
+                'buffer':json.dumps(document,ensure_ascii=False).encode('utf-8')})
+            target.wait_for_function("document.getElementById('import-file').value === ''",timeout=10000)
+        finally:
+            target.remove_listener('dialog', confirm_import)
+        assert dialogs == (['confirm'] if expect_dialog else []), dialogs
+
+    target=open_app(context,{},errors)
+    restore(target,backup,accept=False)
+    assert storage_snapshot(target)=={}
+    malformed=copy.deepcopy(backup)
+    malformed['strengthDraft']['draft']['entries']['missing-exercise']={'id':'missing-exercise','sets':[{}]}
+    restore(target,malformed,expect_dialog=False)
+    assert storage_snapshot(target)=={}
+    assert 'Não foi possível importar' in target.locator('#toast').inner_text()
+    target.evaluate("""() => {
+      const setter=localStorage.setItem.bind(localStorage);
+      localStorage.setItem=(k,v)=>{if(k==='forja.academia.v1')throw Error('synthetic quota');setter(k,v);};
+    }""")
+    restore(target,backup)
+    assert storage_snapshot(target)=={}
+    target.close()
+
+    # Fail only the separate draft write. The backup must remain retryable.
+    target=open_app(context,{},errors)
+    target.evaluate("""() => {
+      const setter=localStorage.setItem.bind(localStorage);
+      window.__originalSetter=setter;
+      localStorage.setItem=(k,v)=>{if(k==='forja.academia.draft.v1')throw Error('synthetic quota');setter(k,v);};
+    }""")
+    restore(target,backup)
+    assert 'rascunho não foi gravado' in target.locator('#toast').inner_text()
+    partial=storage_snapshot(target)
+    assert 'forja.academia.draft.v1' not in partial
+    assert 'strengthDraft' not in json.loads(partial['forja.academia.v1'])
+    target.evaluate("localStorage.setItem=window.__originalSetter")
+    restore(target,backup)
+    assert 'Rascunho de musculação restaurado' in target.locator('#toast').inner_text()
+    restored=storage_snapshot(target)
+    assert json.loads(restored['forja.academia.draft.v1'])==record
+    assert json.loads(restored['forja.academia.v1'])['sessions']==[]
+    target.close()
+    target=open_app(context,restored,errors)
+    assert 'Treino recuperado após interrupção.' in target.locator('#screen').inner_text()
+    target_supino=target.locator('[data-exercise="supino-halteres"]')
+    assert target_supino.locator('[data-field="reps"]').nth(3).input_value()=='10'
+    target_supino.locator('[data-field="reps"]').nth(3).fill('9')
+    target_supino.locator('[data-field="reps"]').nth(3).blur()
+    current=storage_snapshot(target)['forja.academia.draft.v1']
+    assert json.loads(current)['draft']['entries']['supino-halteres']['sets'][3]['reps']=='9'
+    restore(target,backup)
+    assert 'Rascunho deste aparelho mantido' in target.locator('#toast').inner_text()
+    assert storage_snapshot(target)['forja.academia.draft.v1']==current
+    legacy=copy.deepcopy(backup)
+    del legacy['strengthDraft']
+    restore(target,legacy)
+    assert storage_snapshot(target)['forja.academia.draft.v1']==current
+    target.close()
+
+    clean=open_app(context,{},errors)
+    restore(clean,backup)
+    assert 'Rascunho de musculação restaurado' in clean.locator('#toast').inner_text()
+    assert json.loads(storage_snapshot(clean)['forja.academia.draft.v1'])==record
+    clean.close()
     page.close()
     page = open_app(context, snapshot, errors)
     assert 'Treino recuperado após interrupção.' in page.locator('#screen').inner_text()
@@ -99,7 +199,7 @@ with sync_playwright() as p:
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
     page.locator('.history-details summary').first.click()
-    assert '25 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
+    assert '18 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
     page.get_by_role('button', name='Início', exact=True).click()
     home = page.locator('#screen').inner_text()
     assert 'Bloco A' in home
@@ -113,7 +213,7 @@ with sync_playwright() as p:
     supino = page.locator('[data-exercise="supino-halteres"]')
     prior=supino.locator('.previous-workout-reference').last
     assert prior.locator('.history-metric').count()==3
-    assert '25' in prior.locator('.history-metric').first.inner_text()
+    assert '18' in prior.locator('.history-metric').first.inner_text()
     assert '10' in prior.locator('.history-metric').nth(1).inner_text()
     assert 'REFERÊNCIA ANTERIOR' in prior.inner_text()
     supino.locator('[data-field="reps"]').nth(3).fill('12')
@@ -149,6 +249,7 @@ with sync_playwright() as p:
     failed.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(failed)
     failed_supino = failed.locator('[data-exercise="supino-halteres"]')
+    failed_supino.locator('[data-field="load"]').nth(1).fill('16')
     failed_supino.locator('[data-field="reps"]').nth(1).fill('10')
     failed_supino.locator('[data-field="rir"]').nth(1).fill('2')
     failed.evaluate("""() => {

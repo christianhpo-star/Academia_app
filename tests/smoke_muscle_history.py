@@ -26,7 +26,7 @@ TODAY = date(2026, 11, 22)
 NOW = datetime(2026, 11, 22, 15, 0, tzinfo=timezone.utc)
 
 
-def open_app(context, stored, errors):
+def open_app(context, stored, errors, prescription=None):
     page = context.new_page()
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.clock.set_fixed_time(NOW)
@@ -48,7 +48,10 @@ def open_app(context, stored, errors):
     }""", stored)
     page.add_style_tag(path=str(ROOT / 'styles.css'))
     for script in SCRIPTS:
-        page.add_script_tag(path=str(ROOT / script))
+        if script == 'nutrition-prescription-data.js' and prescription is not None:
+            page.add_script_tag(content='window.ForjaPrescription='+json.dumps(prescription)+';')
+        else:
+            page.add_script_tag(path=str(ROOT / script))
     page.locator('#screen h1').wait_for(timeout=12000)
     return page
 

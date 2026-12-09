@@ -2769,3 +2769,26 @@ html:has(.nd-editor[open]){overflow:hidden}
 
 /* science13: useful inline guidance, not a second review list. */
 .science-inline-hint{display:flex;align-items:flex-start;gap:5px;color:#b6cbdc;font-size:12px;line-height:1.4;margin:5px 0 0;min-width:0;overflow-wrap:anywhere}.science-inline-hint svg{flex:0 0 16px;margin-top:1px;color:var(--blue)}.science-inline-hint span{min-width:0}.plan-exercise-item .science-inline-hint{font-size:12px}.catalog-detail-card .science-inline-hint{margin:0}.science-choice{gap:3px}.science-choice-row{padding:6px 0}.science-choice h2{margin:0}.plan-editor-accordion>summary small{max-width:65%;text-align:right;white-space:normal;line-height:1.3}
+
+/* Meal photo: one existing dialog, local image preview and compact review. */
+.nd-simple .nd-meal-top:has(.nd-photo-card-button){grid-template-columns:36px minmax(0,1fr) 44px 44px;gap:5px}
+.nd-photo-card-button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--forja-radius-control,12px);background:var(--card2);color:var(--lime);padding:0}
+.nd-photo-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end}
+.nd-photo-trigger{min-height:44px;padding:8px 10px;white-space:nowrap;color:var(--lime)}
+.nd-photo-panel{display:grid;gap:9px;padding:6px 0 8px}
+.nd-photo-panel h3{margin:0;font-size:16px}
+.nd-photo-panel p{margin:0;overflow-wrap:anywhere}
+.nd-photo-panel .field input{min-width:0}
+.nd-photo-image{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:var(--forja-radius-control,12px);background:var(--bg)}
+.nd-photo-actions,.nd-photo-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nd-photo-actions button{min-width:0;padding:8px 6px;min-height:44px}
+.nd-photo-totals>div{min-width:0;display:grid;gap:3px;background:var(--card2);border:1px solid var(--line);border-radius:var(--forja-radius-control,12px);padding:9px}
+.nd-photo-totals small{font-size:11px;color:var(--muted)}
+.nd-photo-totals strong{font-size:19px;line-height:1.2;color:var(--lime);font-variant-numeric:tabular-nums}
+.nd-photo-totals>div+div strong{color:var(--blue)}
+.nd-photo-row{display:grid;grid-template-columns:minmax(0,1fr) 86px 44px;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.nd-photo-row strong{font-size:13px;overflow-wrap:anywhere}
+.nd-photo-row button{min-width:44px;min-height:44px;padding:0;font-size:22px}
+.nd-photo-result{width:100%;min-height:44px;display:block;text-align:left;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:var(--forja-radius-control,12px);padding:8px 10px;margin-bottom:5px}
+.nd-photo-choice{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:var(--forja-radius-control,12px)}
+@media(max-width:355px){.nd-simple .nd-meal-top:has(.nd-photo-card-button){grid-template-columns:32px minmax(0,1fr) 44px 44px;gap:4px}.nd-photo-row{grid-template-columns:minmax(0,1fr) 78px 44px}}
