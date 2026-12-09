@@ -82,6 +82,25 @@ with sync_playwright() as p:
     assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
     lib.locator('summary').first.click()
     assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
+    # Browser globals and local consultation: real exposure, no transfer or writes.
+    assert page.evaluate("""()=>{const r=ForjaDose.recoveryContext({today:'2026-12-08',
+      muaySessions:[{day:'2026-12-08',intensity:8,activities:[{category:'exhaustion',movement:'soco'}]}]});
+      return r.regions.includes('sideDelts')&&!r.unmappedDemanding&&r.blockOptional;}""")
+    panel=page.locator('.ai-panel')
+    assert panel.is_visible() and not panel.evaluate('node=>node.open')
+    panel.locator('summary').click()
+    panel.locator('#ai-consultation-intent').select_option('recovery')
+    panel.get_by_role('button',name='Preparar consulta').click()
+    result=panel.locator('#ai-consultation-text')
+    assert result.is_visible() and result.get_attribute('readonly') is not None
+    assert 'FORJA_AI_TRAINING_CONTEXT_V1' in result.input_value()
+    assert 'schumann-2022-concurrent' in result.input_value()
+    assert 'Revise o contexto de recuperação' in result.input_value()
+    assert page.evaluate('JSON.stringify(window.__testStorage)')==baseline
+    for width in (320,390):
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.screenshot(path=str(shots/f'catalog-ai-settings-{width}.png'),full_page=True)
     assert not errors,errors
     browser.close()
 print('PASS science: optional settings library, inline guidance, responsive widths, read-only data, search and edit continuity')

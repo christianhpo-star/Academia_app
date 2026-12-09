@@ -207,3 +207,101 @@ test('blank sets from an active draft do not masquerade as training volume',()=>
  assert.equal(proposal.todaySets,0);
  assert.equal(proposal.sets,2);
 });
+
+test('science14 ranks reviewed families once per region, without removing choices',()=>{
+ const options=F.options(DATA.exercises);
+ const ids=['encolhimento-halteres','encolhimento-barra','encolhimento-smith','encolhimento-polia'];
+ const variants=options.filter(x=>ids.includes(x.id));
+ const context=C.status(args);
+ assert.ok(variants.every(x=>C.forExercise(x,context)));
+ const result=C.ranked(variants,context,3);
+ assert.equal(result.size,1);
+ assert.equal(variants.length,4);
+ const advice=[...result.values()][0];
+ assert.equal(advice.movement.familyId,'shrug');
+ assert.ok(advice.evidence.sourceIds.includes('pelland-2026-dose'));
+ assert.ok(advice.evidence.sources.some(x=>x.pmid==='34757594'));
+ const detached=C.evidenceBasis(variants[0]);
+ detached.sources[0].title='changed';
+ assert.notEqual(C.evidenceBasis(variants[0]).sources[0].title,'changed');
+});
+test('science14 distinguishes planned and performed variants, not equivalent loads',()=>{
+ const options=F.options(DATA.exercises),ex=options.find(x=>x.id==='encolhimento-smith');
+ const id='encolhimento-halteres';
+ const draft={planId:'A',entries:{[id]:{id,sets:[{load:10,reps:''}]}},skipped:[]};
+ const before=structuredClone(draft);
+ const context=C.status({...args,draft});
+ const relation=C.movementRelation(ex,context);
+ assert.equal(relation.kind,'review-overlap');
+ assert.deepEqual(relation.related,[{id,planned:true,performed:0}]);
+ const saved={id:'shrug-today',day:args.today,entries:[work(id)]};
+ const actual=C.status({...args,strengthSessions:[...sessions,saved,saved]});
+ assert.equal(actual.workload.byExercise[id].today,3);
+ assert.deepEqual(C.movementRelation(ex,actual).related,[{id,planned:false,performed:3}]);
+ assert.equal(C.movementRelation({...ex,name:'Personalizado'},context).kind,'unreviewed');
+ assert.deepEqual(draft,before);
+});
+test('science14 uses reported Muay exposure without converting it to strength sets',()=>{
+ const options=F.options(DATA.exercises);
+ const ex=options.find(x=>x.id==='elevacao-lateral-maquina');
+ const trap=options.find(x=>x.id==='encolhimento-barra');
+ assert.ok(C.forExercise(ex,C.status(args)));
+ const session={id:'m1',day:args.today,intensity:8,fatigue:'normal',
+  activities:[{category:'exhaustion',movement:'soco'}]};
+ const context=C.status({...args,muaySessions:[session,session]});
+ assert.equal(context.workload.muayToday,1);
+ assert.equal(context.workload.today.sets,0);
+ assert.ok(context.recovery.regions.includes('sideDelts'));
+ assert.equal(context.recovery.unmappedDemanding,false);
+ assert.equal(C.forExercise(ex,context),null);
+ assert.ok(C.forExercise(trap,context));
+ const unknown=C.status({...args,muaySessions:[{id:'unknown',day:args.today}]});
+ assert.equal(unknown.recovery.unknownEffortSessions,1);
+ assert.equal(unknown.recovery.demandingSessions,0);
+ assert.ok(C.forExercise(ex,unknown));
+ const incomplete=C.status({...args,muaySessions:[{id:'unknown',day:args.today,intensity:9}]});
+ assert.equal(incomplete.recovery.unmappedDemanding,true);
+ assert.equal(C.forExercise(trap,incomplete),null);
+ assert.equal(C.prescription({...args,exercise:trap,context,muaySessions:[session]}).recovery.demandingSessions,1);
+});
+
+test('science15 shares the recovery guard across catalog, dose, balance and progression',()=>{
+ const E=require('../engine.js'),AD=require('../catalog-advice.js'),BAL=require('../training-balance.js');
+ const ex=DATA.exercises.find(x=>x.id==='supino-halteres');
+ const muaySessions=[{id:'m',day:'2026-11-21',intensity:5,fatigue:'normal'}];
+ const inputs={...args,muaySessions};
+ const context=C.status(inputs);
+ assert.deepEqual(context.recovery,DOSE.recoveryContext(inputs));
+ assert.equal(context.recovery.blockOptional,true);
+ const history=['2026-11-18','2026-11-20'].map((day,i)=>({id:'load'+i,day,timestamp:day+'T12:00:00Z',
+   entries:[{id:ex.id,sets:[{load:25,reps:ex.high,rir:2,warmup:false}]}]}));
+ assert.equal(E.recommend(ex,history).level,'increase');
+ const reason=DOSE.recoverySignal({...inputs,profile:DOSE.MAP[ex.id]});
+ assert.equal(E.recommend(ex,history,reason).level,'protect');
+ assert.equal(E.recommend(ex,history,reason).next,25);
+ const draft={planId:'B',energy:'leve',entries:{[ex.id]:work(ex.id)},skipped:[]};
+ assert.equal(DOSE.analyze({...inputs,draft}).candidates.length,0);
+ assert.equal(BAL.evaluate({...inputs,draft}).recommendations.length,0);
+ const advice=AD.suggest({...inputs,draft,dose:DOSE,mode:'extra',options:F.options(DATA.exercises,draft)});
+ assert.equal(advice.recommendations.length,0);
+});
+test('science15 local AI consultation is minimized, detached and does not export notes or full backup',()=>{
+ const AI=require('../ai-context.js'),ex=DATA.exercises.find(x=>x.id==='supino-halteres');
+ const inputs={...args,exercises:[{...ex,active:true},{...ex,id:'private-id',name:'private-name',active:true}],
+   settings:{goalMode:'recomposition',medication:'secret-medication',notes:'private-note'},
+   strengthSessions:[{id:'private-session',day:args.today,notes:'private-note',entries:[work(ex.id)]}],
+   muaySessions:[{id:'private-muay',day:args.today,intensity:8,activities:[{category:'exhaustion',movement:'soco'}]}]};
+ const before=structuredClone(inputs);
+ const context=AI.build(inputs),prompt=AI.prepare({...inputs,intent:'recovery'});
+ assert.equal(context.format,'FORJA_AI_TRAINING_CONTEXT_V1');
+ assert.equal(context.history.sets7,3);
+ assert.equal(context.plan.length,1);
+ assert.equal(context.omittedCustomizedExercises,1);
+ assert.equal(context.plan[0].recordedSets7,3);
+ assert.ok(context.recovery.regions.includes('sideDelts'));
+ assert.ok(context.references.some(x=>x.id==='schumann-2022-concurrent'));
+ assert.match(prompt,/Revise o contexto de recuperação/);
+ assert.doesNotMatch(prompt,/private-id|private-name|private-note|secret-medication|private-session|private-muay/);
+ assert.deepEqual(inputs,before);
+ assert.match(AI.renderPanel(),/sem modelo conectado/);
+});

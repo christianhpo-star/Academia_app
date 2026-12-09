@@ -35,7 +35,7 @@
     // Falta de relato explicito, mesmo com joelheira, nunca libera aumento automatico.
     return item.entry.pain === 0 && item.session.kneeNextDay === 0;
   }
-  function recommend(ex, sessions) {
+  function recommend(ex, sessions, recoveryReason=null) {
     const h = historyOf(sessions, ex.id);
     if (SETS.allowsZero(ex)) {
       const elastic=ex.id.endsWith('-elastico'),timed=SETS.isTimed(ex);
@@ -95,6 +95,9 @@
       return { ...base, level: 'confirm', title: 'Confirme mais uma sessão',
         explanation: 'Você atingiu a meta uma vez. Repita com boa técnica e recuperação antes de aumentar.' };
     }
+    // Only gate an otherwise justified increase; the historic calculation and
+    // the original load remain unchanged. The caller rechecks at application.
+    if(recoveryReason)return {...base,level:'protect',title:'Mantenha a carga hoje',explanation:recoveryReason};
     const candidate = roundWeight(next + Number(ex.step));
     return { ...base, level: 'increase', title: `Pode testar ${formatWeight(candidate)} ${ex.unit}`,
       next: candidate,

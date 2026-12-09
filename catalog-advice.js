@@ -76,12 +76,10 @@
       ex:lookup.get(id)||exercises.find(e=>e.id===id),
       profile:dose.MAP[id],
     })).filter(s=>s.ex&&s.profile);
-    const kneePain=isPain(settings.kneePain)||Object.values(draft.entries).some(e=>isPain(e?.pain))||
-      (draft.skipped||[]).some(s=>s.reason==='desconforto' && (lookup.get(s.id)?.knee||dose.MAP[s.id]?.direct?.includes('quadriceps')));
-    const fatigue=draft.energy==='intenso'||settings.fatigue==='alta'||(draft.skipped||[]).some(s=>s.reason==='fadiga');
-    const muayToday=(muaySessions||[]).some(s=>{
-      const a=age(today,s?.day);return a>=0&&a<=1;
-    });
+    const recovery=dose.recoveryContext({settings,draft,muaySessions,today});
+    const kneePain=recovery.joint;
+    const fatigue=recovery.fatigue;
+    const muayToday=recovery.recentSessions>0;
     const legs=['quadriceps','posteriores','gluteos'];
     const caution=kneePain?'Há registro de desconforto no joelho. Não aumente o treino de pernas; considere orientação profissional.':
       fatigue?'Fadiga elevada informada. Priorize recuperação em vez de acrescentar volume.':
@@ -90,7 +88,7 @@
     const data=dose.volume({strengthSessions,draft,today});
     if(mode==='extra'){
       const extras=extraOptions({catalogue,draft,dose,analysis});
-      result.recommendations=(!fatigue&&!muayToday) ? extras.recommendations.filter(item=>
+      result.recommendations=(!recovery.blockOptional) ? extras.recommendations.filter(item=>
         !kneePain || !intersection(dose.MAP[item.id]?.direct||[],legs)) : [];
       result.message=fatigue||muayToday?'Com fadiga elevada ou Muay Thai recente, não acrescente volume nesta sessão.':extras.message;
       if(kneePain && !result.recommendations.length)result.message='Há desconforto informado: não são oferecidos acréscimos automáticos para membros inferiores.';

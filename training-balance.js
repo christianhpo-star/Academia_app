@@ -24,13 +24,10 @@
     return dates.sort().at(-1)||null;
   }
   function risk(settings,draft,muaySessions,today){
-    const joint=Number(settings?.kneePain)>0 ||
-      Object.values(draft?.entries||{}).some(row=>Number(row.pain)>0)||
-      (draft?.skipped||[]).some(row=>row.reason==='desconforto');
-    const fatigue=settings?.fatigue==='alta'||draft?.energy==='intenso'||
-      (draft?.skipped||[]).some(row=>row.reason==='fadiga');
-    const muay=(muaySessions||[]).some(row=>{const a=age(today,row?.day);return a>=0&&a<=1;});
-    return {joint,fatigue,muay,blockNew:fatigue||muay};
+    const dose=root.ForjaDose||(node?require('./dose.js'):null);
+    const context=dose.recoveryContext({settings,draft,muaySessions,today});
+    return {joint:context.joint,fatigue:context.fatigue,muay:context.recentSessions>0,
+      blockNew:context.blockOptional};
   }
   function evaluate({strengthSessions=[],muaySessions=[],exercises=[],draft=null,settings={},today=''}={}) {
     const empty={ready:false,alerts:[],recommendations:[],caution:'',message:''};
