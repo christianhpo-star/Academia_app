@@ -15,3 +15,9 @@ Issue #98, continuação autorizada pelo responsável após definir calorias e p
 - QA Android e conexão externa pendentes. Capturas e testes de navegador são exigidos antes de declarar o fluxo validado.
 
 Teste de navegador `tests/smoke_nutrition_photo.py` usa PNG sintético, testa erro de imagem, revisão, peso inválido, cancelamento, persistência explícita, ausência de rede e capturas 320/390 px. Resultado ainda depende da CI do novo SHA; não representa reconhecimento IA real.
+
+## Retomada: correção da fixture e contrato de IA (08/12/2026)
+- A CI 48197384223 falhou no novo smoke antes de testar a foto: estado inicial em memória, chave local inexistente. A fixture agora registra passos sintéticos pelo fluxo normal já usado em smoke_nutrition_simple.py antes da leitura, sem mudar armazenamento produtivo ou afrouxar asserções.
+- Decisão do responsável: Firebase + Gemini 4 Hydrogen. O módulo `integrations/firebase-meal-photo.cjs` define o contrato portável de resposta JSON, prompt e simulação de transporte, com validação estrita, pesos desconhecidos, candidatos sem associação automática, limites, erro/cota/timeout e sem rede. Testes sintéticos agregados aos testes de nutrição existentes. Não é integração com SDK Web/Android nem reconhecimento real. O módulo não faz parte dos assets de runtime e não altera a cache.
+- Especificação consultada: https://firebase.google.com/docs/ai-logic/models e https://firebase.google.com/docs/ai-logic/generate-structured-output. A futura ponte do SDK deverá traduzir o schema portável para o SDK e preservar revisão e autorização. Gate de termos e elegibilidade do nível gratuito continua aberto; sem ativar faturamento nem transmitir fotos reais.
+- Agrupar a correção e o contrato simulado em um novo candidato da PR #99 evita uma segunda rodada integral para o mesmo objetivo. Validação do novo SHA pendente. Nenhuma mudança de plataforma Android ou autorização de merge/deploy.

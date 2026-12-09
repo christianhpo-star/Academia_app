@@ -24,6 +24,11 @@ def main():
         context = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         page = open_app(context, {}, errors)
         page.on('dialog', lambda d: d.accept())
+        # First-run defaults are in memory until an ordinary save. Use the
+        # same synthetic fixture initialization as smoke_nutrition_simple.py.
+        page.locator('#home-step-count').fill('3200')
+        page.locator('#home-steps-form button[type="submit"]').click()
+        assert KEY in snapshot(page), 'Persist the fixture before reading the saved archive'
         page.locator('#nav [data-tab="nutrition"]').click()
         initial = state(page)
         baseline = initial['nutrition']['entries']

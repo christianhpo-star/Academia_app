@@ -168,3 +168,34 @@ test('preparação local da foto usa composição do catálogo, quantidade edit�
   assert.equal(P.prepare(Array(31).fill(rows[0]),uid),null);
   assert.equal(P.prepare([{label:'A',grams:100,catalogId:'taco:2011:346'},{label:'B',grams:100,catalogId:'taco:2011:346'}],()=> 'same'),null);
 });
+
+test('contrato Firebase simulado usa Hydrogen, mantém candidatos não confirmados e não cria nutrientes',async()=>{
+  const A=require('../integrations/firebase-meal-photo.cjs');
+  let calls=0;
+  const response=JSON.stringify({items:[{label:'Arroz cozido',preparation:'cozido',grams:100,uncertainty:null},
+    {label:'Molho desconhecido',preparation:null,grams:null,uncertainty:'Sem peso visível'}]});
+  const sim=A.createSimulation({respond:cfg=>{
+    calls++;assert.equal(cfg.model,'gemini-4-hydrogen');
+    assert.equal(cfg.backend,'gemini-developer-api');
+    assert.equal(cfg.responseMimeType,'application/json');
+    assert.equal(cfg.responseSchema.properties.items.maxItems,30);
+    assert.equal(Object.hasOwn(cfg,'image'),false);
+    return response;
+  }});
+  const result=await sim.analyze();
+  assert.equal(calls,1);assert.equal(result.status,'ok');
+  assert.equal(result.requiresReview,true);
+  assert.equal(result.candidates[0].catalogId,null);
+  assert.equal(result.candidates[1].grams,null);
+  assert.equal(Object.hasOwn(result.candidates[0],'energyKcal'),false);
+  assert.deepEqual(A.parseResponse('{"items":[]}').candidates,[]);
+  assert.throws(()=>A.parseResponse('{"items":[{"label":"x","grams":10}]}'),/invalid-response/);
+  assert.throws(()=>A.parseResponse(JSON.stringify({items:[{label:'x',preparation:null,grams:-1,uncertainty:null}]})),/invalid-response/);
+  assert.throws(()=>A.parseResponse(JSON.stringify({items:[{label:'<script>',preparation:null,grams:10,uncertainty:null}]})),/invalid-response/);
+  assert.throws(()=>A.parseResponse(JSON.stringify({items:[{label:'x',preparation:null,grams:10,uncertainty:null,catalogId:'invented'}]})),/invalid-response/);
+  assert.throws(()=>A.parseResponse(' '.repeat(24001)),/invalid-response/);
+  assert.equal((await A.createSimulation({respond:()=>{throw Object.assign(Error('quota'),{status:429});}}).analyze()).status,'quota');
+  assert.equal((await A.createSimulation({respond:()=>{throw Object.assign(Error('denied'),{status:403});}}).analyze()).status,'access-denied');
+  assert.equal((await A.createSimulation({respond:()=>new Promise(()=>{}),timeoutMs:5}).analyze()).status,'timeout');
+  assert.equal((await A.createSimulation({respond:()=>'{invalid'}).analyze()).status,'invalid-response');
+});
