@@ -8,7 +8,9 @@ SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>',RAW
 HTML=re.sub(r'<script defer src="\./[^"]+"></script>','',RAW)
 HTML=re.sub(r'<link rel="stylesheet" href="\./styles\.css\?v=[^"]+" />','',HTML)
 
-def start(context,stored,errors):
+FIXTURE=json.loads((ROOT/'tests/fixtures/synthetic-meal-plan.json').read_text(encoding='utf-8'))
+
+def start(context,stored,errors,prescription=None):
     page=context.new_page()
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.set_content(HTML)
@@ -21,7 +23,10 @@ def start(context,stored,errors):
       }});
     }""",stored)
     page.add_style_tag(path=str(ROOT/'styles.css'))
-    for script in SCRIPTS:page.add_script_tag(path=str(ROOT/script))
+    for script in SCRIPTS:
+        if script=='nutrition-prescription-data.js' and prescription is not None:
+            page.add_script_tag(content='window.ForjaPrescription='+json.dumps(prescription)+';')
+        else:page.add_script_tag(path=str(ROOT/script))
     page.wait_for_selector('#screen h1',timeout=10000)
     return page
 
@@ -41,17 +46,17 @@ with sync_playwright() as p:
     page=start(context,{},errors)
     page.on('dialog',lambda d:d.accept())
     # Separate synthetic browser verifies dinner alternatives are mutually exclusive.
-    probe=start(context,{},errors)
+    probe=start(context,{},errors,prescription=FIXTURE)
     probe.on('dialog',lambda d:d.accept())
     probe.locator('#nav [data-tab="nutrition"]').click()
     assert probe.locator('#screen [data-plan-choice]').count()==0
     probe.locator('[data-nd="diet"]').click()
-    wrap=probe.locator('[data-recipe-card="dinner-wrap"]')
+    wrap=probe.locator('[data-recipe-card="fixture-wrap"]')
     assert not wrap.evaluate('(node)=>node.open')
     wrap.locator(':scope > summary').click()
-    wrap.locator('[data-plan-choice][data-group="0"]').select_option('1')  # pão de hambúrguer
-    wrap.locator('[data-plan-choice][data-group="1"]').select_option('1')  # atum, não frango
-    wrap.locator('[data-plan-choice][data-group="2"]').select_option('1')  # sem queijo
+    wrap.locator('[data-plan-choice][data-group="0"]').select_option('1')  # segunda base de teste
+    wrap.locator('[data-plan-choice][data-group="1"]').select_option('1')  # segundo recheio de teste
+    wrap.locator('[data-plan-choice][data-group="2"]').select_option('1')  # sem complemento
     wrap.locator('[data-nd="plan-adjust"]').click()
     assert probe.locator('dialog[open]').count()==1
     assert not json.loads(probe.evaluate("localStorage.getItem('forja.academia.v1')"))['nutrition']['entries']
@@ -60,14 +65,14 @@ with sync_playwright() as p:
     dinners=[e for e in after['nutrition']['entries'] if e['mealType']=='dinner']
     assert len(dinners)==1
     labels=[i['label'] for i in dinners[0]['items']]
-    assert labels==['Pão de hambúrguer','Atum'],labels
+    assert labels==['Base B','Recheio B'],labels
     assert after['nutrition']['settings']['targets'][0]['values']['energyKcal']==2170
     probe.close()
-    # All fruit equivalents from the PDF are available in the single selection.
-    fruitprobe=start(context,{},errors)
+    # All 52 synthetic alternatives remain available in the single selection.
+    fruitprobe=start(context,{},errors,prescription=FIXTURE)
     fruitprobe.locator('#nav [data-tab="nutrition"]').click()
     fruitprobe.locator('[data-nd="diet"]').click()
-    fruits=fruitprobe.locator('[data-recipe-card="breakfast-shake"] [data-plan-choice][data-group="3"]')
+    fruits=fruitprobe.locator('[data-recipe-card="fixture-shake"] [data-plan-choice][data-group="3"]')
     assert fruits.locator('option').count()==52
     fruitprobe.close()
     # First launch installs the professional reference without inventing personal measurements.

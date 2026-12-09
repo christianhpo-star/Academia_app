@@ -1,5 +1,5 @@
-/* Prescription quick check-in derives every meal and alternative from the reviewed JSON.
-   The JSON has no identifying patient details; food catalogue sources are separate. */
+/* Meal options are derived from the selected local document or the empty public bundle.
+   Food catalogue sources are independent of personal plans. */
 (function installMealPresets(root) {
   'use strict';
   const N = root.ForjaNutrition || (typeof require === 'function' ? require('./nutrition.js') : null);

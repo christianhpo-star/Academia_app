@@ -181,7 +181,8 @@ def main():
         errors = []
         screenshots = ROOT / 'screenshots'
         screenshots.mkdir(exist_ok=True)
-        page = open_app(context, {}, errors)
+        fixture=json.loads((ROOT/'tests/fixtures/synthetic-meal-plan.json').read_text(encoding='utf-8'))
+        page = open_app(context, {}, errors, prescription=fixture)
         page.on('dialog', lambda dialog: dialog.accept())
         # The first-run defaults live in memory until an ordinary save. Persist
         # the canonical fixture through a non-meal action, as the shared helper
@@ -223,7 +224,7 @@ def main():
         assert entries(page) == before
         assert not state(page)['nutrition'].get('draft')
         assert state(page)['nutrition']['settings']['targets'] == targets
-        recipe = page.locator('[data-recipe-card="breakfast-shake"]')
+        recipe = page.locator('[data-recipe-card="fixture-shake"]')
         recipe.locator('summary').first.click()
         assert recipe.locator('[data-plan-choice][data-group="3"] option').count() == 52
         recipe.locator('[data-nd="plan-adjust"]').click()
