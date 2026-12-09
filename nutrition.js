@@ -43,7 +43,8 @@
   }
 
 
-  // An estimate is separate from measured or labelled nutrients and never populates daily exact totals.
+  // Estimates may contain only known nutrients and may have no defensible range.
+  // Preserve the legacy full-range format; explicit null never means zero.
   function validEstimate(estimate) {
     if (!isObject(estimate) || estimate.confidence !== 'low' ||
         !textOk(estimate.servingLabel, 120) ||
@@ -51,11 +52,16 @@
     for (const group of ['low', 'central', 'high']) {
       if (!isObject(estimate[group]) || !NUTRIENTS.every(key =>
         Object.hasOwn(estimate[group], key) &&
-        numberOk(estimate[group][key], 0, key === 'energyKcal' ? 5000 : 1000))) return false;
+        (estimate[group][key] === null ||
+          numberOk(estimate[group][key], 0, key === 'energyKcal' ? 5000 : 1000)))) return false;
     }
-    return NUTRIENTS.every(key =>
-      estimate.low[key] <= estimate.central[key] &&
-      estimate.central[key] <= estimate.high[key]);
+    return NUTRIENTS.some(key => estimate.central[key] !== null) &&
+      NUTRIENTS.every(key => {
+        const lo=estimate.low[key], mid=estimate.central[key], hi=estimate.high[key];
+        if (mid===null) return lo===null && hi===null;
+        if (lo===null || hi===null) return lo===null && hi===null;
+        return lo<=mid && mid<=hi;
+      });
   }
   function sourceOk(value) {
     return isObject(value) && textOk(value.name, 80) &&
@@ -208,6 +214,8 @@
       for (const key of ALL_NUTRIENTS) {
         let total = 0, complete = true;
         for (const item of items) {
+          // Even a known composition does not make an estimated portion observed.
+          if (item.estimate) { complete=false; break; }
           // Volume-labelled items use per-mL composition, never an mL→g assumption.
           if (item.nutrientsPerMl) {
             const nutrient=item.nutrientsPerMl[key];
@@ -247,7 +255,8 @@
     const estimated=items.filter(item=>item.estimate);
     const totals=Object.fromEntries(['low','central','high'].map(group=>[group,
       Object.fromEntries(NUTRIENTS.map(key=>[key,
-        Math.round(estimated.reduce((sum,item)=>sum+item.estimate[group][key]*item.quantity,0)*10)/10]))]));
+        estimated.some(item=>item.estimate[group][key]===null)?null:
+          Math.round(estimated.reduce((sum,item)=>sum+item.estimate[group][key]*item.quantity,0)*10)/10]))]));
     return {date,estimatedItems:estimated.length,confidence:'low',
       excludesOtherItems:estimated.length!==items.length,totals};
   }
@@ -261,15 +270,18 @@
     const totals={},confirmedTotals={},ranges={},counts={};
     const rounded=n=>Math.round((n+Number.EPSILON)*100)/100;
     for(const key of ALL_NUTRIENTS) {
-      let confirmed=0,low=0,central=0,high=0;
+      let confirmed=0,low=0,central=0,high=0,rangeKnown=true;
       const count={confirmed:0,estimated:0,unknown:0};
       for(const item of items) {
         if(item.estimate) {
-          if(!NUTRIENTS.includes(key)){count.unknown++;continue;}
+          if(!NUTRIENTS.includes(key)||item.estimate.central[key]===null){count.unknown++;continue;}
           count.estimated++;
-          low+=item.estimate.low[key]*item.quantity;
           central+=item.estimate.central[key]*item.quantity;
-          high+=item.estimate.high[key]*item.quantity;
+          if(item.estimate.low[key]===null||item.estimate.high[key]===null)rangeKnown=false;
+          else {
+            low+=item.estimate.low[key]*item.quantity;
+            high+=item.estimate.high[key]*item.quantity;
+          }
           continue;
         }
         const perServing=item.nutrientsPerServing,perMl=item.nutrientsPerMl;
@@ -291,7 +303,9 @@
       confirmedTotals[key]=count.confirmed?rounded(confirmed):null;
       totals[key]=hasValue?rounded(confirmed+central):null;
       ranges[key]=hasValue?{
-        low:rounded(confirmed+low),central:totals[key],high:rounded(confirmed+high)
+        low:rangeKnown&&!count.unknown?rounded(confirmed+low):null,
+        central:totals[key],
+        high:rangeKnown&&!count.unknown?rounded(confirmed+high):null
       }:null;
       counts[key]=count;
     }
