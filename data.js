@@ -1,4 +1,4 @@
-/* Plano inicial personalizavel. Nenhuma carga de exemplo e tratada como historico. */
+/* Plano inicial personalizavel. Nenhuma carga pessoal é embarcada; referências salvas continuam locais. */
 (function (root) {
   'use strict';
   const ex = (id, name, group, sets, low, high, step, extras = {}) => ({
@@ -34,27 +34,16 @@
     }),
     // B — peito, triceps e ombros
     ex('supino-halteres', 'Supino reto com halteres', 'B', 4, 10, 12, 2.5, {
-      mode: 'pyramid', unit: 'kg/halter',
-      example: [
-        { load: 20, reps: '', rir: '', warmup: true },
-        { load: 22.5, reps: '', rir: '', warmup: false },
-        { load: 25, reps: '', rir: '', warmup: false },
-        { load: 25, reps: '', rir: '', warmup: false },
-      ],
+      mode: 'pyramid', unit: 'kg/halter', warmupFirst: true,
     }),
     ex('supino-barra', 'Supino reto com barra', 'B', 3, 6, 10, 2.5, { active: false }),
     ex('supino-inclinado', 'Supino inclinado com halteres', 'B', 4, 8, 12, 2.5, {
       unit: 'kg/halter',
-      // Cargas aproximadas relatadas; nao sao series concluidas.
-      example: [20, 22.5, 22.5, 22.5].map(load => ({load, reps:'', rir:'', warmup:false})),
+      // A carga é informada no aparelho.
     }),
-    ex('voador', 'Voador (peck deck)', 'B', 4, 10, 15, 5, {
-      example: [55, 55, 55, 55].map(load => ({load, reps:'', rir:'', warmup:false})),
-    }),
+    ex('voador', 'Voador (peck deck)', 'B', 4, 10, 15, 5),
     ex('elevacao-lateral', 'Elevação lateral', 'B', 3, 12, 15, 2.5, { unit: 'kg/halter' }),
-    ex('triceps-testa', 'Tríceps testa na polia', 'B', 4, 10, 12, 2.5, {
-      example: [50, 55, 60, 60].map(load => ({load, reps:'', rir:'', warmup:false})),
-    }),
+    ex('triceps-testa', 'Tríceps testa na polia', 'B', 4, 10, 12, 2.5),
     ex('triceps-corda', 'Tríceps corda', 'B', 3, 10, 15, 2.5),
     ex('triceps-maquina', 'Tríceps na máquina', 'B', 3, 10, 12, 5, { active: false }),
     ex('remada-alta', 'Remada alta', 'B', 3, 10, 12, 2.5, { active: false }),

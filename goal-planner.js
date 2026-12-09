@@ -75,7 +75,8 @@
    }else if(status==='informational'&&direction==='loss'&&pacePercent!=null&&pacePercent>0.75){
      status='caution';warnings.push('O ritmo solicitado se aproxima da faixa superior frequentemente usada em contextos esportivos. Priorize adesão e preservação muscular.');
    }
-   if(!measured||measured.reference)warnings.push('Peso de referência, não pesagem recente: confirme antes de ajustar metas.');
+   if(!measured)warnings.push('Nenhum peso informado. Registre uma pesagem ou referência antes de ajustar metas.');
+   else if(measured.reference)warnings.push('Peso de referência, não pesagem recente: confirme antes de ajustar metas.');
    if(profileWeightStale)warnings.push('O peso do perfil nutricional difere mais de 5% da última pesagem: revise o perfil antes de estimar energia.');
    if(measurementStale)warnings.push('Última pesagem com mais de 45 dias: atualize o peso antes de estimar energia.');
    if(maintenance==null)warnings.push('Sem perfil nutricional atualizado e completo não calculamos valores calóricos.');

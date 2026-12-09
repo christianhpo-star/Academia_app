@@ -73,8 +73,9 @@
       abdomenDefaultsVersion: 1,
       plankDefaultsVersion: 1,
       upperBalanceDefaultsVersion: 1,
-      settings: { startWeight: 88.3, targetWeight: 82, goalDate: '2027-01-14', fatigue: 'normal', kneePain: '' },
-      weights: [{ id:'initial-2026-10-30', date:'2026-10-30', weight:88.3, initial:true }],
+      // A new installation has no measured weight, reference weight or deadline.
+      settings: { startWeight: null, targetWeight: null, goalDate: null, fatigue: 'normal', kneePain: '' },
+      weights: [],
       sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
     };
   }
@@ -128,7 +129,7 @@
     return value && value.version === 1 && value.settings &&
       Number.isFinite(Number(value.settings.startWeight)) &&
       Number.isFinite(Number(value.settings.targetWeight)) &&
-      /^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '') &&
+      (value.settings.goalDate===null||/^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '')) &&
       Array.isArray(value.weights) && value.weights.length <= 10000 &&
       value.weights.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && Number(x.weight)>0 && Number(x.weight)<500) &&
       BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
@@ -150,15 +151,14 @@
     for (const [id, old] of Object.entries(previous)) {
       const current = value.exercises.find(ex => ex.id === id);
       const template = DATA.exercises.find(ex => ex.id === id);
-      if (!current || !template || !Array.isArray(template.example)) continue;
+      if (!current || !template) continue;
       const unchanged = current.name === old.name &&
         Number(current.sets) === old.sets && current.unit === old.unit;
       if (!unchanged) continue;
       current.name = template.name;
       current.sets = template.sets;
       current.unit = template.unit;
-      if (!Array.isArray(current.example) || current.example.length === 0)
-        current.example = copy(template.example);
+      // Existing archived reference loads remain local; never seed personal loads.
     }
     value.referenceDefaultsVersion = 1;
     return true;
@@ -1282,7 +1282,7 @@
       return s.map(item=>({load:item.load,reps:'',rir:'',warmup:!!item.warmup}));
     }
     if(ex.example) return copy(ex.example);
-    return Array.from({length:ex.sets},()=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:false}));
+    return Array.from({length:ex.sets},(_,i)=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:ex.warmupFirst===true&&i===0}));
   }
   function showHistoryRecord(id){
     ui.tab='history';ui.editor=null;ui.historyFilter='all';muayMode=false;
@@ -1815,7 +1815,7 @@
       <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode||reco.level==='protect')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
-      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Modelo do seu supino: 20 → 22,5 → 25 → 25 kg por halter. Não é histórico registrado.</p>':''}
+      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):`<div class="set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">${SETS.allowsZero(ex)?'Extra':'Carga'}<br>(${esc(ex.unit)})</div><div class="caption">${SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps')}</div><div class="caption">RIR</div>
       ${en.sets.map((set,i)=>`<div class="cell-label">${i+1}</div><button class="button-inline set-type ${set.warmup?'warmup':'work'}" data-action="toggle-warmup" data-ex="${esc(ex.id)}" data-index="${i}" title="Alternar entre aquecimento e série efetiva">${set.warmup?'Aquec.':'Efetiva'}</button>
       <input aria-label="Série ${i+1}, carga ${SETS.allowsZero(ex)?'adicional ':''}${esc(ex.unit)} em ${esc(ex.name)}" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="load" value="${esc(set.load)}" />
@@ -1914,12 +1914,13 @@
   function renderProgressLegacy() {
     const goalPlan=PLANNER.plan(state,today());
     const p=E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    const days=dayGap(today(),state.settings.goalDate);
-    const pace=days>0 && p.remaining>0 ? (p.remaining/days*7) : 0;
+    const days=PLANNER.dateOK(state.settings.goalDate)?dayGap(today(),state.settings.goalDate):null;
     const all=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
     const items=all.slice(-12), ys=items.map(x=>Number(x.weight));
-    const min=Math.min(...ys,Number(state.settings.targetWeight))-1;
-    const max=Math.max(...ys,Number(state.settings.startWeight))+1;
+    const reference=[state.settings.startWeight,state.settings.targetWeight].filter(v=>v!=null&&Number(v)>0).map(Number);
+    const range=ys.concat(reference);
+    const min=range.length?Math.min(...range)-1:0;
+    const max=range.length?Math.max(...range)+1:1;
     const x=i=>items.length===1?160:24+i*(272/(items.length-1));
     const y=val=>122-((val-min)/Math.max(.1,max-min))*100;
     const points=items.map((it,i)=>`${x(i)},${y(it.weight)}`).join(' ');
@@ -1930,12 +1931,11 @@
         <span><strong>Medidas corporais</strong><small>${bm?'Última aferição: '+dateBR(bm.date)+' · '+Object.keys(bm.values).length+' regiões':'Circunferências por região e histórico'}</small></span>
         <span aria-hidden="true">›</span>
       </button>
-      <div class="kpi-row"><div class="kpi"><strong>${fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${fmt(Number(p.current)-Number(state.settings.startWeight))}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
+      <div class="kpi-row"><div class="kpi"><strong>${p.current==null?'—':fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${p.lost==null?'—':fmt(-p.lost)}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
       <div class="card"><div class="row-between"><h2 class="section-title">Histórico de peso</h2>${tag(`${items.length} registro(s)`,'green')}</div>
-      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. Atual ${fmt(p.current)} quilos, meta ${fmt(state.settings.targetWeight)} quilos.">
+      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. ${p.current==null?'Sem pesagem':('Atual '+fmt(p.current)+' quilos')}. ${state.settings.targetWeight==null?'Sem meta de peso':('Meta '+fmt(state.settings.targetWeight)+' quilos')}.">
       <line x1="18" y1="122" x2="305" y2="122" stroke="#526477" stroke-width="1" />
-      <line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" />
-      <text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>
+      ${state.settings.targetWeight==null?'':`<line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" /><text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>`}
       ${items.length>1?`<polyline points="${points}" fill="none" stroke="#80beff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
       ${items.map((it,i)=>`<circle cx="${x(i)}" cy="${y(it.weight)}" r="4" fill="#80beff" stroke="#152231" stroke-width="2"/>`).join('')}
       ${items.length?`<text x="24" y="148" fill="#a7b7c7" font-size="10">${dateBR(items[0].date)}</text><text x="299" y="148" fill="#a7b7c7" font-size="10" text-anchor="end">${dateBR(items[items.length-1].date)}</text>`:''}
@@ -2439,10 +2439,10 @@
       ${renderDailyRoutineSettings()}
       <form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
-      <p class="small muted">Peso atual: <strong>${fmt(PLANNER.latestWeight(state,today())?.weight||state.settings.startWeight)} kg</strong>, calculado pela última pesagem. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
-      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.startWeight}" required /></div>
-      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.targetWeight}" required /></div></div>
-      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${state.settings.goalDate}" required /></div><p class="small muted">Prazo desejado, não garantia de resultado. Nenhuma mudança de calorias é aplicada automaticamente.</p>
+      <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
+      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
+      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
+      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>
       <section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
@@ -2518,12 +2518,14 @@
     render();notify('Peso atual atualizado na evolução, objetivo e perfil nutricional. A meta alimentar permanece igual.');
   }
   function setGoal(form) {
-    const data=new FormData(form), start=E.cleanNumber(data.get('startWeight')),goal=E.cleanNumber(data.get('targetWeight'));
-    const deadline=String(data.get('goalDate')),mode=String(data.get('goalMode')||'weight');
-    if(start===null||goal===null||start<30||start>350||goal<30||goal>350||!PLANNER.dateOK(deadline)||!(mode in PLANNER.MODES))
+    const data=new FormData(form),rawStart=String(data.get('startWeight')??'').trim(),rawGoal=String(data.get('targetWeight')??'').trim();
+    const start=E.cleanNumber(rawStart),goal=E.cleanNumber(rawGoal);
+    const deadline=String(data.get('goalDate')||'')||null,mode=String(data.get('goalMode')||'weight');
+    const validOptional=(raw,n)=>raw===''?n===null:n!==null&&n>=30&&n<=350;
+    if(!validOptional(rawStart,start)||!validOptional(rawGoal,goal)||(deadline!==null&&!PLANNER.dateOK(deadline))||!Object.hasOwn(PLANNER.MODES,mode))
       return notify('Confira pesos, modalidade e data-alvo.');
-    if(mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
-    if(mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
     const old=copy(state.settings);
     Object.assign(state.settings,{startWeight:start,targetWeight:goal,goalDate:deadline,goalMode:mode});
     if(!save()){state.settings=old;return notify('Não foi possível salvar. Sua meta anterior permanece.');}
@@ -2711,7 +2713,9 @@
     const newWeights=incoming.weights.filter(item=>!existingDates.has(item.date)&&!existingWeightIds.has(item.id));
     return {
       ...incoming,...current,
-      settings:current.settings,
+      settings:current.settings.goalMode===undefined&&current.settings.startWeight===null&&current.settings.targetWeight===null&&current.settings.goalDate===null?
+        {...current.settings,startWeight:incoming.settings.startWeight,targetWeight:incoming.settings.targetWeight,goalDate:incoming.settings.goalDate,
+          ...(incoming.settings.goalMode!==undefined?{goalMode:incoming.settings.goalMode}:{})}:current.settings,
       referenceDefaultsVersion:Math.max(current.referenceDefaultsVersion||0,incoming.referenceDefaultsVersion||0),
       abdomenDefaultsVersion:Math.max(current.abdomenDefaultsVersion||0,incoming.abdomenDefaultsVersion||0),
       plankDefaultsVersion:Math.max(current.plankDefaultsVersion||0,incoming.plankDefaultsVersion||0),
@@ -2734,11 +2738,10 @@
     };
   }
   async function importJSON(file) {
-    // Keep the File reference but clear the picker before any asynchronous work.
-    // A cancelled or failed import can be retried with the same file.
-    const input=document.getElementById('import-file');if(input)input.value='';
+    // Clear the picker on completion, including cancellation or failure.
+    const input=document.getElementById('import-file');
     if(!file)return;
-    if(file.size>5*1024*1024)return notify('Arquivo muito grande (limite de 5 MB).');
+    if(file.size>5*1024*1024){if(input)input.value='';return notify('Arquivo muito grande (limite de 5 MB).');}
     try{
       const parsed=JSON.parse(await file.text());
       if(!validState(parsed))throw new Error('Estrutura incompatível');
@@ -2781,6 +2784,7 @@
       notify(hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.');
     }catch(err){console.warn('Importação não concluída',err);
       notify('Não foi possível importar: verifique o backup FORJA e os registros informados.');}
+    finally{if(input)input.value='';}
   }
   function commitSessionCatalogChoice(id){
     const mode=catalogContext();
@@ -3742,7 +3746,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan4',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261208-local-plan5',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
