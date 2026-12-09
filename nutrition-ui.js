@@ -407,7 +407,7 @@
       if(!validEditor(true))return;
       photoView(true);photoReview.open();error('');
     }
-    function leavePhoto(){photoView(false);preview();dialog?.querySelector('[data-nd="photo-open"]')?.focus({preventScroll:true});}
+    function leavePhoto(){photoView(false);error('');preview();dialog?.querySelector('[data-nd="photo-open"]')?.focus({preventScroll:true});}
     function applyPhotoItems(items){
       if(!draft||picked||sharedPicked||!validEditor(true)||!items.length||draft.entry.items.length+items.length>30)return false;
       const next=clone(draft);next.entry.items.push(...items);

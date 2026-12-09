@@ -106,7 +106,7 @@
     function click(e){
       const b=e.target.closest('[data-photo-action]');if(!b||!active)return;
       const action=b.dataset.photoAction;
-      if(action==='close'){reset();onClose();return;}
+      if(action==='close'){if((rows.length||chosen)&&!root.confirm('Descartar os alimentos ainda não adicionados da foto?'))return;reset();onClose();return;}
       if(busy)return;
       if(action==='camera'||action==='gallery'){host.querySelector('#nd-photo-'+action).click();return;}
       if(action==='pick'){chosen=b.dataset.food;amount='100';results();updateTotals();host.querySelector('#nd-photo-amount')?.focus();return;}
