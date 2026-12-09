@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 concurrency:
   group: forja-android-locked-proof
   cancel-in-progress: false
@@ -42,6 +43,8 @@ jobs:
           jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '.head_sha == $sha and .head_repository.full_name == $repo and .name == "Validate FORJA" and .path == ".github/workflows/validate.yml" and .event == "pull_request" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/forja-web-ci.json" > /dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/forja-web-jobs.json"
           jq -e 'any(.jobs[]; .name == "verify" and .conclusion == "success" and any(.steps[]; .name == "Browser smoke - selected regressions" and .conclusion == "success"))' "$RUNNER_TEMP/forja-web-jobs.json" > /dev/null
+          git fetch --no-tags origin refs/pull/102/head
+          test "$(git rev-parse FETCH_HEAD)" = "$sha"
           git cat-file -e "$sha^{commit}"
           echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
@@ -83,7 +86,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run android:add
           npm run android:sync
-          git diff --exit-code
+          test "$(git hash-object package.json)" = c9d8a7b55e1fbeef9552837d5682765f5fd850c6
+          echo "8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c  package-lock.json" | sha256sum -c -
+          git -C "$GITHUB_WORKSPACE" diff --exit-code
       - name: Inspect and restrict debug manifest
         run: python3 scripts/android_debug_ci.py harden --work "$WORK"
       - name: Compile debug APK
