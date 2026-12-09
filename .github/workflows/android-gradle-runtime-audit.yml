@@ -1,0 +1,30 @@
+name: FORJA Android - auditoria de runtime Maven
+on:
+  push:
+    branches: [prep/android-locked-candidate]
+    paths:
+      - 'android-build/candidate/gradle-runtime-inventory.json'
+
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: ${{ github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test batch mapping and failure behavior
+        run: PYTHONPATH=scripts python3 -m unittest discover -s tests -p test_audit_gradle_runtime.py -v
+      - name: Query known Maven advisories without rebuilding
+        run: python3 scripts/audit_gradle_runtime.py --inventory android-build/candidate/gradle-runtime-inventory.json --output "$RUNNER_TEMP/gradle-osv-report.json"
+      - name: Retain advisory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-osv-report
+          path: ${{ runner.temp }}/gradle-osv-report.json
+          if-no-files-found: warn
+          retention-days: 1
