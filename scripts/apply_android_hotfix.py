@@ -101,13 +101,15 @@ def health_manifest(main):
     path = main / 'AndroidManifest.xml'
     root = ET.parse(path).getroot()
     app = root.find('application')
-    permission = 'android.permission.health.READ_STEPS'
+    permissions = ['android.permission.health.'+name for name in
+                   ('READ_STEPS','READ_WEIGHT','READ_BODY_FAT','READ_BASAL_METABOLIC_RATE','READ_SLEEP')]
     if app is None or {p.get(A+'name') for p in root.findall('uses-permission')} != {'android.permission.INTERNET'}:
         raise ValueError('Unexpected manifest permissions before HC1')
     if any(n.get(A+'name') in ('.HealthPrivacyActivity','.HealthPermissionUsageActivity') for n in app):
         raise ValueError('Health Connect overlay already present')
     ET.register_namespace('android','http://schemas.android.com/apk/res/android')
-    root.insert(0,ET.Element('uses-permission',{A+'name':permission}))
+    for permission in permissions:
+        root.insert(0,ET.Element('uses-permission',{A+'name':permission}))
     ET.SubElement(app,'activity',{A+'name':'.HealthPrivacyActivity',A+'exported':'false'})
     alias=ET.SubElement(app,'activity-alias',{A+'name':'.HealthPermissionUsageActivity',
         A+'targetActivity':'.HealthPrivacyActivity',A+'exported':'true',
@@ -141,16 +143,18 @@ def apply(work, base_report, output, overlay=OVERLAY):
         raise ValueError('Embedded WebView origin differs')
     fp,gradle,gradle_text,activity,plugin = check_native(main,appdir)
     changes = {name:patched_bytes((work/'www'/name).read_bytes(),spec['patches'][name]) for name in sorted(PATCHED)}
-    added = ('forja-native.js','forja-health.js')
+    added = ('forja-native.js','forja-health.js','forja-health-metrics.js')
     for name in added:
         if (work/'www'/name).exists() or (public/name).exists():
             raise ValueError('Overlay already present')
         changes[name]=(overlay/name).read_bytes()
     health_java=activity.with_name('ForjaHealthPlugin.java')
     privacy_java=activity.with_name('HealthPrivacyActivity.java')
-    if health_java.exists() or privacy_java.exists():raise ValueError('Health plugin already present')
+    metrics_java=activity.with_name('ForjaHealthMetricsPlugin.java')
+    if health_java.exists() or privacy_java.exists() or metrics_java.exists():raise ValueError('Health plugin already present')
     native = {activity:(overlay/'MainActivity.java').read_bytes(),plugin:(overlay/'ForjaNativePlugin.java').read_bytes(),
               health_java:(overlay/'ForjaHealthPlugin.java').read_bytes(),privacy_java:(overlay/'HealthPrivacyActivity.java').read_bytes(),
+              metrics_java:(overlay/'ForjaHealthMetricsPlugin.java').read_bytes(),
               main/'AndroidManifest.xml':health_manifest(main),
               gradle:gradle_text.encode('utf-8'),
               fp:b'<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>\n'}

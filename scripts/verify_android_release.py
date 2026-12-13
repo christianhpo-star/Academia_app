@@ -27,7 +27,7 @@ def check_identity(app_id, code, previous_code, cert, source):
         raise ValueError('Supply pinned certificate SHA-256 and full web commit SHA')
 
 
-def check_badging(badging, app_id, code, health_steps=False):
+def check_badging(badging, app_id, code, health_steps=False, health_metrics=False):
     if not re.search(r"^package: name='" + re.escape(app_id) +
                      r"' versionCode='" + str(code) + r"'\s", badging, re.M):
         raise ValueError('APK identity or version code differs')
@@ -37,9 +37,14 @@ def check_badging(badging, app_id, code, health_steps=False):
     allowed = {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
                app_id + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
     required = {'android.permission.INTERNET'}
-    if health_steps:
+    if health_steps or health_metrics:
         required.add('android.permission.health.READ_STEPS')
         allowed.add('android.permission.health.READ_STEPS')
+    if health_metrics:
+        additional = {'android.permission.health.'+name for name in
+                      ('READ_WEIGHT','READ_BODY_FAT','READ_BASAL_METABOLIC_RATE','READ_SLEEP')}
+        required.update(additional)
+        allowed.update(additional)
     if not required <= permissions or not permissions <= allowed:
         raise ValueError('Unexpected APK permissions')
     return sorted(permissions)
@@ -93,11 +98,11 @@ def read_bundle(bundle, expected_digest):
     return json.loads(raw)
 
 
-def verify(apk, bundle, build_tools, app_id, code, previous_code, cert, source, bundle_digest, health_steps=False):
+def verify(apk, bundle, build_tools, app_id, code, previous_code, cert, source, bundle_digest, health_steps=False, health_metrics=False):
     check_identity(app_id, code, previous_code, cert, source)
     report = read_bundle(bundle, bundle_digest)
     count = check_bundle(apk, report, source, app_id)
-    permissions = check_badging(command(build_tools / 'aapt', 'dump', 'badging', apk), app_id, code, health_steps)
+    permissions = check_badging(command(build_tools / 'aapt', 'dump', 'badging', apk), app_id, code, health_steps, health_metrics)
     check_manifest(command(build_tools / 'aapt', 'dump', 'xmltree', apk, 'AndroidManifest.xml'))
     check_certificate(command(build_tools / 'apksigner', 'verify', '--print-certs', apk), cert)
     return {'status': 'signed-apk-static-gates-passed', 'webSha': source,
@@ -117,8 +122,10 @@ if __name__ == '__main__':
         p.add_argument('--' + arg, required=True)
     for arg in ('version-code', 'previous-version-code'):
         p.add_argument('--' + arg, type=int, required=True)
-    p.add_argument('--health-steps', action='store_true', help='Require only the explicitly approved additional READ_STEPS permission')
+    health = p.add_mutually_exclusive_group()
+    health.add_argument('--health-steps', action='store_true', help='Require only READ_STEPS (HC1)')
+    health.add_argument('--health-metrics', action='store_true', help='Require the five approved read-only Health Connect permissions (HC2)')
     a = p.parse_args()
     print(json.dumps(verify(a.apk, a.bundle, a.build_tools, a.app_id, a.version_code,
                             a.previous_version_code, a.certificate_sha256.lower(), a.web_sha,
-                            a.bundle_sha256.lower(), a.health_steps), indent=2))
+                            a.bundle_sha256.lower(), a.health_steps, a.health_metrics), indent=2))
