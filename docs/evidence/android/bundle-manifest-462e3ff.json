@@ -1,0 +1,369 @@
+{
+  "commit": "462e3ff1edbd0599ae382880461dea45d2471fe3",
+  "applicationId": "br.com.forja.app.debug",
+  "capacitor": "8.6.3",
+  "status": "debug-workspace-prepared",
+  "files": [
+    {
+      "path": "activity.js",
+      "bytes": 9455,
+      "sha256": "01e8529a0e50996bb9d92a0da462fd686ea1b945153a649573b74bab639aa401",
+      "sourceSha256": "01e8529a0e50996bb9d92a0da462fd686ea1b945153a649573b74bab639aa401"
+    },
+    {
+      "path": "app.js",
+      "bytes": 302870,
+      "sha256": "4bf6c301489d6a0cea059d057b7b2455456594d759c10dea446b68844dfbd5dd",
+      "sourceSha256": "7db8898ef52b719c6a718dece5a50c3890c29323791dd5847aafdf5d057cc29e"
+    },
+    {
+      "path": "assets/muay/adductors-end.webp",
+      "bytes": 16448,
+      "sha256": "4e5c33b89c633675a0640c502950da945443d069bfccb24f1d119e0175849e94",
+      "sourceSha256": "4e5c33b89c633675a0640c502950da945443d069bfccb24f1d119e0175849e94"
+    },
+    {
+      "path": "assets/muay/adductors-start.webp",
+      "bytes": 18172,
+      "sha256": "670f0676b0fc8dfc2262a4ab21422a0c22b550ea692ac96067ab939ae3a38604",
+      "sourceSha256": "670f0676b0fc8dfc2262a4ab21422a0c22b550ea692ac96067ab939ae3a38604"
+    },
+    {
+      "path": "assets/muay/leg-raise-end.webp",
+      "bytes": 21690,
+      "sha256": "fab302f9d1acd4ee3c2df709f6613bf4c848c4f540bcdac522a6742e892a3549",
+      "sourceSha256": "fab302f9d1acd4ee3c2df709f6613bf4c848c4f540bcdac522a6742e892a3549"
+    },
+    {
+      "path": "assets/muay/leg-raise-start.webp",
+      "bytes": 22776,
+      "sha256": "e6f3970c5aaae7deddab639958800652d8248759c919245b0870c054b9c26572",
+      "sourceSha256": "e6f3970c5aaae7deddab639958800652d8248759c919245b0870c054b9c26572"
+    },
+    {
+      "path": "assets/muay/reverse-lunge-end.webp",
+      "bytes": 31234,
+      "sha256": "a19e341145b86a19b206420e794ed345e2e76e116930544d5d52502fc2cc9908",
+      "sourceSha256": "a19e341145b86a19b206420e794ed345e2e76e116930544d5d52502fc2cc9908"
+    },
+    {
+      "path": "assets/muay/reverse-lunge-start.webp",
+      "bytes": 29482,
+      "sha256": "c2acf51ecbd973b845c63ec4a5823959489b6f5e95d7118f7bd8208f02b22a88",
+      "sourceSha256": "c2acf51ecbd973b845c63ec4a5823959489b6f5e95d7118f7bd8208f02b22a88"
+    },
+    {
+      "path": "assets/muay/rope-march-end.webp",
+      "bytes": 23054,
+      "sha256": "218678e9c577c11d77ee1d34be3781b8fe842ceb4088fb5e70c9ea78a51e864e",
+      "sourceSha256": "218678e9c577c11d77ee1d34be3781b8fe842ceb4088fb5e70c9ea78a51e864e"
+    },
+    {
+      "path": "assets/muay/rope-march-start.webp",
+      "bytes": 23588,
+      "sha256": "db8d675d4c97505080cd61c43453201e820a5ed316f09d1889743d1f63eecf01",
+      "sourceSha256": "db8d675d4c97505080cd61c43453201e820a5ed316f09d1889743d1f63eecf01"
+    },
+    {
+      "path": "assets/muay/thoracic-end.webp",
+      "bytes": 24530,
+      "sha256": "0da3a309b74ab175b8094b620c51d10d328734a41b8af6b89429ec7c62c74ff1",
+      "sourceSha256": "0da3a309b74ab175b8094b620c51d10d328734a41b8af6b89429ec7c62c74ff1"
+    },
+    {
+      "path": "assets/muay/thoracic-start.webp",
+      "bytes": 22972,
+      "sha256": "207a2fef16da87749c6ff3e11c12c99c339605b5872b59d09b9e7631fd94c30f",
+      "sourceSha256": "207a2fef16da87749c6ff3e11c12c99c339605b5872b59d09b9e7631fd94c30f"
+    },
+    {
+      "path": "body-measures.js",
+      "bytes": 13415,
+      "sha256": "2fb2fb2a20fc19e7b56f4fd6f81b46de9a985692a41e637c98970d63dfa55878",
+      "sourceSha256": "2fb2fb2a20fc19e7b56f4fd6f81b46de9a985692a41e637c98970d63dfa55878"
+    },
+    {
+      "path": "calendar.js",
+      "bytes": 10071,
+      "sha256": "7d08b0fb3ca8e77cad166f0cce4b0b6a616fae4847e2ee462e4b229760ed9df0",
+      "sourceSha256": "7d08b0fb3ca8e77cad166f0cce4b0b6a616fae4847e2ee462e4b229760ed9df0"
+    },
+    {
+      "path": "cardio.js",
+      "bytes": 8771,
+      "sha256": "07c30c7a3857ad5270fc15aa62b41b046ff0ba41a4ddbd9b27048dd27621cc70",
+      "sourceSha256": "07c30c7a3857ad5270fc15aa62b41b046ff0ba41a4ddbd9b27048dd27621cc70"
+    },
+    {
+      "path": "catalog-advice.js",
+      "bytes": 9952,
+      "sha256": "c767261bd1f9996049babc0db17bd59ecbda83c6882ce1dbdb00c74a58d7a841",
+      "sourceSha256": "c767261bd1f9996049babc0db17bd59ecbda83c6882ce1dbdb00c74a58d7a841"
+    },
+    {
+      "path": "catalog-recommendations.js",
+      "bytes": 23163,
+      "sha256": "4925abb6491551b433dbb1586e550c669816382b96568219a025b79647d53c75",
+      "sourceSha256": "4925abb6491551b433dbb1586e550c669816382b96568219a025b79647d53c75"
+    },
+    {
+      "path": "catalog-session.js",
+      "bytes": 4204,
+      "sha256": "cf3d5713c0176519e3c22756e314d151fd7bfcbac1350ae2d002419cbd1241d3",
+      "sourceSha256": "cf3d5713c0176519e3c22756e314d151fd7bfcbac1350ae2d002419cbd1241d3"
+    },
+    {
+      "path": "daily-routine.js",
+      "bytes": 6501,
+      "sha256": "50a32ee8be23da66c1fad33986fc5eb9e1a88077121cdc89d47dd0664ec05f16",
+      "sourceSha256": "50a32ee8be23da66c1fad33986fc5eb9e1a88077121cdc89d47dd0664ec05f16"
+    },
+    {
+      "path": "data.js",
+      "bytes": 8252,
+      "sha256": "930b51bc6fa51233c1cffef8e8acaaae1868989e0842147cbdcae8d218190bd3",
+      "sourceSha256": "930b51bc6fa51233c1cffef8e8acaaae1868989e0842147cbdcae8d218190bd3"
+    },
+    {
+      "path": "dose.js",
+      "bytes": 19219,
+      "sha256": "7589031f7befefbbf2b27e4e5f0984a771cbab3d07c5a084d1af8afb25109a5c",
+      "sourceSha256": "7589031f7befefbbf2b27e4e5f0984a771cbab3d07c5a084d1af8afb25109a5c"
+    },
+    {
+      "path": "engine.js",
+      "bytes": 16131,
+      "sha256": "86f192471eccf5252392dca0b6dbc2eeaacfa443bf7e516471b2c1c253292e59",
+      "sourceSha256": "86f192471eccf5252392dca0b6dbc2eeaacfa443bf7e516471b2c1c253292e59"
+    },
+    {
+      "path": "evidence-library.js",
+      "bytes": 57191,
+      "sha256": "2d8077fdcedbe0b93e87743b8c7d0edf2fe4fac5c2cc55b82108980bc9b4a5e3",
+      "sourceSha256": "2d8077fdcedbe0b93e87743b8c7d0edf2fe4fac5c2cc55b82108980bc9b4a5e3"
+    },
+    {
+      "path": "evolution-dashboard.js",
+      "bytes": 44925,
+      "sha256": "334af414d7402d9090dfd4311b52a8b649dc817cb470776dd471f7272be4a004",
+      "sourceSha256": "334af414d7402d9090dfd4311b52a8b649dc817cb470776dd471f7272be4a004"
+    },
+    {
+      "path": "exercise-anatomy.js",
+      "bytes": 31048,
+      "sha256": "d88d7c01164d1fad3c9de8744308d64e1523786d27fcc5a2107a6de4732a32ca",
+      "sourceSha256": "d88d7c01164d1fad3c9de8744308d64e1523786d27fcc5a2107a6de4732a32ca"
+    },
+    {
+      "path": "flex.js",
+      "bytes": 28794,
+      "sha256": "b15e214d237af374756e9efe4ae51832c8a8934d57196dd13457b01ad10101a9",
+      "sourceSha256": "b15e214d237af374756e9efe4ae51832c8a8934d57196dd13457b01ad10101a9"
+    },
+    {
+      "path": "focus.js",
+      "bytes": 4302,
+      "sha256": "047f63d22c1c8a36543d26528ab21307e2579ac2e170eb228af671d7d04ece51",
+      "sourceSha256": "047f63d22c1c8a36543d26528ab21307e2579ac2e170eb228af671d7d04ece51"
+    },
+    {
+      "path": "free-workout.js",
+      "bytes": 8595,
+      "sha256": "173dd08d177259f2bf464b3b2d3dea484f5e361480cab9da1fad4eb0bfac2c04",
+      "sourceSha256": "173dd08d177259f2bf464b3b2d3dea484f5e361480cab9da1fad4eb0bfac2c04"
+    },
+    {
+      "path": "goal-planner.js",
+      "bytes": 10440,
+      "sha256": "0528e17ebdf7082edd4719bad9ae837823f820d8635a76f8630656b4ad4c2bd2",
+      "sourceSha256": "0528e17ebdf7082edd4719bad9ae837823f820d8635a76f8630656b4ad4c2bd2"
+    },
+    {
+      "path": "health-import.js",
+      "bytes": 13636,
+      "sha256": "e3b8e346ee6cb18ebf15092bfb4947a2d7a101010001c58ac5a797d06f82f48b",
+      "sourceSha256": "e3b8e346ee6cb18ebf15092bfb4947a2d7a101010001c58ac5a797d06f82f48b"
+    },
+    {
+      "path": "icons/icon-192.png",
+      "bytes": 1361,
+      "sha256": "e56e64fe83f9142794194637fca40d2144d61ba15e223ca996a60d6c4d328f95",
+      "sourceSha256": "e56e64fe83f9142794194637fca40d2144d61ba15e223ca996a60d6c4d328f95"
+    },
+    {
+      "path": "icons/icon-512.png",
+      "bytes": 3466,
+      "sha256": "123035f2742b43d2917b1c4022951e97245680d67a2f243f4bf02bd1e327d60b",
+      "sourceSha256": "123035f2742b43d2917b1c4022951e97245680d67a2f243f4bf02bd1e327d60b"
+    },
+    {
+      "path": "index.html",
+      "bytes": 7351,
+      "sha256": "4c30d7f01f0b4c18a15b8933a960bcc95db6e8c14cb3011846b03a1e3dd30467",
+      "sourceSha256": "4c30d7f01f0b4c18a15b8933a960bcc95db6e8c14cb3011846b03a1e3dd30467"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 601,
+      "sha256": "985f66809867f9f7f64a669d49a2ea9cbfe43fefda86095f446e5dedc18873dd",
+      "sourceSha256": "985f66809867f9f7f64a669d49a2ea9cbfe43fefda86095f446e5dedc18873dd"
+    },
+    {
+      "path": "muay-visuals.js",
+      "bytes": 6489,
+      "sha256": "0e52567ea4840726a2ec01846f5c7eb05a823ea74cc4fdfab3f2e4c10286058f",
+      "sourceSha256": "0e52567ea4840726a2ec01846f5c7eb05a823ea74cc4fdfab3f2e4c10286058f"
+    },
+    {
+      "path": "muay.js",
+      "bytes": 60924,
+      "sha256": "f9e7a93280515f4929b9af1c3a0fe694dc14116ba934f77f4b11e6cd376f0e9b",
+      "sourceSha256": "f9e7a93280515f4929b9af1c3a0fe694dc14116ba934f77f4b11e6cd376f0e9b"
+    },
+    {
+      "path": "muscle-body.js",
+      "bytes": 18222,
+      "sha256": "f81e897bc2b853d09fc6ad9ace77e60a93a7ececc689e45468a9cbe8a1b9489d",
+      "sourceSha256": "f81e897bc2b853d09fc6ad9ace77e60a93a7ececc689e45468a9cbe8a1b9489d"
+    },
+    {
+      "path": "muscle-history.js",
+      "bytes": 9968,
+      "sha256": "d749d36ec722d568c29c367b0c394edca0ae0e91e1683ea7da5ea2cbf8e1141e",
+      "sourceSha256": "d749d36ec722d568c29c367b0c394edca0ae0e91e1683ea7da5ea2cbf8e1141e"
+    },
+    {
+      "path": "muscle-map.js",
+      "bytes": 20582,
+      "sha256": "5a636dda216df757f6bd1e1cbc09042fe583b25d480369808e2584e85745d73e",
+      "sourceSha256": "5a636dda216df757f6bd1e1cbc09042fe583b25d480369808e2584e85745d73e"
+    },
+    {
+      "path": "nutrition-balance.js",
+      "bytes": 12123,
+      "sha256": "4342caf33ebf42580d6ca09e7c80f67c76decf81b00d206a1fc10ceb9a700b7e",
+      "sourceSha256": "4342caf33ebf42580d6ca09e7c80f67c76decf81b00d206a1fc10ceb9a700b7e"
+    },
+    {
+      "path": "nutrition-catalog.js",
+      "bytes": 61425,
+      "sha256": "0b7c634a773b92f04cf3969f2d110c16e12b8940df63ab40458c7fc33f1af4da",
+      "sourceSha256": "0b7c634a773b92f04cf3969f2d110c16e12b8940df63ab40458c7fc33f1af4da"
+    },
+    {
+      "path": "nutrition-goals.js",
+      "bytes": 8015,
+      "sha256": "fa07965cb1c821dd69d751091373beff99cbd50f5dc84fcda6348346e526c268",
+      "sourceSha256": "fa07965cb1c821dd69d751091373beff99cbd50f5dc84fcda6348346e526c268"
+    },
+    {
+      "path": "nutrition-photo-ui.js",
+      "bytes": 11863,
+      "sha256": "0464a84f9afb2018edc3953b6a8e7c27de2972d3bcde03bcbb52091fea47925c",
+      "sourceSha256": "0464a84f9afb2018edc3953b6a8e7c27de2972d3bcde03bcbb52091fea47925c"
+    },
+    {
+      "path": "nutrition-photo.js",
+      "bytes": 2983,
+      "sha256": "11d297a52f82d65fffc674d7bbcf85edfc382607461d144bef75dbc3b856f6c5",
+      "sourceSha256": "11d297a52f82d65fffc674d7bbcf85edfc382607461d144bef75dbc3b856f6c5"
+    },
+    {
+      "path": "nutrition-plan-contract.js",
+      "bytes": 3864,
+      "sha256": "3fd90124eb9aa3adf0befda0b820004347919902fcb5721e06f2ab40f9ad8176",
+      "sourceSha256": "3fd90124eb9aa3adf0befda0b820004347919902fcb5721e06f2ab40f9ad8176"
+    },
+    {
+      "path": "nutrition-prescription-data.js",
+      "bytes": 526,
+      "sha256": "f1f2ccc62e81063f10d8f26c102f69168d50c18a421e1789927112afc899fe5c",
+      "sourceSha256": "f1f2ccc62e81063f10d8f26c102f69168d50c18a421e1789927112afc899fe5c"
+    },
+    {
+      "path": "nutrition-prescription.json",
+      "bytes": 40,
+      "sha256": "672847512f9a92597e727113accc1207686876902852fdbf3b31b79840924f25",
+      "sourceSha256": "672847512f9a92597e727113accc1207686876902852fdbf3b31b79840924f25"
+    },
+    {
+      "path": "nutrition-presets.js",
+      "bytes": 5376,
+      "sha256": "c2ab4ba11edd7bf62b92d6380d48f4431b7b987cdbf3ba54a4fea342e4136344",
+      "sourceSha256": "c2ab4ba11edd7bf62b92d6380d48f4431b7b987cdbf3ba54a4fea342e4136344"
+    },
+    {
+      "path": "nutrition-ui.js",
+      "bytes": 119813,
+      "sha256": "56b019fead72aec0b98747ad39d6b4f1fc9e24c019bd32bf3ba6874144c4b0b6",
+      "sourceSha256": "56b019fead72aec0b98747ad39d6b4f1fc9e24c019bd32bf3ba6874144c4b0b6"
+    },
+    {
+      "path": "nutrition.js",
+      "bytes": 17215,
+      "sha256": "3d25deda1b87b42a49e989a554f28455ab615bed47dd72af4f37c454b2fadfd8",
+      "sourceSha256": "3d25deda1b87b42a49e989a554f28455ab615bed47dd72af4f37c454b2fadfd8"
+    },
+    {
+      "path": "performance-trends.js",
+      "bytes": 6038,
+      "sha256": "03ddafb23f85b6a8b0fe80b734bab039b49445eb2d40859a91f8af9fdcf83b75",
+      "sourceSha256": "03ddafb23f85b6a8b0fe80b734bab039b49445eb2d40859a91f8af9fdcf83b75"
+    },
+    {
+      "path": "reminders.js",
+      "bytes": 10302,
+      "sha256": "0183bb196559822e583d61ba58f20e38663e95263dcec3ca9a2d154ccf50afd0",
+      "sourceSha256": "0183bb196559822e583d61ba58f20e38663e95263dcec3ca9a2d154ccf50afd0"
+    },
+    {
+      "path": "share-sticker.js",
+      "bytes": 7595,
+      "sha256": "a0c769c55ed8ed4f7c7c7a4f26a3e53277b8ee94e458d754b2a7f0b90bd9f343",
+      "sourceSha256": "a0c769c55ed8ed4f7c7c7a4f26a3e53277b8ee94e458d754b2a7f0b90bd9f343"
+    },
+    {
+      "path": "share-summary.js",
+      "bytes": 5823,
+      "sha256": "ff2e8112a56691607cbf310dcc97b771cd69228f5f55df721f50b2618988de9d",
+      "sourceSha256": "ff2e8112a56691607cbf310dcc97b771cd69228f5f55df721f50b2618988de9d"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 265342,
+      "sha256": "b9b09eb64b7e1345e9e1a19bf22bf7f444fd0e8462d675f9d78bc43ee85c29ac",
+      "sourceSha256": "b9b09eb64b7e1345e9e1a19bf22bf7f444fd0e8462d675f9d78bc43ee85c29ac"
+    },
+    {
+      "path": "sw.js",
+      "bytes": 5070,
+      "sha256": "a813e54dd73822c47abbe3ad85d436e6a73723799591d7cf2c6a156e3bd0aa3a",
+      "sourceSha256": "a813e54dd73822c47abbe3ad85d436e6a73723799591d7cf2c6a156e3bd0aa3a"
+    },
+    {
+      "path": "training-balance.js",
+      "bytes": 7204,
+      "sha256": "3ec321957d1efe1c3aa8bba309d1b83a6d704aa44ed705fca140993ee8445fb9",
+      "sourceSha256": "3ec321957d1efe1c3aa8bba309d1b83a6d704aa44ed705fca140993ee8445fb9"
+    },
+    {
+      "path": "training-sets.js",
+      "bytes": 2232,
+      "sha256": "4ba1571d7f624ead4f9d64be85dbd06865a9417cb0e6035c44e97e0ca99c92ab",
+      "sourceSha256": "4ba1571d7f624ead4f9d64be85dbd06865a9417cb0e6035c44e97e0ca99c92ab"
+    }
+  ],
+  "bytes": 1546694,
+  "nativeChanges": [
+    "Disable PWA service worker registration in staged app.js only"
+  ],
+  "lockfileGenerated": false,
+  "dependenciesInstalled": false,
+  "apkBuilt": false,
+  "nativeRuntimeValidated": false,
+  "lockfilePreserved": true,
+  "lockSha256": "8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c",
+  "lockPackageCount": 94,
+  "tarVersion": "8.1.3",
+  "personalMealBundle": false
+}

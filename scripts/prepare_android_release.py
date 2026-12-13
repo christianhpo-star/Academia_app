@@ -7,8 +7,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 APP_ID = 'br.com.forja.app'
-SOURCE = '938ecf2743c56e8d357d9e216f619dad105bde10'
-BUNDLE_SHA = '8f0bf8949d4b7796af7434f51d0c40cb7e215c6326c7603ced379f267edc0d54'
+SOURCE = '462e3ff1edbd0599ae382880461dea45d2471fe3'
+BUNDLE_SHA = '86ab4e174646cb9b2e1400670b87eae3c2545f53f964b9ed8cab913564cddafb'
 LOCK_SHA = '8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c'
 PACKAGE_BLOB = 'c9d8a7b55e1fbeef9552837d5682765f5fd850c6'
 NS = 'http://schemas.android.com/apk/res/android'
