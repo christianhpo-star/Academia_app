@@ -266,12 +266,13 @@
     evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
   };
+  function commitActivitySteps(next){
+    if(!ACT.validSteps(next))return false;
+    const old=state.activitySteps;state.activitySteps=next;
+    if(!save()){state.activitySteps=old;return false;}return true;
+  }
   const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
-    commitSteps(next){
-      if(!ACT.validSteps(next))return false;
-      const old=state.activitySteps;state.activitySteps=next;
-      if(!save()){state.activitySteps=old;return false;}return true;
-    },
+    commitSteps:commitActivitySteps,
     commit(next){
       if(!NUTRITION.validArchive(next)){notify('Dados incompatíveis; revise os campos e limites.');return false;}
       const previous=state.nutrition;state.nutrition=next;
@@ -377,10 +378,8 @@
   }
   function renderRecoveryCheckin() {
     const c=checkin(),energy=c?.energy||'';
-    return `<section class="card recovery-checkin" aria-labelledby="recovery-checkin-heading">
-      <div class="row-between"><h2 id="recovery-checkin-heading" class="section-title">Como você está hoje?</h2>
-        <span class="pill">${c?'Registrado hoje':'Ainda não registrado'}</span></div>
-      <p class="small muted">Check-in de hoje, não herdado de outro dia. Ajuda a decidir entre treino e recuperação; você pode deixar campos sem informar.</p>
+    return `<section class="recovery-checkin" aria-label="Condição de hoje">
+      <p class="small muted">Informe apenas o que souber sobre sua recuperação de hoje.</p>
       <div class="recovery-energy" role="group" aria-label="Energia de hoje">
         ${[['boa','Bem recuperado'],['normal','Energia normal'],['baixa','Pouca energia']].map(([value,label])=>`
           <button type="button" class="secondary ${energy===value?'selected':''}" data-action="recovery-energy" data-value="${value}" aria-pressed="${energy===value}">${label}</button>`).join('')}
@@ -772,22 +771,16 @@
       '<div class="home-steps-quick-top"><div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
       '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
       '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
-      '<form id="home-steps-form" class="home-steps-form">'+
-      '<div class="field home-steps-count"><label for="home-step-count" class="home-step-label">Número de passos</label>'+
-      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Nº de passos (ex.: 8500)" required></div>'+
-      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
-      '<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+
-      '<div class="field"><label for="home-step-date">Data do registro</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
-      '</details></form></section>';
+      NUI.stepEditor(state.activitySteps,day,'home')+'</section>';
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
-    if(date>today())return notify('Não é possível registrar uma data futura.');
-    const out=ACT.upsertSteps(state.activitySteps||[],date,count);
+    const out=NUI.stepResult(state.activitySteps,date,count,today());
     if(out.error)return notify(out.error);
-    const before=state.activitySteps;state.activitySteps=out.items;
-    if(!save()){state.activitySteps=before;return notify('Não foi possível salvar os passos. O histórico foi preservado.');}
-    render();notify('Passos registrados para '+dateBR(date)+'.');
+    if(!commitActivitySteps(out.items))return notify('Não foi possível salvar os passos. O histórico foi preservado.');
+    const inProgress=ui.tab==='progress',scroll=window.scrollY;
+    render();if(inProgress){document.querySelector('#progress-steps-editor')?.setAttribute('open','');window.scrollTo(0,scroll);}
+    notify('Passos registrados para '+dateBR(date)+'.');
   }
   // Home reads the same recorded subtotal and accepted target as the diary.
   // Unknown energy is never represented as zero or as a complete day's intake.
@@ -808,10 +801,17 @@
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
   }
+  function renderHomeWeight(){
+    const latest=PLANNER.latestWeight(state,today());
+    const observed=latest&&!latest.reference;
+    return '<button type="button" class="home-muay-link home-weight-link" data-action="home-weight-open" aria-label="Registrar pesagem">'+
+      '<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date):'Sem pesagem registrada')+'</small></span>'+
+      '<span class="home-task-chevron" aria-hidden="true">›</span></button>';
+  }
   function renderHome() {
     const next=getNext(),plan=next.id?planFor(next.id):null;
     const pending=dueKnee(),check=checkin();
-    const checkLabel=check ? (check.energy==='baixa'?'Pouca energia':check.energy==='boa'?'Bem recuperado':'Energia normal') : 'Não informado';
+    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcialmente informado'):check?'Parcialmente informado':'Não informado';
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-primary card" aria-labelledby="home-primary-title">
@@ -825,6 +825,8 @@
           `<button class="secondary full home-main-action" data-action="navigate" data-to="plans">Ver meus treinos</button>`}
         <div class="home-secondary-actions">
           <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
+          <button class="button-inline" data-action="open-muay">${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</button>
+          <button class="button-inline" data-action="free-start">Treino livre</button>
           ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p></details>`:''}
         </div>
       </section>
@@ -839,16 +841,11 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${renderHomeNutrition()}
+        ${NUI.homeMealActions(state.nutrition)}
         ${homeStepsCard()}
+        ${renderHomeWeight()}
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
-      </section>
-      <section class="home-task-section" aria-labelledby="home-other-training">
-        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
-        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
-          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
-          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
-        </div>
       </section>
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
@@ -1939,7 +1936,10 @@
           (logged?'<span class="progress-steps-bar" style="height:'+ratio+'%"></span>':'<span class="progress-steps-unknown" aria-hidden="true">–</span>')+
           '<small>'+(days===28?(i%4===0?row.date.slice(8):''):row.date.slice(8))+'</small></div>';
       }).join('')+'</div></div>'+
-      '<p class="tiny muted">As barras mostram passos, não calorias gastas. O Samsung Health continua com lançamento manual.</p></section>';
+      '<details id="progress-steps-editor" class="progress-steps-editor"><summary>Registrar ou corrigir passos</summary>'+
+        NUI.stepEditor(state.activitySteps,today(),'home')+
+        '<div class="nd-step-history mt-12">'+NUI.stepHistory(state.activitySteps,28)+'</div></details>'+
+      '<p class="tiny muted">Passos registrados, não calorias gastas. Registros mensais importados não viram dias individuais.</p></section>';
   }
   function progressMeasuresPanel(){
     const rows=BODY.recent(state.bodyMeasurements||[]).filter(row=>Number.isFinite(row.values?.abdomen)).reverse();
@@ -2502,9 +2502,9 @@
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>`)}
-      ${settingsFold('health','Samsung Health',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>`)}
+      ${settingsFold('health','Conexões de saúde',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}
+      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>`)}
       ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
-      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
         <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true)}
       ${window.ForjaEvidence?.renderLibrary()||''}
@@ -2992,6 +2992,24 @@
       ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);
       if(action==='nutrition-goals')diary.goals();return;
     }
+    if(action==='steps-edit'||action==='steps-remove'){
+      const date=btn.dataset.date,rows=state.activitySteps||[];
+      if(!rows.some(row=>row.date===date))return;
+      if(action==='steps-remove'){
+        if(!confirm('Excluir a contagem de passos de '+dateBR(date)+'?'))return;
+        if(!commitActivitySteps(rows.filter(row=>row.date!==date)))return notify('Não foi possível excluir. Registros anteriores preservados.');
+        const scroll=window.scrollY;render();document.querySelector('#progress-steps-editor')?.setAttribute('open','');window.scrollTo(0,scroll);
+        notify('Registro de passos excluído.');return;
+      }
+      const form=document.querySelector('#progress-steps-editor #home-steps-form');
+      if(form){form.closest('details').open=true;form.querySelector('.home-steps-advanced').open=true;
+        form.elements.namedItem('date').value=date;NUI.updateStepForm(form,rows,date);
+        form.elements.namedItem('steps').focus({preventScroll:true});form.scrollIntoView({block:'nearest'});}
+      return;
+    }
+    if(action==='home-meal-open'){diary.openTodayMeal(btn.dataset.meal);return;}
+    if(action==='home-meal-resume'){diary.resumeDraft();return;}
+    if(action==='home-weight-open'){openProgress('weight',{weightEditor:true});return;}
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }
@@ -3723,9 +3741,7 @@
       return;
     }
     if(event.target.id==='home-step-date'){
-      const previous=(state.activitySteps||[]).find(row=>row.date===event.target.value);
-      const input=screen.querySelector('#home-step-count');if(input)input.value=previous?String(previous.steps):'';
-      const submit=screen.querySelector('#home-steps-form button[type="submit"]');if(submit)submit.textContent=previous?'Atualizar':'Salvar';
+      NUI.updateStepForm(event.target.form,state.activitySteps,event.target.value);
       return;
     }
     if(event.target.id==='catalog-source-select'&&ui.tab==='catalog'&&catalogContext()==='replace'){
@@ -3816,7 +3832,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261209-forja-mobile1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-simplificacao1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

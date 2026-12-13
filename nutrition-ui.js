@@ -20,6 +20,34 @@
   const field=(name,label,value='',extra='')=>`<div class="field"><label for="nd-${name}">${label}</label><input id="nd-${name}" name="${name}" value="${esc(value??'')}" ${extra}></div>`;
   const select=(name,label,obj,value)=>`<div class="field"><label for="nd-${name}">${label}</label><select id="nd-${name}" name="${name}">${options(obj,value)}</select></div>`;
   const dateBR=d=>d.split('-').reverse().join('/');
+  // One step editor, mounted in the active context. The nutrition form uses
+  // the same fields/validation as Home; history and destructive actions live in Evolution.
+  function stepEditor(rows,date,prefix='home'){
+    if(!['home','nd'].includes(prefix))throw Error('Invalid steps context');
+    const current=(rows||[]).find(row=>row.date===date);
+    const quick=prefix==='home',fieldId=prefix+'-step-count',dateId=prefix+'-step-date';
+    const dateField='<div class="field"><label for="'+dateId+'">Data do registro</label><input id="'+dateId+'" name="date" type="date" max="'+esc(date)+'" value="'+esc(date)+'" required></div>';
+    return '<form id="'+prefix+'-steps-form" class="home-steps-form shared-steps-form">'+
+      '<div class="field home-steps-count"><label for="'+fieldId+'" class="home-step-label">Número de passos</label>'+
+      '<input id="'+fieldId+'" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Nº de passos (ex.: 8500)" required></div>'+
+      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
+      (quick?'<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+dateField+'</details>':'<div class="shared-steps-date">'+dateField+'</div>')+'</form>';
+  }
+  function updateStepForm(form,rows,date){
+    const row=(rows||[]).find(x=>x.date===date),count=form?.elements.namedItem('steps');
+    if(count)count.value=row?String(row.steps):'';
+    const submit=form?.querySelector('button[type="submit"]');if(submit)submit.textContent=row?'Atualizar':'Salvar';
+  }
+  function stepResult(rows,date,count,today){
+    if(typeof date!=='string'||date>today)return {error:'Não é possível registrar passos de um dia futuro.'};
+    return ACT.upsertSteps(rows||[],date,count);
+  }
+  function stepHistory(rows,limit=10){
+    return (rows||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>
+      '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos</span>'+
+      '<button type="button" class="button-inline" data-action="steps-edit" data-date="'+esc(row.date)+'">Editar</button>'+
+      '<button type="button" class="button-inline" data-action="steps-remove" data-date="'+esc(row.date)+'">Excluir</button></div>').join('');
+  }
   // Explicitly scoped to locally verified product art. No unverified branded picture is rendered.
   // SVG category illustrations are offline, deterministic and available for saved legacy items.
   const FOOD_ICONS={
@@ -427,7 +455,10 @@
       returnFocus=document.activeElement;
       dialog=document.createElement('dialog');dialog.className='nd-dialog';dialog.setAttribute('aria-labelledby','nd-dialog-title');
       dialog.innerHTML=`<div class="row-between"><h2 id="nd-dialog-title" tabindex="-1">${title}</h2>${button('close','Fechar','','ghost')}</div><p role="alert" class="nd-error"></p><div id="nd-dialog-body"></div>`;
-      document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',modalClick);dialog.addEventListener('submit',submit);dialog.addEventListener('input',input);dialog.addEventListener('change',change);dialog.showModal();dialog.querySelector('h2').focus();
+      document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',modalClick);dialog.addEventListener('submit',submit);dialog.addEventListener('input',input);dialog.addEventListener('change',change);dialog.addEventListener('toggle',event=>{
+        const panel=event.target;
+        if(panel.id==='nd-steps-panel'&&panel.open&&!panel.querySelector('#nd-steps-form'))panel.outerHTML=activityPanel(true);
+      },true);dialog.showModal();dialog.querySelector('h2').focus();
     }
     function close(force=false){
       const hadDraft=!!draft;
@@ -528,6 +559,17 @@
       photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
       if(repeat){draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
       picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
+    }
+    function resumeDraft(){
+      draft=clone(archive().draft);if(!draft)return false;
+      picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';
+      openModal('Continuar refeição');mealBody();return true;
+    }
+    function openTodayMeal(meal){
+      day=today();
+      if(archive().draft)return resumeDraft();
+      if(!Object.hasOwn(labels,meal))return false;
+      return start(meal);
     }
     function previousMeal(){
       if(!draft)return null;
@@ -817,25 +859,10 @@
         '<p class="small muted">O fator escolhido e as metas só mudam depois de sua confirmação.</p></section>';
     }
     function activityPanel(open=false){
-      const rows=(get().activitySteps||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
-      const a=ACT.assess(get(),today());
-      const w=a.windows;
-      const describe=x=>x.avgSteps==null?'—':fmt(x.avgSteps);
-      const entries=rows.slice(0,10).map(row=>
-        '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos</span>'+
-        '<button type="button" class="button-inline" data-nd="edit-steps" data-date="'+esc(row.date)+'">Editar</button>'+
-        '<button type="button" class="button-inline" data-nd="remove-steps" data-date="'+esc(row.date)+'">Excluir</button></div>').join('');
-      return '<details id="nd-steps-panel" class="nd-steps-panel" '+(open?'open':'')+'><summary>Registrar passos do Samsung Health ('+rows.length+')</summary>'+
-        '<p class="small muted">Copie a contagem diária do Samsung Health. O FORJA não se conecta automaticamente ao relógio. Registre dias com e sem treino; não é necessário informar calorias.</p>'+
-        '<div class="nd-step-overview"><div><strong>7 dias</strong><span>'+describe(w.last7)+' passos/dia registrado</span></div>'+
-        '<div><strong>14 dias</strong><span>'+describe(w.last14)+' passos/dia registrado</span></div>'+
-        '<div><strong>28 dias</strong><span>'+describe(w.last28)+' passos/dia registrado</span></div></div>'+
-        '<form id="nd-steps-form"><div class="field-row">'+
-        '<div class="field"><label for="nd-step-date">Dia da contagem</label><input id="nd-step-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required></div>'+
-        '<div class="field"><label for="nd-step-count">Passos nesse dia</label><input id="nd-step-count" name="steps" inputmode="numeric" type="number" step="1" min="0" max="100000" placeholder="Ex.: 8200" required></div></div>'+
-        '<button type="submit" class="secondary full mt-12">Salvar passos neste aparelho</button></form>'+
-        (entries?'<div class="nd-step-history mt-12"><strong>Últimos registros</strong>'+entries+'</div>':'')+
-        '<p class="small muted">Amostras incompletas não são tratadas como zero. A sugestão é uma heurística editável; não duplicamos gasto calórico do exercício.</p></details>';
+      const rows=get().activitySteps||[];
+      return '<details id="nd-steps-panel" class="nd-steps-panel" '+(open?'open':'')+'><summary>Registrar passos ('+rows.length+' dias)</summary>'+
+        '<p class="small muted">Mesmo registro de atividade do Início. Sua meta não muda automaticamente.</p>'+
+        (open?stepEditor(rows,today(),'nd'):'<div class="nd-steps-editor-slot"></div>')+'</details>';
     }
     function goals(){
       draft=null;profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:'recomposition',adultScope:false,confirmedAt:today()});
@@ -1014,8 +1041,7 @@
         if(!N.validEntry({...draft.entry,items:[item]}))return error('Revise quantidade e composição.');addItems([item],true);
       }else if(form.id==='nd-steps-form'){
         const date=String(f.get('date')||''),count=String(f.get('steps')||'');
-        if(date>today())return error('Não é possível registrar passos de um dia futuro.');
-        const result=ACT.upsertSteps(get().activitySteps||[],date,count);
+        const result=stepResult(get().activitySteps,date,count,today());
         if(result.error)return error(result.error);
         if(!commitSteps(result.items))return error('Não foi possível salvar os passos. Registros anteriores preservados.');
         const panel=dialog.querySelector('#nd-steps-panel');
@@ -1058,9 +1084,7 @@
         return;
       }
       if(e.target.id==='nd-step-date'){
-        const row=(get().activitySteps||[]).find(x=>x.date===e.target.value);
-        const count=dialog.querySelector('#nd-step-count');
-        if(count)count.value=row?String(row.steps):'';
+        updateStepForm(e.target.form,get().activitySteps,e.target.value);
         return;
       }
       if(e.target.closest('#nd-balance-plan')){updateBalancePreview();return;}
@@ -1111,7 +1135,10 @@
       if(a==='discard'&&confirm('Descartar este rascunho? O registro original não será alterado.')){if(transact(a=>{delete a.draft;})){close(true);refresh();}else error('Não foi possível descartar.');}
       if(a==='show-steps'){
         const panel=dialog.querySelector('#nd-steps-panel');
-        if(panel){panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('#nd-step-count')?.focus({preventScroll:true});}
+        if(panel){
+          if(!panel.querySelector('#nd-steps-form'))panel.outerHTML=activityPanel(true);
+          const editor=dialog.querySelector('#nd-steps-panel');editor.open=true;editor.scrollIntoView({block:'start'});editor.querySelector('#nd-step-count')?.focus({preventScroll:true});
+        }
         return;
       }
       if(a==='apply-activity'){
@@ -1124,24 +1151,6 @@
         profileDraft=readProfile();previewSuggestion(false);
         error('Fator selecionado como prévia. Salve o perfil e aceite as metas para confirmar.');
         return;
-      }
-      if(a==='edit-steps'){
-        const row=(get().activitySteps||[]).find(x=>x.date===b.dataset.date);
-        if(!row)return;
-        dialog.querySelector('#nd-step-date').value=row.date;
-        dialog.querySelector('#nd-step-count').value=row.steps;
-        dialog.querySelector('#nd-steps-panel').open=true;
-        dialog.querySelector('#nd-step-count').focus();return;
-      }
-      if(a==='remove-steps'){
-        const date=b.dataset.date,rows=get().activitySteps||[];
-        if(!rows.some(x=>x.date===date)||!confirm('Excluir a contagem de passos de '+dateBR(date)+'?'))return;
-        if(!commitSteps(rows.filter(x=>x.date!==date)))return error('Não foi possível excluir. Dados anteriores preservados.');
-        const panel=dialog.querySelector('#nd-steps-panel');
-        if(panel)panel.outerHTML=activityPanel(true);
-        const advice=dialog.querySelector('#nd-activity-advice');
-        if(advice)advice.innerHTML=activityAdvice();
-        previewSuggestion(false);notify('Registro de passos excluído.');return;
       }
       if(a==='use-weight'){const w=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];if(w){dialog.querySelector('#nd-weightKg').value=w.weight;previewSuggestion(false);}}
       if(a==='suggest'){profileDraft=readProfile();previewSuggestion(true);}
@@ -1210,7 +1219,7 @@
       if(a==='photo-start'){if(start(b.dataset.meal||'lunch'))openPhoto();return;}
       if(a==='add')return start(b.dataset.meal||'lunch');
       if(a==='shared'){if(!start(b.dataset.meal||'dinner'))return;mode='portions';sharedPicked='trono-dos-reis';mealBody();return;}
-      if(a==='resume'){draft=clone(archive().draft);if(!draft)return;picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';openModal('Continuar refeição');mealBody();return;}
+      if(a==='resume')return resumeDraft();
       if(a==='previous'||a==='next'){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+(a==='next'?1:-1));const next=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');day=next>today()?today():next;}
       if(a==='today')day=today();if(a==='day')day=b.dataset.date;
       if(a==='more')limit+=5;
@@ -1250,7 +1259,7 @@
       root.requestAnimationFrame(()=>{scrollQueued=false;syncScroll();});
     }
     return {render:()=>render({archive:archive(),date:day,limit,state:get(),balanceDate:today()}),goals,
-      selectToday(){day=today();},homeClosing,openClosing,dismissClosing,
+      selectToday(){day=today();},homeClosing,openClosing,dismissClosing,openTodayMeal,resumeDraft,
       mount(){const screen=document.querySelector('.nutrition-screen');if(!screen)return;
         screen.addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(b){e.stopPropagation();action(b);}});
         screen.addEventListener('change',e=>{
@@ -1275,5 +1284,11 @@
         syncScroll();
       }};
   }
-  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  function homeMealActions(archive){
+    if(archive.draft)return '<button type="button" class="secondary full home-meal-resume" data-action="home-meal-resume">Continuar refeição em rascunho</button>';
+    return '<div class="home-meal-actions" role="group" aria-label="Registrar refeição de hoje">'+
+      [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
+        '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
+  }
+  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

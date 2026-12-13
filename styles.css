@@ -2893,3 +2893,21 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 @media(max-width:719px) and (max-height:600px){
  body:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) #toast{top:calc(4px + env(safe-area-inset-top));bottom:auto;pointer-events:none}
 }
+
+/* S1.1/S1.2: compact shared entry points, existing FORJA palette and controls. */
+.home-meal-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.home-meal-actions .home-meal-action{display:flex;min-width:0;min-height:58px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;font-size:11px}
+.home-meal-action .nd-meal-symbol{width:28px;height:28px;min-width:0;border:0;background:none}
+.home-meal-action .nd-meal-symbol svg{width:22px;height:22px}
+.home-weight-link{margin-top:6px;text-align:left;width:100%}
+.home-weight-link>span:first-child{display:grid;gap:3px;text-align:left}
+.home-weight-current{display:block;color:var(--muted)}
+.home-meal-resume{min-height:44px;margin:6px 0}
+.home-primary .home-secondary-actions{display:flex;flex-wrap:wrap;gap:4px 12px}
+.shared-steps-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.shared-steps-form .primary{min-height:44px}
+.shared-steps-date,.shared-steps-form .home-steps-advanced{grid-column:1/-1;min-width:0}
+.progress-steps-editor{margin-top:12px}
+.progress-steps-editor>summary{min-height:44px;cursor:pointer}
+.progress-steps-editor .nd-step-history-row{flex-wrap:wrap}
+@media(max-width:350px){.home-meal-action span{font-size:10px}}
