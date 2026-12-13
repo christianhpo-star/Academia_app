@@ -2997,5 +2997,5 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .body-explore-masskey span{border-left:4px solid #DAA45F;padding-left:7px;display:flex;flex-direction:column;gap:3px}
 .body-explore-masskey span+span{border-color:#487AA4}
 .body-explorer button:focus-visible{outline:2px solid #E4B17A;outline-offset:2px}
-@media(max-width:355px){.body-explorer{padding:9px}.body-explore-map{gap:3px}.body-explore-pin{padding:3px 2px}.body-explore-pin span{font-size:10px}.body-explore-kpis small{font-size:10px}}
+@media(max-width:355px){.body-explorer{padding:9px}.body-explore-controls button{font-size:11px;padding-inline:2px;white-space:nowrap;overflow-wrap:normal}.body-explore-map{gap:3px}.body-explore-pin{padding:3px 2px}.body-explore-pin span{font-size:10px}.body-explore-kpis small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.body-explore-pin{transition:none}}

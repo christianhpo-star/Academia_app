@@ -23,6 +23,7 @@ with sync_playwright() as p:
         {'id':'body-2026-11-01','date':'2026-11-01','values':{'abdomen':95,'chest':100}},
         {'id':'body-2026-11-20','date':'2026-11-20','values':{'abdomen':92,'chest':101,'armRight':34}}]
     state['bioimpedance']=[{'id':'bia-2026-11-20','date':'2026-11-20','source':'galaxy-watch-manual','values':{'weightKg':80,'bodyFatPercent':20,'skeletalMuscleKg':33,'bodyWaterKg':45}}]
+    state['nutrition']['settings']['profile']={'heightCm':175,'age':None,'weightKg':None,'activity':None,'sex':'','goal':'maintain','adultScope':True,'confirmedAt':'2026-11-20'}
     seed[KEY]=json.dumps(state)
     page.close()
     page=open_app(ctx,seed,errors)
@@ -32,6 +33,8 @@ with sync_playwright() as p:
     before=readonly_baseline(page)
     assert card.locator('[data-action="body-explore-select"]').count()==12
     assert '80 kg' in card.locator('.body-explore-kpis').inner_text()
+    assert '175 cm' in card.locator('.body-explore-kpis').inner_text()
+    assert '175 cm' in card.locator('.body-explore-height').inner_text()
     card.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
     assert '92 cm' in card.locator('.body-explore-detail').inner_text()
     card.locator('[data-action="body-explore-view"][data-view="back"]').click()
@@ -43,6 +46,7 @@ with sync_playwright() as p:
         if mode=='composition':
             assert '16 kg' in card.locator('.body-explore-masskey').inner_text()
             assert '64 kg' in card.locator('.body-explore-masskey').inner_text()
+            assert card.locator('.body-explore-metric').filter(has_text='Massa de gordura').count()==0
         if mode=='compare':
             assert '-3 cm' in card.locator('.body-explore-delta').inner_text().replace('−','-')
             card.locator('[data-action="body-explore-period"][data-days="7"]').click()
@@ -52,6 +56,7 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':width,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert all(btn.bounding_box()['height']>=44 for btn in card.locator('button:visible').all())
+            assert card.locator('[data-action="body-explore-mode"]').evaluate_all('''buttons => buttons.every(b => {const range=document.createRange();range.selectNodeContents(b);const rects=Array.from(range.getClientRects()).filter(r=>r.width>0);return rects.length===1&&rects[0].width<=b.clientWidth;})''')
             if width in (320,390,768):
                 card.screenshot(path=str(shots/f'body-explorer-{mode}-{width}.png'))
     assert_readonly(page,before)

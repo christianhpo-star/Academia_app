@@ -242,12 +242,16 @@
     const measures=viewControls+(mode==='compare'?'<div class="body-explore-period">'+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'<p class="small muted">Variação entre aferições reais no período.</p></div>':'')+
       '<div class="body-explore-map"><div class="body-explore-side">'+groups[0].map(pin).join('')+'</div>'+draw(markers)+'<div class="body-explore-side">'+groups[1].map(pin).join('')+'</div></div>'+
       '<p class="tiny muted">Modelo ilustrativo · lados da pessoa representada.</p>'+measureDetail;
-    const metricRows=[['bodyFatPercent','Gordura corporal','%'],['fatMassKg','Massa de gordura','kg'],['skeletalMuscleKg','Músculo esquelético','kg'],['bodyWaterKg','Água corporal','kg'],['basalMetabolicRateKcal','Metabolismo basal','kcal/dia']].map(([id,label,unit])=>{
+    const p=model.partition;
+    const metricRows=[['bodyFatPercent','Gordura corporal','%'],['fatMassKg','Massa de gordura','kg'],['skeletalMuscleKg','Músculo esquelético','kg'],['bodyWaterKg','Água corporal','kg'],['basalMetabolicRateKcal','Metabolismo basal','kcal/dia']].filter(([id])=>{
+      // The partition already conveys this fat mass; retain independently dated or conflicting records.
+      const fat=model.metrics.fatMassKg;
+      return id!=='fatMassKg'||!p||!!(fat&&(fat.date!==p.date||fat.source!==p.source||Math.abs(fat.value-p.fat)>.05));
+    }).map(([id,label,unit])=>{
       const r=model.metrics[id];
       return '<div class="body-explore-metric"><span>'+label+'</span><strong>'+number(r?.value,unit)+'</strong><small>'+esc(sourceText(r))+'</small>'+
         (r?.alternative?'<small>Outra leitura na data: '+number(r.alternative.value,unit)+' · Health Connect</small>':'')+'</div>';
     }).join('');
-    const p=model.partition;
     const partition=p?'<section class="body-explore-partition"><h3>Distribuição da massa corporal</h3><p class="small muted">'+esc(sourceText(p))+' · '+number(p.weight,'kg')+'</p>'+
       '<div class="body-explore-massbar" role="img" aria-label="'+esc('Gordura '+number(p.fat,'kg')+'; massa livre de gordura '+number(p.lean,'kg'))+'"><span style="width:'+Math.max(0,Math.min(100,p.percent))+'%"></span></div>'+
       '<div class="body-explore-masskey"><span>Gordura <strong>'+number(p.fat,'kg')+'</strong></span><span>Massa livre de gordura <strong>'+number(p.lean,'kg')+'</strong></span></div>'+
