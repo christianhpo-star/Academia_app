@@ -1,7 +1,7 @@
 """Derive the independent expected 1.0.1 base inventory from the reviewed 1.0 proof.
 
 No APK input, no build, no network and no writes to the source report.
-The five replacement rows were computed from Git-verified web sources before build.
+The seven replacement rows were computed from Git-verified web sources before build.
 """
 import argparse
 import hashlib
@@ -10,14 +10,16 @@ from pathlib import Path
 
 OLD_SOURCE = '2a292950af94b8956da440c3aa0b3f8051417e2c'
 OLD_SHA = '7e0474b4b286ed588b6b0470154e07adfc9ff5f74b497137ca0ee39deb93a10e'
-SOURCE = '876efe89429362a9c23f49030320da0538ca656e'
-EXPECTED_SHA = 'db1e59238d2159fdf901798dbb58dda53332131445a15b2c901ba2a7bf679c88'
+SOURCE = 'f549833d2918727a1f5bf88cb58f16dbb4296204'
+EXPECTED_SHA = 'cb5301fad0cf7291e0f8fb2fb16625d2b6e83785eb07669be95b806991c2eb9f'
 UPDATES = {
-    'app.js': (291817, '88cdcf93116cb60bcc84b9719815485de62fa912e9f500ad0b396351977d3c3f', '7c9ad52c8ee39fa6ce92afcd9d2d3940b82a288c98b22a125df52174610586f9'),
-    'index.html': (7687, 'fb52ca804451542a7ba9583c699e36febb31d9b09beeaf73d5699081ac9eb54b', 'fb52ca804451542a7ba9583c699e36febb31d9b09beeaf73d5699081ac9eb54b'),
-    'nutrition-ui.js': (119521, 'b12e560bc8a57b636eb94c80ca754ddb9ddd594262a4d4d07e07cc4df892c242', 'b12e560bc8a57b636eb94c80ca754ddb9ddd594262a4d4d07e07cc4df892c242'),
+    'activity.js': (9455, '01e8529a0e50996bb9d92a0da462fd686ea1b945153a649573b74bab639aa401', '01e8529a0e50996bb9d92a0da462fd686ea1b945153a649573b74bab639aa401'),
+    'app.js': (292203, '56ae05a3695da4510c6b82fed0bfb524fed69f1b4d1ec839bbb20a81bc88ee76', '193551805c51c21c05613eac61d600d566b7623d8dd72e063ea27963a30160d1'),
+    'health-import.js': (6718, '811d715bb193958b878f326c13a13f6ed12625a423b9553b48f32c6cd19bc647', '811d715bb193958b878f326c13a13f6ed12625a423b9553b48f32c6cd19bc647'),
+    'index.html': (7393, '6ec4186c9d2cb28cab7ee221d45ea6b584079a7ac7d12a8765d953274b8371ca', '6ec4186c9d2cb28cab7ee221d45ea6b584079a7ac7d12a8765d953274b8371ca'),
+    'nutrition-ui.js': (119813, '56b019fead72aec0b98747ad39d6b4f1fc9e24c019bd32bf3ba6874144c4b0b6', '56b019fead72aec0b98747ad39d6b4f1fc9e24c019bd32bf3ba6874144c4b0b6'),
     'styles.css': (253815, '2fbbdd89351da38278221c56c409c802a9843f22ec5c204630edcd618459a8fb', '2fbbdd89351da38278221c56c409c802a9843f22ec5c204630edcd618459a8fb'),
-    'sw.js': (5502, '95b4b644570e37ba2340306fcd13352755ded78fdfd9b0bb0d5ed6abf9295210', '95b4b644570e37ba2340306fcd13352755ded78fdfd9b0bb0d5ed6abf9295210'),
+    'sw.js': (5124, '2bc0efb8dc5453370e4466d16ed8bd176294947f2d439d300d061be27aae5fab', '2bc0efb8dc5453370e4466d16ed8bd176294947f2d439d300d061be27aae5fab'),
 }
 
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from prepare_android_release import APP_ID, SOURCE, BUNDLE_SHA, SERVER, A, validate_bundle, config_for
 
 OVERLAY = Path(__file__).resolve().parents[1] / 'native/android-1.0.1'
-PATCHED = {'app.js', 'index.html', 'nutrition-ui.js', 'nutrition-photo-ui.js'}
+PATCHED = {'app.js', 'index.html', 'nutrition-ui.js', 'nutrition-photo-ui.js', 'styles.css'}
 GENERATED = {'cordova.js', 'cordova_plugins.js', 'capacitor.js', 'capacitor_plugins.js'}
 VERSION_CODE = 2
 VERSION_NAME = '1.0.1'
@@ -96,6 +96,28 @@ def check_native(main, appdir):
     return fp, gradle, source, activity, plugin
 
 
+def health_manifest(main):
+    """Add exactly the approved read-only permission and a protected rationale alias."""
+    path = main / 'AndroidManifest.xml'
+    root = ET.parse(path).getroot()
+    app = root.find('application')
+    permission = 'android.permission.health.READ_STEPS'
+    if app is None or {p.get(A+'name') for p in root.findall('uses-permission')} != {'android.permission.INTERNET'}:
+        raise ValueError('Unexpected manifest permissions before HC1')
+    if any(n.get(A+'name') in ('.HealthPrivacyActivity','.HealthPermissionUsageActivity') for n in app):
+        raise ValueError('Health Connect overlay already present')
+    ET.register_namespace('android','http://schemas.android.com/apk/res/android')
+    root.insert(0,ET.Element('uses-permission',{A+'name':permission}))
+    ET.SubElement(app,'activity',{A+'name':'.HealthPrivacyActivity',A+'exported':'false'})
+    alias=ET.SubElement(app,'activity-alias',{A+'name':'.HealthPermissionUsageActivity',
+        A+'targetActivity':'.HealthPrivacyActivity',A+'exported':'true',
+        A+'permission':'android.permission.START_VIEW_PERMISSION_USAGE'})
+    filt=ET.SubElement(alias,'intent-filter')
+    ET.SubElement(filt,'action',{A+'name':'android.intent.action.VIEW_PERMISSION_USAGE'})
+    ET.SubElement(filt,'category',{A+'name':'android.intent.category.HEALTH_PERMISSIONS'})
+    return ET.tostring(root,encoding='utf-8',xml_declaration=True)+b'\n'
+
+
 def apply(work, base_report, output, overlay=OVERLAY):
     work = Path(work).resolve()
     output = Path(output).resolve()
@@ -119,18 +141,25 @@ def apply(work, base_report, output, overlay=OVERLAY):
         raise ValueError('Embedded WebView origin differs')
     fp,gradle,gradle_text,activity,plugin = check_native(main,appdir)
     changes = {name:patched_bytes((work/'www'/name).read_bytes(),spec['patches'][name]) for name in sorted(PATCHED)}
-    changes['forja-native.js'] = (overlay/'forja-native.js').read_bytes()
-    if (work/'www/forja-native.js').exists() or (public/'forja-native.js').exists():
-        raise ValueError('Overlay already present')
+    added = ('forja-native.js','forja-health.js')
+    for name in added:
+        if (work/'www'/name).exists() or (public/name).exists():
+            raise ValueError('Overlay already present')
+        changes[name]=(overlay/name).read_bytes()
+    health_java=activity.with_name('ForjaHealthPlugin.java')
+    privacy_java=activity.with_name('HealthPrivacyActivity.java')
+    if health_java.exists() or privacy_java.exists():raise ValueError('Health plugin already present')
     native = {activity:(overlay/'MainActivity.java').read_bytes(),plugin:(overlay/'ForjaNativePlugin.java').read_bytes(),
+              health_java:(overlay/'ForjaHealthPlugin.java').read_bytes(),privacy_java:(overlay/'HealthPrivacyActivity.java').read_bytes(),
+              main/'AndroidManifest.xml':health_manifest(main),
               gradle:gradle_text.encode('utf-8'),
               fp:b'<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>\n'}
     # Compute the expected bytes independently from any built APK.
     rows=[]
     for name,row in sorted(expected.items()):
         rows.append({**row,**({'bytes':len(changes[name]),'sha256':sha(changes[name])} if name in changes else {})})
-    rows.append({'path':'forja-native.js','bytes':len(changes['forja-native.js']),'sha256':sha(changes['forja-native.js']),
-                 'sourceSha256':sha(changes['forja-native.js'])})
+    for name in added:
+        rows.append({'path':name,'bytes':len(changes[name]),'sha256':sha(changes[name]),'sourceSha256':sha(changes[name])})
     result={**report,'applicationId':APP_ID,'status':'native-hotfix-workspace-prepared',
             'files':rows,'bytes':sum(r['bytes'] for r in rows),'apkBuilt':False,'nativeRuntimeValidated':False,
             'nativeOverlay':{'versionCode':VERSION_CODE,'versionName':VERSION_NAME,'baseBundleSha256':BUNDLE_SHA,
