@@ -76,7 +76,7 @@
       // A new installation has no measured weight, reference weight or deadline.
       settings: { startWeight: null, targetWeight: null, goalDate: null, fatigue: 'normal', kneePain: '' },
       weights: [],
-      sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
+      sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],healthReadings:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
     };
   }
   function load() {
@@ -132,7 +132,7 @@
       (value.settings.goalDate===null||/^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '')) &&
       Array.isArray(value.weights) && value.weights.length <= 10000 &&
       value.weights.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && Number(x.weight)>0 && Number(x.weight)<500) &&
-      BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
+      BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && HEALTH.validMetrics(value.healthReadings) && HEALTH.validConnectedWeights(value.weights) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
       (value.recoveryHistory===undefined || (Array.isArray(value.recoveryHistory)&&value.recoveryHistory.length<=1095&&value.recoveryHistory.every(r=>r&&typeof r.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&['boa','normal','baixa'].includes(r.energy)&&['normal','moderada','alta'].includes(r.fatigue)))) &&
       Array.isArray(value.sessions) && value.sessions.length <= 30000 &&
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
@@ -809,8 +809,9 @@
   function renderHomeWeight(){
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
+    const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
     return '<button type="button" class="home-muay-link home-weight-link" data-action="home-weight-open" aria-label="Registrar pesagem">'+
-      '<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date):'Sem pesagem registrada')+'</small></span>'+
+      '<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date)+(synced?' · Health Connect':''):'Sem pesagem registrada')+'</small></span>'+
       '<span class="home-task-chevron" aria-hidden="true">›</span></button>';
   }
   function renderHome() {
@@ -839,7 +840,7 @@
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div>
         <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       <details class="home-recovery" ${ui.homeRecoveryOpen?'open':''}>
-        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small></span>
+        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span>
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
@@ -2062,7 +2063,7 @@
         '<details id="evo-weight-editor" class="evo-editor-fold"><summary>Registrar ou corrigir pesagem</summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
         chartMode:ui.evolutionChartMode,measureKey:ui.evolutionMeasureKey,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
-      });
+      })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
       EVO.renderHeader(state,day,ui.evolutionView)+
@@ -2570,7 +2571,11 @@
     const previousWeights=copy(state.weights);
     const previousProfile=state.nutrition?.settings?.profile?copy(state.nutrition.settings.profile):null;
     const existing=state.weights.find(w=>w.date===day);
-    if(existing) {existing.weight=n;existing.initial=false;}
+    if(existing) {
+      if(existing.source==='health-connect'&&!confirm('Substituir a pesagem sincronizada desta data por uma pesagem manual?'))return {error:'Pesagem anterior preservada.'};
+      existing.weight=n;existing.initial=false;
+      if(existing.source==='health-connect'){existing.source='manual';delete existing.origin;delete existing.recordId;delete existing.measuredAt;delete existing.syncedAt;}
+    }
     else state.weights.push({id:`weight-${Date.now()}`,date:day,weight:n});
     const latest=PLANNER.latestWeight(state,today());
     if(latest&&!latest.reference&&state.nutrition?.settings?.profile)
@@ -2581,6 +2586,54 @@
       return {error:'Não foi possível salvar a pesagem. O histórico anterior foi preservado.'};
     }
     return {latest};
+  }
+  // Commit only the fields owned by this read; never rebuild training/nutrition
+  // archives or update an accepted calorie target.
+  function commitHealthMetricBatch(batch){
+    if(loadFailure)return {error:'Histórico protegido.'};
+    const result=HEALTH.applyMetricBatch(state,batch,today());
+    if(result.error)return result;
+    const previous={weights:state.weights,healthReadings:state.healthReadings,profile:state.nutrition?.settings?.profile};
+    const changedWeight=JSON.stringify(previous.weights)!==JSON.stringify(result.weights);
+    const changedReadings=JSON.stringify(previous.healthReadings||[])!==JSON.stringify(result.healthReadings);
+    if(!changedWeight&&!changedReadings)return result;
+    state.weights=result.weights;state.healthReadings=result.healthReadings;
+    const latest=PLANNER.latestWeight(state,today());
+    if(changedWeight&&latest&&!latest.reference&&previous.profile)
+      state.nutrition.settings.profile={...previous.profile,weightKg:latest.weight};
+    if(!validState(state)||!save()){
+      state.weights=previous.weights;
+      if(previous.healthReadings===undefined)delete state.healthReadings;else state.healthReadings=previous.healthReadings;
+      if(previous.profile)state.nutrition.settings.profile=previous.profile;
+      return {error:'Não foi possível salvar as leituras. O histórico foi preservado.'};
+    }
+    return result;
+  }
+  const sleepDuration=minutes=>Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'min';
+  function sleepLabel(row){
+    const summary=HEALTH.sleepSummary(row);
+    if(!summary)return 'Sem registro';
+    return summary.sleepMinutes===null?sleepDuration(summary.sessionMinutes)+' de sessão (estágios incompletos)':sleepDuration(summary.sleepMinutes)+' de sono';
+  }
+  function renderSleepContext(){
+    const last=HEALTH.metricHistory(state,'sleep',today())[0];
+    return last?'<small class="health-sleep-context">Sono · '+dateBR(last.date)+' · '+esc(sleepLabel(last))+'</small>':'';
+  }
+  const metricLabels={bodyFat:'Gordura corporal',basal:'Metabolismo basal informado',sleep:'Sono · sessão principal'};
+  function renderHealthReadings(){
+    const groups=['bodyFat','basal','sleep'].map(kind=>[kind,HEALTH.metricHistory(state,kind,today())]);
+    if(!groups.some(([,rows])=>rows.length)&&!window.ForjaHealthMetrics)return '';
+    const measure=r=>r.kind==='sleep'?sleepLabel(r):fmt(r.value)+(r.kind==='bodyFat'?' %':' kcal/dia');
+    return '<section class="card health-readings-card" aria-labelledby="health-readings-title"><h2 class="section-title" id="health-readings-title">Composição corporal e sono</h2>'+
+      '<p class="small muted">Leituras independentes do Health Connect. Não completamos campos ausentes da bioimpedância nem alteramos metas ou treino com base apenas no sono.</p>'+
+      groups.map(([kind,rows])=>{
+        const last=rows[0],s=kind==='sleep'&&last?HEALTH.sleepSummary(last):null;
+        const stageParts=s&&s.hasStages?[['Leve',s.lightMinutes],['Profundo',s.deepMinutes],['REM',s.remMinutes],['Acordado',s.awakeMinutes],['Sem classificação',s.unstagedMinutes]].filter(([,minutes])=>minutes>0):[];
+        const stages=stageParts.length?'<p class="small">'+stageParts.map(([name,minutes])=>name+': '+minutes+' min').join(' · ')+'</p>':'';
+        return '<details class="health-reading-group"><summary><span>'+esc(metricLabels[kind])+'</span><strong>'+(last?esc(measure(last)):'Sem leitura')+'</strong></summary>'+
+          (last?'<p class="small muted">'+dateBR(last.date)+' · '+esc(last.origin)+'</p>'+stages+
+            '<div class="health-reading-history">'+rows.slice(0,28).map(row=>'<div class="row-between"><span>'+dateBR(row.date)+'</span><strong>'+esc(measure(row))+'</strong></div>').join('')+'</div>':'<p class="small muted">Não há dados disponíveis deste tipo.</p>')+'</details>';
+      }).join('')+'</section>';
   }
   function setWeight(form){
     const result=commitWeight(form);if(result.error)return notify(result.error);
@@ -2748,6 +2801,7 @@
         'Passos diários informados manualmente são contagens observadas de dias específicos; dias sem registro não equivalem a zero.',
         'healthMonthly contém somatórios mensais do Samsung Health, que não equivalem a séries de dados diários e não devem alimentar médias de passos de dias não observados.',
         'healthWeightReports conserva o IMC relatado pelo Samsung Health como indicador calculado, distinto de medidas de gordura corporal.',
+        'healthReadings conserva gordura corporal, taxa metabólica basal e a sessão principal de sono por data, com origem e instante de aferição separados. Ausência de estágios não significa zero sono; não usar sono isoladamente para prescrever treino.',
         'Meses parciais (complete:false) não podem ser comparados diretamente a meses completos sem ressalvas.',
         'state.dailyRoutine contém somente confirmações manuais opcionais de medicamento/suplemento; ausência não indica dose esquecida, não demonstra efeito no desempenho e não fundamenta conclusões clínicas.',
         'Sugestões de fator de atividade são heurísticas categóricas, não PAL medido e não somam calorias de exercícios.',
@@ -2805,6 +2859,7 @@
       activitySteps:ACT.mergeSteps(current.activitySteps,incoming.activitySteps),
       healthMonthly:HEALTH.mergeMonthly(current.healthMonthly,incoming.healthMonthly),
       healthWeightReports:HEALTH.mergeWeightReports(current.healthWeightReports,incoming.healthWeightReports),
+      healthReadings:HEALTH.mergeMetrics(current.healthReadings,incoming.healthReadings),
       reminderPrefs:current.reminderPrefs||incoming.reminderPrefs||{enabled:true,items:{}},
       dailyRoutine:ROUTINE.merge(current.dailyRoutine,incoming.dailyRoutine),
       nutrition:NUTRITION.merge(current.nutrition,incoming.nutrition),
@@ -2833,7 +2888,7 @@
       const existing=state.sessions.length+state.muay.sessions.length+
         state.weights.filter(item=>!item.initial).length+(state.bodyMeasurements||[]).length+
         (state.nutrition?.entries||[]).length+(state.nutrition?.foods||[]).length+
-        (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length;
+        (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length+(state.healthReadings||[]).length;
       // First-run defaults are not saved user records. They must not win over
       // a complete backup. Conversely, a persisted archive with only preferences
       // still deserves protection, even without a single recorded session.
@@ -2844,7 +2899,7 @@
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
         ' Muay Thai, '+parsed.weights.length+' pesagem(ns) e '+
-        (parsed.bodyMeasurements||[]).length+' medição(ões) corporais';
+        (parsed.bodyMeasurements||[]).length+' medição(ões) corporais e '+(parsed.healthReadings||[]).length+' leitura(s) de saúde';
       if(!confirm('Importar '+counts+'? Os registros serão '+action+'. '+
         (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
         (incomingDraft?(hasLocalDraft?'O rascunho deste aparelho será mantido. ':'O backup contém um rascunho de musculação; será restaurado se compatível. '):'')+
@@ -3843,7 +3898,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-health1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-health2',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
