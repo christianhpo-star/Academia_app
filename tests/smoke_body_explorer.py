@@ -81,6 +81,30 @@ with sync_playwright() as p:
             assert card.locator('[data-action="body-explore-mode"]').evaluate_all('''buttons => buttons.every(b => {const range=document.createRange();range.selectNodeContents(b);const rects=Array.from(range.getClientRects()).filter(r=>r.width>0);return rects.length===1&&rects[0].width<=b.clientWidth;})''')
             if width in (320,390,768):
                 card.screenshot(path=str(shots/f'body-explorer-{mode}-{width}.png'))
+    # Global Evolution tabs remain accessible and restore the inner mode.
+    for view in ('training','nutrition','weight'):
+        tab=page.locator('#evo-tab-'+view)
+        tab.click()
+        assert page.locator('#evo-panel-'+view).is_visible()
+        assert tab.get_attribute('aria-selected')=='true'
+        assert tab.evaluate('(el)=>document.activeElement===el')
+        assert page.locator('.evo-tabs [role="tab"]').count()==3
+    assert card.locator('[data-action="body-explore-mode"][data-mode="compare"]').get_attribute('aria-pressed')=='true'
+    page.locator('#evo-tab-weight').press('ArrowRight')
+    assert page.locator('#evo-panel-training').is_visible()
+    page.locator('#evo-tab-training').press('End')
+    assert page.locator('#evo-panel-nutrition').is_visible()
+    page.locator('#evo-tab-nutrition').press('Home')
+    assert card.is_visible()
+    # Observe real animation calls; reduced motion must not animate history.
+    page.evaluate("""()=>{window.__bodyAnimations=[];const original=Element.prototype.animate;Element.prototype.animate=function(k,o){if(this.matches('.body-anatomy-svg'))window.__bodyAnimations.push(o.duration);return original.call(this,k,o)}}""")
+    for motion in ('no-preference','reduce'):
+        page.emulate_media(reduced_motion=motion)
+        page.evaluate('window.__bodyAnimations=[]')
+        card.locator('#body-explore-date').select_option('2026-11-01')
+        assert card.locator('#body-explore-date').evaluate('(el)=>document.activeElement===el')
+        assert page.evaluate('window.__bodyAnimations')==([180] if motion=='no-preference' else [])
+        card.locator('#body-explore-date').select_option('')
     assert_readonly(page,before)
     card.locator('[data-action="body-explore-edit"][data-date="2026-11-20"]').click()
     assert page.locator('#measure-abdomen').input_value()=='92'
