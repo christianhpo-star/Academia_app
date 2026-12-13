@@ -60,7 +60,7 @@
   }
   function stepHistory(rows,limit=10){
     return (rows||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>
-      '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos</span>'+
+      '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos'+(row.source==='health-connect'?' · Health Connect'+(row.closedWindow?'':' (parcial)'):' · Manual')+'</span>'+
       '<button type="button" class="button-inline" data-action="steps-edit" data-date="'+esc(row.date)+'">Editar</button>'+
       '<button type="button" class="button-inline" data-action="steps-remove" data-date="'+esc(row.date)+'">Excluir</button></div>').join('');
   }
@@ -1064,6 +1064,7 @@
         if(!N.validEntry({...draft.entry,items:[item]}))return error('Revise quantidade e composição.');addItems([item],true);
       }else if(form.id==='nd-steps-form'){
         const date=String(f.get('date')||''),count=String(f.get('steps')||'');
+        if((get().activitySteps||[]).some(row=>row.date===date&&row.source==='health-connect')&&!confirm('Substituir o registro do Health Connect por um total manual nesta data?'))return;
         const result=stepResult(get().activitySteps,date,count,today());
         if(result.error)return error(result.error);
         if(!commitSteps(result.items))return error('Não foi possível salvar os passos. Registros anteriores preservados.');

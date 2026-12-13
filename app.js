@@ -777,6 +777,8 @@
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
+    const old=(state.activitySteps||[]).find(row=>row.date===date);
+    if(old?.source==='health-connect'&&!confirm('Substituir o registro do Health Connect por um total manual nesta data?'))return;
     const out=NUI.stepResult(state.activitySteps,date,count,today());
     if(out.error)return notify(out.error);
     if(!commitActivitySteps(out.items))return notify('Não foi possível salvar os passos. O histórico foi preservado.');
@@ -1925,17 +1927,18 @@
   }
   function progressStepsPanel(){
     const days=ui.progressStepDays;
-    const map=new Map((state.activitySteps||[]).map(row=>[row.date,row.steps]));
-    const points=Array.from({length:days},(_,i)=>{const date=dayAtOffset(i+1-days);return {date,steps:map.get(date)};});
+    const map=new Map((state.activitySteps||[]).map(row=>[row.date,row]));
+    const points=Array.from({length:days},(_,i)=>{const date=dayAtOffset(i+1-days),row=map.get(date);return {date,steps:row?.steps,partial:row?.source==='health-connect'&&(!row.closedWindow||date===today())};});
     const known=points.filter(row=>row.steps!==undefined),maximum=Math.max(1,...known.map(row=>row.steps));
-    const average=known.length?Math.round(known.reduce((sum,row)=>sum+row.steps,0)/known.length):null;
+    const closed=known.filter(row=>!row.partial);
+    const average=closed.length?Math.round(closed.reduce((sum,row)=>sum+row.steps,0)/closed.length):null;
     return '<section class="card progress-steps-card" aria-labelledby="progress-steps-title">'+
       '<div class="row-between"><h2 class="section-title" id="progress-steps-title">Movimento diário</h2><span class="pill">'+known.length+'/'+days+' dias</span></div>'+
-      '<p class="small muted">Média dos dias informados: <strong>'+(average==null?'—':fmt(average)+' passos')+'</strong>. O gráfico não preenche dias ausentes com zero.</p>'+
+      '<p class="small muted">Média dos dias informados (sem intervalos parciais): <strong>'+(average==null?'—':fmt(average)+' passos')+'</strong>. O gráfico não preenche dias ausentes com zero.</p>'+
       '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+' dias</button>').join('')+'</div>'+
       '<div class="progress-steps-scroll"><div class="progress-steps-bars" style="--steps-count:'+days+'" role="group" aria-label="Passos registrados por dia">'+points.map((row,i)=>{
         const logged=row.steps!==undefined,ratio=logged?Math.max(2,Math.round(row.steps/maximum*100)):0;
-        const speech=dateBR(row.date)+(logged?' · '+fmt(row.steps)+' passos':' · sem registro');
+        const speech=dateBR(row.date)+(logged?' · '+fmt(row.steps)+' passos'+(row.partial?' (parcial)':''):' · sem registro');
         return '<div class="progress-steps-day'+(logged?' known':' missing')+'" role="img" aria-label="'+speech+'" title="'+speech+'">'+
           (logged?'<span class="progress-steps-bar" style="height:'+ratio+'%"></span>':'<span class="progress-steps-unknown" aria-hidden="true">–</span>')+
           '<small>'+(days===28?(i%4===0?row.date.slice(8):''):row.date.slice(8))+'</small></div>';
@@ -3840,7 +3843,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-simplificacao1',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-health1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
