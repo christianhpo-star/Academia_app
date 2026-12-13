@@ -931,8 +931,7 @@
   function renderTrainingDestinations(){
     const inCatalog=ui.tab==='catalog',sessionCatalog=inCatalog&&catalogContext()!=='browse';
     const pending=Boolean(ui.draft||state.muay.draft);
-    if(sessionCatalog)return '<div class="training-draft-notice" role="status"><span>Alterações apenas nesta sessão.</span>'+
-      '<button type="button" class="button-inline" data-action="training-destination" data-to="plans">Voltar ao treino</button></div>';
+    if(sessionCatalog)return ''; // The contextual catalog already has its own return action.
     const strength=!inCatalog&&!muayMode,muay=!inCatalog&&muayMode;
     return '<div class="training-destinations training-destinations-three" role="group" aria-label="Áreas de Treinos">'+
       '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(strength?' selected':'')+'" aria-pressed="'+strength+'">Musculação</button>'+
@@ -940,7 +939,7 @@
       '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">Catálogo</button>'+
       '</div>'+
       (inCatalog&&pending?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
-        '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'">Voltar ao treino</button></div>':'');
+        '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'" data-to="plans">Voltar ao treino</button></div>':'');
   }
   // Text aliases are discoverability aids; neither search nor viewing alters a workout.
   function catalogSearchText(ex) {
@@ -2134,6 +2133,7 @@
   function openProgress(view='weight',options={}){
     if(!['weight','training','nutrition'].includes(view))return;
     ui.tab='progress';ui.editor=null;ui.bodyOpen=false;ui.evolutionView=view;
+    if(options.weightEditor)ui.evolutionChartMode='weight';
     render();
     if(options.weightEditor){
       const editor=document.getElementById('evo-weight-editor');

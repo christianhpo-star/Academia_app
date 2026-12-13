@@ -47,7 +47,10 @@ with sync_playwright() as p:
     assert page.locator('#home-steps-form #home-step-count').is_visible()
     assert page.locator('#home-steps-form button[type="submit"]').is_visible()
     assert not page.locator('#home-step-date').is_visible()
-    assert page.locator('#home-daily-records').evaluate('(el) => el.compareDocumentPosition(document.querySelector("#home-other-training")) & Node.DOCUMENT_POSITION_FOLLOWING')
+    assert page.locator('#home-other-training').count()==0
+    assert page.locator('.home-primary [data-action="open-muay"]').count()==1
+    assert page.locator('.home-primary [data-action="free-start"]').count()==1
+    assert page.locator('.home-meal-actions button').count()==4
     page.locator('.home-steps-advanced > summary').click()
     assert page.locator('#home-step-date').is_visible()
     page.locator('#home-step-date').fill('2026-11-25')

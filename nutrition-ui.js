@@ -908,7 +908,7 @@
       <p class="small muted">Última confirmação: ${dateBR(p.confirmedAt)}. Idade não avança automaticamente; confira ao revisar.</p>
       <p class="small muted">${circumference?'Circunferências registradas em '+dateBR(circumference.date)+'. ':''}${wearable?'Galaxy Watch: última leitura em '+dateBR(wearable.date)+'. ':''}Medidas corporais e bioimpedância auxiliam a avaliar tendências, mas não substituem o cálculo de gasto nem determinam calorias automaticamente.</p>
       <div class="btnrow"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Recalcular prévia','','secondary')}</div></form>
-      <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary>${weightEditor?weightEditor():''}</details>
+      <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary><div class="nd-weight-editor-slot"></div></details>
       <section id="nd-suggestion" aria-live="polite" class="nd-suggestion-slot"></section>
       ${activityPanel()}
       <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary>Editar metas manualmente</summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
@@ -1083,7 +1083,7 @@
           dialog.querySelector('label[for="nd-weightKg"]').textContent='Peso da última pesagem (kg)';
           dialog.querySelector('#nd-weight-source').textContent='Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.';
         }
-        const editor=dialog.querySelector('#nd-weight-editor');if(editor){editor.open=false;editor.hidden=true;}
+        const editor=dialog.querySelector('#nd-weight-editor');if(editor){editor.open=false;editor.hidden=true;editor.querySelector('.nd-weight-editor-slot').replaceChildren();}
         previewSuggestion(false);refresh();error('');notify('Pesagem salva. Sua meta alimentar permanece igual.');
         dialog.querySelector('[data-nd="open-weight-editor"]')?.focus({preventScroll:true});
       }else if(form.id==='nd-profile'){
@@ -1190,7 +1190,10 @@
       }
       if(a==='open-weight-editor'){
         const editor=dialog.querySelector('#nd-weight-editor');
-        if(editor){editor.hidden=false;editor.open=true;editor.scrollIntoView({block:'nearest'});editor.querySelector('input[name="weight"]')?.focus({preventScroll:true});}
+        if(editor&&weightEditor){
+          const slot=editor.querySelector('.nd-weight-editor-slot');if(!slot.querySelector('form'))slot.innerHTML=weightEditor();
+          editor.hidden=false;editor.open=true;editor.scrollIntoView({block:'nearest'});editor.querySelector('input[name="weight"]')?.focus({preventScroll:true});
+        }
         return;
       }
       if(a==='use-body-goal'){
