@@ -11,9 +11,19 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private boolean backInFlight;
+    @Override public void onResume(){
+        super.onResume();
+        if(getBridge()==null)return;
+        WebView view=getBridge().getWebView();
+        if(view==null||view.getUrl()==null)return;
+        Uri url=Uri.parse(view.getUrl());
+        if("https".equals(url.getScheme())&&"localhost".equals(url.getHost()))
+            view.evaluateJavascript("window.ForjaHealthRefresh && window.ForjaHealthRefresh()",null);
+    }
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ForjaNativePlugin.class);
+        registerPlugin(ForjaHealthPlugin.class);
         super.onCreate(savedInstanceState);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

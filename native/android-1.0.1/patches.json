@@ -1,6 +1,6 @@
 {
-  "baseWebSha": "876efe89429362a9c23f49030320da0538ca656e",
-  "baseBundleSha256": "db1e59238d2159fdf901798dbb58dda53332131445a15b2c901ba2a7bf679c88",
+  "baseWebSha": "f549833d2918727a1f5bf88cb58f16dbb4296204",
+  "baseBundleSha256": "cb5301fad0cf7291e0f8fb2fb16625d2b6e83785eb07669be95b806991c2eb9f",
   "versionCode": 2,
   "versionName": "1.0.1",
   "patches": {
@@ -10,8 +10,12 @@
         "after": "width=device-width, initial-scale=1"
       },
       {
-        "before": "  <script defer src=\"./nutrition-photo-ui.js?v=20261213-simplificacao1\"></script>",
-        "after": "  <script defer src=\"./forja-native.js\"></script>\n  <script defer src=\"./nutrition-photo-ui.js?v=20261213-simplificacao1\"></script>"
+        "before": "  <script defer src=\"./nutrition-photo-ui.js?v=20261213-health1\"></script>",
+        "after": "  <script defer src=\"./forja-native.js\"></script>\n  <script defer src=\"./nutrition-photo-ui.js?v=20261213-health1\"></script>"
+      },
+      {
+        "before": "  <script defer src=\"./activity.js?v=20261213-health1\"></script>",
+        "after": "  <script defer src=\"./activity.js?v=20261213-health1\"></script>\n  <script defer src=\"./forja-health.js\"></script>"
       }
     ],
     "app.js": [
@@ -42,12 +46,44 @@
       {
         "before": "  document.getElementById('import-health-file').addEventListener('change',event=>importHealthFile(event.target.files?.[0]));\n  render();",
         "after": "  document.getElementById('import-health-file').addEventListener('change',event=>importHealthFile(event.target.files?.[0]));\n  // Android's Back is routed here by MainActivity. Existing dialog handlers\n  // keep their validation and confirmations. Only a root-level Back returns\n  // false (background the Activity); no action deletes or cancels a draft.\n  window.ForjaNativeBack=function(){\n    if(loadFailure)return true;\n    if(window.ForjaNativeBridge?.isBusy())return true;\n    nativeBacking=true;\n    try{\n      const focused=document.activeElement;\n      if(focused?.matches?.('input,textarea,select,[contenteditable=\"true\"]'))focused.blur();\n      const dialogs=Array.from(document.querySelectorAll('dialog[open]'));\n      const dialog=dialogs.at(-1);\n      if(dialog){\n        const photo=Array.from(dialog.querySelectorAll('[data-photo-action=\"close\"]')).find(b=>!b.closest('[hidden]')&&b.getClientRects().length);\n        if(photo){photo.click();return true;}\n        // A nested editor is a disclosure, not a second modal. Preserve the\n        // unsaved profile and input values when returning to the parent.\n        const nested=dialog.querySelector('#nd-weight-editor:not([hidden])[open], #nd-steps-panel[open]');\n        if(nested){nested.open=false;nested.querySelector('summary')?.focus({preventScroll:true});return true;}\n        dialog.dispatchEvent(new Event('cancel',{cancelable:true}));\n        return true;\n      }\n      if(ui.tab==='progress'){\n        const editor=document.querySelector('#progress-steps-editor[open], #evo-weight-editor[open]');\n        if(editor){editor.open=false;editor.querySelector('summary')?.focus({preventScroll:true});return true;}\n      }\n      if(ui.editor){\n        if(confirm('Voltar sem salvar as alterações deste exercício?')){ui.editor=null;render();}\n        return true;\n      }\n      const action=name=>document.querySelector('[data-action=\"'+name+'\"]');\n      if(ui.tab==='catalog'){\n        const btn=action(ui.catalogConfirmId?'catalog-cancel':ui.catalogDetailId?'catalog-back':'catalog-return-session');\n        if(btn){handleAction(btn);return true;}\n        ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;\n        ui.tab='plans';render();window.scrollTo(0,0);return true;\n      }\n      if(ui.tab==='share'&&action('share-back')){handleAction(action('share-back'));return true;}\n      if(ui.bodyOpen&&ui.tab==='progress'&&action('body-back')){handleAction(action('body-back'));return true;}\n      if(ui.balancePending&&action('balance-cancel')){handleAction(action('balance-cancel'));return true;}\n      if(ui.draft&&!ui.draftSaveOk&&!persistDraft()){notify('Não foi possível salvar o rascunho. Continue nesta tela.');return true;}\n      if(ui.tab==='plans'&&muayMode&&state.muay.draft&&!save())return true;\n      let next=null;\n      while(nativeBackTrail.length&&!next){\n        const candidate=nativeBackTrail.pop();\n        if(candidate!==ui.tab&&nativePrimaryTabs.has(candidate))next=candidate;\n      }\n      if(!next&&ui.tab==='home')return false;\n      ui.tab=next||'home';ui.editor=null;ui.bodyOpen=false;ui.nutritionOpen=false;\n      ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;\n      render();window.scrollTo(0,0);return true;\n    }finally{nativeBacking=false;}\n  };\n  render();"
+      },
+      {
+        "before": "    const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);\n    return '<section class=\"card home-steps-quick\" aria-labelledby=\"home-steps-title\">'+",
+        "after": "    if(window.ForjaHealth)return '<section class=\"card home-steps-quick\" aria-labelledby=\"home-steps-title\"><h2 class=\"section-title\" id=\"home-steps-title\">Movimento diário</h2>'+window.ForjaHealth.widget('home')+'</section>';\n    const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);\n    return '<section class=\"card home-steps-quick\" aria-labelledby=\"home-steps-title\">'+"
+      },
+      {
+        "before": "      '<details id=\"progress-steps-editor\" class=\"progress-steps-editor\"><summary>Registrar ou corrigir passos</summary>'+",
+        "after": "      (window.ForjaHealth?window.ForjaHealth.widget('progress'):'')+\n      '<details id=\"progress-steps-editor\" class=\"progress-steps-editor\"><summary>Histórico e registro manual (alternativa)</summary>'+"
+      },
+      {
+        "before": "    return (months.length?'<p class=\"small muted\">Totais observados; nunca divididos em dias individuais no histórico de atividade.</p>'+rows:",
+        "after": "    return (window.ForjaHealth?'<h3 class=\"section-title\">Health Connect</h3>'+window.ForjaHealth.widget('settings'):'')+\n      (months.length?'<p class=\"small muted\">Totais observados; nunca divididos em dias individuais no histórico de atividade.</p>'+rows:"
+      },
+      {
+        "before": "    if(action==='balance-review'){",
+        "after": "    if(window.ForjaHealth&&['health-connect','health-refresh','health-settings','health-choose'].includes(action)){\n      if(action==='health-settings'){ui.tab='settings';render();openSettingsSection('[data-settings-fold=\"health\"]');return;}\n      if(action==='health-choose'){\n        if(confirm('Usar o total do Health Connect nesta data em vez do registro manual?'))window.ForjaHealth.choose(btn.dataset.date);\n        return;\n      }\n      window.ForjaHealth.refresh({interactive:action==='health-connect',force:true});return;\n    }\n    if(action==='balance-review'){"
+      },
+      {
+        "before": "    }finally{nativeBacking=false;}\n  };\n  render();",
+        "after": "    }finally{nativeBacking=false;}\n  };\n  // Update just the movement widget/closed chart, never an active form.\n  function refreshHealthWidgets(){\n    if(loadFailure||!window.ForjaHealth)return;\n    const active=document.activeElement,focusedAction=active?.closest?.('[data-health-widget]')?active.dataset.action:null;\n    const focusedKind=focusedAction?active.closest('[data-health-widget]').dataset.healthWidget:null;\n    const focusedDate=focusedAction?active.dataset.date:null;\n    const scroll=window.scrollY;\n    const panel=document.querySelector('.progress-steps-card');\n    if(panel&&!panel.querySelector('#progress-steps-editor[open]')&&!document.querySelector('dialog[open]')&&window.ForjaHealth.getStatus()!=='syncing'&&(!panel.contains(active)||focusedAction)){\n      panel.outerHTML=progressStepsPanel();window.scrollTo(0,scroll);\n    }\n    document.querySelectorAll('[data-health-widget]').forEach(node=>{\n      const open=Boolean(node.querySelector('.health-conflicts[open]'));\n      node.innerHTML=window.ForjaHealth.content(node.dataset.healthWidget);\n      if(open)node.querySelector('.health-conflicts')?.setAttribute('open','');\n    });\n    if(focusedAction){\n      const target=Array.from(document.querySelectorAll('[data-health-widget] button')).find(b=>b.closest('[data-health-widget]').dataset.healthWidget===focusedKind&&b.dataset.action===focusedAction&&b.dataset.date===focusedDate);\n      target?.focus({preventScroll:true});\n    }\n  }\n  window.ForjaHealth?.attach({today,blocked:()=>Boolean(loadFailure),getRows:()=>state.activitySteps||[],commit:commitActivitySteps,onUpdate:refreshHealthWidgets});\n  window.ForjaHealthRefresh=()=>{if(document.visibilityState==='visible')window.ForjaHealth?.refresh();};\n  render();\n  window.ForjaHealthRefresh();"
+      },
+      {
+        "before": "    if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}",
+        "after": "    if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();window.ForjaHealthRefresh();}"
       }
     ],
     "nutrition-ui.js": [
       {
         "before": "        download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8');\n        notify('Plano completo exportado. Guarde em local privado.');",
         "after": "        return download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8','Plano completo salvo e conferido. Guarde em local privado.');"
+      },
+      {
+        "before": "        button('show-steps','Registrar passos / consultar histórico','','button-inline')+",
+        "after": "        (root.ForjaHealth?'<p class=\"small muted\">Passos sincronizados pelo Health Connect. Consulte Movimento diário em Evolução para histórico e registro manual alternativo.</p>':button('show-steps','Registrar passos / consultar histórico','','button-inline'))+"
+      },
+      {
+        "before": "    function activityPanel(open=false){\n      const rows=get().activitySteps||[];",
+        "after": "    function activityPanel(open=false){\n      if(root.ForjaHealth)return '';\n      const rows=get().activitySteps||[];"
       }
     ],
     "nutrition-photo-ui.js": [
@@ -58,6 +94,12 @@
       {
         "before": "      if(action==='camera'||action==='gallery'){host.querySelector('#nd-photo-'+action).click();return;}",
         "after": "      if(action==='camera'||action==='gallery'){nativePhoto(action);return;}"
+      }
+    ],
+    "styles.css": [
+      {
+        "before": "@media(max-width:600px){.home-primary .home-secondary-actions{gap:0 8px}.home-primary .home-reason:not([open]){flex-basis:100%;margin:0}.home-primary .home-reason summary{padding:0}.home-meal-actions{margin:6px 0 8px}}",
+        "after": "@media(max-width:600px){.home-primary .home-secondary-actions{gap:0 8px}.home-primary .home-reason:not([open]){flex-basis:100%;margin:0}.home-primary .home-reason summary{padding:0}.home-meal-actions{margin:6px 0 8px}}\n/* HC1 native movement widget, existing FORJA tokens. */\n.health-steps-widget{display:grid;gap:6px;min-width:0;margin-top:6px}\n.health-step-value{display:grid;gap:2px;min-width:0}\n.health-step-value strong{font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.2}\n.health-step-value small,.health-sync-status{color:var(--muted);overflow-wrap:anywhere}\n.health-sync-status{margin:0}\n.health-sync-actions{align-items:center;flex-wrap:wrap;gap:8px}\n.health-sync-actions button,.health-conflict button{min-height:44px}\n.health-conflict{display:grid;gap:4px;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px}\n.health-conflicts summary{cursor:pointer;min-height:44px;display:flex;align-items:center}\n"
       }
     ]
   }
