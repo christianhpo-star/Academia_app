@@ -49,3 +49,10 @@ test('malformed data, unapproved type, future and duplicates fail atomically',()
   assert.ok(H.applyMetricBatch(s,b,day).error);
  assert.deepEqual(s,before);
 });
+
+test('rejects mislabeled local dates in a fresh batch but keeps archived dates on restore',()=>{
+ const bad={...r(day,'wrong',80),measuredAt:Date.parse(prev+'T12:00:00Z')};
+ assert.ok(H.applyMetricBatch(empty(),batch('weight',[bad]),day).error);
+ const saved=H.applyMetricBatch(empty(),batch('bodyFat',[r(day,'fat',20)]),day).healthReadings;
+ assert.equal(H.validMetrics(saved),true);
+});

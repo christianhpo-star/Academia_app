@@ -2937,3 +2937,17 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .home-weight-link .home-weight-current{font-weight:500}
 .home-weight-link:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:600px){.home-primary .home-secondary-actions{gap:0 8px}.home-primary .home-reason:not([open]){flex-basis:100%;margin:0}.home-primary .home-reason summary{padding:0}.home-meal-actions{margin:6px 0 8px}}
+
+/* HC2: independent measurements, compact summaries and optional history. */
+.health-readings-card{margin-top:12px}
+.health-reading-group{border-top:1px solid var(--line);padding:8px 0}
+.health-reading-group>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:44px;cursor:pointer}
+.health-reading-group>summary span{flex:1 1 120px;min-width:0}
+.health-reading-group>summary strong{font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.health-reading-history{display:grid;gap:4px}
+.health-reading-history .row-between{flex-wrap:wrap;gap:4px 8px;padding:6px 0}
+.health-sleep-context{display:block;overflow-wrap:anywhere}
+.health-metrics-fold{padding-top:6px;border-top:1px solid var(--line)}
+.health-metrics-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.health-metric-status-list{display:grid;gap:4px}
+.health-metric-status-list .row-between{flex-wrap:wrap;gap:4px 8px;min-height:30px}

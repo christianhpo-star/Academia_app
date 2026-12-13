@@ -120,6 +120,10 @@
   const METRIC_RANGE=Object.freeze({weight:[30,350],bodyFat:[1,75],basal:[400,5000]});
   const STAGES=Object.freeze(['awake','light','deep','rem','sleeping','unknown']);
   const millis=n=>Number.isSafeInteger(n)&&n>=0&&n<=8640000000000000;
+  const localDay=n=>{
+    const d=new Date(n);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  };
   const originOK=s=>typeof s==='string'&&s.length<=200&&/^[A-Za-z0-9_.]+$/.test(s);
   const recordOK=s=>typeof s==='string'&&s.length>0&&s.length<=120&&/^[A-Za-z0-9_.:-]+$/.test(s);
   const sourceOK=r=>r&&dayOK(r.date)&&millis(r.measuredAt)&&millis(r.syncedAt)&&r.measuredAt<=r.syncedAt&&originOK(r.origin)&&recordOK(r.recordId);
@@ -159,11 +163,11 @@
   function applyMetricBatch(state,batch,day){
     if(!state||!validMetrics(state.healthReadings)||!validConnectedWeights(state.weights)||
        !dayOK(day)||batch?.status!=='ok'||batch.day!==day||!METRICS.includes(batch.kind)||
-       !millis(batch.epochMillis)||!Array.isArray(batch.rows)||batch.rows.length>1000)return {error:'Leitura de saúde inválida ou desatualizada.'};
+       !millis(batch.epochMillis)||localDay(batch.epochMillis)!==day||!Array.isArray(batch.rows)||batch.rows.length>1000)return {error:'Leitura de saúde inválida ou desatualizada.'};
     const first=new Date(day+'T12:00:00Z');first.setUTCDate(first.getUTCDate()-27);
     const earliest=first.toISOString().slice(0,10),byDay=new Map(),seen=new Set();
     for(const row of batch.rows){
-      if(!row||!dayOK(row.date)||row.date<earliest||row.date>day||!recordOK(row.recordId)||seen.has(row.recordId))return {error:'Registro de saúde inválido ou duplicado.'};
+      if(!row||!dayOK(row.date)||row.date<earliest||row.date>day||!millis(row.measuredAt)||localDay(row.measuredAt)!==row.date||!recordOK(row.recordId)||seen.has(row.recordId))return {error:'Registro de saúde inválido ou duplicado.'};
       seen.add(row.recordId);
       // Explicit projection; never retain titles, notes, or arbitrary raw data.
       const next={id:'hc-'+batch.kind+'-'+row.date,kind:batch.kind,date:row.date,source:'health-connect',

@@ -2628,7 +2628,8 @@
       '<p class="small muted">Leituras independentes do Health Connect. Não completamos campos ausentes da bioimpedância nem alteramos metas ou treino com base apenas no sono.</p>'+
       groups.map(([kind,rows])=>{
         const last=rows[0],s=kind==='sleep'&&last?HEALTH.sleepSummary(last):null;
-        const stages=s&&s.hasStages?'<p class="small">Leve: '+s.lightMinutes+' min · Profundo: '+s.deepMinutes+' min · REM: '+s.remMinutes+' min · Acordado: '+s.awakeMinutes+' min · Sem classificação: '+s.unstagedMinutes+' min</p>':'';
+        const stageParts=s&&s.hasStages?[['Leve',s.lightMinutes],['Profundo',s.deepMinutes],['REM',s.remMinutes],['Acordado',s.awakeMinutes],['Sem classificação',s.unstagedMinutes]].filter(([,minutes])=>minutes>0):[];
+        const stages=stageParts.length?'<p class="small">'+stageParts.map(([name,minutes])=>name+': '+minutes+' min').join(' · ')+'</p>':'';
         return '<details class="health-reading-group"><summary><span>'+esc(metricLabels[kind])+'</span><strong>'+(last?esc(measure(last)):'Sem leitura')+'</strong></summary>'+
           (last?'<p class="small muted">'+dateBR(last.date)+' · '+esc(last.origin)+'</p>'+stages+
             '<div class="health-reading-history">'+rows.slice(0,28).map(row=>'<div class="row-between"><span>'+dateBR(row.date)+'</span><strong>'+esc(measure(row))+'</strong></div>').join('')+'</div>':'<p class="small muted">Não há dados disponíveis deste tipo.</p>')+'</details>';
