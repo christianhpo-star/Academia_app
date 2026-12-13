@@ -70,8 +70,7 @@ public class ForjaNativePlugin extends Plugin {
         intent.putExtra(Intent.EXTRA_TITLE, pendingName);
         intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        try { startActivityForResult(call, intent, "exportResult"); }
-        catch (RuntimeException e) { finishOperation(); call.reject("picker-unavailable"); }
+        launchPicker(call, intent, "exportResult");
     }
 
     @ActivityCallback
@@ -139,8 +138,17 @@ public class ForjaNativePlugin extends Plugin {
                 intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
-            startActivityForResult(call, intent, "photoResult");
+            launchPicker(call, intent, "photoResult");
         } catch (Exception e) { finishOperation(); call.reject("picker-unavailable"); }
+    }
+
+    // ActivityResultLauncher must be invoked on the UI thread; file I/O is
+    // separately executed by the bridge task handler.
+    private void launchPicker(PluginCall call, Intent intent, String callback) {
+        getActivity().runOnUiThread(() -> {
+            try { startActivityForResult(call, intent, callback); }
+            catch (RuntimeException e) { finishOperation(); call.reject("picker-unavailable"); }
+        });
     }
 
     @ActivityCallback
@@ -148,7 +156,8 @@ public class ForjaNativePlugin extends Plugin {
         if (call == null) { finishOperation(); return; }
         if (result.getResultCode() != Activity.RESULT_OK) { finishOperation(); cancelled(call); return; }
         final boolean camera = "camera".equals(call.getString("source"));
-        final File file = cameraFile;
+        final File file;
+        synchronized (this) { file = cameraFile; }
         final Uri uri = result.getData() == null ? null : result.getData().getData();
         execute(() -> {
             byte[] bytes = null; String mime = null;
