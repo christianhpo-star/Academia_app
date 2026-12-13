@@ -24,3 +24,6 @@ Reutilizar a keystore permanente sob custódia do proprietário e o lock revisad
 - Python: 3/3 testes focais aprovados (patch determinístico, asset drift, manifesto/identidade), com o script e teste de blobs idênticos ao GitHub (dcfa6e7 / b8b3108), usando cópias das funções auxiliares pertinentes da base v1.0. Não foi executada a preparação integral do workspace Android. Sintaxe Python aprovada.
 - As 12 âncoras foram reaplicadas aos quatro arquivos reais do SHA web aprovado; os três JavaScripts alterados foram analisados sintaticamente. A cópia Android preserva o guard que desabilita SW. Nenhum arquivo da versão web foi alterado.
 - Revisão adicional: seletores lançados explicitamente na UI thread e leitura/gravação mantidas no executor do bridge; callback IME priorizado e seleção interrompida volta ao editor sem travar os botões. Compilação Java/Gradle e comportamento real permanecem pendentes do ambiente local.
+
+## Continuidade consolidada
+Para o candidato com simplificação S1/S2, seguir prioritariamente [android-1.0.1-consolidated.md](android-1.0.1-consolidated.md). As referências a SHA/relatório web antigos acima descrevem a preparação histórica do hotfix e não devem ser usadas para montar o novo APK. Os demais gates e preservação de dados continuam obrigatórios.

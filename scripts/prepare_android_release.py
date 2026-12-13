@@ -7,8 +7,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 APP_ID = 'br.com.forja.app'
-SOURCE = '2a292950af94b8956da440c3aa0b3f8051417e2c'
-BUNDLE_SHA = '7e0474b4b286ed588b6b0470154e07adfc9ff5f74b497137ca0ee39deb93a10e'
+SOURCE = '876efe89429362a9c23f49030320da0538ca656e'
+BUNDLE_SHA = 'db1e59238d2159fdf901798dbb58dda53332131445a15b2c901ba2a7bf679c88'
 LOCK_SHA = '8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c'
 PACKAGE_BLOB = 'c9d8a7b55e1fbeef9552837d5682765f5fd850c6'
 NS = 'http://schemas.android.com/apk/res/android'
@@ -78,6 +78,29 @@ def identity(work, bundle, first_install):
             'sourceCommit': SOURCE, 'signed': False}
 
 
+def identity_update(work, bundle, previous_version):
+    """Prepare the template for an update, never assert a new installation.
+
+    The installed package/signature and the authorization to update must still
+    be checked on the actual device. The hotfix overlay later sets code 2.
+    """
+    work = Path(work).resolve()
+    if previous_version != 1:
+        raise ValueError('Expected the reviewed installed versionCode 1')
+    validate_bundle(work, bundle)
+    if (work / 'android').exists():
+        raise ValueError('Set release identity before generating Android project')
+    path = work / 'capacitor.config.json'
+    config = json.loads(path.read_bytes())
+    release = config_for(APP_ID, 'FORJA')
+    if config not in (config_for(APP_ID + '.debug', 'FORJA (teste)'), release):
+        raise ValueError('Unexpected generated Capacitor configuration')
+    path.write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
+    return {'applicationId': APP_ID, 'templateVersionCode': 1,
+            'targetVersionCode': 2, 'versionName': '1.0.1',
+            'sourceCommit': SOURCE, 'signed': False, 'installedIdentityVerified': False}
+
+
 def harden(work, bundle):
     """Apply privacy policy after cap sync, before applying branding or building."""
     work = Path(work).resolve()
@@ -127,10 +150,16 @@ def harden(work, bundle):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('identity', 'harden'))
+    p.add_argument('action', choices=('identity', 'identity-update', 'harden'))
     p.add_argument('--work', type=Path, required=True)
     p.add_argument('--bundle', type=Path, required=True)
     p.add_argument('--first-install-confirmed', action='store_true')
+    p.add_argument('--previous-version-code', type=int)
     a = p.parse_args()
-    result = identity(a.work, a.bundle, a.first_install_confirmed) if a.action == 'identity' else harden(a.work, a.bundle)
+    if a.action == 'identity-update':
+        result = identity_update(a.work, a.bundle, a.previous_version_code)
+    elif a.action == 'identity':
+        result = identity(a.work, a.bundle, a.first_install_confirmed)
+    else:
+        result = harden(a.work, a.bundle)
     print(json.dumps(result, indent=2))
