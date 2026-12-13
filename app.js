@@ -793,7 +793,8 @@
     const kcal=totals.totals.energyKcal,quality=totals.counts.energyKcal;
     const approximate=quality.estimated>0||quality.unknown>0;
     const value=totals.mealsRecorded?(kcal==null?'Calorias não informadas':(approximate?'≈ ':'')+fmt(kcal)+' kcal registradas'):'Sem registros hoje';
-    const target=goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada';
+    const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
+    const target=(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+(protein==null?'':' · '+(proteinQuality.estimated||proteinQuality.unknown?'≈ ':'')+fmt(protein)+' g proteína');
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
       '<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
@@ -926,14 +927,18 @@
   // The catalog remains an independent, read-only view even while a session
   // draft exists. Switching destinations changes UI only, never local storage.
   function renderTrainingDestinations(){
-    const inCatalog=ui.tab==='catalog';
+    const inCatalog=ui.tab==='catalog',sessionCatalog=inCatalog&&catalogContext()!=='browse';
     const pending=Boolean(ui.draft||state.muay.draft);
-    return '<div class="training-destinations" role="group" aria-label="Áreas de Treinos">'+
-      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(!inCatalog?' selected':'')+'" aria-pressed="'+!inCatalog+'">Minhas fichas</button>'+
+    if(sessionCatalog)return '<div class="training-draft-notice" role="status"><span>Alterações apenas nesta sessão.</span>'+
+      '<button type="button" class="button-inline" data-action="training-destination" data-to="plans">Voltar ao treino</button></div>';
+    const strength=!inCatalog&&!muayMode,muay=!inCatalog&&muayMode;
+    return '<div class="training-destinations training-destinations-three" role="group" aria-label="Áreas de Treinos">'+
+      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(strength?' selected':'')+'" aria-pressed="'+strength+'">Musculação</button>'+
+      '<button type="button" data-action="mode-muay" class="training-destination'+(muay?' selected':'')+'" aria-pressed="'+muay+'">Muay Thai</button>'+
       '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">Catálogo</button>'+
       '</div>'+
-      (inCatalog&&pending&&catalogContext()==='browse'?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
-        '<button type="button" class="button-inline" data-action="training-destination" data-to="plans">Voltar ao treino</button></div>':'');
+      (inCatalog&&pending?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
+        '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'">Voltar ao treino</button></div>':'');
   }
   // Text aliases are discoverability aids; neither search nor viewing alters a workout.
   function catalogSearchText(ex) {
@@ -1175,8 +1180,7 @@
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
   }
   function renderMuay() {
-    return '<div class="tabs muay-mode-tabs"><button class="tab-chip" data-action="mode-strength">Musculação</button><button class="tab-chip selected" aria-current="page">Muay Thai</button></div>' +
-      M.renderPage(state.muay,today(),recoverySettings())+
+    return M.renderPage(state.muay,today(),recoverySettings())+
       (!state.muay.draft?'<section class="card free-after-muay"><h2 class="section-title">Fez exercícios depois do Muay?</h2>'+
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
@@ -1187,8 +1191,7 @@
     const activeCount=all.filter(x=>x.active).length;
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=next.pending[0]===ui.plan;
-    return `<div class="tabs muay-mode-tabs"><button class="tab-chip selected" aria-current="page">Musculação</button><button class="tab-chip" data-action="mode-muay">Muay Thai</button></div>
-      ${resumeBanner()}
+    return `${resumeBanner()}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
         <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>RODADA ${next.completedRounds+1}</span><strong>${next.completed.length}/${DATA.rotation.length} feitos</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
@@ -1855,7 +1858,7 @@
     // Required pain input stays outside optional tools in both views.
     const kneeField=ex.knee?`<div class="field mt-12"><label for="pain-${esc(ex.id)}">Dor no joelho durante o exercício (0–5+)</label><select id="pain-${esc(ex.id)}" data-ex-pain="${esc(ex.id)}" required>${painOptions(en.pain)}</select><span class="field-help">Informe 0 quando não sentiu dor. Este registro é necessário para salvar uma série efetiva deste exercício.</span></div>`:'';
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
-      <div class="workout-exercise-heading"><span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>
+      <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
         <p class="workout-exercise-target">${en.sets.length} séries nesta sessão · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
         ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
@@ -2378,11 +2381,8 @@
     const combinedLabel=sessions.some(CARDIO.isStandalone)?'Musculação e cardio':'Musculação';
     const filters=[['all','Todos',sessions.length+muaySessions.length],['strength',combinedLabel,sessions.length],['muay','Muay Thai',muaySessions.length]];
     const calendar=CAL.render({strengthSessions:state.sessions,muaySessions:state.muay.sessions,month:ui.calendarMonth,selectedDay:ui.calendarDay,today:today(),plans:DATA.plans,exercises:state.exercises});
-    return `${headline('Sessões e calendário','Seu histórico.')}
-      ${recentMuay&&!freeForMuay?'<section class="card free-after-muay"><strong>Fez abdominais ou outros exercícios depois do Muay?</strong>'+
-        '<p class="small muted">Registre um treino livre sem marcar sua ficha principal como concluída.</p>'+
-        '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':''}
-      ${sessions.length?'<section class="history-share-quick"><div><strong>Sua última conquista</strong><p class="small muted">Transforme o treino salvo em uma figurinha para sua foto no Instagram.</p></div><button type="button" class="secondary" data-action="share-open" data-id="'+esc(sessions[0].id)+'">Compartilhar conquista</button></section>':''}
+    return `${headline('Sessões e calendário','Histórico de treinos.')}
+      ${recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
       <div class="history-filters" role="group" aria-label="Filtrar sessões por modalidade">
         ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
       </div>
@@ -2398,7 +2398,8 @@
         const kneePrompt=needsDay&&canAssess;
         const count=session.entries.length;
         const cardioOnly=CARDIO.isStandalone(session);
-        return `<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
+        const latest=session.id===sessions[0]?.id;
+        return `${latest?'<div class="history-record-wrap">':''}<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
           <summary class="history-summary">
             <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
               <strong>${esc(planFor(session.planId).title)}</strong>
@@ -2408,7 +2409,7 @@
           <div class="history-content">
             <div class="history-record-actions" role="group" aria-label="Ações deste treino">
               <button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>
-              <button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>
+              ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
               <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
             </div>
             <ul class="mini-list">${session.entries.map(en=>{
@@ -2429,7 +2430,7 @@
                 <div style="display:flex;align-items:end"><button class="secondary full" data-action="save-knee" data-id="${esc(session.id)}">Salvar</button></div></div></div>`:
               `<p class="small muted mt-12">Amanhã, informe como ficou o joelho antes de progredir cargas de pernas.</p>`):
               session.kneeNextDay!=null?`<p class="small muted mt-12">Joelho no dia seguinte: ${session.kneeNextDay}/5+</p>`:''}
-          </div></details>`;
+          </div></details>${latest?'<div class="history-share-quick"><button type="button" class="button-inline history-share-action" data-action="share-open" data-id="'+esc(session.id)+'" aria-label="Compartilhar conquista desta sessão">Compartilhar conquista</button></div></div>':''}`;
       }).join(''):`<div class="empty">Nenhum treino de musculação registrado ainda.</div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
@@ -3198,7 +3199,7 @@
       const target=btn.dataset.to;
       if(!['plans','catalog'].includes(target))return;
       if(target==='plans'&&catalogContext()!=='browse'){leaveSessionCatalog();return;}
-      ui.tab=target;
+      ui.tab=target;if(target==='plans')muayMode=false;
       ui.editor=null;ui.catalogContext='browse';ui.catalogSourceId=null;
       ui.catalogDetailId=null;ui.catalogConfirmId=null;
       render();window.scrollTo(0,0);return;
@@ -3355,7 +3356,7 @@
       render();return;
     }
     if(action==='open-muay'){muayMode=true;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;}
-    if(action==='mode-muay'){muayMode=true;ui.editor=null;render();return;}
+    if(action==='mode-muay'){muayMode=true;ui.tab='plans';ui.editor=null;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);return;}
     if(action==='mode-strength'){muayMode=false;render();return;}
     if(action==='muay-visual-open'){
       const row=M.homeDrill(btn.dataset.drill);
@@ -3474,7 +3475,7 @@
       state.muay.sessions=backup.filter(x=>x.id!==btn.dataset.id);
       if(!save()){state.muay.sessions=backup;return;}render();notify('Registro excluído.');return;
     }
-    if(action==='navigate') {ui.tab=btn.dataset.to;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
+    if(action==='navigate') {ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
     else if(action==='select-plan') {ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
     else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push({load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode)ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}

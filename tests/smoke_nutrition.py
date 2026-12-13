@@ -191,8 +191,10 @@ with sync_playwright() as p:
     assert page.locator('.nd-daily-energy strong').count()==1
     assert 'registradas' in page.locator('.nd-daily-energy').inner_text()
     page.locator('.nd-nutrients > summary').click()
-    assert page.locator('.nd-nutrient').count()==4
-    assert 'Proteínas' in page.locator('.nd-nutrient-grid').inner_text()
+    assert page.locator('.nd-quick-macro').count()==3
+    assert 'Proteínas' in page.locator('.nd-quick-macros').inner_text()
+    assert page.locator('.nd-quick-goal').count()==3
+    assert page.locator('.nd-nutrient').count()==1
     assert 'Fibras' in page.locator('.nd-nutrient-grid').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -361,8 +363,10 @@ with sync_playwright() as p:
     # Porcao compartilhada: dois participantes; somente consumo individual e estimativas.
     shared=start(context,{},errors)
     shared.locator('#nav [data-tab="nutrition"]').click()
-    shared.locator('.nd-more-options > summary').click()
-    shared.locator('[data-nd="shared"]').click()
+    shared.locator('[data-nd="add"][data-meal="lunch"]').click()
+    shared.locator('.nd-editor-more > summary').click()
+    shared.locator('[data-nd="mode"][data-mode="portions"]').click()
+    shared.locator('[data-nd="pick-shared"][data-id="trono-dos-reis"]').click()
     assert shared.locator('#nd-shared').is_visible()
     assert '2 pessoas' in shared.locator('#nd-shared').inner_text()
     assert 'Trono dos Reis' in shared.locator('#nd-shared').inner_text()

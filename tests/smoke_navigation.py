@@ -176,7 +176,9 @@ with sync_playwright() as playwright:
     assert page.locator('.evo-volume-card').count() == 1
     assert page.locator('.progress-strength-card').count() == 1
     assert page.locator('.evo-performance').get_attribute('open') is None
-    assert page.locator('.history-card, .muay-record, .history-calendar-fold, #home-steps-form').count() == 0
+    assert page.locator('.history-card, .muay-record, .history-calendar-fold').count() == 0
+    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
+    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
     assert page.locator('.evo-tabs [role="tab"]').count() == 3
 
     evolution_view(page, 'weight')
