@@ -273,6 +273,7 @@
   }
   const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
     commitSteps:commitActivitySteps,
+    weightEditor:()=>weightForm('nutrition'),commitWeight,
     commit(next){
       if(!NUTRITION.validArchive(next)){notify('Dados incompatíveis; revise os campos e limites.');return false;}
       const previous=state.nutrition;state.nutrition=next;
@@ -608,14 +609,15 @@
   function headline(kicker,title,desc='') {
     return `<p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1>${desc?`<p class="lead">${esc(desc)}</p>`:''}`;
   }
-  function weightForm() {
+  function weightForm(context='evolution') {
     const progress = E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    return `<form id="weight-form" class="card">
-      <div class="row-between"><h2 class="section-title">Registrar pesagem</h2>${tag('kg','green')}</div>
-      <div class="field-row mt-12"><div class="field"><label for="new-weight">Peso atual</label><input id="new-weight" name="weight" type="number" inputmode="decimal" min="30" max="350" step="0.1" value="${esc(progress.current)}" required /></div>
-      <div class="field"><label for="weight-date">Data</label><input id="weight-date" name="date" type="date" value="${today()}" required /></div></div>
-      <button class="primary full mt-12" type="submit">Salvar peso</button>
-    </form>`;
+    const nutrition=context==='nutrition',prefix=nutrition?'nd-':'';
+    const formId=nutrition?'nd-weight-form':'weight-form';
+    return '<form id="'+formId+'" class="card">'+
+      '<div class="row-between"><h2 class="section-title">Registrar pesagem</h2>'+tag('kg','green')+'</div>'+
+      '<div class="field-row mt-12"><div class="field"><label for="'+prefix+'new-weight">Peso atual</label><input id="'+prefix+'new-weight" name="weight" type="number" inputmode="decimal" min="30" max="350" step="0.1" value="'+esc(progress.current)+'" required /></div>'+
+      '<div class="field"><label for="'+prefix+'weight-date">Data</label><input id="'+prefix+'weight-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required /></div></div>'+
+      '<button class="primary full mt-12" type="submit">Salvar peso</button></form>';
   }
   function renderQueue(queue) {
     return `<section class="queue-panel" aria-label="Treinos pendentes da rodada">
@@ -2493,16 +2495,16 @@
   }
   function renderSettings() {
     return `${headline('Preferências','Seus ajustes.','Dados no próprio aparelho. Sem login, mensalidade ou envio para servidores.')}
-      <button class="secondary full mb-8" data-action="nutrition-goals">Perfil e metas de alimentação · altura e idade</button>
       ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences())}
       ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings())}
-      ${settingsFold('goal','Objetivo e prazo',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
+      ${settingsFold('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
       <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
-      <button class="primary full mt-12" type="submit">Salvar meta</button></form>`)}
+      <button class="primary full mt-12" type="submit">Salvar meta</button></form>
+      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`)}
       ${settingsFold('health','Conexões de saúde',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}
       <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>`)}
       ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
@@ -2555,10 +2557,11 @@
       }
     }
   }
-  function setWeight(form) {
+  // Shared persistence transaction; the calling surface owns rendering and feedback.
+  function commitWeight(form) {
     const data=new FormData(form), n=E.cleanNumber(data.get('weight')), day=String(data.get('date'));
     if(n===null || n<30 || n>350 || !PLANNER.dateOK(day) || day>today())
-      return notify('Informe um peso válido e data não futura.');
+      return {error:'Informe um peso válido e data não futura.'};
     // A single logged weight drives evolution, goal planning and the nutrition
     // calculation profile. Start and target weights stay unchanged.
     const previousWeights=copy(state.weights);
@@ -2572,8 +2575,12 @@
     if(!save()){
       state.weights=previousWeights;
       if(previousProfile)state.nutrition.settings.profile=previousProfile;
-      return notify('Não foi possível salvar a pesagem. O histórico anterior foi preservado.');
+      return {error:'Não foi possível salvar a pesagem. O histórico anterior foi preservado.'};
     }
+    return {latest};
+  }
+  function setWeight(form){
+    const result=commitWeight(form);if(result.error)return notify(result.error);
     render();notify('Peso atual atualizado na evolução, objetivo e perfil nutricional. A meta alimentar permanece igual.');
   }
   function setGoal(form) {
@@ -2988,10 +2995,10 @@
     if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);openSettingsSection('#goal-form');return;}
     if(action==='nutrition-close-day'){diary.openClosing();return;}
     if(action==='nutrition-close-dismiss'){diary.dismissClosing();render();return;}
-    if(action==='nutrition-open'||action==='nutrition-goals'){
+    if(action==='nutrition-goals'){diary.goals();return;}
+    if(action==='nutrition-open'){
       if(btn.dataset.homeToday==='true')diary.selectToday();
-      ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);
-      if(action==='nutrition-goals')diary.goals();return;
+      ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);return;
     }
     if(action==='steps-edit'||action==='steps-remove'){
       const date=btn.dataset.date,rows=state.activitySteps||[];

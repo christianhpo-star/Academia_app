@@ -9,3 +9,9 @@ Aprovação do responsável em 13/12/2026: “Aprovado o planejamento”, sobre 
 - P/C/G agora mostram valores e metas juntos; detalhes exibem fibra/qualidade. Lista de datas do diário abre a data no próprio diário, sem duplicar cards de registros. Porção compartilhada continua acessível dentro de qualquer refeição pelo modo Dividir porção; remove default implícito de jantar.
 - Histórico de treinos: ação de compartilhamento da última sessão ao lado da sessão, sem card promocional ou segunda ação; sessões anteriores mantêm ação dentro dos detalhes. Atalho pós-Muay continua, mais curto. Protein summary no Início preserva estimativas/ausência.
 - Testes de navegação e nutrição ajustados aos destinos aprovados, sem retirar testes de domínio. Asserções de contagem e contexto atualizadas. Validação browser ainda pendente. S2 e QA integrado são próximos. 
+
+## S2 — Perfil e objetivos
+- Ajustes > Perfil e objetivos agrupa configuração corporal e acesso ao editor nutricional já utilizado em Alimentação. Atalho abre modal sobre o contexto atual.
+- Pesagem observada (data válida, não futura, não referência) preenche o peso do cálculo em modo somente leitura. Corrigir ou registrar abre a mesma weightForm/commitWeight em contexto nutricional sem abandonar campos já preenchidos. Sem pesagem, permite peso de referência de cálculo e não cria registro corporal por inferência.
+- Novos perfis usam objetivo corporal quando a correspondência é inequívoca. Perfil existente divergente permanece intacto, com opção explícita de alinhar na prévia; peso-alvo genérico só sugere direção quando há pesagem e alvo válidos. Não altera schema, objetivos já salvos, metas vigentes ou histórico. Salvar perfil e aceitar nova meta permanecem decisões distintas.
+- O editor de pesagem foi extraído de setWeight preservando rollback e sincronização original. Revisão de sintaxe e âncoras, não QA de browser ou Android. Necessária regressão integral antes de novo bundle e homologação real. 

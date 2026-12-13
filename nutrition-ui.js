@@ -22,6 +22,22 @@
   const dateBR=d=>d.split('-').reverse().join('/');
   // One step editor, mounted in the active context. The nutrition form uses
   // the same fields/validation as Home; history and destructive actions live in Evolution.
+  // Body intent and nutrition intent remain separate contracts. Align new
+  // profiles only when the mapping is unambiguous; never mutate an existing goal.
+  function observedWeight(state,day){
+    return (state.weights||[]).filter(w=>!w.initial&&N.dateOk(w.date)&&w.date<=day&&Number.isFinite(w.weight)&&w.weight>=30&&w.weight<=350)
+      .slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+  }
+  const goalLabels={recomposition:'Recomposição corporal',loss:'Redução de gordura',maintain:'Manutenção',gain:'Ganho gradual'};
+  function bodyNutritionGoal(state,day){
+    const mode=state.settings?.goalMode;
+    const direct={recomposition:'recomposition',fat_loss:'loss',muscle_gain:'gain',maintenance:'maintain'};
+    if(Object.hasOwn(direct,mode))return direct[mode];
+    if(mode!=='weight')return null;
+    const current=observedWeight(state,day),target=state.settings?.targetWeight;
+    if(!current||typeof target!=='number'||!Number.isFinite(target)||target<30||target>350||Math.abs(target-current.weight)<.2)return null;
+    return target<current.weight?'loss':'gain';
+  }
   function stepEditor(rows,date,prefix='home'){
     if(!['home','nd'].includes(prefix))throw Error('Invalid steps context');
     const current=(rows||[]).find(row=>row.date===date);
@@ -422,7 +438,7 @@
         sameKind,items:clone(sample.items)}];
     });
   }
-  function controller({get,commit,commitSteps,notify,today,refresh,download}){
+  function controller({get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
     let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
     let closingReview=null,dismissedClosingDay=null,planPending=null,planEpoch=0;
     const photoReview=root.ForjaMealPhotoUI?.create({onApply:applyPhotoItems,onClose:leavePhoto,remaining:()=>Math.max(0,30-(draft?.entry.items.length||0))});
@@ -865,22 +881,26 @@
         (open?stepEditor(rows,today(),'nd'):'<div class="nd-steps-editor-slot"></div>')+'</details>';
     }
     function goals(){
-      draft=null;profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:'recomposition',adultScope:false,confirmedAt:today()});
+      draft=null;
+      const bodyGoal=bodyNutritionGoal(get(),today()),latest=observedWeight(get(),today());
+      profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:bodyGoal||'recomposition',adultScope:false,confirmedAt:today()});
+      if(latest)profileDraft.weightKg=latest.weight;
       openModal('Minhas metas');goalsBody();
     }
     function goalsBody(){
       const p=profileDraft,current=G.active(archive().settings,day);
       const reference=G.professionalReference(archive().settings,today());
-      const latest=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      const latest=observedWeight(get(),today()),bodyGoal=bodyNutritionGoal(get(),today());
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
-      dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg','Peso atual (kg)',p.weightKg,'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
-      ${latest?`<p class="small">Última pesagem: ${fmt(latest.weight)} kg em ${dateBR(latest.date)}. ${button('use-weight','Usar este peso','','button-inline')}</p>`:''}
+      dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso da última pesagem (kg)':'Peso de referência para cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
+      <p id="nd-weight-source" class="small">${latest?'Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.':'Sem pesagem registrada. O peso de cálculo não é uma aferição.'}</p>
+      ${weightEditor?button('open-weight-editor',latest?'Registrar ou corrigir pesagem':'Registrar pesagem','','button-inline'):''}
       ${reference?`<div class="nd-professional-recipe"><strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong>
       <p>${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'não informado':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
       ${G.difference(reference.values)!=null&&Math.abs(G.difference(reference.values))>20?`<p class="small muted">Energia e macros diferem em ${fmt(G.difference(reference.values))} kcal pelo cálculo 4/4/9. Valores originais mantidos.</p>`:''}
       ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:'<p class="small muted">Para registrar uma orientação profissional, use Editar metas manualmente e selecione a origem correspondente.</p>'}
-      ${select('goal','Objetivo',{recomposition:'Recomposição corporal',loss:'Redução de gordura',maintain:'Manutenção',gain:'Ganho gradual'},p.goal)}
+      ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo corporal compartilhado: ':'Objetivo nutricional separado: '}${esc(goalLabels[p.goal])}</summary><p class="small muted">Objetivo corporal: ${esc(goalLabels[bodyGoal])}. Alterar a prévia não modifica metas já aceitas.</p>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}
       ${select('activity','Atividade habitual, incluindo treinos',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Atividade leve (1,375)','1.55':'Atividade moderada (1,55)','1.725':'Atividade alta (1,725)','1.9':'Atividade muito alta (1,9)'},p.activity??'')}
       <p class="small muted">Considere trabalho, deslocamentos e frequência/duração dos treinos. Fatores são aproximações; não escolha apenas pela modalidade. Não somamos calorias de exercícios novamente.</p>
       <div id="nd-activity-advice">${activityAdvice()}</div>
@@ -888,6 +908,7 @@
       <p class="small muted">Última confirmação: ${dateBR(p.confirmedAt)}. Idade não avança automaticamente; confira ao revisar.</p>
       <p class="small muted">${circumference?'Circunferências registradas em '+dateBR(circumference.date)+'. ':''}${wearable?'Galaxy Watch: última leitura em '+dateBR(wearable.date)+'. ':''}Medidas corporais e bioimpedância auxiliam a avaliar tendências, mas não substituem o cálculo de gasto nem determinam calorias automaticamente.</p>
       <div class="btnrow"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Recalcular prévia','','secondary')}</div></form>
+      <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary>${weightEditor?weightEditor():''}</details>
       <section id="nd-suggestion" aria-live="polite" class="nd-suggestion-slot"></section>
       ${activityPanel()}
       <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary>Editar metas manualmente</summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
@@ -901,7 +922,9 @@
     function previewSuggestion(scroll=false){
       const node=dialog?.querySelector('#nd-suggestion');
       if(!node)return;
-      const profile=readProfile();
+      const profile=readProfile(),bodyGoal=bodyNutritionGoal(get(),today());
+      const summary=dialog.querySelector('#nd-body-goal-summary');
+      if(summary)summary.textContent=(profile.goal===bodyGoal?'Objetivo corporal compartilhado: ':'Objetivo nutricional separado: ')+(goalLabels[profile.goal]||'Não informado');
       suggestion=G.estimate(profile);
       if(suggestion.error){
         node.innerHTML='<p class="small muted">Preencha e confirme os dados acima para visualizar uma recomendação. Você também pode configurar metas manuais.</p>';
@@ -927,7 +950,7 @@
       if(scroll)node.scrollIntoView({block:'nearest'});
     }
     const num=v=>String(v??'').trim()===''?null:Number(String(v).replace(',','.'));
-    function readProfile(){const f=new FormData(dialog.querySelector('#nd-profile'));return {heightCm:num(f.get('heightCm')),age:num(f.get('age')),weightKg:num(f.get('weightKg')),activity:num(f.get('activity')),sex:f.get('sex'),goal:f.get('goal'),adultScope:f.get('adultScope')==='on',confirmedAt:today()};}
+    function readProfile(){const f=new FormData(dialog.querySelector('#nd-profile'));return {heightCm:num(f.get('heightCm')),age:num(f.get('age')),weightKg:observedWeight(get(),today())?.weight??num(f.get('weightKg')),activity:num(f.get('activity')),sex:f.get('sex'),goal:f.get('goal'),adultScope:f.get('adultScope')==='on',confirmedAt:today()};}
     function values(){const f=new FormData(dialog.querySelector('#nd-target'));return Object.fromEntries(G.KEYS.map(k=>[k,num(f.get('target-'+k))]));}
     function macroDiff(){const v=values(),delta=G.difference(v);dialog.querySelector('#nd-macro-diff').textContent=delta==null?'Preencha energia e macros para conferir o saldo.':`Diferença aproximada entre energia e macros (4/4/9): ${delta} kcal. Você pode manter ou recalcular carboidratos.`;}
     function saveTarget(t){
@@ -1050,6 +1073,19 @@
         if(advice)advice.innerHTML=activityAdvice();
         previewSuggestion(false);
         notify('Passos salvos. O fator manual não foi alterado.');
+      }else if(form.id==='nd-weight-form'){
+        if(!commitWeight)return error('Editor de pesagem indisponível.');
+        const result=commitWeight(form);
+        if(result.error)return error(result.error);
+        const latest=observedWeight(get(),today()),input=dialog.querySelector('#nd-weightKg');
+        if(latest&&input){
+          input.value=String(latest.weight);input.readOnly=true;
+          dialog.querySelector('label[for="nd-weightKg"]').textContent='Peso da última pesagem (kg)';
+          dialog.querySelector('#nd-weight-source').textContent='Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.';
+        }
+        const editor=dialog.querySelector('#nd-weight-editor');if(editor){editor.open=false;editor.hidden=true;}
+        previewSuggestion(false);refresh();error('');notify('Pesagem salva. Sua meta alimentar permanece igual.');
+        dialog.querySelector('[data-nd="open-weight-editor"]')?.focus({preventScroll:true});
       }else if(form.id==='nd-profile'){
         const p=readProfile();if(!G.validProfile(p))return error('Revise altura (100–250 cm), idade adulta inteira (18–100), peso (30–350 kg) e atividade. Campos podem ficar vazios para metas manuais.');
         if(transact(a=>{a.settings.profile=p;})){profileDraft=p;previewSuggestion(true);notify('Perfil salvo. Confira a sugestão e aceite se desejar.');}else error('Perfil não salvo. Tente novamente.');
@@ -1152,7 +1188,16 @@
         error('Fator selecionado como prévia. Salve o perfil e aceite as metas para confirmar.');
         return;
       }
-      if(a==='use-weight'){const w=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];if(w){dialog.querySelector('#nd-weightKg').value=w.weight;previewSuggestion(false);}}
+      if(a==='open-weight-editor'){
+        const editor=dialog.querySelector('#nd-weight-editor');
+        if(editor){editor.hidden=false;editor.open=true;editor.scrollIntoView({block:'nearest'});editor.querySelector('input[name="weight"]')?.focus({preventScroll:true});}
+        return;
+      }
+      if(a==='use-body-goal'){
+        const goal=bodyNutritionGoal(get(),today()),field=dialog.querySelector('#nd-goal');
+        if(goal&&field){field.value=goal;previewSuggestion(false);error('Objetivo corporal usado na prévia. Salve o perfil para confirmar.');}
+        return;
+      }
       if(a==='suggest'){profileDraft=readProfile();previewSuggestion(true);}
       if(a==='accept'&&suggestion?.values){saveTarget({id:id('target'),from:today(),source:'suggested',values:suggestion.values,profile:profileDraft,formula:suggestion.formula});}
       if(a==='balance'){const v=values();if([v.energyKcal,v.proteinG,v.fatG].some(x=>x==null||!Number.isFinite(x)))return error('Preencha energia, proteína e gordura.');const carbs=Math.round((v.energyKcal-4*v.proteinG-9*v.fatG)/4);if(carbs<=0)return error('Energia insuficiente para esses macros. Revise as metas.');dialog.querySelector('#nd-target-carbsG').value=carbs;macroDiff();}
@@ -1290,5 +1335,5 @@
       [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
         '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
   }
-  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

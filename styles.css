@@ -2923,3 +2923,10 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .history-record-wrap .history-share-quick{display:flex;justify-content:flex-end;background:none;border:0;padding:0 8px;margin:0;min-height:44px}
 .history-record-wrap .history-share-quick button{width:auto;min-height:44px}
 .focused-exercise-card .workout-exercise-heading{grid-template-columns:minmax(0,1fr) auto}
+
+/* Shared goal by default, explicit optional override; preserve existing profile fields. */
+.nd-body-goal,.nd-weight-editor{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
+.nd-body-goal summary,.nd-weight-editor summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.nd-body-goal[open] .field{margin-top:8px}
+.nd-weight-editor[hidden]{display:none!important}
+#nd-weightKg[readonly]{color:var(--text);background:var(--card2)}
