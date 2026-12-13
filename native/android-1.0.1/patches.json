@@ -1,0 +1,64 @@
+{
+  "baseWebSha": "2a292950af94b8956da440c3aa0b3f8051417e2c",
+  "baseBundleSha256": "7e0474b4b286ed588b6b0470154e07adfc9ff5f74b497137ca0ee39deb93a10e",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "patches": {
+    "index.html": [
+      {
+        "before": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "after": "width=device-width, initial-scale=1"
+      },
+      {
+        "before": "  <script defer src=\"./nutrition-photo-ui.js?v=20261209-forja-mobile1\"></script>",
+        "after": "  <script defer src=\"./forja-native.js\"></script>\n  <script defer src=\"./nutrition-photo-ui.js?v=20261209-forja-mobile1\"></script>"
+      }
+    ],
+    "app.js": [
+      {
+        "before": "  function download(name,content,type) {\n    const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');\n    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);\n  }",
+        "after": "  function download(name,content,type,success) {\n    // Native bundle only: a confirmed write is mandatory. No blob fallback.\n    if(!window.ForjaNativeBridge){notify('Exportação nativa indisponível. Preserve seus dados.');return Promise.resolve(false);}\n    return window.ForjaNativeBridge.saveText(name,content,type,notify,success);\n  }"
+      },
+      {
+        "before": "    download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');\n    notify((planIncluded&&draftIncluded?'Backup exportado.':'Histórico exportado com ressalvas.')+\n      (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+\n      (draftIncluded?'':' Rascunho de musculação não incluído; preserve o treino no aparelho de origem.')+\n      ' Guarde em local seguro.');",
+        "after": "    return download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8',\n      (planIncluded&&draftIncluded?'Backup salvo e conferido.':'Histórico salvo e conferido com ressalvas.')+\n      (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+\n      (draftIncluded?'':' Rascunho de musculação não incluído; preserve o treino no aparelho de origem.')+\n      ' Guarde em local seguro.');"
+      },
+      {
+        "before": "    download('forja-todos-dados-para-ia-'+today()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');\n    notify('Exportação gerada no aparelho. Confira a pasta Downloads e proteja o arquivo.');",
+        "after": "    return download('forja-todos-dados-para-ia-'+today()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8',\n      'Arquivo de análise salvo e conferido. Proteja seus dados.');"
+      },
+      {
+        "before": "    download(`forja-series-${today()}.csv`,'\\ufeff'+rows.map(row=>row.map(csvSafe).join(';')).join('\\r\\n'),'text/csv;charset=utf-8');\n    notify('Planilha CSV exportada.');",
+        "after": "    return download(`forja-series-${today()}.csv`,'\\ufeff'+rows.map(row=>row.map(csvSafe).join(';')).join('\\r\\n'),'text/csv;charset=utf-8','Planilha CSV salva e conferida.');"
+      },
+      {
+        "before": "        download('forja-recuperacao-bruta-'+today()+'.json',unreadableOriginal,'application/json;charset=utf-8');\n        notify('Cópia original exportada. Guarde o arquivo em local seguro.');",
+        "after": "        download('forja-recuperacao-bruta-'+today()+'.json',unreadableOriginal,'application/json;charset=utf-8','Cópia original salva e conferida. Guarde o arquivo em local seguro.');"
+      },
+      {
+        "before": "  function render() {\n    const main = document.getElementById('screen');",
+        "after": "  const nativePrimaryTabs=new Set(['home','plans','nutrition','progress','history']);\n  let nativeLastTab=ui.tab,nativeBackTrail=[],nativeBacking=false;\n  function trackNativeTab(){\n    if(ui.tab===nativeLastTab)return;\n    if(!nativeBacking&&nativePrimaryTabs.has(nativeLastTab)&&nativeBackTrail.at(-1)!==nativeLastTab){\n      nativeBackTrail.push(nativeLastTab);if(nativeBackTrail.length>20)nativeBackTrail.shift();\n    }\n    nativeLastTab=ui.tab;\n  }\n  function render() {\n    trackNativeTab();\n    const main = document.getElementById('screen');"
+      },
+      {
+        "before": "  document.getElementById('import-health-file').addEventListener('change',event=>importHealthFile(event.target.files?.[0]));\n  render();",
+        "after": "  document.getElementById('import-health-file').addEventListener('change',event=>importHealthFile(event.target.files?.[0]));\n  // Android's Back is routed here by MainActivity. Existing dialog handlers\n  // keep their validation and confirmations. Only a root-level Back returns\n  // false (background the Activity); no action deletes or cancels a draft.\n  window.ForjaNativeBack=function(){\n    if(loadFailure)return true;\n    if(window.ForjaNativeBridge?.isBusy())return true;\n    nativeBacking=true;\n    try{\n      const focused=document.activeElement;\n      if(focused?.matches?.('input,textarea,select,[contenteditable=\"true\"]'))focused.blur();\n      const dialogs=Array.from(document.querySelectorAll('dialog[open]'));\n      const dialog=dialogs.at(-1);\n      if(dialog){\n        const photo=Array.from(dialog.querySelectorAll('[data-photo-action=\"close\"]')).find(b=>!b.closest('[hidden]')&&b.getClientRects().length);\n        if(photo){photo.click();return true;}\n        dialog.dispatchEvent(new Event('cancel',{cancelable:true}));\n        return true;\n      }\n      if(ui.editor){\n        if(confirm('Voltar sem salvar as alterações deste exercício?')){ui.editor=null;render();}\n        return true;\n      }\n      const action=name=>document.querySelector('[data-action=\"'+name+'\"]');\n      if(ui.tab==='catalog'){\n        const btn=action(ui.catalogConfirmId?'catalog-cancel':ui.catalogDetailId?'catalog-back':'catalog-return-session');\n        if(btn){handleAction(btn);return true;}\n        ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;\n        ui.tab='plans';render();window.scrollTo(0,0);return true;\n      }\n      if(ui.tab==='share'&&action('share-back')){handleAction(action('share-back'));return true;}\n      if(ui.bodyOpen&&ui.tab==='progress'&&action('body-back')){handleAction(action('body-back'));return true;}\n      if(ui.balancePending&&action('balance-cancel')){handleAction(action('balance-cancel'));return true;}\n      if(ui.draft&&!ui.draftSaveOk&&!persistDraft()){notify('Não foi possível salvar o rascunho. Continue nesta tela.');return true;}\n      if(ui.tab==='plans'&&muayMode&&state.muay.draft&&!save())return true;\n      let next=null;\n      while(nativeBackTrail.length&&!next){\n        const candidate=nativeBackTrail.pop();\n        if(candidate!==ui.tab&&nativePrimaryTabs.has(candidate))next=candidate;\n      }\n      if(!next&&ui.tab==='home')return false;\n      ui.tab=next||'home';ui.editor=null;ui.bodyOpen=false;ui.nutritionOpen=false;\n      ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;\n      render();window.scrollTo(0,0);return true;\n    }finally{nativeBacking=false;}\n  };\n  render();"
+      }
+    ],
+    "nutrition-ui.js": [
+      {
+        "before": "        download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8');\n        notify('Plano completo exportado. Guarde em local privado.');",
+        "after": "        return download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8','Plano completo salvo e conferido. Guarde em local privado.');"
+      }
+    ],
+    "nutrition-photo-ui.js": [
+      {
+        "before": "    function click(e){",
+        "after": "    async function nativePhoto(source){\n      if(!root.ForjaNativeBridge){setStatus('Seletor nativo indisponível. Use o registro manual.');return;}\n      const version=epoch;\n      busy=true;message='Abrindo seletor do Android…';render();\n      try{\n        const file=await root.ForjaNativeBridge.pickPhoto(source);\n        if(!active||version!==epoch)return;\n        busy=false;message='';\n        if(file)await selectFile(file);\n        else{render();host?.querySelector('[data-photo-action=\"'+source+'\"]')?.focus({preventScroll:true});}\n      }catch(err){\n        if(active&&version===epoch){busy=false;message=String(err.message||'Não foi possível selecionar a foto.');render();}\n      }\n      finally{\n        if(active&&version===epoch&&busy){busy=false;render();}\n      }\n    }\n    function click(e){"
+      },
+      {
+        "before": "      if(action==='camera'||action==='gallery'){host.querySelector('#nd-photo-'+action).click();return;}",
+        "after": "      if(action==='camera'||action==='gallery'){nativePhoto(action);return;}"
+      }
+    ]
+  }
+}
