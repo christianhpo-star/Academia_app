@@ -27,3 +27,7 @@ Reutilizar a keystore permanente sob custódia do proprietário e o lock revisad
 
 ## Continuidade consolidada
 Para o candidato com simplificação S1/S2, seguir prioritariamente [android-1.0.1-consolidated.md](android-1.0.1-consolidated.md). As referências a SHA/relatório web antigos acima descrevem a preparação histórica do hotfix e não devem ser usadas para montar o novo APK. Os demais gates e preservação de dados continuam obrigatórios.
+
+
+## Continuidade HC1 (13/12/2026)
+Nesta branch, os pins de fonte, inventário, permissão e gate da nova candidata estão em [android-1.0.1-health-connect.md](android-1.0.1-health-connect.md), que prevalece sobre os pins históricos acima. Não gerar o APK anterior sem Health Connect por engano.

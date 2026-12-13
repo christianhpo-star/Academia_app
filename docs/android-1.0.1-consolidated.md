@@ -18,3 +18,7 @@ O novo overlay foi aplicado às âncoras de origem e os três JS resultantes ana
 4. Somente após autorização específica de atualização: conferir pacote/certificado/código no Samsung, registrar backup sintético se possível sem tocar a PWA, atualizar in-place (sem desinstalar/limpar), QA dos quatro achados originais e fluxos simplificados, testar botão Voltar em editor interno e formulário pai, retomada, exportação e importação sintéticas, câmera/galeria, barras/IME. Registrar evidência de que APK 1.0 foi atualizado preservando dados sintéticos. Sem migração real, serviços externos, publicação ou distribuição.
 
 O relatório derivado é uma evidência de preparação, não aprovação do candidato final. O gate web, a compilação Java e a homologação física não são dispensados.
+
+
+## Continuidade HC1 (13/12/2026)
+Nesta branch, os pins de fonte, inventário, permissão e gate da nova candidata estão em [android-1.0.1-health-connect.md](android-1.0.1-health-connect.md), que prevalece sobre os pins históricos acima. Não gerar o APK anterior sem Health Connect por engano.
