@@ -2930,3 +2930,10 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .nd-body-goal[open] .field{margin-top:8px}
 .nd-weight-editor[hidden]{display:none!important}
 #nd-weightKg[readonly]{color:var(--text);background:var(--card2)}
+
+/* S1 QA: keep frequent records above the fixed navigation on short screens. */
+.home-weight-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:8px 10px;background:#252323;color:var(--text);border:1px solid var(--line);border-radius:12px}
+.home-weight-link>span:first-child{font-weight:750}
+.home-weight-link .home-weight-current{font-weight:500}
+.home-weight-link:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:600px){.home-primary .home-secondary-actions{gap:0 8px}.home-primary .home-reason:not([open]){flex-basis:100%;margin:0}.home-primary .home-reason summary{padding:0}.home-meal-actions{margin:6px 0 8px}}

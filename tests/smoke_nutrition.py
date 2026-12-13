@@ -392,7 +392,7 @@ with sync_playwright() as p:
     shared_state=json.loads(shared.evaluate("localStorage.getItem('forja.academia.v1')"))
     assert len(shared_state['nutrition']['entries'])==1
     meal=shared_state['nutrition']['entries'][0]
-    assert meal['mealType']=='dinner'
+    assert meal['mealType']=='lunch', 'Shared portion belongs to the explicitly selected meal'
     assert all(item['estimate']['confidence']=='low' for item in meal['items'])
     assert shared.evaluate("""() => {
       const n=window.ForjaNutrition,archive=JSON.parse(localStorage.getItem('forja.academia.v1')).nutrition;

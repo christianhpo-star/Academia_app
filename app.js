@@ -843,9 +843,9 @@
       </details>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
+        ${homeStepsCard()}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
-        ${homeStepsCard()}
         ${renderHomeWeight()}
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
