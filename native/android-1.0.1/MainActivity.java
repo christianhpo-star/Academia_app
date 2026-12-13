@@ -4,9 +4,13 @@ import android.os.Bundle;
 import android.net.Uri;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private boolean backInFlight;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ForjaNativePlugin.class);
@@ -14,13 +18,20 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (getBridge() == null) return;
+                if (getBridge() == null || backInFlight) return;
                 WebView view = getBridge().getWebView();
                 if (view == null || view.getUrl() == null) return;
                 Uri url = Uri.parse(view.getUrl());
                 if (!"https".equals(url.getScheme()) || !"localhost".equals(url.getHost())) return;
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                if (insets != null && insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                    WindowInsetsControllerCompat controller = ViewCompat.getWindowInsetsController(view);
+                    if (controller != null) controller.hide(WindowInsetsCompat.Type.ime());
+                    return;
+                }
+                backInFlight = true;
                 view.evaluateJavascript("typeof window.ForjaNativeBack === 'function' ? window.ForjaNativeBack() : true",
-                    result -> { if ("false".equals(result)) moveTaskToBack(true); });
+                    result -> { backInFlight = false; if ("false".equals(result)) moveTaskToBack(true); });
             }
         });
     }
