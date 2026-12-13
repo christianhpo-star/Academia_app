@@ -31,7 +31,7 @@ with sync_playwright() as p:
     errors=[]
     page=open_app(ctx)
     page.on('pageerror',lambda err:errors.append(str(err)))
-    page.get_by_role('button',name='Registrar Muay Thai').click()
+    page.get_by_role('button',name='Muay Thai',exact=True).click()
     page.get_by_role('button',name='Treino em casa').click()
     assert page.locator('.muay-readiness').count()==1
     page.get_by_role('button',name='+ 50 chutes por perna').click()

@@ -195,7 +195,7 @@ with sync_playwright() as p:
         supino.locator('[data-field="reps"]').nth(i).fill('10' if i == 3 else '12')
         supino.locator('[data-field="rir"]').nth(i).fill('5' if i == 0 else '2')
     page.get_by_role('button', name='Salvar treino').click()
-    assert 'Seu histórico' in page.locator('#screen').inner_text()
+    assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
     page.locator('.history-details summary').first.click()

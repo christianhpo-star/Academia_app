@@ -53,7 +53,7 @@
       seen.add(row.date);return true;
     });
   }
-  const validDaily=row=>ACT.validStep(row)&&
+  const validDaily=row=>ACT.validStep(row)&&row.source==='samsung-health-manual'&&
     (row.activeMinutes===undefined||integer(row.activeMinutes,0,1440))&&
     (row.activityKcal===undefined||integer(row.activityKcal,0,20000));
   function validImport(payload,asOf){

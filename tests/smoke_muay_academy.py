@@ -48,7 +48,7 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 
-    page.get_by_role('button', name='Registrar Muay Thai').click()
+    page.get_by_role('button', name='Muay Thai',exact=True).click()
     page.get_by_role('button', name='Aula na academia').click()
     assert page.locator('.muay-academy-modes button').count() == 3
     assert page.locator('[data-action="muay-quick-mode"][data-value="exhaustion"]').get_attribute('aria-pressed') == 'true'

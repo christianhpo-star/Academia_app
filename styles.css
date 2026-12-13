@@ -2893,3 +2893,47 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 @media(max-width:719px) and (max-height:600px){
  body:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) #toast{top:calc(4px + env(safe-area-inset-top));bottom:auto;pointer-events:none}
 }
+
+/* S1.1/S1.2: compact shared entry points, existing FORJA palette and controls. */
+.home-meal-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.home-meal-actions .home-meal-action{display:flex;min-width:0;min-height:58px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;font-size:11px}
+.home-meal-action .nd-meal-symbol{width:28px;height:28px;min-width:0;border:0;background:none}
+.home-meal-action .nd-meal-symbol svg{width:22px;height:22px}
+.home-weight-link{margin-top:6px;text-align:left;width:100%}
+.home-weight-link>span:first-child{display:grid;gap:3px;text-align:left}
+.home-weight-current{display:block;color:var(--muted)}
+.home-meal-resume{min-height:44px;margin:6px 0}
+.home-primary .home-secondary-actions{display:flex;flex-wrap:wrap;gap:4px 12px}
+.shared-steps-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.shared-steps-form .primary{min-height:44px}
+.shared-steps-date,.shared-steps-form .home-steps-advanced{grid-column:1/-1;min-width:0}
+.progress-steps-editor{margin-top:12px}
+.progress-steps-editor>summary{min-height:44px;cursor:pointer}
+.progress-steps-editor .nd-step-history-row{flex-wrap:wrap}
+@media(max-width:350px){.home-meal-action span{font-size:10px}}
+
+/* S1.3–S1.5: a single modality selector, one nutrient value, compact session actions. */
+.training-destinations-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.training-destinations-three .training-destination{min-width:0;padding:8px 3px;font-size:12px;min-height:44px}
+.nd-quick-goal{font-size:10px;color:var(--muted);display:block;line-height:1.3}
+.nd-day-list{display:grid;gap:3px;padding:6px 0}
+.nd-day-link{display:flex;justify-content:space-between;align-items:center;min-height:44px;text-align:left}
+.history-record-wrap{margin:0 0 12px}
+.history-record-wrap .history-card{margin-bottom:0}
+.history-record-wrap .history-share-quick{display:flex;justify-content:flex-end;background:none;border:0;padding:0 8px;margin:0;min-height:44px}
+.history-record-wrap .history-share-quick button{width:auto;min-height:44px}
+.focused-exercise-card .workout-exercise-heading{grid-template-columns:minmax(0,1fr) auto}
+
+/* Shared goal by default, explicit optional override; preserve existing profile fields. */
+.nd-body-goal,.nd-weight-editor{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
+.nd-body-goal summary,.nd-weight-editor summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.nd-body-goal[open] .field{margin-top:8px}
+.nd-weight-editor[hidden]{display:none!important}
+#nd-weightKg[readonly]{color:var(--text);background:var(--card2)}
+
+/* S1 QA: keep frequent records above the fixed navigation on short screens. */
+.home-weight-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:8px 10px;background:#252323;color:var(--text);border:1px solid var(--line);border-radius:12px}
+.home-weight-link>span:first-child{font-weight:750}
+.home-weight-link .home-weight-current{font-weight:500}
+.home-weight-link:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:600px){.home-primary .home-secondary-actions{gap:0 8px}.home-primary .home-reason:not([open]){flex-basis:100%;margin:0}.home-primary .home-reason summary{padding:0}.home-meal-actions{margin:6px 0 8px}}
