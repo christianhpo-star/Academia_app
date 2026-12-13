@@ -60,3 +60,34 @@ test('step band is not a validated PAL equation; training can only change one ca
   assert.equal(low.suggestedFactor,1.2);
   assert.equal(low.windows.last28.avgSteps,1800);
 });
+
+const batch=(date,rows,epoch=Date.parse(date+'T15:00:00Z'))=>({status:'ok',day:date,epochMillis:epoch,rows});
+const automatic=(date,steps,closedWindow=true)=>({date,steps,closedWindow});
+test('Health Connect imports one aggregate per date, preserves manual conflicts and supports explicit resolution',()=>{
+ const d=day(6),manual=steps(1,5000);
+ const out=A.syncHealthSteps(manual,batch(d,[automatic(day(0),6200),automatic(day(1),0),automatic(d,4000,false)]),d);
+ assert.equal(out.items.length,3);assert.equal(out.items[0].steps,5000);assert.equal(out.items[1].steps,0);
+ assert.equal(out.conflicts.length,1);assert.equal(manual.length,1);
+ const chosen=A.chooseHealthStep(out.items,out.conflicts[0]);assert.equal(chosen.items[0].steps,6200);assert.equal(chosen.items[0].source,'health-connect');
+ assert.ok(A.chooseHealthStep(A.upsertSteps(out.items,day(0),5100).items,out.conflicts[0]).error);
+ assert.equal(A.validSteps(JSON.parse(JSON.stringify(chosen.items))),true);
+ assert.deepEqual(A.mergeSteps(chosen.items,manual),chosen.items);
+});
+test('newer aggregate can decrease; stale, absent and partial values never erase local records',()=>{
+ const d=day(6),at=Date.parse(d+'T15:00:00Z');
+ let a=A.syncHealthSteps([],batch(d,[automatic(d,8000,false)],at),d).items;
+ const b=A.syncHealthSteps(a,batch(d,[automatic(d,7000,false)],at+1000),d).items;
+ assert.equal(b[0].steps,7000);
+ assert.deepEqual(A.syncHealthSteps(b,batch(d,[automatic(d,9999,false)],at),d).items,b);
+ assert.deepEqual(A.syncHealthSteps(b,batch(d,[],at+2000),d).items,b);
+ assert.equal(A.assess({activitySteps:b},d).windows.last7.stepDays,0);
+ assert.equal(A.assess({activitySteps:b},day(7)).windows.last7.stepDays,0);
+ const closed=A.syncHealthSteps(b,batch(day(7),[automatic(d,8100)],at+86400000),day(7)).items;
+ assert.equal(A.assess({activitySteps:closed},day(7)).windows.last7.avgSteps,8100);
+});
+test('malformed, duplicate, future, out-of-window, wrong-day and permission-denied reads fail atomically',()=>{
+ const d=day(27),manual=steps(1,5000);
+ for(const invalid of [batch(d,[automatic(d,3)]),batch(d,[automatic(day(28),10)]),batch(d,[automatic(day(-1),10)]),batch(d,[automatic(day(1),10),automatic(day(1),20)]),batch(d,[automatic(day(1),null)]),batch(day(26),[]),{status:'denied'}]){
+  assert.ok(A.syncHealthSteps(manual,invalid,d).error);assert.equal(manual[0].steps,5000);
+ }
+});

@@ -51,7 +51,7 @@ with sync_playwright() as p:
         first.locator('[data-field="reps"]').nth(i).fill('12')
         first.locator('[data-field="rir"]').nth(i).fill('2')
     page.get_by_role('button',name='Salvar treino').click()
-    assert 'Seu histórico' in page.locator('#screen').inner_text()
+    assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
     page.locator('.history-card > summary').first.click()
     assert '18 kg/halter' in page.locator('#screen').inner_text()

@@ -40,7 +40,7 @@ with sync_playwright() as p:
     page=open_app(context)
     page.on('pageerror',lambda err:errors.append(str(err)))
     # Save a single Muay academy block using the new fast editor.
-    page.get_by_role('button',name='Registrar Muay Thai').click()
+    page.get_by_role('button',name='Muay Thai',exact=True).click()
     page.get_by_role('button',name='Aula na academia').click()
     page.locator('[data-action="muay-quick-add"]').click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()

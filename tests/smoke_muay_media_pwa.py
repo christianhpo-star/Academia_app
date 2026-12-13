@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE='20261209-forja-mobile1'
+RELEASE='20261213-health1'
 CACHE=f'forja-shell-v92-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
@@ -38,7 +38,7 @@ try:
             const responses=await Promise.all(paths.map(path=>cache.match(new URL(path+'?v='+release,location.href).href)));
             return responses.every(response=>response && response.ok);
         }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
-        page.get_by_role('button',name='Registrar Muay Thai').click()
+        page.get_by_role('button',name='Muay Thai',exact=True).click()
         page.locator('.muay-available-visuals > summary').click()
         thumb=page.locator('.muay-available-visuals [data-drill="reverse-lunge"]')
         thumb.click()
