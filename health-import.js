@@ -115,8 +115,106 @@
       activityMinutes:row.activeMinutes,activityKcal:row.activityKcal,goalDays:row.goalDays
     }));
   }
+  // HC2: independent observed metrics, never infer BIA fields or training readiness.
+  const METRICS=Object.freeze(['weight','bodyFat','basal','sleep']);
+  const METRIC_RANGE=Object.freeze({weight:[30,350],bodyFat:[1,75],basal:[400,5000]});
+  const STAGES=Object.freeze(['awake','light','deep','rem','sleeping','unknown']);
+  const millis=n=>Number.isSafeInteger(n)&&n>=0&&n<=8640000000000000;
+  const originOK=s=>typeof s==='string'&&s.length<=200&&/^[A-Za-z0-9_.]+$/.test(s);
+  const recordOK=s=>typeof s==='string'&&s.length>0&&s.length<=120&&/^[A-Za-z0-9_.:-]+$/.test(s);
+  const sourceOK=r=>r&&dayOK(r.date)&&millis(r.measuredAt)&&millis(r.syncedAt)&&r.measuredAt<=r.syncedAt&&originOK(r.origin)&&recordOK(r.recordId);
+  function metricOK(r){
+    if(!sourceOK(r)||r.source!=='health-connect'||!METRICS.includes(r.kind)||r.id!=='hc-'+r.kind+'-'+r.date)return false;
+    if(r.kind!=='sleep')return real(r.value,...METRIC_RANGE[r.kind]);
+    const duration=r.measuredAt-r.start;
+    if(!millis(r.start)||duration<=0||duration>48*3600000||!r.stages||Array.isArray(r.stages)||Object.keys(r.stages).length!==STAGES.length)return false;
+    return STAGES.every(k=>integer(r.stages[k],0,duration))&&STAGES.reduce((sum,k)=>sum+r.stages[k],0)<=duration;
+  }
+  function validMetrics(rows){
+    if(rows===undefined)return true;
+    if(!Array.isArray(rows)||rows.length>12000)return false;
+    const seen=new Set();
+    return rows.every(r=>{
+      if(!metricOK(r)||r.kind==='weight'||seen.has(r.id))return false;
+      seen.add(r.id);return true;
+    });
+  }
+  function validConnectedWeights(rows){
+    return Array.isArray(rows)&&rows.every(w=>w&&(
+      w.source!=='health-connect'||(!w.initial&&sourceOK(w)&&w.id==='hc-weight-'+w.date&&real(w.weight,...METRIC_RANGE.weight))));
+  }
+  function mergeMetrics(current,incoming){
+    if(!validMetrics(current)||!validMetrics(incoming))throw Error('Histórico de saúde incompatível.');
+    const result=(current||[]).slice(),ids=new Set(result.map(r=>r.id));
+    for(const row of incoming||[])if(!ids.has(row.id)){ids.add(row.id);result.push(row);}
+    if(!validMetrics(result))throw Error('Limite de histórico de saúde.');
+    return result;
+  }
+  const compareMetric=(a,b)=>{
+    // For sleep choose one main session by wake date, not an overlapping sum.
+    const duration=r=>r.measuredAt-r.start;
+    if(a.kind==='sleep'&&duration(a)!==duration(b))return duration(a)-duration(b);
+    return a.measuredAt-b.measuredAt||a.recordId.localeCompare(b.recordId)||a.origin.localeCompare(b.origin);
+  };
+  function applyMetricBatch(state,batch,day){
+    if(!state||!validMetrics(state.healthReadings)||!validConnectedWeights(state.weights)||
+       !dayOK(day)||batch?.status!=='ok'||batch.day!==day||!METRICS.includes(batch.kind)||
+       !millis(batch.epochMillis)||!Array.isArray(batch.rows)||batch.rows.length>1000)return {error:'Leitura de saúde inválida ou desatualizada.'};
+    const first=new Date(day+'T12:00:00Z');first.setUTCDate(first.getUTCDate()-27);
+    const earliest=first.toISOString().slice(0,10),byDay=new Map(),seen=new Set();
+    for(const row of batch.rows){
+      if(!row||!dayOK(row.date)||row.date<earliest||row.date>day||!recordOK(row.recordId)||seen.has(row.recordId))return {error:'Registro de saúde inválido ou duplicado.'};
+      seen.add(row.recordId);
+      // Explicit projection; never retain titles, notes, or arbitrary raw data.
+      const next={id:'hc-'+batch.kind+'-'+row.date,kind:batch.kind,date:row.date,source:'health-connect',
+        origin:row.origin,recordId:row.recordId,measuredAt:row.measuredAt,syncedAt:batch.epochMillis};
+      if(batch.kind==='sleep'){next.start=row.start;next.stages=Object.fromEntries(STAGES.map(k=>[k,row.stages?.[k]]));}
+      else next.value=row.value;
+      if(!metricOK(next))return {error:'Valor ou intervalo de saúde incompatível.'};
+      const prior=byDay.get(next.date);
+      if(!prior||compareMetric(next,prior)>0)byDay.set(next.date,next);
+    }
+    let weights=state.weights.slice(),healthReadings=(state.healthReadings||[]).slice(),conflicts=[];
+    for(const row of byDay.values()){
+      if(row.kind==='weight'){
+        const matching=weights.filter(w=>w.date===row.date);
+        if(matching.some(w=>w.source!=='health-connect')){
+          if(matching.some(w=>Number(w.weight)!==row.value))conflicts.push({date:row.date,weight:row.value});
+          continue; // manual, historical import and reference remain untouched
+        }
+        if(matching.length>1)return {error:'Mais de uma pesagem automática na data.'};
+        const old=matching[0];
+        if(old&&(row.syncedAt<=old.syncedAt||row.measuredAt<old.measuredAt))continue;
+        const item={id:row.id,date:row.date,weight:row.value,source:row.source,origin:row.origin,
+          recordId:row.recordId,measuredAt:row.measuredAt,syncedAt:row.syncedAt};
+        if(old)weights=weights.map(w=>w===old?item:w);
+        else if(weights.some(w=>w.id===item.id))return {error:'Identificador de pesagem em conflito.'};
+        else weights.push(item);
+      }else{
+        const old=healthReadings.find(r=>r.id===row.id);
+        if(old&&(row.syncedAt<=old.syncedAt||(row.recordId!==old.recordId&&compareMetric(row,old)<0)))continue;
+        if(old)healthReadings=healthReadings.map(r=>r===old?row:r);else healthReadings.push(row);
+      }
+    }
+    if(weights.length>10000||!validConnectedWeights(weights)||!validMetrics(healthReadings))return {error:'Limite ou histórico incompatível.'};
+    // Weight profile update uses the same observed-weight selection in app.js,
+    // within a single save transaction. No caloric targets are altered here.
+    return {weights,healthReadings,conflicts,received:byDay.size};
+  }
+  function metricHistory(state,kind,day){
+    return (state?.healthReadings||[]).filter(r=>r.kind===kind&&metricOK(r)&&r.date<=day).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  }
+  function sleepSummary(row){
+    if(!metricOK(row)||row.kind!=='sleep')return null;
+    const duration=row.measuredAt-row.start;
+    const {awake,light,deep,rem,sleeping,unknown}=row.stages;
+    const knownSleep=light+deep+rem+sleeping,covered=awake+knownSleep+unknown;
+    return {sessionMinutes:Math.round(duration/60000),sleepMinutes:covered===duration&&unknown===0?Math.round(knownSleep/60000):null,
+      awakeMinutes:Math.round(awake/60000),lightMinutes:Math.round(light/60000),deepMinutes:Math.round(deep/60000),remMinutes:Math.round(rem/60000),
+      unstagedMinutes:Math.round((duration-covered+unknown+sleeping)/60000),hasStages:covered>0};
+  }
   const api={FORMAT,SOURCE,validMonthly,validMonthlyList,validWeightReport,validWeightReports,
-    validImport,mergeMonthly,mergeWeightReports,apply,averages};
+    validImport,mergeMonthly,mergeWeightReports,apply,averages,METRICS,validMetrics,validConnectedWeights,mergeMetrics,applyMetricBatch,metricHistory,sleepSummary};
   root.ForjaHealthImport=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
