@@ -1,6 +1,6 @@
 {
-  "baseWebSha": "36c8a650d318d8f3d205baacfa64af3a3fdb78e9",
-  "baseBundleSha256": "55c9e54590eb6e1223b25ad084f7e00dc6d6af0e190d825685564f2646feb15e",
+  "baseWebSha": "938ecf2743c56e8d357d9e216f619dad105bde10",
+  "baseBundleSha256": "8f0bf8949d4b7796af7434f51d0c40cb7e215c6326c7603ced379f267edc0d54",
   "versionCode": 2,
   "versionName": "1.0.1",
   "patches": {
