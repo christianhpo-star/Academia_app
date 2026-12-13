@@ -52,7 +52,11 @@ test('no empty-ring cards, no invented macros or meal targets, escaping still ap
  const rendered=UI.render({archive,date:meal.date});
  assert.doesNotMatch(rendered,/nd-meal-macro-ring|class="nd-daily-track"/);
  assert.match(rendered,/<strong>—<\/strong>/);
- assert.equal((rendered.match(/<strong>— g<\/strong>/g)||[]).length,4);
+ for(const key of ['proteinG','carbsG','fatG']){
+  assert.match(rendered,new RegExp('data-nutrient="'+key+'"><span>[^<]+</span><strong>—</strong>'));
+  assert.equal((rendered.match(new RegExp('data-nutrient="'+key+'"','g'))||[]).length,1);
+ }
+ assert.equal((rendered.match(/<strong>— g<\/strong>/g)||[]).length,1);
  assert.doesNotMatch(rendered,/<img src=/);
  assert.match(rendered,/&lt;img/);
  assert.match(rendered,/sem calorias disponíveis/);
@@ -119,12 +123,12 @@ test('dados desconhecidos mantêm subtotais por nutriente sem assumir ingestão 
 });
 
 
-test('dividir porção fica em opções recolhidas sem lançar nada automaticamente',()=>{
+test('dividir porção exige contexto de refeição; diário não assume jantar nem lança consumo',()=>{
  const archive=N.archive();
  const html=UI.render({archive,date:'2026-11-15'});
- assert.match(html,/data-nd="shared"/);
+ assert.doesNotMatch(html,/data-nd="shared"/);
  assert.match(html,/<details class="nd-more-options"><summary>Mais opções/);
- assert.match(html,/Dividir uma porção/);
+ for(const meal of ['breakfast','lunch','snack','dinner','supper'])assert.match(html,new RegExp('data-nd="add"[^>]*data-meal="'+meal+'"'));
  assert.doesNotMatch(html,/<details class="nd-more-options" open/);
  assert.equal(archive.entries.length,0);
 });
@@ -146,7 +150,7 @@ test('diário compacto apresenta data, resumo, cinco refeições e dieta opciona
  assert.match(html,/Sem registros hoje/);
  assert.doesNotMatch(html,/0 kcal registradas|class="nd-daily-track"/);
  assert.match(html,/Não representa o consumo total do dia/);
- assert.match(html,/data-nd="shared"/);
+ assert.doesNotMatch(html,/data-nd="shared"/);
  assert.doesNotMatch(html,/aria-label="Calorias gastas"/);
 });
 test('energia registrada continua um subtotal dos lançamentos',()=>{
@@ -193,7 +197,10 @@ test('v92: resumo expõe os três macros, sem converter ausência em zero',()=>{
  const html=UI.render({archive,date,balanceDate:date});
  assert.ok(html.indexOf('class="nd-quick-macros"')<html.indexOf('class="nd-nutrients"'));
  assert.match(html,/data-nutrient="proteinG"><span>Proteínas<\/span><strong>6 g<\/strong>/);
- assert.match(html,/Ver nutrientes e metas/);
+ assert.match(html,/Fibras e detalhes dos registros/);
+ assert.equal((html.match(/class="nd-quick-macro"/g)||[]).length,3);
+ assert.equal((html.match(/class="nd-quick-goal"/g)||[]).length,3);
+ assert.equal((html.match(/class="nd-nutrient"/g)||[]).length,1);
  assert.match(html,/Não representa o consumo total do dia/);
  assert.doesNotMatch(html,/<details class="nd-nutrients" open/);
 });
