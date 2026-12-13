@@ -258,7 +258,7 @@
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
-    bodyOpen:false,bodyView:'current',bodyEditDate:null,bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
+    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
@@ -2063,6 +2063,7 @@
         '<details id="evo-weight-editor" class="evo-editor-fold"><summary>Registrar ou corrigir pesagem</summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
         chartMode:ui.evolutionChartMode,measureKey:ui.evolutionMeasureKey,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
+        bodyExplorerHTML:renderBodyExplorer(),
       })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
@@ -2137,6 +2138,7 @@
   function openProgress(view='weight',options={}){
     if(!['weight','training','nutrition'].includes(view))return;
     ui.tab='progress';ui.editor=null;ui.bodyOpen=false;ui.evolutionView=view;
+    if(view!=='weight'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     if(options.weightEditor)ui.evolutionChartMode='weight';
     render();
     if(options.weightEditor){
@@ -2151,26 +2153,33 @@
       document.getElementById('evo-tab-'+view)?.focus({preventScroll:true});
     }else window.scrollTo(0,0);
   }
+  function renderBodyExplorer(){
+    return EVO.renderBodyExplorer(state,today(),{mode:ui.bodyExploreMode,view:ui.bodyExploreView,selected:ui.bodyExploreSelected,days:ui.evolutionPeriods.body,date:ui.bodyExploreDate,simOpen:ui.bodyExploreSimOpen,simulation:ui.bodyExploreSimulation});
+  }
+  // The editor and the evolution map share one vector outline; the original
+  // dated manual records and submit handlers remain unchanged.
   function bodyFigure(current){
     const values=current?.values||{};
-    // Responsive, original vector silhouette; values are DOM labels, not baked into an image.
     const labels=BODY.FIELDS.filter(f=>values[f.id]!==undefined).map(f=>{
-      return '<span class="body-measure-pin" style="--pin-x:'+f.x+'%;--pin-y:'+f.y+'%" title="'+
-        esc(f.label)+'" aria-label="'+esc(f.label)+': '+esc(BODY.fmt(values[f.id]))+'">'+
-        esc(BODY.fmt(values[f.id]))+'</span>';
+      const pos=BODY.anchor(f.id);
+      return '<span class="body-measure-pin" style="--pin-x:'+pos.x/260*100+'%;--pin-y:'+pos.y/564*100+'%" title="'+esc(f.label)+'" aria-label="'+esc(f.label)+': '+esc(BODY.fmt(values[f.id]))+'">'+esc(BODY.fmt(values[f.id]))+'</span>';
     }).join('');
-    return '<div class="body-figure" role="group" aria-label="Mapa ilustrativo das circunferências corporais">'+
-     '<svg viewBox="0 0 260 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Silhueta corporal humana, vista de frente">'+
-     '<defs><linearGradient id="forja-body-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93a8b7"/><stop offset=".52" stop-color="#556f83"/><stop offset="1" stop-color="#293f53"/></linearGradient></defs>'+
-     '<g fill="url(#forja-body-gradient)" stroke="#b0c3c9" stroke-opacity=".25" stroke-width="1.2">'+
-     '<ellipse cx="130" cy="43" rx="26" ry="34"/>'+
-     '<path d="M119 71L116 84 102 89 88 100 92 159 107 208 151 208 169 159 173 100 156 89 144 84 142 71Z"/>'+
-     '<path d="M97 94Q75 93 69 112L48 190 38 249Q35 262 44 266 53 264 56 252L77 193 96 139Z"/>'+
-     '<path d="M163 94Q185 93 191 112L212 190 222 249Q225 262 216 266 207 264 204 252L183 193 164 139Z"/>'+
-     '<path d="M107 205L104 240 95 313 95 360 91 404 86 429Q83 441 102 441L111 432 122 355 128 287 130 255 131 287 138 355 149 432 158 441Q177 441 174 429L169 404 165 360 165 313 156 240 152 205Z"/>'+
-     '</g><g stroke="#d6e4e7" stroke-opacity=".18" fill="none" stroke-width="2">'+
-     '<path d="M130 104V174M111 133Q130 144 148 133M105 185Q130 191 155 185M130 215V245"/>'+
-     '</g></svg>'+labels+'</div>';
+    return '<div class="body-figure" role="group" aria-label="Mapa ilustrativo das circunferências corporais">'+MUSCLE_BODY.measurementFigure()+labels+'</div>';
+  }
+  function refreshBodyExplorer(selector){
+    const panel=document.getElementById('body-explorer');
+    if(!panel)return;
+    const scroll=window.scrollY,active=document.activeElement;
+    const focused=panel.contains(active)?active:null,opened=!!panel.querySelector('.body-explore-detail details[open]');
+    const action=focused?.dataset?.action,field=focused?.dataset?.field,mode=focused?.dataset?.mode,view=focused?.dataset?.view;
+    panel.outerHTML=renderBodyExplorer();
+    const next=document.getElementById('body-explorer');
+    if(opened)next.querySelector('.body-explore-detail details')?.setAttribute('open','');
+    window.scrollTo(0,scroll);
+    const target=selector?next.querySelector(selector):action?Array.from(next.querySelectorAll('[data-action]')).find(n=>n.dataset.action===action&&n.dataset.field===field&&n.dataset.mode===mode&&n.dataset.view===view):focused?.matches('summary')?next.querySelector('.body-explore-detail summary'):null;
+    target?.focus({preventScroll:true});
+    if(selector==='#body-explore-date'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      next.querySelector('.body-anatomy-svg')?.animate([{opacity:.55},{opacity:1}],{duration:180,easing:'ease-out'});
   }
   function renderBodyMeasures(){
     const records=BODY.recent(state.bodyMeasurements||[]);
@@ -2607,6 +2616,9 @@
       if(previous.profile)state.nutrition.settings.profile=previous.profile;
       return {error:'Não foi possível salvar as leituras. O histórico foi preservado.'};
     }
+    // The native bridge calls this after a successful import; refresh only the
+    // read-only explorer, never the weight or measurement editor in progress.
+    if(!ui.bodyExploreDate&&!ui.bodyExploreSimOpen&&document.getElementById('body-explorer')&&!document.activeElement?.matches('#body-explore-date'))refreshBodyExplorer();
     return result;
   }
   const sleepDuration=minutes=>Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'min';
@@ -3210,7 +3222,62 @@
       if(ui.focusedMode)document.querySelector('.focus-exercise-tools > summary')?.focus({preventScroll:true});
       notify(copied+' carga(s) preparadas. Registre repetições e RIR após executar.');return;
     }
+    if(action==='body-explore-history'){
+      const day=btn.dataset.date;
+      if(!BODY.evaluationDates(state,today()).includes(day))return;
+      ui.bodyExploreDate=day===today()?null:day;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('#body-explore-date');
+      document.getElementById('body-explorer')?.scrollIntoView({block:'start'});return;
+    }
+    if(action==='body-explore-sim'||action==='body-explore-sim-reset'){
+      if(ui.bodyExploreDate||ui.bodyExploreMode!=='measures')return;
+      ui.bodyExploreSimulation={};
+      if(action==='body-explore-sim')ui.bodyExploreSimOpen=!ui.bodyExploreSimOpen;
+      refreshBodyExplorer('[data-action="'+action+'"]');return;
+    }
+    if(action==='body-explore-mode'){
+      const mode=btn.dataset.mode;
+      if(!['measures','composition','compare'].includes(mode))return;
+      ui.bodyExploreMode=mode;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('[data-action="body-explore-mode"][data-mode="'+mode+'"]');return;
+    }
+    if(action==='body-explore-view'){
+      const view=btn.dataset.view;if(!['front','back'].includes(view))return;
+      ui.bodyExploreView=view;
+      refreshBodyExplorer('[data-action="body-explore-view"][data-view="'+view+'"]');return;
+    }
+    if(action==='body-explore-select'){
+      const field=btn.dataset.field;if(!BODY.FIELDS.some(f=>f.id===field))return;
+      ui.bodyExploreSelected=field;
+      refreshBodyExplorer('[data-action="body-explore-select"][data-field="'+field+'"]');return;
+    }
+    if(action==='body-explore-period'){
+      const days=Number(btn.dataset.days);if(![7,30,90].includes(days))return;
+      ui.evolutionPeriods.body=days;
+      const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+      document.querySelector('[data-action="body-explore-period"][data-days="'+days+'"]')?.focus({preventScroll:true});return;
+    }
+    if(action==='body-explore-chart'){
+      const field=btn.dataset.field;if(!BODY.FIELDS.some(f=>f.id===field))return;
+      ui.evolutionMeasureKey=field;ui.evolutionChartMode='measures';render();
+      const chart=document.getElementById('evo-measure-field');
+      chart?.scrollIntoView({block:'center'});chart?.focus({preventScroll:true});return;
+    }
+    if(action==='body-explore-edit'||action==='body-explore-bio'){
+      ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      const field=btn.dataset.field,day=btn.dataset.date;
+      if(action==='body-explore-edit'&&!BODY.FIELDS.some(f=>f.id===field))return;
+      if(day&&(!BODY.validDate(day)||day>today()))return;
+      ui.bodyOpen=true;ui.bodyView='current';ui.tab='progress';ui.evolutionView='weight';
+      ui.bodyEditDate=action==='body-explore-edit'?(day||null):null;
+      ui.bioOpen=action==='body-explore-bio';
+      if(ui.bioOpen)ui.bioEditDate=null;
+      render();
+      const target=document.getElementById(ui.bioOpen?'bio-date':'measure-'+field);
+      target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});return;
+    }
     if(action==='body-open'){
+      ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
       ui.bodyOpen=true;ui.bodyView='current';ui.bodyEditDate=null;ui.tab='progress';ui.evolutionView='weight';
       render();window.scrollTo(0,0);return;
     }
@@ -3649,6 +3716,7 @@
     if (loadFailure) return;
     const btn=event.target.closest('[data-tab]');if(!btn)return;
     ui.editor=null;ui.tab=btn.dataset.tab;
+    if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;
     if(ui.tab==='progress'){ui.bodyOpen=false;ui.nutritionOpen=false;ui.nutritionEditId=null;}
     render();window.scrollTo(0,0);
@@ -3693,8 +3761,26 @@
     }
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
+  screen.addEventListener('input',event=>{
+    const input=event.target.closest('[data-body-sim-field]');
+    if(!input||!ui.bodyExploreSimOpen||ui.bodyExploreDate)return;
+    const id=input.dataset.bodySimField,value=Number(input.value);
+    if(!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max)||!(id==='weight'||BODY.FIELDS.some(f=>f.id===id)))return;
+    ui.bodyExploreSimulation={...ui.bodyExploreSimulation,[id]:value};
+    // Update just the map and value labels; the slider retains focus and drag.
+    const fragment=document.createElement('template');fragment.innerHTML=renderBodyExplorer();
+    const map=document.querySelector('#body-explorer .body-floating-map'),next=fragment.content.querySelector('.body-floating-map');
+    if(map&&next)map.replaceWith(next);
+    const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='weight'?' kg':' cm');
+  });
+  screen.addEventListener('change',event=>{
+    if(!event.target.matches('#body-explore-date'))return;
+    const date=event.target.value;
+    if(date&&!BODY.evaluationDates(state,today()).includes(date))return;
+    ui.bodyExploreDate=date||null;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};refreshBodyExplorer('#body-explore-date');
+  });
   screen.addEventListener('keydown',event=>{
-    const region=event.target.closest('[data-action="muscle-region"][role="button"]');
+    const region=event.target.closest('[data-action="muscle-region"][role="button"],[data-action="body-explore-history"][role="button"]');
     if(region&&['Enter',' '].includes(event.key)){
       event.preventDefault();if(!event.repeat)handleAction(region);return;
     }
@@ -3898,7 +3984,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-health2',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-corpo4',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
