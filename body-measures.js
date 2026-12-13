@@ -186,7 +186,29 @@
     return {weight,height,metrics,partition:partitions[0]||null,measures,period,from,day:until};
   }
 
+  // Visual comparison against the first actual record for each variable.
+  // Ratios are bounded display heuristics, NOT anthropometric predictions.
+  function silhouette(state,day,days=30,simulation={}){
+    const model=overview(state,day,days),now={},before={};
+    const factor=(a,b,gain,limit)=>known(a,.1,350)&&known(b,.1,350)?1+Math.max(-limit,Math.min(limit,(a/b-1)*gain)):1;
+    const weights=(state?.weights||[]).filter(r=>r&&!r.initial&&validDate(r.date)&&r.date<=day&&known(Number(r.weight),30,350)).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    const w0=Number(weights[0]?.weight),w1=model.weight?.value;
+    const visual=(id,value)=>known(value,.1,350)&&known(simulation[id],.1,350)?simulation[id]:value;
+    const wp=weights.find(r=>r.date>=model.from);
+    now.weight=factor(visual('weight',w1),w0,.28,.055);
+    before.weight=wp?factor(Number(wp.weight),w0,.28,.055):now.weight;
+    for(const m of model.measures){
+      const base=m.history.at(-1)?.value;
+      now[m.id]=factor(visual(m.id,m.latest?.value),base,.75,.13);
+      before[m.id]=m.first&&m.last&&m.first.date!==m.last.date?factor(m.first.value,base,.75,.13):now[m.id];
+    }
+    return {now,before,changed:Object.values(now).some(v=>Math.abs(v-1)>1e-6),comparable:Object.keys(now).some(k=>Math.abs(now[k]-before[k])>1e-6)};
+  }
+  function evaluationDates(state,day){
+    return [...new Set([...(state?.weights||[]).filter(r=>r&&!r.initial&&known(Number(r.weight),30,350)),...(state?.bodyMeasurements||[]).filter(validRecord),...(state?.bioimpedance||[]).filter(validBioRecord),...(state?.healthReadings||[]).filter(r=>r?.kind==='bodyFat'||r?.kind==='basal')].map(r=>r.date).filter(d=>validDate(d)&&d<=day))].sort().reverse();
+  }
+
   const fmt=value=>typeof value==='number' ? new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(value)+' cm':'—';
-  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview};
+  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview,silhouette,evaluationDates};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaBodyMeasures;
 })(typeof window!=='undefined'?window:globalThis);

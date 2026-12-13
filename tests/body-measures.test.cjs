@@ -69,3 +69,21 @@ test('HC2 composition requires matching origin and timestamp; manual conflict is
   const result=B.overview(state,day);
   assert.equal(result.metrics.bodyFatPercent.value,21);assert.equal(result.metrics.bodyFatPercent.alternative.value,22);
 });
+
+test('silhouette reacts only to recorded changes and historical cutoff, with bounded ratios',()=>{
+  const B=require('../body-measures.js');const day='2026-11-22';
+  const s={weights:[{date:'2026-11-01',weight:80},{date:'2026-11-20',weight:88}],bodyMeasurements:[{id:'x',date:'2026-11-01',values:{abdomen:90,armRight:35}},{id:'y',date:'2026-11-20',values:{abdomen:100,armRight:38}}]};
+  const saved=JSON.stringify(s),a=B.silhouette(s,day,30),past=B.silhouette(s,'2026-11-01');
+  assert.ok(a.now.abdomen>1&&a.now.armRight>1&&a.now.weight>1);assert.equal(a.now.armLeft,1);assert.ok(a.comparable);assert.ok(!past.changed);assert.equal(JSON.stringify(s),saved);
+  assert.deepEqual(B.evaluationDates(s,day),['2026-11-20','2026-11-01']);
+  assert.equal(B.silhouette({},day).changed,false);
+});
+
+test('simulated silhouette is ephemeral and requires a measured reference',()=>{
+  const B=require('../body-measures.js'),day='2026-11-22';
+  const state={weights:[{date:day,weight:80}],bodyMeasurements:[{id:'x',date:day,values:{abdomen:90}}]};
+  const saved=JSON.stringify(state);
+  const sim=B.silhouette(state,day,30,{weight:85,abdomen:95,armLeft:40});
+  assert.ok(sim.now.weight>1&&sim.now.abdomen>1);assert.equal(sim.now.armLeft,1);
+  assert.equal(B.silhouette(state,day).changed,false);assert.equal(JSON.stringify(state),saved);
+});

@@ -22,7 +22,9 @@ test('weight model only uses local weights and labels inherited initial values',
  const html=E.renderWeight(state,date,2,{stepsHTML:'<section>Movimento diário</section>',groupsHTML:'<section>Treino por grupo</section>',bodyToolsHTML:bodyTools});
  for(const part of ['Peso inicial','Peso atual','Peso desejado','Adicionar uma pesagem','Pesagens registradas','87,2','80','21/10','15/11'])assert.ok(html.includes(part),part);
  assert.match(html,/data-action="evo-weight-more"/);
- assert.match(html,/role="img"/);
+ // The chart is now interactive: its points must be exposed to assistive technology.
+ assert.match(html,/<svg class="evo-plot"[^>]*role="group"/);
+ assert.equal((html.match(/data-action="body-explore-history"/g)||[]).length,2);
  assert.match(html,/id="evo-panel-weight"[^>]+role="tabpanel" aria-labelledby="evo-tab-weight"/);
  assert.doesNotMatch(html,/Movimento diário|Treino por grupo/);
  assert.ok(html.endsWith('</details>'+bodyTools+'</section>'));
@@ -190,4 +192,11 @@ test('body explorer modes present measured height, weight, and composition witho
   assert.match(compare,/-3 cm/);assert.equal(JSON.stringify(state),before);
   const empty=E.renderBodyExplorer({},day,{mode:'composition'});
   assert.doesNotMatch(empty,/body-explore-massbar/);
+});
+
+test('body explorer renders floating labels, dated history and no future values',()=>{
+ const E=require('../evolution-dashboard.js');require('../muscle-body.js');
+ const state={weights:[{date:'2026-11-01',weight:80},{date:'2026-11-20',weight:85}],bodyMeasurements:[{id:'one',date:'2026-11-01',values:{abdomen:90}},{id:'two',date:'2026-11-20',values:{abdomen:100}}]};
+ const current=E.renderBodyExplorer(state,'2026-11-22',{selected:'abdomen'}),past=E.renderBodyExplorer(state,'2026-11-22',{date:'2026-11-01',selected:'abdomen'});
+ assert.match(current,/body-floating-map/);assert.match(current,/100 cm/);assert.match(past,/90 cm/);assert.doesNotMatch(past,/100 cm/);assert.match(past,/Histórico/);assert.match(past,/80 kg/);
 });

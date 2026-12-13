@@ -35,11 +35,33 @@ with sync_playwright() as p:
     assert '80 kg' in card.locator('.body-explore-kpis').inner_text()
     assert '175 cm' in card.locator('.body-explore-kpis').inner_text()
     assert '175 cm' in card.locator('.body-explore-height').inner_text()
+    assert card.locator('.body-floating-map').count()==1
+    card.locator('#body-explore-date').select_option('2026-11-01')
+    assert '95 cm' in card.locator('[data-field="abdomen"]').inner_text()
+    assert 'Histórico' in card.inner_text()
+    card.locator('#body-explore-date').select_option('')
+    point=page.locator('[data-action="body-explore-history"][data-date="2026-11-20"]')
+    point.focus();point.press('Enter')
+    assert card.locator('#body-explore-date').input_value()=='2026-11-20'
+    card.locator('#body-explore-date').select_option('')
     card.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
     assert '92 cm' in card.locator('.body-explore-detail').inner_text()
     card.locator('[data-action="body-explore-view"][data-view="back"]').click()
     assert card.locator('svg[data-body-anatomy-view="back"]').count()==1
     card.locator('[data-action="body-explore-view"][data-view="front"]').click()
+    card.locator('[data-action="body-explore-sim"]').click()
+    slider=card.locator('[data-body-sim-field="abdomen"]')
+    slider.fill('100')
+    assert '100 cm' in card.locator('[data-field="abdomen"][data-action="body-explore-select"]').inner_text()
+    assert '92 cm' in card.locator('.body-explore-detail').inner_text()
+    assert card.locator('.body-sim-badge').is_visible()
+    (ROOT/'screenshots').mkdir(exist_ok=True)
+    card.screenshot(path=str(ROOT/'screenshots'/'body-explorer-simulation-390.png'))
+    assert_readonly(page,before)
+    card.locator('[data-action="body-explore-sim-reset"]').click()
+    assert '92 cm' in card.locator('[data-field="abdomen"][data-action="body-explore-select"]').inner_text()
+    card.locator('[data-action="body-explore-sim"]').click()
+    assert card.locator('.body-sim-badge').count()==0
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     for mode in ('measures','composition','compare'):
         card.locator('[data-action="body-explore-mode"][data-mode="'+mode+'"]').click()
