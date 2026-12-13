@@ -33,3 +33,39 @@ test('corrige data existente e não duplica medições da mesma data',()=>{
  assert.equal(M.recent(combined)[0].date,'2026-11-14');
  assert.equal(M.recent(combined)[1].date,'2026-11-07');
 });
+
+test('body overview preserves dated observations, partial measurements and same-reading partition',()=>{
+  const B=require('../body-measures.js');require('../health-import.js');
+  const day='2026-11-22',state={settings:{startWeight:90},weights:[{date:'2026-11-21',weight:90,initial:true}],bodyMeasurements:[
+    {id:'a',date:'2026-11-01',values:{abdomen:95,chest:99}},{id:'b',date:'2026-11-21',values:{abdomen:92}}],
+    bioimpedance:[{id:'bia-2026-11-01',source:'galaxy-watch-manual',date:'2026-11-01',values:{bodyFatPercent:20,weightKg:80,skeletalMuscleKg:33}},
+    {id:'bia-2026-11-21',source:'galaxy-watch-manual',date:'2026-11-21',values:{bodyFatPercent:19,bodyWaterKg:45}}]};
+  const before=JSON.stringify(state),a=B.overview(state,day,30);
+  assert.equal(a.weight,null);assert.equal(a.height,null);assert.equal(a.metrics.bodyFatPercent.value,19);
+  assert.equal(a.measures.find(r=>r.id==='abdomen').delta,-3);
+  assert.equal(a.measures.find(r=>r.id==='chest').latest.date,'2026-11-01');
+  assert.equal(a.measures.find(r=>r.id==='chest').delta,null);
+  assert.equal(a.partition.date,'2026-11-01');assert.equal(a.partition.fat,16);assert.equal(a.partition.lean,64);
+  assert.equal(B.overview(state,day,7).measures.find(r=>r.id==='abdomen').delta,null);
+  assert.equal(JSON.stringify(state),before);
+  const empty=B.overview({},day);
+  assert.equal(empty.partition,null);assert.equal(empty.metrics.bodyFatPercent,null);
+  assert.ok(empty.measures.every(r=>r.latest===null&&r.delta===null));
+});
+test('anthropometry mirrors sides for posterior view',()=>{
+  const B=require('../body-measures.js');
+  for(const f of B.FIELDS){const p=B.anchor(f.id),b=B.anchor(f.id,'back');assert.ok(p.x>=0&&p.x<=260&&p.y>=0&&p.y<=564);assert.equal(p.x+b.x,260);assert.equal(p.y,b.y);}
+  assert.ok(B.anchor('armRight').x<B.anchor('armLeft').x);
+});
+test('HC2 composition requires matching origin and timestamp; manual conflict is retained',()=>{
+  const B=require('../body-measures.js');require('../health-import.js');
+  const day='2026-11-22',at=Date.parse(day+'T13:00:00Z'),row={id:'hc-bodyFat-'+day,kind:'bodyFat',date:day,value:22,source:'health-connect',origin:'com.example.health',recordId:'f1',measuredAt:at,syncedAt:at+1000};
+  const state={weights:[{id:'hc-weight-'+day,date:day,weight:80,source:'health-connect',origin:row.origin,recordId:'w1',measuredAt:at-500,syncedAt:at+1000}],healthReadings:[row]};
+  assert.equal(B.overview(state,day).partition,null);
+  state.weights[0].measuredAt=at;
+  assert.equal(B.overview(state,day).partition.fat,17.6);
+  assert.equal(B.overview(state,day).partition.lean,62.4);
+  state.bioimpedance=[{id:'bia-'+day,date:day,source:'galaxy-watch-manual',values:{bodyFatPercent:21}}];
+  const result=B.overview(state,day);
+  assert.equal(result.metrics.bodyFatPercent.value,21);assert.equal(result.metrics.bodyFatPercent.alternative.value,22);
+});

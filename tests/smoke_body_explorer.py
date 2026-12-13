@@ -1,0 +1,65 @@
+"""Integrated body map: modes, observed data and contextual editor."""
+import json
+from playwright.sync_api import sync_playwright
+from smoke_muscle_history import KEY, ROOT, open_app, snapshot, readonly_baseline, assert_readonly
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+    ctx=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR',timezone_id='America/Sao_Paulo')
+    errors=[]
+    page=open_app(ctx,{},errors)
+    page.locator('#nav [data-tab="progress"]').click()
+    empty=page.locator('#body-explorer')
+    assert empty.is_visible()
+    empty.locator('[data-action="body-explore-mode"][data-mode="composition"]').click()
+    assert empty.locator('.body-explore-massbar').count()==0
+    page.locator('#nav [data-tab="home"]').click()
+    page.locator('#home-step-count').fill('3200')
+    page.locator('#home-steps-form button[type="submit"]').click()
+    seed=snapshot(page)
+    state=json.loads(seed[KEY])
+    state['weights']=[{'id':'weight-synthetic','date':'2026-11-20','weight':80,'initial':False}]
+    state['bodyMeasurements']=[
+        {'id':'body-2026-11-01','date':'2026-11-01','values':{'abdomen':95,'chest':100}},
+        {'id':'body-2026-11-20','date':'2026-11-20','values':{'abdomen':92,'chest':101,'armRight':34}}]
+    state['bioimpedance']=[{'id':'bia-2026-11-20','date':'2026-11-20','source':'galaxy-watch-manual','values':{'weightKg':80,'bodyFatPercent':20,'skeletalMuscleKg':33,'bodyWaterKg':45}}]
+    seed[KEY]=json.dumps(state)
+    page.close()
+    page=open_app(ctx,seed,errors)
+    page.locator('#nav [data-tab="progress"]').click()
+    card=page.locator('#body-explorer')
+    assert card.is_visible()
+    before=readonly_baseline(page)
+    assert card.locator('[data-action="body-explore-select"]').count()==12
+    assert '80 kg' in card.locator('.body-explore-kpis').inner_text()
+    card.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
+    assert '92 cm' in card.locator('.body-explore-detail').inner_text()
+    card.locator('[data-action="body-explore-view"][data-view="back"]').click()
+    assert card.locator('svg[data-body-anatomy-view="back"]').count()==1
+    card.locator('[data-action="body-explore-view"][data-view="front"]').click()
+    shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
+    for mode in ('measures','composition','compare'):
+        card.locator('[data-action="body-explore-mode"][data-mode="'+mode+'"]').click()
+        if mode=='composition':
+            assert '16 kg' in card.locator('.body-explore-masskey').inner_text()
+            assert '64 kg' in card.locator('.body-explore-masskey').inner_text()
+        if mode=='compare':
+            assert '-3 cm' in card.locator('.body-explore-delta').inner_text().replace('−','-')
+            card.locator('[data-action="body-explore-period"][data-days="7"]').click()
+            assert 'duas aferições' in card.locator('.body-explore-delta').inner_text()
+            card.locator('[data-action="body-explore-period"][data-days="30"]').click()
+        for width in (320,390,430,768):
+            page.set_viewport_size({'width':width,'height':844})
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            assert all(btn.bounding_box()['height']>=44 for btn in card.locator('button:visible').all())
+            if width in (320,390,768):
+                card.screenshot(path=str(shots/f'body-explorer-{mode}-{width}.png'))
+    assert_readonly(page,before)
+    card.locator('[data-action="body-explore-edit"][data-date="2026-11-20"]').click()
+    assert page.locator('#measure-abdomen').input_value()=='92'
+    assert page.locator('#measure-abdomen').evaluate('(el)=>document.activeElement===el')
+    assert page.locator('#body-date').input_value()=='2026-11-20'
+    assert_readonly(page,before)
+    assert not errors,errors
+    browser.close()
+print('PASS body explorer: modes, comparison, responsive controls and contextual editor')

@@ -93,6 +93,29 @@
   const path=(part,attrs='')=>'<path d="'+part.d+'"'+(part.mirror?' transform="translate(260 0) scale(-1 1)"':'')+attrs+'/>';
   const paths=parts=>parts.map(part=>path(part)).join('');
   const amount=value=>Number(value).toLocaleString('pt-BR',{maximumFractionDigits:1});
+  // Shared geometry; anthropometry never inherits training heat-map semantics.
+  function outline(uid){
+    return       '<g class="muscle-body-outline" fill="url(#'+uid+'-skin)" stroke="#6D8799" stroke-width="1" stroke-linejoin="round" aria-hidden="true">'+
+      path({d:arm})+path({d:arm,mirror:true})+
+      '<path d="'+lowerOutline+' Z" transform="'+lowerTransform+'" stroke="none"/>'+
+      '<path d="'+upperOutline+' Z" stroke="none"/>'+
+      '<path d="'+lowerOutline+'" transform="'+lowerTransform+'" fill="none"/>'+
+      '<path d="'+upperOutline+'" fill="none"/>'+path({d:head})+'</g>';
+  }
+  function measurementFigure({view='front',markers=[]}={}){
+    view=view==='back'?'back':'front';
+    const uid='forja-measure-body-'+(++sequence);
+    const regionsLayer=area=>Object.values(area).map(parts=>paths(parts)).join('');
+    const points=(Array.isArray(markers)?markers:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=260&&p.y>=0&&p.y<=564);
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="muscle-body-svg body-anatomy-svg" data-body-anatomy-view="'+view+'" viewBox="0 0 260 564" role="img" aria-labelledby="'+uid+'-title '+uid+'-desc">'+
+      '<title id="'+uid+'-title">Modelo corporal · '+(view==='back'?'Costas':'Frente')+'</title>'+
+      '<desc id="'+uid+'-desc">Localização esquemática das medidas; não representa proporções individuais nem composição por região. Use os controles de medidas para consultar dados.</desc>'+
+      '<defs><linearGradient id="'+uid+'-skin" x1="0" x2="1" y1="0" y2=".4"><stop offset="0" stop-color="#273D50"/><stop offset=".47" stop-color="#41596C"/><stop offset="1" stop-color="#263D50"/></linearGradient></defs>'+
+      outline(uid)+
+      '<g fill="#526B7E" stroke="#839AAB" stroke-width=".7" stroke-linejoin="round" opacity=".8" aria-hidden="true">'+regionsLayer(view==='back'?upperBack:upperFront)+
+      '<g transform="'+lowerTransform+'">'+regionsLayer(view==='back'?lowerBack:lowerFront)+'</g></g>'+
+      '<g fill="#F3EDE3" stroke="#273D50" stroke-width="2" aria-hidden="true">'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(p.selected?8:4.5)+'" '+(p.selected?'fill="#E4B17A" stroke="#FFFFFF"':'')+'/>').join('')+'</g></svg>';
+  }
   let sequence=0;
   function figure({view='front',rows=[],selected=null,cardioRegions=[],muayRegions=[]}={}){
     view=view==='back'?'back':'front';
@@ -133,12 +156,7 @@
       '</linearGradient><pattern id="'+uid+'-unmapped" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">'+
       '<rect width="7" height="7" fill="#263746"/><path d="M0 0 L0 7" stroke="#78909F" stroke-width="1" opacity=".48"/>'+
       '</pattern></defs>'+
-      '<g class="muscle-body-outline" fill="url(#'+uid+'-skin)" stroke="#6D8799" stroke-width="1" stroke-linejoin="round" aria-hidden="true">'+
-      path({d:arm})+path({d:arm,mirror:true})+
-      '<path d="'+lowerOutline+' Z" transform="'+lowerTransform+'" stroke="none"/>'+
-      '<path d="'+upperOutline+' Z" stroke="none"/>'+
-      '<path d="'+lowerOutline+'" transform="'+lowerTransform+'" fill="none"/>'+
-      '<path d="'+upperOutline+'" fill="none"/>'+path({d:head})+'</g>'+
+      outline(uid)+
       (view==='back'?unmapped('lumbar','Região lombar',lumbar):'')+
       '<g class="muscle-body-lower-neutral" transform="'+lowerTransform+'" fill="#2B4356" stroke="#627D90" stroke-width=".7" aria-hidden="true">'+
       paths(view==='back'?lowerNeutralBack:lowerNeutralFront)+'</g>'+
@@ -150,7 +168,7 @@
       '<path d="M45 192 L58 196 M215 192 L202 196 M35 252 L45 255 M225 252 L215 255"/>'+
       '<g transform="'+lowerTransform+'"><path d="'+lowerContours+'"/><path d="M88 351 L104 351 M172 351 L156 351 M74 376 L103 378 M186 376 L157 378"/></g></g></svg>';
   }
-  const api={VERSION:1,PALETTE,LABELS,regions,visibleIds,figure};
+  const api={VERSION:1,PALETTE,LABELS,regions,visibleIds,figure,measurementFigure};
   root.ForjaMuscleBody=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -169,3 +169,21 @@ test('compact body overview is contextual, preserves dates, and avoids duplicate
  assert.doesNotMatch(measures,/Peso inicial|Peso atual|Peso desejado|evo-add-weight|Pesagens registradas|Primeiro registro|Último registro/);
  assert.equal((measures.match(/class="evo-body-latest"/g)||[]).length,1);
 });
+
+test('body explorer modes present measured height, weight, and composition without changing records',()=>{
+  const E=require('../evolution-dashboard.js');require('../body-measures.js');require('../muscle-body.js');require('../health-import.js');
+  const day='2026-11-22',state={weights:[{date:'2026-11-20',weight:80,initial:false}],
+    nutrition:{settings:{profile:{heightCm:175,confirmedAt:'2026-11-20'}}},
+    bodyMeasurements:[{id:'a',date:'2026-11-01',values:{abdomen:95}},{id:'b',date:'2026-11-20',values:{abdomen:92}}],
+    bioimpedance:[{id:'bia-2026-11-20',date:'2026-11-20',source:'galaxy-watch-manual',values:{weightKg:80,bodyFatPercent:20,skeletalMuscleKg:33}}]};
+  const before=JSON.stringify(state);
+  const map=E.renderBodyExplorer(state,day,{selected:'abdomen'});
+  assert.match(map,/175 cm/);assert.match(map,/80 kg/);assert.match(map,/92 cm/);
+  assert.match(map,/data-body-anatomy-view="front"/);
+  const comp=E.renderBodyExplorer(state,day,{mode:'composition'});
+  assert.match(comp,/16 kg/);assert.match(comp,/64 kg/);
+  const compare=E.renderBodyExplorer(state,day,{mode:'compare',selected:'abdomen',days:30});
+  assert.match(compare,/-3 cm/);assert.equal(JSON.stringify(state),before);
+  const empty=E.renderBodyExplorer({},day,{mode:'composition'});
+  assert.doesNotMatch(empty,/body-explore-massbar/);
+});

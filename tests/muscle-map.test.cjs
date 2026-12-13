@@ -255,3 +255,13 @@ test('stair exposure outlines leg regions but never recolors or adds resistance 
   assert.equal(withStairs.byId.glutes.level,plain.byId.glutes.level);
   assert.equal(withStairs.maxTotal,plain.maxTotal);
 });
+
+test('shared anthropometry uses identical outline without training heat events',()=>{
+  const training=BODY.figure({view:'front'}),measure=BODY.measurementFigure({view:'front',markers:[{x:130,y:124,selected:true}]});
+  assert.match(measure,/data-body-anatomy-view="front"/);
+  assert.doesNotMatch(measure,/data-muscle-region=|data-action="muscle-region"|séries equivalentes/);
+  const shape=s=>s.match(/<g class="muscle-body-outline"[\s\S]*?<\/g>/)[0].replace(/forja-(?:muscle|measure)-body-\d+/g,'body');
+  assert.equal(shape(training),shape(measure));
+  assert.match(BODY.measurementFigure({view:'back'}),/data-body-anatomy-view="back"/);
+  assert.doesNotMatch(BODY.measurementFigure({markers:[{x:NaN,y:1}]}),/cx="NaN"/);
+});
