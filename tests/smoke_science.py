@@ -76,8 +76,8 @@ with sync_playwright() as p:
     lib.locator('summary').first.click()
     assert lib.evaluate('node=>node.open')
     lib.locator('summary').filter(has_text='Treino e recuperação').click()
-    assert lib.locator('summary:visible').filter(has_text='Currier').count()==1
-    source=lib.locator('summary:visible').filter(has_text='Currier')
+    assert lib.locator('summary:visible').filter(has_text='Currier et al. (ACSM)').count()==1
+    source=lib.locator('summary:visible').filter(has_text='Currier et al. (ACSM)')
     source.click()
     assert lib.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/41843416/"]:visible').count()==1
     lib.locator('summary').first.click()
