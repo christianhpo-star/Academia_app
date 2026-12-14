@@ -444,6 +444,321 @@
       "confidence": "conditional",
       "reviewedAt": "2026-12-07",
       "sourceAccess": "Registro bibliográfico e resumo PubMed; síntese própria."
+    },
+    {
+      "id": "lopez-2022-fat-loss",
+      "domain": "training",
+      "authors": "López et al.",
+      "year": 2022,
+      "title": "Resistance training effectiveness on body composition and body weight outcomes in individuals with overweight and obesity across the lifespan: A systematic review and meta-analysis",
+      "journal": "Obesity Reviews",
+      "pmid": "35191588",
+      "doi": "10.1111/obr.13428",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "114 ensaios, 4.184 participantes com sobrepeso ou obesidade, de diversas idades.",
+      "summaryPt": "Musculação combinada com restrição energética favoreceu a perda de gordura e a preservação média de massa magra.",
+      "limitationsPt": "Heterogeneidade e risco de viés; amostra não restrita a adultos treinados. Não prediz quilogramas individuais.",
+      "supports": [
+        "resistance_training_during_fat_loss",
+        "lean_mass_preservation"
+      ],
+      "doesNotSupport": [
+        "individual_expected_kg",
+        "mandatory_calorie_deficit"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed e trechos do artigo do editor.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/35191588/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "wewege-2022-adiposity",
+      "domain": "training",
+      "authors": "Wewege et al.",
+      "year": 2022,
+      "title": "The Effect of Resistance Training in Healthy Adults on Body Fat Percentage, Fat Mass and Visceral Fat: A Systematic Review and Meta-Analysis",
+      "journal": "Sports Medicine",
+      "pmid": "34536199",
+      "doi": "10.1007/s40279-021-01562-2",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "58 estudos em adultos saudáveis; 54 na meta-análise. Online em 2021, fascículo de 2022.",
+      "summaryPt": "Musculação isolada reduziu indicadores de gordura em comparação com controle.",
+      "limitationsPt": "O método de avaliação da composição influenciou os resultados. Não demonstra um volume ideal para emagrecer.",
+      "supports": [
+        "resistance_training_fat_loss"
+      ],
+      "doesNotSupport": [
+        "spot_reduction",
+        "individual_weight_prediction"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/34536199/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "currier-2023-prescription",
+      "domain": "training",
+      "authors": "Currier et al.",
+      "year": 2023,
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis",
+      "journal": "British Journal of Sports Medicine",
+      "pmid": "37414459",
+      "doi": "10.1136/bjsports-2023-106807",
+      "type": "network-meta-analysis",
+      "populationAndMethod": "Adultos saudáveis; rede de hipertrofia com 119 estudos e 3.364 participantes.",
+      "summaryPt": "Diversas combinações de carga, séries e frequência favoreceram hipertrofia; cargas altas foram especialmente relevantes para força.",
+      "limitationsPt": "Rankings de rede não estabelecem ficha universalmente superior.",
+      "supports": [
+        "flexible_hypertrophy_prescription",
+        "goal_specific_loading"
+      ],
+      "doesNotSupport": [
+        "one_best_split",
+        "mandatory_high_load_for_hypertrophy"
+      ],
+      "confidence": "general-principle",
+      "sourceAccess": "Resumo PubMed e achados mapeados pelo Consensus.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37414459/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "refalo-2024-rir",
+      "domain": "training",
+      "authors": "Refalo et al.",
+      "year": 2024,
+      "title": "Similar muscle hypertrophy following eight weeks of resistance training to momentary muscular failure or with repetitions-in-reserve in resistance-trained individuals",
+      "journal": "Journal of Sports Sciences",
+      "pmid": "38393985",
+      "doi": "10.1080/02640414.2024.2321021",
+      "type": "controlled-trial",
+      "populationAndMethod": "18 praticantes experientes analisados, oito semanas; comparação intrassujeito em membros inferiores.",
+      "summaryPt": "Treinar próximo da falha sem atingi-la sistematicamente produziu aumento semelhante de espessura do quadríceps.",
+      "limitationsPt": "Amostra pequena, exercícios específicos e experiência em estimar RIR; não estabelece alvo universal.",
+      "supports": [
+        "nonfailure_hypertrophy",
+        "rir_context"
+      ],
+      "doesNotSupport": [
+        "mandatory_failure",
+        "universal_rir_target"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed e trechos do artigo do editor.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38393985/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "naddafha-2026-recomposition",
+      "domain": "nutrition",
+      "authors": "Naddafha et al.",
+      "year": 2026,
+      "title": "Body recomposition in adults: mechanisms, modulators, and practical algorithms for simultaneous skeletal muscle mass gain and fat mass loss",
+      "journal": "Journal of the International Society of Sports Nutrition",
+      "pmid": "43007655",
+      "doi": "10.1080/15502783.2026.2743880",
+      "type": "structured-narrative-review",
+      "populationAndMethod": "Revisão narrativa estruturada de ensaios, meta-análises e estudos mecanísticos em adultos. Online em 10/11/2026; fascículo posterior à data desta revisão.",
+      "summaryPt": "Recomposição é possível; treino progressivo, proteína adequada e balanço energético compatível são centrais. Resultados tendem a ser mais modestos em treinados e pessoas magras.",
+      "limitationsPt": "Revisão narrativa, não estimativa de dose individual. Massa livre de gordura não equivale integralmente a músculo.",
+      "supports": [
+        "recomposition_context",
+        "protein_and_training",
+        "energy_context"
+      ],
+      "doesNotSupport": [
+        "guaranteed_recomposition",
+        "single_bia_diagnosis",
+        "mandatory_protein_dose"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo do editor; data online verificada.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/43007655/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "robinson-2024-proximity",
+      "domain": "training",
+      "authors": "Robinson et al.",
+      "year": 2024,
+      "title": "Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions",
+      "journal": "Sports Medicine",
+      "pmid": "38970765",
+      "doi": "10.1007/s40279-024-02069-2",
+      "type": "exploratory-meta-regression",
+      "populationAndMethod": "Meta-regressões de intervenções de musculação; RIR estimado pelos autores a partir dos protocolos.",
+      "summaryPt": "Maior proximidade da falha mostrou associação com hipertrofia; a relação com ganhos de força foi menos evidente.",
+      "limitationsPt": "Modelos exploratórios e estimativas indiretas de RIR. Não identifica RIR ótimo universal.",
+      "supports": [
+        "effort_aware_progression",
+        "rir_context"
+      ],
+      "doesNotSupport": [
+        "mandatory_failure",
+        "causal_per_rir_effect"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38970765/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "singer-2024-rest",
+      "domain": "training",
+      "authors": "Singer et al.",
+      "year": 2024,
+      "title": "Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy",
+      "journal": "Frontiers in Sports and Active Living",
+      "pmid": "39205815",
+      "doi": "10.3389/fspor.2024.1429789",
+      "type": "systematic-review-bayesian-meta-analysis",
+      "populationAndMethod": "Nove estudos randomizados em adultos saudáveis, 19 medidas de hipertrofia.",
+      "summaryPt": "A análise sugere pequena vantagem de descanso superior a 60 segundos, sem diferença apreciável detectada acima de 90 segundos.",
+      "limitationsPt": "Poucos estudos, heterogeneidade e intervalos de credibilidade sobrepostos. Não prova que 90 segundos seja teto ou descanso curto emagreça mais.",
+      "supports": [
+        "rest_context",
+        "performance_preserving_rest"
+      ],
+      "doesNotSupport": [
+        "mandatory_rest_seconds",
+        "short_rest_fat_loss_rule"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/39205815/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "ramos-campo-2024-split",
+      "domain": "training",
+      "authors": "Ramos-Campo et al.",
+      "year": 2024,
+      "title": "Efficacy of Split Versus Full-Body Resistance Training on Strength and Muscle Growth: A Systematic Review With Meta-Analysis",
+      "journal": "Journal of Strength and Conditioning Research",
+      "pmid": "38595233",
+      "doi": "10.1519/JSC.0000000000004774",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "14 estudos, 392 participantes saudáveis; rotinas divididas versus corpo inteiro.",
+      "summaryPt": "Com volume equiparado, não houve diferença significativa de força ou hipertrofia. A distribuição pode respeitar disponibilidade e preferência.",
+      "limitationsPt": "Não estabelece superioridade para perda de gordura ou equivalência de todas as divisões em qualquer contexto.",
+      "supports": [
+        "flexible_training_split",
+        "schedule_based_distribution"
+      ],
+      "doesNotSupport": [
+        "full_body_fat_loss_superiority",
+        "automatic_program_replacement"
+      ],
+      "confidence": "general-principle",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38595233/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "murphy-2022-deficit",
+      "domain": "nutrition",
+      "authors": "Murphy e Koehler",
+      "year": 2022,
+      "title": "Energy deficiency impairs resistance training gains in lean mass but not strength: A meta-analysis and meta-regression",
+      "journal": "Scandinavian Journal of Medicine & Science in Sports",
+      "pmid": "34623696",
+      "doi": "10.1111/sms.14075",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "Ensaios de musculação sob restrição energética por pelo menos três semanas. Online em 2021, fascículo de 2022.",
+      "summaryPt": "Déficits prolongados prejudicaram ganhos de massa magra mais claramente que ganhos de força. Déficits maiores se associaram a menores ganhos de massa magra.",
+      "limitationsPt": "A estimativa populacional de aproximadamente 500 kcal/dia não é limite individual ou validação de metas por prazo.",
+      "supports": [
+        "energy_deficit_tradeoff",
+        "strength_not_equal_muscle_gain"
+      ],
+      "doesNotSupport": [
+        "fixed_deficit_prescription",
+        "deadline_calories",
+        "strength_proves_muscle_preservation"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/34623696/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "jayedi-2024-aerobic",
+      "domain": "training",
+      "authors": "Jayedi et al.",
+      "year": 2024,
+      "title": "Aerobic Exercise and Weight Loss in Adults: A Systematic Review and Dose-Response Meta-Analysis",
+      "journal": "JAMA Network Open",
+      "pmid": "39724371",
+      "doi": "10.1001/jamanetworkopen.2024.52185",
+      "type": "systematic-review-dose-response-meta-analysis",
+      "populationAndMethod": "Ensaios randomizados com aeróbico supervisionado de pelo menos oito semanas em adultos com excesso de peso.",
+      "summaryPt": "Maior duração semanal de aeróbico associou-se a reduções de cintura, gordura e peso nos protocolos examinados.",
+      "limitationsPt": "Não extrapolar a dose-resposta para quilogramas individuais, luta ou qualquer intensidade; considerar tolerância e recuperação.",
+      "supports": [
+        "aerobic_activity_context",
+        "waist_trend_context"
+      ],
+      "doesNotSupport": [
+        "individual_weight_prediction",
+        "muay_minutes_equivalence",
+        "calorie_double_count"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed e trechos do artigo do editor.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/39724371/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "helms-2023-surplus",
+      "domain": "nutrition",
+      "authors": "Helms et al.",
+      "year": 2023,
+      "title": "Effect of Small and Large Energy Surpluses on Strength, Muscle, and Skinfold Thickness in Resistance-Trained Individuals: A Parallel Groups Design",
+      "journal": "Sports Medicine - Open",
+      "pmid": "37914977",
+      "doi": "10.1186/s40798-023-00651-y",
+      "type": "randomized-parallel-groups",
+      "populationAndMethod": "21 praticantes alocados, 17 completaram; oito semanas, três sessões de treino por semana.",
+      "summaryPt": "Ganhos mais rápidos de peso se associaram sobretudo ao aumento de dobras cutâneas, sem evidência consistente de maior espessura muscular.",
+      "limitationsPt": "Amostra pequena e duração curta. Não define excedente ideal individual.",
+      "supports": [
+        "conservative_surplus_review",
+        "gain_quality_monitoring"
+      ],
+      "doesNotSupport": [
+        "mandatory_surplus_percent",
+        "guaranteed_lean_gain"
+      ],
+      "confidence": "limited",
+      "sourceAccess": "Resumo e trechos do artigo do editor.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37914977/",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "longland-2016-protein",
+      "domain": "nutrition",
+      "authors": "Longland et al.",
+      "year": 2016,
+      "title": "Higher compared with lower dietary protein during an energy deficit combined with intense exercise promotes greater lean mass gain and fat mass loss: a randomized trial",
+      "journal": "American Journal of Clinical Nutrition",
+      "pmid": "26817506",
+      "doi": "10.3945/ajcn.115.119339",
+      "type": "randomized-controlled-trial",
+      "populationAndMethod": "Ensaio curto em homens jovens com dieta controlada e treino intenso; duas ingestões proteicas.",
+      "summaryPt": "No protocolo estudado, 2,4 g/kg/dia favoreceu massa magra e perda de gordura mais que 1,2 g/kg/dia.",
+      "limitationsPt": "Condições intensivas e amostra específica; não replicar o déficit ou rotina experimental nem impor a dose alta.",
+      "supports": [
+        "protein_context_during_deficit",
+        "recomposition_possible"
+      ],
+      "doesNotSupport": [
+        "mandatory_protein_dose",
+        "replicate_aggressive_deficit"
+      ],
+      "confidence": "conditional",
+      "sourceAccess": "Resumo PubMed.",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/26817506/",
+      "reviewedAt": "2026-12-13"
     }
   ],
   "productHeuristics": [
@@ -476,7 +791,7 @@
       "mustNeverClaim": "precise individual nutrient prescription"
     }
   ],
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-13",
   "exerciseReview": {
     "reviewedAt": "2026-12-07",
     "baseCommit": "528760c88cbd275e02dff31561604afdcc981566",
@@ -1777,6 +2092,183 @@
       "triceps-corda": "Confira braços ao lado ou acima da cabeça.",
       "extensora-d": "Confira se é o aparelho do bloco C.",
       "abdominal-inclinado": "Defina flexão curta ou completa."
+    }
+  },
+  "goalEvidence": {
+    "schema": "FORJA_GOAL_EVIDENCE_V1",
+    "reviewedAt": "2026-12-13",
+    "status": "reference-only",
+    "scope": "Adultos recreativos; evidências contextuais, não prescrições individuais.",
+    "activation": "review-required",
+    "missingDataPolicy": "Dados faltantes, desfechos incompatíveis ou sinais de risco não autorizam escalada. Sugestões candidatas exigem validação do motor e confirmação de mudanças de ficha ou meta.",
+    "goals": {
+      "fat_loss": {
+        "label": "Emagrecimento",
+        "priority": "Preservar massa muscular e capacidade de treino durante a redução de gordura.",
+        "sourceIds": [
+          "lopez-2022-fat-loss",
+          "wewege-2022-adiposity",
+          "murphy-2022-deficit",
+          "jayedi-2024-aerobic",
+          "longland-2016-protein",
+          "morton-2018",
+          "schumann-2022-concurrent"
+        ],
+        "monitor": [
+          "Tendências de peso e cintura",
+          "Desempenho em exercícios comparáveis",
+          "Ingestão registrada e cobertura",
+          "Recuperação e atividade concomitante"
+        ],
+        "candidate": "Manter treino resistido progressivo e considerar cardio tolerável; revisar a estratégia energética diante de tendências consistentes, sem aumentar dose automaticamente.",
+        "limits": "Peso estável, queda de força ou leitura isolada de gordura não justificam por si só ajustes."
+      },
+      "recomposition": {
+        "label": "Recomposição corporal",
+        "priority": "Favorecer ganho muscular e redução de gordura simultâneos quando o contexto permitir.",
+        "sourceIds": [
+          "naddafha-2026-recomposition",
+          "longland-2016-protein",
+          "murphy-2022-deficit",
+          "morton-2018",
+          "currier-2026-acsm"
+        ],
+        "monitor": [
+          "Medidas repetidas sob condições comparáveis",
+          "Tendências de gordura e músculo com origem e data",
+          "Carga, repetições e RIR",
+          "Adesão e recuperação"
+        ],
+        "candidate": "Não interpretar peso isolado como sucesso ou fracasso; avaliar sinais convergentes antes de propor ajustes.",
+        "limits": "Massa livre de gordura não equivale a músculo; treino e bioimpedância não comprovam recomposição em um dia. Não preencher leitura ausente."
+      },
+      "muscle_gain": {
+        "label": "Ganho muscular",
+        "priority": "Progredir o estímulo muscular sem acumular volume ou gordura desnecessários.",
+        "sourceIds": [
+          "currier-2026-acsm",
+          "pelland-2026-dose",
+          "currier-2023-prescription",
+          "refalo-2024-rir",
+          "robinson-2024-proximity",
+          "singer-2024-rest",
+          "helms-2023-surplus",
+          "morton-2018"
+        ],
+        "monitor": [
+          "Séries efetivamente registradas por grupo",
+          "Desempenho comparável",
+          "RIR e recuperação",
+          "Tendência de peso e cintura"
+        ],
+        "candidate": "Rever progressão, distribuição e descanso antes de acrescentar séries; evitar pressupor que excedente maior produza mais músculo.",
+        "limits": "Volume, carga, RIR e ingestão dependem do contexto. Não impor mínimo fixo ou aumentar carga por um registro."
+      }
+    },
+    "crossCutting": [
+      {
+        "id": "volume-frequency",
+        "sourceIds": [
+          "currier-2026-acsm",
+          "pelland-2026-dose",
+          "currier-2023-prescription",
+          "ramos-campo-2024-split"
+        ],
+        "targetModules": [
+          "dose.js",
+          "training-balance.js",
+          "catalog-recommendations.js"
+        ],
+        "candidate": "Rever volume realizado e distribuição conforme disponibilidade, recuperação e objetivo. Full body e rotinas divididas são alternativas.",
+        "guardrail": "Séries auxiliares fracionadas são modelagem. Ausência de registros não é volume zero; sem troca automática de ficha."
+      },
+      {
+        "id": "effort-rest-progression",
+        "sourceIds": [
+          "refalo-2024-rir",
+          "robinson-2024-proximity",
+          "singer-2024-rest",
+          "currier-2023-prescription"
+        ],
+        "targetModules": [
+          "engine.js",
+          "dose.js",
+          "focus.js"
+        ],
+        "candidate": "Usar tendências de desempenho e RIR registrados para revisar carga, descanso e volume, sem exigir falha.",
+        "guardrail": "RIR desconhecido não é esforço baixo; preservar cautelas de dor e recuperação. Nenhum alvo fixo novo."
+      },
+      {
+        "id": "concurrent-recovery",
+        "sourceIds": [
+          "schumann-2022-concurrent",
+          "jayedi-2024-aerobic",
+          "who-2020"
+        ],
+        "targetModules": [
+          "daily-routine.js",
+          "catalog-recommendations.js",
+          "dose.js"
+        ],
+        "candidate": "Distribuir musculação e aeróbico conforme esforço observado, disponibilidade e recuperação; rever ordem ou intervalo diante de queda consistente de desempenho.",
+        "guardrail": "Evidência indireta para Muay Thai. Não converter luta em séries, nem impor intervalo fixo ou inferir fadiga fisiológica."
+      },
+      {
+        "id": "energy-and-protein",
+        "sourceIds": [
+          "murphy-2022-deficit",
+          "helms-2023-surplus",
+          "naddafha-2026-recomposition",
+          "longland-2016-protein",
+          "morton-2018",
+          "jager-2017"
+        ],
+        "targetModules": [
+          "goal-planner.js",
+          "nutrition-goals.js",
+          "activity.js"
+        ],
+        "candidate": "Revisar coerência energética com objetivo e cobertura de registros; preservar metas manuais e profissionais.",
+        "guardrail": "Não converter resultados médios em kcal por prazo, aplicar faixa proteica sem escopo adulto confirmado ou duplicar gasto."
+      },
+      {
+        "id": "measurement-uncertainty",
+        "sourceIds": [
+          "naddafha-2026-recomposition",
+          "wewege-2022-adiposity",
+          "hall-2011"
+        ],
+        "targetModules": [
+          "body-measures.js",
+          "evolution-dashboard.js",
+          "goal-planner.js"
+        ],
+        "candidate": "Cruzar medidas comparáveis, desempenho e tendência de peso, identificando dados insuficientes ou discordantes.",
+        "guardrail": "Não usar o desenho ilustrativo de Corpo, biotipos ou uma leitura de bioimpedância como entrada diagnóstica. Massa magra e músculo têm definições distintas."
+      }
+    ],
+    "research": {
+      "consensusThread": "mD1KN6oHQJevXfR7eozvRg",
+      "screenedDois": 26,
+      "consensusDois": 19,
+      "supplementaryDois": 7,
+      "existingDoiMatches": 1,
+      "added": 12,
+      "pending": 13,
+      "admittedIds": [
+        "lopez-2022-fat-loss",
+        "wewege-2022-adiposity",
+        "currier-2023-prescription",
+        "refalo-2024-rir",
+        "naddafha-2026-recomposition",
+        "robinson-2024-proximity",
+        "singer-2024-rest",
+        "ramos-campo-2024-split",
+        "murphy-2022-deficit",
+        "jayedi-2024-aerobic",
+        "helms-2023-surplus",
+        "longland-2016-protein"
+      ]
     }
   }
 }
