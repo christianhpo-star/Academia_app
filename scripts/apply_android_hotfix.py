@@ -1,4 +1,4 @@
-"""Apply the reviewed FORJA 1.0.1 native-only overlay to a fresh generated workspace.
+"""Apply the reviewed FORJA 1.0.2 native-only overlay to a fresh generated workspace.
 
 Never builds, signs, installs, updates the PWA or edits the original repository.
 Derive the independent expected APK inventory from the pinned 1.0 proof and
@@ -16,8 +16,8 @@ from prepare_android_release import APP_ID, SOURCE, BUNDLE_SHA, SERVER, A, valid
 OVERLAY = Path(__file__).resolve().parents[1] / 'native/android-1.0.1'
 PATCHED = {'app.js', 'index.html', 'nutrition-ui.js', 'nutrition-photo-ui.js', 'styles.css'}
 GENERATED = {'cordova.js', 'cordova_plugins.js', 'capacitor.js', 'capacitor_plugins.js'}
-VERSION_CODE = 2
-VERSION_NAME = '1.0.1'
+VERSION_CODE = 3
+VERSION_NAME = '1.0.2'
 
 
 def sha(data):
@@ -83,9 +83,9 @@ def check_native(main, appdir):
         raise ValueError('Unexpected embedded signing or service configuration')
     if len(re.findall(r'^\s*applicationId\s+"br\.com\.forja\.app"\s*$', source,re.M)) != 1:
         raise ValueError('Unexpected app ID')
-    source, count = re.subn(r'(?m)^([ \t]*versionCode[ \t]+)1([ \t]*)$', r'\g<1>2\2', source)
+    source, count = re.subn(r'(?m)^([ \t]*versionCode[ \t]+)1([ \t]*)$', r'\g<1>3\2', source)
     if count != 1: raise ValueError('Expected versionCode 1')
-    source, count = re.subn(r'(?m)^([ \t]*versionName[ \t]+)"1\.0"([ \t]*)$', r'\g<1>"1.0.1"\2', source)
+    source, count = re.subn(r'(?m)^([ \t]*versionName[ \t]+)"1\.0"([ \t]*)$', r'\g<1>"1.0.2"\2', source)
     if count != 1: raise ValueError('Expected versionName 1.0')
     activity = main / 'java/br/com/forja/app/MainActivity.java'
     template = 'package br.com.forja.app; import com.getcapacitor.BridgeActivity; public class MainActivity extends BridgeActivity {}'
@@ -107,6 +107,12 @@ def health_manifest(main):
         raise ValueError('Unexpected manifest permissions before HC1')
     if any(n.get(A+'name') in ('.HealthPrivacyActivity','.HealthPermissionUsageActivity') for n in app):
         raise ValueError('Health Connect overlay already present')
+    # The release build type, not a hardcoded manifest flag, controls debuggability.
+    # The reviewed staging gate already requires false; the signed-APK verifier
+    # rejects any debuggable release. Fail closed on unexpected input.
+    if app.get(A+'debuggable') != 'false':
+        raise ValueError('Expected hardened non-debuggable template')
+    del app.attrib[A+'debuggable']
     ET.register_namespace('android','http://schemas.android.com/apk/res/android')
     for permission in permissions:
         root.insert(0,ET.Element('uses-permission',{A+'name':permission}))

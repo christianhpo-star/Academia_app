@@ -59,6 +59,17 @@ class ReleasePreparationTests(unittest.TestCase):
         self.assertFalse(result['signed'])
         self.assertEqual(result, release.identity(self.work, self.bundle, True))
 
+    def test_update_requires_installed_version_2(self):
+        old=self.config.read_bytes()
+        for code in (None,0,1,3):
+            with self.assertRaises(ValueError):
+                release.identity_update(self.work,self.bundle,code)
+            self.assertEqual(old,self.config.read_bytes())
+        result=release.identity_update(self.work,self.bundle,2)
+        self.assertEqual(result['targetVersionCode'],3)
+        self.assertEqual(result['versionName'],'1.0.2')
+        self.assertFalse(result['installedIdentityVerified'])
+
     def test_rejects_changed_bundle_and_web(self):
         raw = self.bundle.read_bytes()
         self.bundle.write_bytes(raw + b' ')

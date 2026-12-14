@@ -44,7 +44,16 @@ class NativeHotfixTests(unittest.TestCase):
             activity=main/'java/br/com/forja/app/MainActivity.java'
             activity.write_text('package br.com.forja.app;\nimport com.getcapacitor.BridgeActivity;\npublic class MainActivity extends BridgeActivity {}')
             _,_,gradle,_,_=h.check_native(main,app)
-            self.assertIn('versionCode 2',gradle);self.assertIn('versionName "1.0.1"',gradle)
+            self.assertIn('versionCode 3',gradle);self.assertIn('versionName "1.0.2"',gradle)
+            # Reproduce the prior lint fix without relaxing the compiled gate.
+            import xml.etree.ElementTree as ET
+            final=ET.fromstring(h.health_manifest(main)).find('application')
+            self.assertIsNone(final.get(h.A+'debuggable'))
+            for key in ('allowBackup','fullBackupContent','usesCleartextTraffic'):
+                self.assertEqual(final.get(h.A+key),'false')
+            manifest.write_text(manifest.read_text().replace('android:debuggable="false"','android:debuggable="true"'))
+            with self.assertRaises(ValueError):h.health_manifest(main)
+            manifest.write_text(manifest.read_text().replace('android:debuggable="true"','android:debuggable="false"'))
             before=manifest.read_text()
             manifest.write_text(before.replace('</application>','</application><uses-permission android:name="android.permission.CAMERA"/>'))
             with self.assertRaises(ValueError):h.check_native(main,app)

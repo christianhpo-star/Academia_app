@@ -7,8 +7,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 APP_ID = 'br.com.forja.app'
-SOURCE = '462e3ff1edbd0599ae382880461dea45d2471fe3'
-BUNDLE_SHA = '86ab4e174646cb9b2e1400670b87eae3c2545f53f964b9ed8cab913564cddafb'
+SOURCE = '792d17baf3f5bd151d403908df2b4d2abf4e3c5b'
+BUNDLE_SHA = 'f5151e888a0f11fac102c8c1064c0ef7d77e4edbe790468cc0894cf9c2eda1b9'
 LOCK_SHA = '8a958fb8a0e3f552430c1455630cace2223781d0cf633e7f3c6337c1cca1df6c'
 PACKAGE_BLOB = 'c9d8a7b55e1fbeef9552837d5682765f5fd850c6'
 NS = 'http://schemas.android.com/apk/res/android'
@@ -82,11 +82,11 @@ def identity_update(work, bundle, previous_version):
     """Prepare the template for an update, never assert a new installation.
 
     The installed package/signature and the authorization to update must still
-    be checked on the actual device. The hotfix overlay later sets code 2.
+    be checked on the actual device. The reviewed hotfix overlay later sets code 3.
     """
     work = Path(work).resolve()
-    if previous_version != 1:
-        raise ValueError('Expected the reviewed installed versionCode 1')
+    if previous_version != 2:
+        raise ValueError('Expected the reviewed installed versionCode 2')
     validate_bundle(work, bundle)
     if (work / 'android').exists():
         raise ValueError('Set release identity before generating Android project')
@@ -97,7 +97,7 @@ def identity_update(work, bundle, previous_version):
         raise ValueError('Unexpected generated Capacitor configuration')
     path.write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
     return {'applicationId': APP_ID, 'templateVersionCode': 1,
-            'targetVersionCode': 2, 'versionName': '1.0.1',
+            'targetVersionCode': 3, 'versionName': '1.0.2',
             'sourceCommit': SOURCE, 'signed': False, 'installedIdentityVerified': False}
 
 
