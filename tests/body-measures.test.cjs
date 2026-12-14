@@ -87,3 +87,66 @@ test('simulated silhouette is ephemeral and requires a measured reference',()=>{
   assert.ok(sim.now.weight>1&&sim.now.abdomen>1);assert.equal(sim.now.armLeft,1);
   assert.equal(B.silhouette(state,day).changed,false);assert.equal(JSON.stringify(state),saved);
 });
+
+test('composition history compares matching sources, methods, dates and units without mutation',()=>{
+ const B=require('../body-measures.js');require('../health-import.js');
+ const reading=(date,values)=>({id:'bia-'+date,date,source:'galaxy-watch-manual',values});
+ const day='2026-11-22',state={bioimpedance:[
+  reading('2026-11-01',{weightKg:80,bodyFatPercent:25,skeletalMuscleKg:30,bodyWaterKg:44}),
+  reading('2026-11-20',{weightKg:80,bodyFatPercent:20,skeletalMuscleKg:32}),
+  reading('2026-11-23',{bodyFatPercent:10})]};
+ const before=JSON.stringify(state),model=B.overview(state,day,30),m=Object.fromEntries(model.composition.map(r=>[r.id,r]));
+ assert.equal(m.bodyFatPercent.delta,-5);assert.equal(m.bodyFatPercent.deltaUnit,'p.p.');
+ assert.equal(m.skeletalMuscleKg.delta,2);assert.equal(m.skeletalMuscleKg.unit,'kg');
+ assert.equal(m.fatMassKg.delta,-4);assert.equal(m.leanMassKg.delta,4);
+ assert.equal(m.bodyWaterKg.delta,null);assert.equal(m.bodyWaterKg.latest.date,'2026-11-01');
+ assert.equal(m.bodyFatPercent.last.date,'2026-11-20');assert.equal(m.bodyFatPercent.first.date,'2026-11-01');
+ assert.equal(B.overview(state,day,7).composition.find(r=>r.id==='bodyFatPercent').delta,null);
+ assert.equal(B.overview(state,'2026-11-01').composition.find(r=>r.id==='bodyFatPercent').latest.value,25);
+ assert.equal(JSON.stringify(state),before);
+ const empty=B.overview({},day);assert.ok(empty.composition.every(r=>r.latest===null&&r.delta===null&&r.history.length===0));
+});
+
+test('composition never compares different HC origins or manual and derived mass as equivalent',()=>{
+ const B=require('../body-measures.js');require('../health-import.js');
+ const hc=(date,value,origin)=>({id:'hc-bodyFat-'+date,date,value,origin,kind:'bodyFat',source:'health-connect',recordId:'fat-'+date,measuredAt:Date.parse(date+'T13:00Z'),syncedAt:Date.parse(date+'T13:01Z')});
+ const reading=(date,values)=>({id:'bia-'+date,date,source:'galaxy-watch-manual',values});
+ const day='2026-11-22',state={healthReadings:[hc('2026-11-01',24,'com.example.one'),hc('2026-11-20',22,'com.example.two')]};
+ const metric=(s,id)=>B.overview(s,day).composition.find(r=>r.id===id);
+ assert.equal(metric(state,'bodyFatPercent').delta,null);
+ state.healthReadings.push(hc('2026-11-05',25,'com.example.two'));
+ assert.equal(metric(state,'bodyFatPercent').delta,-3);
+ state.bioimpedance=[reading('2026-11-20',{bodyFatPercent:21,weightKg:80,fatMassKg:16.8}),reading('2026-11-01',{weightKg:80,bodyFatPercent:25})];
+ const fat=metric(state,'bodyFatPercent');assert.equal(fat.latest.value,21);assert.equal(fat.alternatives[0].value,22);assert.equal(fat.delta,-4);
+ assert.equal(metric(state,'fatMassKg').delta,null);assert.equal(metric(state,'leanMassKg').delta,null);
+ assert.equal(metric(state,'fatMassKg').history.length,2);
+});
+
+test('composition illustration keeps fat and muscle independent and missing neutral',()=>{
+ const B=require('../body-measures.js');
+ const model={metrics:{bodyFatPercent:{value:35,date:'2026-12-01',source:'Galaxy Watch · manual'},skeletalMuscleKg:{value:45,date:'2026-12-02',source:'Galaxy Watch · manual'}}};
+ const saved=JSON.stringify(model),both=B.compositionVisual(model);
+ assert.ok(both.fat.level>.5&&both.muscle.level>.5);
+ for(const f of [8,40])for(const m of [20,55]){
+  const x=B.compositionVisual(model,{bodyFatPercent:f,skeletalMuscleKg:m});
+  assert.equal(x.fat.level,(f-5)/45);assert.equal(x.muscle.level,(m-15)/45);
+  assert.equal(x.fat.date,null);assert.equal(x.simulated,true);
+ }
+ assert.equal(B.compositionVisual({}).fat.level,null);
+ assert.equal(B.compositionVisual(model,{skeletalMuscleKg:NaN}).muscle.level,null);
+ assert.equal(B.compositionVisual(model,{bodyFatPercent:75}).fat.level,1);
+ assert.equal(JSON.stringify(model),saved);
+});
+
+
+test('visual pair only uses complete distinct manual readings within the chosen window',()=>{
+ const B=require('../body-measures.js');
+ const row=(date,values)=>({id:'bia-'+date,date,source:'galaxy-watch-manual',values});
+ const state={bioimpedance:[row('2026-11-01',{bodyFatPercent:30,skeletalMuscleKg:35}),row('2026-11-10',{bodyFatPercent:28}),row('2026-11-18',{bodyFatPercent:25,skeletalMuscleKg:36}),row('2026-11-20',{skeletalMuscleKg:38}),row('2026-11-23',{bodyFatPercent:20,skeletalMuscleKg:40})]};
+ const before=JSON.stringify(state),pair=B.compositionPair(state,'2026-11-22',30);
+ assert.equal(pair.first.date,'2026-11-01');assert.equal(pair.last.date,'2026-11-18');
+ assert.equal(pair.first.visual.fat.value,30);assert.equal(pair.last.visual.muscle.value,36);
+ assert.equal(B.compositionPair(state,'2026-11-22',7),null);
+ assert.equal(B.compositionPair(state,'2026-11-10',30),null);
+ assert.equal(JSON.stringify(state),before);
+});

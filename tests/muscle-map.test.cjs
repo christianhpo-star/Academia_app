@@ -274,3 +274,20 @@ test('body-only bounded warp preserves marker alignment and training shape',()=>
   assert.match(svg,/viewBox="-100 0 460 564"/);assert.ok(svg.includes('cx="'+a.x+'" cy="210"'));assert.ok(!svg.includes('NaN'));
   const training=BODY.figure({view:'front',shape});assert.match(training,/M96 248 C97 234 98 226 94 209/);assert.doesNotMatch(training,/body-anatomy-svg/);
 });
+
+
+test('composition geometry changes independent tissue axes, not the training figure',()=>{
+  const visual=(f,m)=>({fat:{level:f},muscle:{level:m}});
+  const low=BODY.compositionGeometry(visual(.1,.2)),fat=BODY.compositionGeometry(visual(.9,.2)),muscle=BODY.compositionGeometry(visual(.1,.9));
+  assert.equal(low.inner.weight,fat.inner.weight);assert.ok(fat.outer.weight>low.outer.weight);
+  assert.ok(muscle.inner.weight>low.inner.weight);
+  for(const view of ['front','back']){
+    for(const f of [.1,.9])for(const m of [.2,.9]){
+      const svg=BODY.measurementFigure({view,composition:visual(f,m)});
+      assert.match(svg,/body-fat-layer/);assert.match(svg,/body-muscle-layer/);assert.doesNotMatch(svg,/NaN|Infinity/);
+    }
+    const missing=BODY.measurementFigure({view,composition:visual(null,null)});
+    assert.doesNotMatch(missing,/body-fat-layer/);
+    assert.doesNotMatch(BODY.figure({view,composition:visual(.9,.9)}),/body-fat-layer|body-muscle-layer/);
+  }
+});

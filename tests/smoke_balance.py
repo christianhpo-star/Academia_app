@@ -57,6 +57,7 @@ def run(context,seed,errors):
 def weighing(context,seed,errors):
     page=open_app(context,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('[data-action="body-explore-weight"]').click()
     page.locator('[data-action="evo-add-weight"]').click()
     base=state_of(page)
     targets=json.dumps(base['nutrition']['settings']['targets'],sort_keys=True)

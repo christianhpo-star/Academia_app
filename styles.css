@@ -3051,3 +3051,28 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .body-explore-stage-main{min-width:0}
 @media(max-width:355px){.body-explore-heading .body-explore-date label{font-size:11px}.body-explorer .body-explore-toolbar .body-explore-controls button{font-size:11px;padding-inline:7px}}
 @media(min-width:720px){.body-explore-stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}.body-explore-stage .body-floating-map{max-width:410px}.body-explore-stage .body-explore-detail{border-top:0;border-left:1px solid var(--line);padding:10px 0 0 16px;margin:5px 0 0}.body-explore-stage .body-explore-actions{flex-direction:column;align-items:stretch}.body-explore-stage .body-explore-actions .primary{flex:auto}.body-explore-stage .body-explore-actions button{width:100%}}
+
+/* C5-A2a: one anatomical stage, global composition callouts and comfortable mobile groups. */
+.body-explore-kpis:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.body-compare-toolbar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.body-explorer .body-compare-toolbar .body-explore-controls{margin:0;padding:0;gap:1px}
+.body-explorer .body-compare-toolbar .body-explore-controls button{padding:3px 7px;min-height:44px}
+.body-comp-history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.body-comp-history-row span{min-width:0}.body-comp-history-row small{display:block;overflow-wrap:anywhere;color:var(--muted)}.body-comp-history-row strong{white-space:nowrap}
+.body-composition-map .body-explore-pin span{max-width:100%}
+@media(max-width:380px){.body-explore-toolbar{gap:6px}.body-explorer .body-explore-toolbar .body-explore-controls{flex:0 0 auto}.body-explorer .body-explore-toolbar .body-explore-controls[aria-label="Visualização corporal"]{width:100%;justify-content:center}.body-explorer .body-explore-toolbar .body-explore-controls[aria-label="Visualização corporal"] button{flex:1;padding-inline:4px}.body-compare-toolbar{gap:4px}.body-explorer .body-compare-toolbar .body-explore-controls button{font-size:11px;padding-inline:6px}}
+
+/* Composition is a schematic overlay, not a regional diagnosis. */
+.body-tissue-key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:5px 0}.body-tissue-key span{display:flex;align-items:center;gap:5px}.body-tissue-key i{width:10px;height:10px;border-radius:50%;background:#61899F}.body-tissue-key span+span i{background:#D8AF73}
+
+/* C5: one contextual indicator history; weight has its own accessible fold. */
+.body-explore-kpis .body-weight-kpi button{display:grid;gap:2px;justify-items:center;align-content:center;width:100%;min-height:44px;border:0;background:transparent;padding:0;color:inherit}
+.body-explore-kpis .body-weight-kpi button>div{display:grid;gap:2px;min-width:0}
+.body-weight-kpi button>div>span{text-decoration:underline;text-underline-offset:3px}
+.body-indicator-history .evo-chart{padding:0;margin:4px 0}
+.body-visual-compare{margin:8px 0}.body-visual-compare>summary,#evo-weight-history>summary{min-height:44px;cursor:pointer;font-weight:700;padding:10px 0;line-height:1.4}
+.body-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.body-pair-figure{margin:0;min-width:0;text-align:center}.body-pair-figure figcaption,.body-pair-values{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.body-pair-figure figcaption strong,.body-pair-values strong{color:var(--text)}.body-pair-figure svg{width:100%;height:auto;max-height:260px;display:block;margin:auto}
+.body-pair-values span{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.body-pair-values strong{white-space:nowrap}
+#evo-weight-history[open]>summary{margin-bottom:6px}#evo-weight-history .evo-history-fold{margin:12px 0 0}

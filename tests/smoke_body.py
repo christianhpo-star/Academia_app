@@ -31,11 +31,11 @@ with sync_playwright() as p:
     errors=[]
     page=launch(ctx,{},errors)
     page.get_by_role('button',name='Evolução',exact=True).click()
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert page.locator('#evo-measure-field').is_visible()
-    page.locator('[data-action="body-open"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert page.locator('#evo-measure-field').count()==0
+    page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     assert page.get_by_role('heading',name='Medidas corporais.').count()==1
-    assert page.locator('.body-figure svg').count()==1
+    assert page.locator('.body-page svg.body-anatomy-svg').count()==0
     assert page.locator('.body-measure-pin').count()==0
     # Save a purely synthetic record. Never commit real measurements to public tests.
     page.locator('#body-date').fill('2026-11-14')
@@ -46,8 +46,11 @@ with sync_playwright() as p:
     state=json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))
     assert len(state['bodyMeasurements'])==1
     assert state['bodyMeasurements'][0]['values']['chest']==100
-    assert page.locator('.body-measure-pin').count()==8
-    assert '100 cm' in page.locator('.body-figure').inner_text()
+    assert page.locator('.body-measure-pin').count()==0
+    page.locator('[data-action="body-back"]').click()
+    page.locator('#body-explorer [data-action="body-explore-select"][data-field="chest"]').click()
+    assert '100 cm' in page.locator('#body-explorer .body-explore-detail').inner_text()
+    page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     # A second recording has its own day and history comparison.
     page.locator('#body-date').fill('2026-11-21')
     page.locator('#measure-chest').fill('101')
@@ -65,7 +68,8 @@ with sync_playwright() as p:
     assert len(state['bodyMeasurements'])==2
     assert next(x for x in state['bodyMeasurements'] if x['date']=='2026-11-14')['values']['chest']==99.5
     page.locator('[data-action="body-back"]').click()
-    assert page.locator('.evo-chart-selector').count()==1
+    assert page.locator('.evo-chart-selector').count()==0
+    assert page.locator('#body-explorer .body-indicator-history').count()==1
     # Duplicate-date backup must not overwrite the phone's entry; new dates are added.
     incoming=json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))
     incoming['bodyMeasurements']=[
@@ -88,11 +92,11 @@ with sync_playwright() as p:
     assert len(json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))['bodyMeasurements'])==3
     page.set_viewport_size({'width':320,'height':700})
     page.get_by_role('button',name='Evolução',exact=True).click()
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    page.locator('[data-action="body-open"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     out=ROOT/'screenshots';out.mkdir(exist_ok=True)
     page.screenshot(path=str(out/'body-320.png'),full_page=True)
     assert errors==[],errors
     browser.close()
-    print('PASS body: illustration, 12-field editor, history, merging, idempotence and 320px')
+    print('PASS body: shared explorer, no duplicate map, 12-field editor, history, merging, idempotence and 320px')
