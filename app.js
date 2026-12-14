@@ -233,6 +233,26 @@
     ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
     return ' Rascunho de musculação restaurado. Continue pela tela inicial.';
   }
+  let toastTimeout;
+  // U1 preflight runs before migrations, draft recovery or event writers.
+  // This shell still writes v1 only; never open v2 data in legacy mode.
+  const bootAPI=window.ForjaUnilateralBootstrap;
+  let boot;
+  try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
+  if(!boot?.ok){
+    const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
+    const message=boot?.error==='transaction_pending'?'Há uma gravação interrompida. Preserve a cópia para recuperação.':
+      boot?.error==='version_or_side_data'?'Os registros exigem uma versão compatível do FORJA.':
+      boot?.error==='invalid_draft'?'O rascunho não pôde ser validado. Seus arquivos não serão substituídos.':
+      'Não foi possível validar os arquivos locais.';
+    const main=document.getElementById('screen');
+    main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>'+esc(message)+'</p><p class="small muted">Não limpe os dados nem desinstale o aplicativo.</p>'+
+      (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button><p class="tiny muted">Contém histórico, rascunho e transação disponíveis. Não é um backup para importação direta.</p>':'<p>Não foi possível obter uma cópia completa dos arquivos.</p>')+'</section>';
+    document.getElementById('nav')?.setAttribute('inert','');
+    document.querySelector('.top-settings')?.setAttribute('disabled','');
+    main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
+    return;
+  }
   let restInterval=null;
   let state = load();
   const recoveredDraft = loadDraft(state.exercises);
@@ -280,7 +300,6 @@
       if(!save()){state.nutrition=previous;return false;}return true;
     }
   });
-  let toastTimeout;
   function draftStatusText() {
     if (!ui.draftSaveOk) return 'Salvamento automático indisponível: não feche a página.';
     const date = ui.draftSavedAt ? new Date(ui.draftSavedAt) : null;
@@ -4063,7 +4082,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-u1c2c',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-u1c2d2',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
