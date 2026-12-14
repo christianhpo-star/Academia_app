@@ -11,6 +11,7 @@
   const DRAFT = 'forja.academia.draft.v1';
   const LEGACY = 'forja.academia.v1';
   const RECOVERY = 'forja_hc3_recovery_v1';
+  const RECOVERY_COPY = 'forja_hc3_recovery_copy_v1';
   const LOCK = 'forja-hc3-writer-v1';
   const MARK = 'pending-v1';
   const BACKUP_TYPE = 'forja-health-sessions';
@@ -87,8 +88,9 @@
       } catch (_) { return recovery(); }
       finally { writing = false; }
     }
-    const connection = C.createConnection({bridge, runtime:{importBatch:(batch,granted) => transaction(() => runtime.importBatch(batch,granted))},
+    const newConnection = () => C.createConnection({bridge, runtime:{importBatch:(batch,granted) => transaction(() => runtime.importBatch(batch,granted))},
       readArchive, weekly:W, now, timezone, allowed:scope});
+    let connection = newConnection();
     const invalidate = () => { epoch++; connection.invalidate(); };
     async function run(work) {
       if (active) return fail('busy');
@@ -218,8 +220,73 @@
         return after.ok?{ok:true,status:'restored'}:after;
       });
     }
+    // Recovery bypasses the latched transaction fault, never the permission,
+    // foreground or exclusive-writer checks. It must not mutate the archive.
+    async function recoveryAccess(work) {
+      if (active) return fail('busy');
+      active=true; const token=epoch;
+      const current=()=>token===epoch && allowed()===true;
+      try {
+        return await exclusive(async()=>{
+          if(!current())return fail('blocked');
+          if(typeof bridge?.status!=='function')return fail('unavailable');
+          const permission=C.permissionOf(await bridge.status());
+          if(!current())return fail('interrupted');
+          if(permission!=='granted')return fail(permission);
+          const marker=storage.get(RECOVERY),raw=storage.get(ARCHIVE),copy=storage.get(RECOVERY_COPY);
+          if([marker,raw,copy].some(v=>v!=null&&typeof v!=='string'))return fail('archive_unavailable');
+          const info={marker:marker??null,raw:raw??null,copy:copy??null};
+          const validated=readArchive();
+          const unchanged=()=>current()&&same(storage.get(RECOVERY),info.marker)&&same(storage.get(ARCHIVE),info.raw)&&same(storage.get(RECOVERY_COPY),info.copy);
+          const recheck=async()=>{const p=C.permissionOf(await bridge.status());return p==='granted'&&unchanged();};
+          return await work(info,validated,recheck,current);
+        });
+      }catch(_){return fail('recovery_required');}
+      finally{active=false;}
+    }
+    const recoveryState=(info,validated)=>info.marker===null?(validated.ok?'healthy':'unreadable'):
+      info.marker!==MARK?'unknown_marker':!validated.ok?'unreadable':validated.archive===undefined?'missing_archive':'valid_interrupted';
+    function inspectRecovery(){
+      return recoveryAccess(async(info,validated,recheck)=>{
+        if(!await recheck())return fail('interrupted');
+        return {ok:true,status:recoveryState(info,validated),hasCopy:info.copy!==null};
+      });
+    }
+    function exportRecovery(confirmed){
+      if(confirmed!==true)return Promise.resolve(fail('confirmation_required'));
+      return recoveryAccess(async(info,validated,recheck)=>{
+        if(!await recheck())return fail('interrupted');
+        if(info.marker===null&&validated.ok&&info.copy===null)return fail('not_synced');
+        // Raw values stay local. This envelope is for assistance, not the
+        // normal health restore or main backup; never parse/repair the bytes.
+        return {ok:true,payload:{type:'forja-health-recovery',version:1,marker:info.marker,archiveRaw:info.raw,preservedCopy:info.copy}};
+      });
+    }
+    function resumeRecovery(confirmed){
+      if(confirmed!==true)return Promise.resolve(fail('confirmation_required'));
+      return recoveryAccess(async(info,validated,recheck,current)=>{
+        const status=recoveryState(info,validated);
+        if(status!=='valid_interrupted')return fail(status);
+        const capsule=JSON.stringify({type:'forja-health-recovery-copy',version:1,marker:info.marker,archiveRaw:info.raw});
+        if(info.copy!==null&&info.copy!==capsule)return fail('recovery_copy_conflict');
+        if(!await recheck())return fail('interrupted');
+        // Write the preservation copy before clearing the marker. If storage
+        // fails or the readback disagrees, leave the archive and marker intact.
+        if(info.copy===null)storage.set(RECOVERY_COPY,capsule);
+        if(storage.get(RECOVERY_COPY)!==capsule||!same(storage.get(ARCHIVE),info.raw)||storage.get(RECOVERY)!==MARK)return fail('recovery_required');
+        const p=C.permissionOf(await bridge.status());
+        if(p!=='granted'||!current())return fail(p==='granted'?'interrupted':p);
+        if(storage.get(RECOVERY_COPY)!==capsule||!same(storage.get(ARCHIVE),info.raw)||storage.get(RECOVERY)!==MARK)return fail('recovery_required');
+        storage.remove(RECOVERY);
+        if(storage.get(RECOVERY)!=null)return fail('recovery_required');
+        // Recreate the controller to reset its independent fault latch.
+        fault=false;connection=newConnection();
+        return {ok:true,status:'resumed'};
+      });
+    }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, exportHealth, restoreHealth, invalidate});
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, exportHealth, restoreHealth,
+      inspectRecovery,exportRecovery,resumeRecovery,invalidate});
   }
   // Production shell will install once per boot and inject the same host into
   // CP4 and H1. Do not expose the raw runtime or create it per render.
@@ -228,7 +295,7 @@
     if (installed) throw new Error('host_already_installed');
     installed = createHost(options); return installed;
   }
-  const api = Object.freeze({createHost,installHost,getHost:()=>installed,webLock,ARCHIVE,DRAFT,LEGACY,RECOVERY,LOCK});
+  const api = Object.freeze({createHost,installHost,getHost:()=>installed,webLock,ARCHIVE,DRAFT,LEGACY,RECOVERY,RECOVERY_COPY,LOCK});
   root.ForjaHealthSessionHost = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

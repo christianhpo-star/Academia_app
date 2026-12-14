@@ -148,3 +148,55 @@ test('invalid or foreign backup and denied permission cannot access health archi
   assert.equal((await f.host.exportHealth(true)).status,'denied');assert.equal((await f.host.restoreHealth(exp,true)).status,'denied');assert.ok(!f.reads.includes(H.ARCHIVE));
   assert.equal((await f.host.restoreHealth({...exp,legacy:{sessions:[]}},true)).status,'invalid_backup');untouched(f);
 });
+
+test('recovery resumes only a validated archive after preserving an exact local copy',async()=>{
+  const f=fixture();await f.host.sync(true);const raw=f.map.get(H.ARCHIVE);f.map.set(H.RECOVERY,'pending-v1');
+  assert.equal((await f.host.sync(true)).status,'recovery_required');
+  assert.deepEqual(await f.host.inspectRecovery(),{ok:true,status:'valid_interrupted',hasCopy:false});
+  assert.equal((await f.host.resumeRecovery(false)).status,'confirmation_required');assert.equal(f.map.has(H.RECOVERY_COPY),false);
+  assert.equal((await f.host.resumeRecovery(true)).status,'resumed');
+  assert.equal(f.map.has(H.RECOVERY),false);assert.equal(f.map.get(H.ARCHIVE),raw);
+  assert.equal(JSON.parse(f.map.get(H.RECOVERY_COPY)).archiveRaw,raw);
+  assert.equal((await f.host.getWeekly(ANCHOR)).summary.elapsedMs,60*MIN);
+  assert.equal(f.map.get(H.DRAFT),DRAFT);assert.equal(f.map.get(H.LEGACY),LEGACY);
+});
+test('unreadable or missing archive and unrecognized marker never unlock',async()=>{
+  for(const [raw,marker,expected] of [['{invalid','pending-v1','unreadable'],[null,'pending-v1','missing_archive'],[null,'unknown','unknown_marker']]){
+    const f=fixture();if(raw!==null)f.map.set(H.ARCHIVE,raw);f.map.set(H.RECOVERY,marker);
+    assert.equal((await f.host.inspectRecovery()).status,expected);
+    assert.equal((await f.host.resumeRecovery(true)).status,expected);
+    const e=await f.host.exportRecovery(true);assert.equal(e.payload.archiveRaw,raw);assert.equal(e.payload.marker,marker);
+    assert.equal(f.map.get(H.RECOVERY),marker);assert.equal(f.map.has(H.RECOVERY_COPY),false);assert.deepEqual(f.writes,[]);
+  }
+});
+test('recovery requires explicit consent and grant, and denial reads no archive',async()=>{
+  const f=fixture();f.map.set(H.ARCHIVE,'{invalid');f.map.set(H.RECOVERY,'pending-v1');f.deny();
+  assert.equal((await f.host.exportRecovery(false)).status,'confirmation_required');
+  for(const r of [await f.host.inspectRecovery(),await f.host.exportRecovery(true),await f.host.resumeRecovery(true)])assert.equal(r.status,'denied');
+  assert.ok(!f.reads.includes(H.ARCHIVE));assert.deepEqual(f.writes,[]);
+});
+test('preservation copy cannot be overwritten by a different interrupted archive',async()=>{
+  const f=fixture();await f.host.sync(true);f.map.set(H.RECOVERY,'pending-v1');f.map.set(H.RECOVERY_COPY,'old-preserved-copy');const raw=f.map.get(H.ARCHIVE);
+  assert.equal((await f.host.resumeRecovery(true)).status,'recovery_copy_conflict');
+  assert.equal(f.map.get(H.RECOVERY_COPY),'old-preserved-copy');assert.equal(f.map.get(H.ARCHIVE),raw);assert.equal(f.map.get(H.RECOVERY),'pending-v1');
+  assert.equal((await f.host.exportRecovery(true)).payload.preservedCopy,'old-preserved-copy');
+});
+test('failed copy write or readback never removes the recovery marker',async()=>{
+  for(const mode of ['throw','wrong']){
+    const f=fixture();await f.host.sync(true);const raw=f.map.get(H.ARCHIVE);f.map.set(H.RECOVERY,'pending-v1');
+    const set=f.storage.set;f.storage.set=(k,v)=>{if(k===H.RECOVERY_COPY){if(mode==='throw')throw Error('quota');return set(k,'wrong')}return set(k,v)};
+    assert.equal((await f.host.resumeRecovery(true)).status,'recovery_required');assert.equal(f.map.get(H.RECOVERY),'pending-v1');assert.equal(f.map.get(H.ARCHIVE),raw);
+  }
+});
+test('revocation after preservation does not unlock; confirmed retry uses the same copy',async()=>{
+  const f=fixture();await f.host.sync(true);f.map.set(H.RECOVERY,'pending-v1');const raw=f.map.get(H.ARCHIVE),set=f.storage.set;
+  f.storage.set=(k,v)=>{set(k,v);if(k===H.RECOVERY_COPY)f.deny()};
+  assert.equal((await f.host.resumeRecovery(true)).status,'denied');assert.equal(f.map.get(H.RECOVERY),'pending-v1');
+  assert.equal(JSON.parse(f.map.get(H.RECOVERY_COPY)).archiveRaw,raw);f.grant();assert.equal((await f.host.resumeRecovery(true)).status,'resumed');
+  assert.equal(f.map.get(H.ARCHIVE),raw);assert.equal(f.map.has(H.RECOVERY),false);
+});
+test('external archive change between permission checks leaves marker and copy untouched',async()=>{
+  const f=fixture();await f.host.sync(true);f.map.set(H.RECOVERY,'pending-v1');let checks=0;
+  f.bridge.status=async()=>{if(++checks===2)f.map.set(H.ARCHIVE,'changed');return {status:'available',exercise:true}};
+  assert.equal((await f.host.resumeRecovery(true)).status,'interrupted');assert.equal(f.map.get(H.ARCHIVE),'changed');assert.equal(f.map.get(H.RECOVERY),'pending-v1');assert.equal(f.map.has(H.RECOVERY_COPY),false);
+});
