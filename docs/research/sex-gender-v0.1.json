@@ -1,0 +1,713 @@
+{
+  "schema": "FORJA_SEX_GENDER_PRESCRIPTION_RESEARCH_V0_1",
+  "date": "2026-12-13",
+  "status": "preliminary_not_validated",
+  "scope": "Adultos; prescrição de treino resistido, escolha de objetivo, gasto energético e contexto individual. Sexo fisiológico, identidade de gênero, contexto hormonal e preferências não são equivalentes.",
+  "method": "Busca bibliográfica direcionada em PubMed, PMC, ACSM e páginas oficiais; sem revisão sistemática própria, avaliação formal de risco de viés ou GRADE. Consensus permanece bloqueado por cota; não consultado novamente após erro anterior.",
+  "canonicalBase": "docs/evidence-register.json",
+  "previous": [
+    "training-status-v0.1.json",
+    "onboarding-v0.1.json"
+  ],
+  "newSources": [
+    {
+      "id": "SG01",
+      "authors": "Refalo et al.",
+      "year": 2025,
+      "title": "Sex differences in absolute and relative changes in muscle size following resistance training in healthy adults: a systematic review with Bayesian meta-analysis",
+      "type": "systematic-review-bayesian-meta-analysis",
+      "doi": "10.7717/peerj.19042",
+      "pmid": "40028215",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/40028215/",
+      "populationAndMethod": "29 estudos, adultos saudáveis 18–45 anos, mesma intervenção resistida nos grupos.",
+      "summaryPt": "Diferença absoluta de hipertrofia favorecendo homens: SMD 0,19 (ICr95% 0,11–0,28). Diferença relativa 0,69% (ICr95% −1,50 a 2,88%).",
+      "limitationsPt": "Não estabelece diferenças necessárias de volume ou número de exercícios; amostra de avançados limitada.",
+      "domain": "hypertrophy",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG02",
+      "authors": "Roberts, Nuckols e Krieger",
+      "year": 2020,
+      "title": "Sex Differences in Resistance Training: A Systematic Review and Meta-Analysis",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1519/JSC.0000000000003521",
+      "pmid": "32218059",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/32218059/",
+      "populationAndMethod": "Hipertrofia: 10 estudos; força superior: 17; força inferior: 23, adultos jovens a meia-idade, mesmos protocolos.",
+      "summaryPt": "Hipertrofia e força relativa de membros inferiores sem diferença estatisticamente significativa; ganhos relativos superiores favoreceram mulheres (ES −0,60 ± 0,16; p=0,002, convenção do estudo).",
+      "limitationsPt": "Heterogeneidade de força superior e inferior; duração limitada; não demonstra prescrição por sexo.",
+      "domain": "strength",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG03",
+      "authors": "Nuckols et al.",
+      "year": 2026,
+      "title": "The effects of biological sex on fatigue during and recovery from resistance exercise",
+      "type": "experimental-study",
+      "doi": "10.7717/peerj.20542",
+      "pmid": "41527566",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/41527566/",
+      "populationAndMethod": "21 homens e 21 mulheres, ≥1 ano de experiência no supino; 75% 1RM, séries de 5, descanso de 90 s até falha concêntrica; recuperação 72 h.",
+      "summaryPt": "Mulheres 58,3 ± 27,3 repetições versus homens 29,6 ± 10,6 (p=0,0001); sem diferença significativa na dor muscular ou recuperação estimada da força.",
+      "limitationsPt": "Protocolo específico de supino, teste agudo; não duplicar volume nem encurtar descanso pelo sexo; não generalizar a músculos/treinos diversos.",
+      "domain": "fatigue",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG04",
+      "authors": "Colenso-Semple et al.",
+      "year": 2023,
+      "title": "Current evidence shows no influence of women's menstrual cycle phase on acute strength performance or adaptations to resistance exercise training",
+      "type": "umbrella-review",
+      "doi": "10.3389/fspor.2023.1054542",
+      "pmid": "37033884",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37033884/",
+      "populationAndMethod": "Revisão crítica de revisões/meta-análises de força e adaptações ao treinamento resistido.",
+      "summaryPt": "Achados variáveis e limitações de verificação das fases; evidência insuficiente para programar mudanças sistemáticas por fase menstrual.",
+      "limitationsPt": "Não descarta sintomas ou respostas individuais; não presumir ciclo regular ou fase pelo calendário.",
+      "domain": "cycle",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG05",
+      "authors": "D'Souza et al.",
+      "year": 2026,
+      "title": "Menstrual Cycle Phase Does Not Influence Training-Induced Muscle Hypertrophy or Strength: A Randomized Controlled Trial",
+      "type": "randomized-within-participant-trial",
+      "doi": "10.1249/MSS.0000000000004031",
+      "pmid": "42160459",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/42160459/",
+      "populationAndMethod": "24 participantes saudáveis e eumenorreicas, 3 ciclos (~12,2 semanas); treino contínuo versus volume alternado entre fases e controle não treinado.",
+      "summaryPt": "Condições treinadas melhoraram força e medidas de massa muscular; nenhuma diferença significativa entre estratégias de treino (todos p≥0,17).",
+      "limitationsPt": "Amostra pequena, exercício unilateral e três ciclos; não implica equivalência universal nem se aplica a todas as condições hormonais.",
+      "domain": "cycle",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG06",
+      "authors": "Benton et al.",
+      "year": 2020,
+      "title": "Effect of menstrual cycle on resting metabolism: A systematic review and meta-analysis",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1371/journal.pone.0236025",
+      "pmid": "32658929",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/32658929/",
+      "populationAndMethod": "30 estudos na revisão, 26 na meta-análise (318 mulheres).",
+      "summaryPt": "Pequeno efeito favorável a metabolismo de repouso maior na fase lútea (ES 0,33; IC95% 0,17–0,49); em estudos desde 2000, efeito reduzido e não significativo (p=0,055).",
+      "limitationsPt": "Risco de viés e amostras pequenas; não fornece ajuste calórico universal por fase.",
+      "domain": "energy_cycle",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG07",
+      "authors": "Isenmann et al.",
+      "year": 2026,
+      "title": "It's never too late: The impact of resistance training on strength and body composition in females across the lifespan - A systematic review and meta-analysis",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1016/j.jsams.2026.03.002",
+      "pmid": "41963141",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/41963141/",
+      "populationAndMethod": "126 estudos, 4019 mulheres (66,2% pós-menopausa).",
+      "summaryPt": "Força: pré-menopausa SMD 1,50 (IC95% 1,28–1,73); pós-menopausa 1,46 (1,26–1,67); diferença entre subgrupos p=0,520. Benefícios em composição corporal.",
+      "limitationsPt": "Comparações agregadas e heterogeneidade; não justifica reduzir carga ou volume apenas por menopausa; adaptar por sintomas e condição clínica.",
+      "domain": "life_stage",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG08",
+      "authors": "O'Neill, Corish e Horner",
+      "year": 2023,
+      "title": "Accuracy of Resting Metabolic Rate Prediction Equations in Athletes: A Systematic Review with Meta-analysis",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1007/s40279-023-01896-z",
+      "pmid": "37632665",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37632665/",
+      "populationAndMethod": "29 estudos, 1430 participantes (822 F, 608 M), 100 equações consideradas.",
+      "summaryPt": "Precisão varia muito; Ten-Haaf apresentou 80,2% de estimativas dentro de ±10% da medida nas análises de precisão. Mifflin apresentou discrepância agregada significativa; Cunningham entre equações sem diferença agregada significativa.",
+      "limitationsPt": "Não selecionar fórmula universal; heterogeneidade elevada para muitas equações; extrapolação ao público geral ou pessoas trans exige revisão.",
+      "domain": "energy",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG09",
+      "authors": "Navalta et al.",
+      "year": 2026,
+      "title": "A Gender-agnostic Inclusive Estimation for Resting Metabolic Rate",
+      "type": "prediction-equation-development",
+      "doi": "10.70252/IJES2026219",
+      "pmid": null,
+      "locator": "https://doi.org/10.70252/IJES2026219",
+      "populationAndMethod": "94 participantes, incluindo 6 de gênero diverso; calorimetria indireta, regressão com altura, massa e FC de repouso.",
+      "summaryPt": "Modelo sem coeficiente sexual: GER=14,708×altura(cm)+10,421×massa(kg)+6,211×FC repouso(bpm)−2019,411; R²=0,614, erro padrão 207,32 kcal/dia.",
+      "limitationsPt": "Derivação inicial, grupo diverso pequeno, validação externa não estabelecida; não incorporar automaticamente nem assumir adequação para alterações da FC por condições/medicações.",
+      "domain": "energy",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG10",
+      "authors": "Gois et al.",
+      "year": 2025,
+      "title": "Body mass index and body composition changes in transgender people undergoing gender-affirming hormone therapy: a systematic review and meta-analysis",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1007/s11154-025-09985-2",
+      "pmid": "40569560",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/40569560/",
+      "populationAndMethod": "29 estudos na revisão, 28 na meta-análise; terapia hormonal de afirmação de gênero.",
+      "summaryPt": "Em grupos com sexo masculino atribuído ao nascer, massa magra −1,81 kg (IC95% −3,15 a −0,47), gordura +4,27 kg (3,15–5,39); em grupos com sexo feminino atribuído ao nascer, massa magra +4,98 kg (4,06–5,91), gordura −2,13 kg (−3,52 a −0,75).",
+      "limitationsPt": "Certeza baixa a muito baixa para composição corporal; não estabelece coeficiente metabólico correto, momento de troca de fórmula nem regra de treino individual.",
+      "domain": "hormonal_context",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG11",
+      "authors": "Williams et al.",
+      "year": 2015,
+      "title": "Effectiveness of weight loss interventions--is there a difference between men and women: a systematic review",
+      "type": "systematic-review",
+      "doi": "10.1111/obr.12241",
+      "pmid": "25494712",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/25494712/",
+      "populationAndMethod": "58 estudos elegíveis, 49 de maior qualidade na síntese; ensaios em intervenções de perda de peso.",
+      "summaryPt": "Pequenas diferenças favorecendo homens na perda de peso em dieta (g=0,489) e dieta+exercício (g=0,240). Pouco suporte a estratégias distintas por sexo.",
+      "limitationsPt": "Busca até 2014; diferenças de massa inicial, protocolo e adesão; não fixar déficits, metas ou prazos por sexo.",
+      "domain": "weight_management",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG12",
+      "authors": "Vasudevan e Ford",
+      "year": 2022,
+      "title": "Motivational Factors and Barriers Towards Initiating and Maintaining Strength Training in Women: a Systematic Review and Meta-synthesis",
+      "type": "systematic-review-qualitative-meta-synthesis",
+      "doi": "10.1007/s11121-021-01328-2",
+      "pmid": "34800250",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/34800250/",
+      "populationAndMethod": "20 estudos, 402 participantes mulheres; síntese temática de estudos qualitativos/mistos.",
+      "summaryPt": "Estigma, falta de apoio, acessibilidade, tempo e conhecimento podem dificultar adesão; apoio e benefícios valorizados ajudam.",
+      "limitationsPt": "Não prediz preferências individuais nem legitima ficha estereotipada; perguntar barreiras diretamente, para todos.",
+      "domain": "gender_adherence",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG13",
+      "authors": "ACOG",
+      "year": 2020,
+      "title": "Physical Activity and Exercise During Pregnancy and the Postpartum Period: ACOG Committee Opinion, Number 804",
+      "type": "clinical-guideline",
+      "doi": "10.1097/AOG.0000000000003772",
+      "pmid": "32217980",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/32217980/",
+      "populationAndMethod": "Orientação obstétrica para exercício na gestação e pós-parto.",
+      "summaryPt": "Exercício geralmente seguro e benéfico sem contraindicações; adaptações podem ser necessárias.",
+      "limitationsPt": "Não usar protocolo adulto genérico como prescrição gestacional ou de pós-parto; revisão apropriada sem proibição universal de exercício.",
+      "domain": "pregnancy_postpartum",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG14",
+      "authors": "Mountjoy et al. (IOC)",
+      "year": 2023,
+      "title": "2023 International Olympic Committee's (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs)",
+      "type": "consensus-statement",
+      "doi": "10.1136/bjsports-2023-106994",
+      "pmid": "37752011",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37752011/",
+      "populationAndMethod": "Consenso sobre deficiência energética relativa no esporte em atletas femininos e masculinos.",
+      "summaryPt": "Baixa disponibilidade energética problemática pode afetar saúde, função reprodutiva, musculoesquelética e desempenho em ambos os sexos.",
+      "limitationsPt": "Não diagnosticar REDs por IMC, relógio, ciclo ou GER isolado; sinais preocupantes exigem avaliação, não maior déficit.",
+      "domain": "energy_safety",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    },
+    {
+      "id": "SG15",
+      "authors": "National Academies of Sciences, Engineering, and Medicine",
+      "year": 2023,
+      "title": "Dietary Reference Intakes for Energy",
+      "type": "reference-report",
+      "doi": "10.17226/26818",
+      "pmid": null,
+      "locator": "https://doi.org/10.17226/26818",
+      "populationAndMethod": "Relatório de revisão e desenvolvimento de equações de necessidades energéticas em diferentes grupos de idade, sexo e categorias de atividade.",
+      "summaryPt": "Equações de gasto energético total estimado usam idade, altura, massa, sexo e categoria PAL conforme população; úteis como modelo comparativo.",
+      "limitationsPt": "Não combinar equação direta de gasto total com novo multiplicador PAL; não extrapolar automaticamente para condições fora da população de referência.",
+      "domain": "energy",
+      "sourceAccess": "Registro bibliográfico e resumo ou página oficial consultados em 13/12/2026; síntese própria, triagem preliminar."
+    }
+  ],
+  "reused": [
+    {
+      "id": "mifflin-1990",
+      "source": "canonical",
+      "doi": "10.1093/ajcn/51.2.241",
+      "pmid": "2305711",
+      "details": "498 participantes saudáveis (247 F, 251 M), 19–78 anos; GER = 10×kg + 6,25×cm −5×idade +5 (referência masculina) ou −161 (referência feminina); regressão original R²=0,71. Diferença de 166 kcal/dia é propriedade matemática, não diferença individual medida."
+    },
+    {
+      "id": "RT01",
+      "source": "training-status",
+      "canonicalId": "currier-2026-acsm",
+      "details": "Diretriz geral de prescrição progressiva de adultos saudáveis."
+    },
+    {
+      "id": "RT17",
+      "source": "training-status",
+      "details": "Swinton et al. 2024: 295 estudos, 6710 participantes; inclusão de sexo e status de treino não melhorou o melhor modelo de dose-resposta. Não prova ausência de efeitos individuais."
+    },
+    {
+      "id": "QF03",
+      "source": "onboarding",
+      "details": "Autonomia e motivação; perguntar preferências."
+    },
+    {
+      "id": "QF05",
+      "source": "onboarding",
+      "details": "Treino resistido durante emagrecimento em adultos com sobrepeso/obesidade."
+    },
+    {
+      "id": "schumann-2022-concurrent",
+      "source": "canonical",
+      "details": "Treino concorrente, individualizar distribuição."
+    }
+  ],
+  "rules": [
+    {
+      "id": "SGR01",
+      "domain": "training",
+      "statement": "Não usar gênero ou coeficiente da fórmula para escolher objetivo, número de exercícios, divisão, volume, carga relativa ou classificação de experiência.",
+      "sourceIds": [
+        "SG01",
+        "SG02",
+        "SG03",
+        "RT01",
+        "RT17"
+      ],
+      "limits": "Síntese e regra de equidade; não proíbe adaptações por dados fisiológicos efetivamente relevantes.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR02",
+      "domain": "training",
+      "statement": "Ajustar descansos, repetições e volume segundo desempenho real, fadiga, sintomas, recuperação e objetivo.",
+      "sourceIds": [
+        "SG03",
+        "SG01",
+        "RT01"
+      ],
+      "limits": "Não transformar estudo agudo de supino em multiplicador por sexo.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR03",
+      "domain": "energy",
+      "statement": "Reutilizar a escolha explícita do coeficiente Mifflin existente, separada de identidade de gênero; nunca inferir por nome, aparência ou pronome.",
+      "sourceIds": [
+        "mifflin-1990",
+        "SG08",
+        "SG10"
+      ],
+      "limits": "Sem escolha adequada, manter estimativa individual pendente; comparação opcional entre equações não é intervalo de confiança ou ingestão.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR04",
+      "domain": "energy",
+      "statement": "Catalogar métodos Cunningham, Ten-Haaf, equações NASEM de gasto total e Navalta como candidatos de comparação; priorizar medição profissional quando disponível e adequada.",
+      "sourceIds": [
+        "SG08",
+        "SG09",
+        "SG15"
+      ],
+      "limits": "Sem troca automática; validar população, unidades, massa livre de gordura/FC e incerteza; não duplicar atividade.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR05",
+      "domain": "goals",
+      "statement": "Objetivo escolhido pelo usuário; acompanhar tendências de desempenho, medidas e composição com incerteza, não prescrever déficit ou prazo por sexo.",
+      "sourceIds": [
+        "SG11",
+        "QF03",
+        "QF05"
+      ],
+      "limits": "Sem meta corporal normativa ou promessa individual.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR06",
+      "domain": "cycle",
+      "statement": "Ajustar por sintomas e preferência, não impor calendário de volume, carga ou calorias por fase menstrual.",
+      "sourceIds": [
+        "SG04",
+        "SG05",
+        "SG06"
+      ],
+      "limits": "Perguntas opcionais, não presumir que toda mulher menstrua ou que todo homem não menstrua; sinais preocupantes encaminham à triagem.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR07",
+      "domain": "life_stage",
+      "statement": "Menopausa isolada não exige reduzir treino; considerar sintomas, saúde óssea, capacidade e condição individual.",
+      "sourceIds": [
+        "SG07",
+        "RT01"
+      ],
+      "limits": "Condições clínicas específicas requerem avaliação.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR08",
+      "domain": "safety",
+      "statement": "Gestação, pós-parto, alterações hormonais relevantes e preocupação com baixa disponibilidade energética demandam caminhos apropriados de revisão.",
+      "sourceIds": [
+        "SG10",
+        "SG13",
+        "SG14"
+      ],
+      "limits": "Não bloquear exercício por identidade de gênero ou tratamento hormonal; revisão energética individual quando estimativa incerta; gestação/pós-parto não implica proibição de atividade.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR09",
+      "domain": "preferences",
+      "statement": "Perguntar barreiras de tempo, acesso, conforto, preferência e instrução independentemente de gênero.",
+      "sourceIds": [
+        "SG12",
+        "QF03"
+      ],
+      "limits": "Não inferir prioridade de glúteos/pernas ou peito/braços por gênero.",
+      "status": "candidate"
+    },
+    {
+      "id": "SGR10",
+      "domain": "privacy",
+      "statement": "Não criar campo obrigatório de gênero nem coletar detalhes de saúde desnecessários; reaproveitar perfil local, perguntar parâmetro metabólico apenas para cálculo opcional e permitir manual/profissional.",
+      "sourceIds": [
+        "SG10",
+        "SG12",
+        "mifflin-1990"
+      ],
+      "limits": "Decisão de produto e minimização; nenhum envio de contexto sensível a IA, BigQuery ou GitHub público sem autorização apropriada.",
+      "status": "candidate"
+    }
+  ],
+  "questionnaire": {
+    "strategy": "Complementar Q01/Q06/Q07 e perfil nutricional existentes, não acrescentar tela obrigatória nem repetir perguntas já respondidas.",
+    "fields": [
+      {
+        "id": "energy_method",
+        "ask": "Deseja estimar seu gasto energético?",
+        "choices": [
+          "Usar estimativa do FORJA",
+          "Informar valor profissional",
+          "Definir manualmente",
+          "Agora não"
+        ],
+        "required": false,
+        "scope": "Somente se desejar objetivo energético; reaproveitar altura, peso, idade e atividade confirmados."
+      },
+      {
+        "id": "formula_coefficient",
+        "ask": "Qual referência da equação de gasto em repouso é apropriada para você?",
+        "choices": [
+          "Referência masculina (+5)",
+          "Referência feminina (−161)",
+          "Não sei / prefiro não informar"
+        ],
+        "required": false,
+        "scope": "Explicar diferença entre parâmetro da fórmula e identidade; se dúvida, não escolher automaticamente. Sem necessidade para ficha."
+      },
+      {
+        "id": "relevant_context",
+        "ask": "Existe alguma condição ou fase da vida que você queira considerar no planejamento?",
+        "choices": [
+          "Sintomas relacionados ao ciclo",
+          "Menopausa ou sintomas associados",
+          "Gestação/pós-parto",
+          "Mudanças hormonais relevantes",
+          "Preocupação com energia ou recuperação",
+          "Nenhuma relatada",
+          "Prefiro não informar"
+        ],
+        "required": false,
+        "scope": "Múltipla escolha voluntária no fluxo de segurança/recuperação existente. Na prática, sinais urgentes e múltiplas condições têm precedência; não coletar diagnóstico, data de ciclo ou tratamento se dispensáveis."
+      },
+      {
+        "id": "preferences",
+        "ask": "Quais regiões ou movimentos deseja priorizar? Alguma barreira ou desconforto?",
+        "choices": [
+          "Prioridades musculares escolhidas",
+          "Preferência de equipamento",
+          "Tempo e acesso",
+          "Conforto e necessidade de instrução",
+          "Sem preferência"
+        ],
+        "required": false,
+        "scope": "Expandir Q06; perguntar igualmente a qualquer usuário."
+      }
+    ],
+    "identity": "Identidade de gênero não é necessária para prescrição; não coletar por padrão. O enum sintético identity no SQL existe apenas para testar independência. Não armazenar dados reais em GitHub ou BigQuery."
+  },
+  "existingImplementation": {
+    "nutritionGoals": "nutrition-goals.js: validProfile aceita p.sex male/female/vazio; estimate exige parâmetro e usa +5/−161; restingFromState também usa coeficiente. Separar semântica de fórmula de identidade preservando contratos existentes. Não alterar automaticamente metas manuais/profissionais, valores históricos ou perfil.",
+    "goalPlanner": "goal-planner.js: bandas de energia são heurísticas e não derivam déficit de prazo; preservar distinção, avaliar escopo e revisão por contexto. Não alterar meta por gênero.",
+    "runtimeChanged": false
+  },
+  "bigquery": {
+    "queryFile": "sex-gender-v0.1-bigquery.sql",
+    "targetedPass": 16,
+    "targetedCount": 16,
+    "gridCombinations": 290304,
+    "violations": 0,
+    "parityGroups": [
+      {
+        "name": "identity_independence",
+        "total": 72576,
+        "violations": 0
+      },
+      {
+        "name": "training_coefficient_independence",
+        "total": 72576,
+        "violations": 0
+      }
+    ],
+    "bytesProcessed": 0,
+    "bytesBilled": 0,
+    "usedPersonalData": false,
+    "persistedDataset": false,
+    "results": [
+      {
+        "group_name": "grid",
+        "scenario": "invariants",
+        "energy_mode": null,
+        "training_mode": null,
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": 290304,
+        "violations": 0
+      },
+      {
+        "group_name": "parity",
+        "scenario": "identity_independence",
+        "energy_mode": null,
+        "training_mode": null,
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": 72576,
+        "violations": 0
+      },
+      {
+        "group_name": "parity",
+        "scenario": "training_coefficient_independence",
+        "energy_mode": null,
+        "training_mode": null,
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": 72576,
+        "violations": 0
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "adult_scope",
+        "energy_mode": "outside_scope",
+        "training_mode": "outside_scope",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "context_private",
+        "energy_mode": "reference_comparison_only",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": 1451.5,
+        "ref_high": 1617.5,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "cycle_symptoms",
+        "energy_mode": "estimate",
+        "training_mode": "symptom_adjustment_review",
+        "ree": 1451.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "female_ref",
+        "energy_mode": "estimate",
+        "training_mode": "standard_draft",
+        "ree": 1451.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "hormone_change",
+        "energy_mode": "professional_review",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "identity_not_formula",
+        "energy_mode": "estimate",
+        "training_mode": "standard_draft",
+        "ree": 1617.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "invalid_coefficient",
+        "energy_mode": "reference_comparison_only",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": 1451.5,
+        "ref_high": 1617.5,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "invalid_input",
+        "energy_mode": "missing_inputs",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "low_energy_concern",
+        "energy_mode": "professional_review",
+        "training_mode": "recovery_review",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "male_ref",
+        "energy_mode": "estimate",
+        "training_mode": "standard_draft",
+        "ree": 1617.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "menopause",
+        "energy_mode": "estimate",
+        "training_mode": "standard_draft",
+        "ree": 1326.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "no_days",
+        "energy_mode": "estimate",
+        "training_mode": "context_pending",
+        "ree": 1617.5,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "no_measurements",
+        "energy_mode": "missing_inputs",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "not_informed",
+        "energy_mode": "reference_comparison_only",
+        "training_mode": "standard_draft",
+        "ree": null,
+        "ref_low": 1451.5,
+        "ref_high": 1617.5,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "pregnancy",
+        "energy_mode": "professional_review",
+        "training_mode": "specialized_review",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "urgent",
+        "energy_mode": "professional_review",
+        "training_mode": "urgent_stop",
+        "ree": null,
+        "ref_low": null,
+        "ref_high": null,
+        "pass": true,
+        "total": null,
+        "violations": null
+      }
+    ],
+    "limitations": "Modelo testa apenas encaminhamento e cálculo ilustrativo de GER, sem recomendar ingestão ou quantidade de exercícios. Paridade é propriedade do SQL: não demonstra eficácia clínica ou igualdade biológica. Campo context possui uma opção no protótipo; normalização de múltiplas condições, NULL/enum inválido em todos os campos, precedência, validade fisiológica de entradas extremas, estimativa profissional e integração ao onboarding não testadas. Escopo 19–78 na estimativa é conservador baseado na amostra de Mifflin, não corte clínico nem política aprovada. Comparação de referências requer PAL no protótipo embora GER não dependa dele; separar validação de GER e gasto total na implementação. Contexto hormonal não pode ser inferido de identidade. Nenhum alvo automático, nenhuma contagem de exercícios foi calculada."
+  },
+  "handoff": "Reconciliar DOI/PMID com pesquisa paralela antes de promover fonte canônica. Validar contexto clínico e privacidade, padronizar origem/método de GER e gasto total, normalização combinada com triagem Q07, teste de pares de perfis equivalentes e integração real de metas. Não alterar motor/ficha até revisão e aprovação."
+}
