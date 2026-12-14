@@ -8,6 +8,8 @@
   const ANATOMY = root.ForjaExerciseAnatomy || (node ? require('./exercise-anatomy.js') : null);
   const CARDIO = root.ForjaCardio || (node ? require('./cardio.js') : null);
   const REGIONS = root.ForjaMuscleBody || (node ? require('./muscle-body.js') : null);
+  const sideAdapter = () => root.ForjaUnilateralEntry || (node ? require('./unilateral-entry.js') : null);
+  const hasSide = entry => !!entry && Object.hasOwn(entry, 'sideSeries');
   const validDate = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
     !Number.isNaN(Date.parse(day + 'T12:00:00Z')) && new Date(day + 'T12:00:00Z').toISOString().slice(0, 10) === day;
   const fmt = n => Number(n).toLocaleString('pt-BR', {maximumFractionDigits: 2});
@@ -38,11 +40,41 @@
     if (!session || !Array.isArray(session.entries)) return null;
     const catalog = new Map((Array.isArray(state.exercises) ? state.exercises : []).map(ex => [ex.id, ex]));
     const loadChoices = [], regions = new Map(), missing = new Set();
+    const sideChoices = [];
+    const sideStats = {completePairs:0,partialPairs:0,workSetsBySide:{left:0,right:0}};
+    const sideIds = new Set(session.entries.filter(hasSide).map(entry => entry.id));
+    const skipped = new Set((Array.isArray(session.skipped)?session.skipped:[]).map(row => typeof row==='string'?row:row?.id));
+    if ([...sideIds].some(id => skipped.has(id) || session.entries.filter(entry => entry?.id === id).length !== 1)) return null;
     const allRegions = REGIONS?.regions || [];
     for (let i = 0; i < session.entries.length; i++) {
       const entry = session.entries[i];
       const ex = catalog.get(entry?.id);
-      const sets = SETS?.workSets?.(entry) || [];
+      const sets = hasSide(entry) ? [] : SETS?.workSets?.(entry) || [];
+      let count = sets.length;
+      if (hasSide(entry)) {
+        const adapter = sideAdapter();
+        const q = !entry.skipped && entry.status!=='skipped' && adapter?.inspect(entry,'saved');
+        if (!q?.ok || q.mode!=='side') return null;
+        const h = adapter.sideHistory(entry);
+        if (!h?.ok || !h.bySide) return null;
+        const {side,context} = q;
+        sideStats.completePairs += side.completePairs; sideStats.partialPairs += side.partialPairs;
+        count = side.completePairs;
+        for (const k of ['left','right']) {
+          sideStats.workSetsBySide[k] += side.bySide[k].workSets;
+          const direction = k==='left'?'esquerdo':'direito';
+          const sideLabel = context.sideMeaning==='direction' ? 'Direção '+(k==='left'?'esquerda':'direita') :
+            context.sideMeaning==='alternating' ? 'Referência: lado '+direction : 'Lado '+direction;
+          for (const [j,row] of h.bySide[k].entries()) {
+            const loadLabel = SETS?.allowsZero?.(entry) ? (row.load===0?'Peso do corpo':'+'+fmt(row.load)+' kg adicionais') : fmt(row.load)+' '+context.unit;
+            const resultLabel = row.result+(context.resultKind==='seconds'?' s':' rep.');
+            const name = short(ex?.name || entry.id);
+            sideChoices.push({key:'side:'+i+':'+k+':'+j,exerciseId:entry.id,name,side:k,sideMeaning:context.sideMeaning,
+              slotId:row.slotId,load:row.load,unit:context.unit,result:row.result,resultKind:context.resultKind,
+              label:name+' · '+sideLabel+' · '+loadLabel+' × '+resultLabel});
+          }
+        }
+      }
       const bodyweight = !!SETS?.allowsZero?.(entry);
       for (let j = 0; j < sets.length; j++) {
         const set = sets[j];
@@ -52,13 +84,13 @@
           unit: ex?.unit || 'kg', repPerSide: !!ex?.repPerSide,
           bodyweight, label: '', index: i, setIndex: j});
       }
-      if (!sets.length) continue;
+      if (!count) continue;
       const anatomy = ANATOMY?.describe?.(entry.id);
       if (!anatomy) { missing.add(entry.id); continue; }
       const primary = new Set(anatomy.main || []);
-      for (const id of primary) regions.set(id, (regions.get(id) || 0) + sets.length);
+      for (const id of primary) regions.set(id, (regions.get(id) || 0) + count);
       for (const id of anatomy.assist || []) if (!primary.has(id))
-        regions.set(id, (regions.get(id) || 0) + sets.length * 0.5);
+        regions.set(id, (regions.get(id) || 0) + count * 0.5);
     }
     for (const item of loadChoices) item.label = item.name + ' · ' + labelSet(item);
     // Comparing numbers across machines/halter units is a display heuristic only.
@@ -81,7 +113,12 @@
     return {sessionId: session.id, day: validDate(session.day) ? session.day : '',
       planId: session.planId, loadChoices, largest, cardio: cardioChoices,
       cardioTotal: cardio.totalMinutes, cardioTop, weekDays: showWeeks,
-      regions: rows, mainRegions: main, mapCoverageMissing: [...missing], hasMuscles: main.length > 0,
+      regions: rows, mainRegions: main, mapCoverageMissing: [...missing],
+      // The existing sticker does not understand partial-side coverage. Until
+      // S1 opts in explicitly, don't export a misleading symmetric map. Side
+      // choices also stay out of loadChoices/largest and are never auto-picked.
+      sideChoices, sideStats, mapCoveragePartial: sideStats.partialPairs > 0,
+      hasMuscles: main.length > 0 && sideStats.partialPairs === 0,
       preferredView: view, stairRegions: cardioChoices.some(row => row.type === 'escada') ? ['quadriceps','glutes','calves'] : [],
       summaryValid: true};
   }
