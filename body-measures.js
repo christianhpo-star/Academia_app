@@ -208,7 +208,22 @@
     return [...new Set([...(state?.weights||[]).filter(r=>r&&!r.initial&&known(Number(r.weight),30,350)),...(state?.bodyMeasurements||[]).filter(validRecord),...(state?.bioimpedance||[]).filter(validBioRecord),...(state?.healthReadings||[]).filter(r=>r?.kind==='bodyFat'||r?.kind==='basal')].map(r=>r.date).filter(d=>validDate(d)&&d<=day))].sort().reverse();
   }
 
+  // Independent display-only axes; null means unavailable, not zero tissue.
+  // Fixed illustrative ranges are not clinical thresholds or body-type scores.
+  function compositionVisual(model,simulation=null){
+    const axis=(id,lo,hi)=>{
+      const reading=model?.metrics?.[id];
+      const simulated=simulation!==null&&Object.hasOwn(simulation,id);
+      const value=simulated?simulation[id]:reading?.value;
+      const field=BIO_BY_ID[id];
+      if(!known(value,field.min,field.max))return {value:null,level:null,date:null,source:null};
+      return {value,level:Math.max(0,Math.min(1,(value-lo)/(hi-lo))),date:simulated?null:reading.date||null,source:simulated?'Simulação':reading.source||null};
+    };
+    const fat=axis('bodyFatPercent',5,50),muscle=axis('skeletalMuscleKg',15,60);
+    return {fat,muscle,illustrative:true,simulated:simulation!==null};
+  }
+
   const fmt=value=>typeof value==='number' ? new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(value)+' cm':'—';
-  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview,silhouette,evaluationDates};
+  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview,silhouette,evaluationDates,compositionVisual};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaBodyMeasures;
 })(typeof window!=='undefined'?window:globalThis);

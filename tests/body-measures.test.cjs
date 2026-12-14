@@ -87,3 +87,19 @@ test('simulated silhouette is ephemeral and requires a measured reference',()=>{
   assert.ok(sim.now.weight>1&&sim.now.abdomen>1);assert.equal(sim.now.armLeft,1);
   assert.equal(B.silhouette(state,day).changed,false);assert.equal(JSON.stringify(state),saved);
 });
+
+test('composition illustration keeps fat and muscle independent and missing neutral',()=>{
+ const B=require('../body-measures.js');
+ const model={metrics:{bodyFatPercent:{value:35,date:'2026-12-01',source:'Galaxy Watch · manual'},skeletalMuscleKg:{value:45,date:'2026-12-02',source:'Galaxy Watch · manual'}}};
+ const saved=JSON.stringify(model),both=B.compositionVisual(model);
+ assert.ok(both.fat.level>.5&&both.muscle.level>.5);
+ for(const f of [8,40])for(const m of [20,55]){
+  const x=B.compositionVisual(model,{bodyFatPercent:f,skeletalMuscleKg:m});
+  assert.equal(x.fat.level,(f-5)/45);assert.equal(x.muscle.level,(m-15)/45);
+  assert.equal(x.fat.date,null);assert.equal(x.simulated,true);
+ }
+ assert.equal(B.compositionVisual({}).fat.level,null);
+ assert.equal(B.compositionVisual(model,{skeletalMuscleKg:NaN}).muscle.level,null);
+ assert.equal(B.compositionVisual(model,{bodyFatPercent:75}).fat.level,1);
+ assert.equal(JSON.stringify(model),saved);
+});
