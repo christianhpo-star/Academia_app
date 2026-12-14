@@ -127,8 +127,8 @@ def render(browser, files, platform, width, seed, output, require_cp4=True):
         shot('09-historico')
         p.locator('.top-settings').click()
         fold = p.locator('[data-settings-fold="health"]')
-        if not fold.evaluate('e=>e.open'): fold.locator('summary').click()
-        shot('10-ajustes-saude', fold.locator('summary'))
+        if not fold.evaluate('e=>e.open'): fold.locator('summary').first.click()
+        shot('10-ajustes-saude', fold.locator('summary').first)
         after = json.loads(p.evaluate('localStorage.getItem(' + json.dumps(DRAFT) + ')'))
         assert before['draft']['entries'] == after['draft']['entries'], 'Synthetic workout changed during navigation'
         assert not errors, 'Browser script errors'
