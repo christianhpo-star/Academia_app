@@ -1,0 +1,979 @@
+{
+  "schemaVersion": 1,
+  "locale": "pt-BR",
+  "status": "approved-editorial-candidate",
+  "source": "100 pares de título/mensagem aprovados por Christian na conversa de notificações; 63 de parceiro e 37 de ferraria. Identificadores/eventos/tons são metadados candidatos para N1, não contrato do runtime.",
+  "motto": "Força em construção",
+  "integration": {
+    "plan": "Issue #100, comentário 7694997989",
+    "base": "aa01d9071be9edec7e87c3a5f5b8578e367c59ec",
+    "mascot": "Adiado para próxima etapa; nenhuma imagem ou personagem criado.",
+    "rules": [
+      "Reutilizar o plano N1 e Ajustes > Rotina e notificações; não ativar notificações, pedir permissões ou criar novo agendador a partir deste catálogo isolado.",
+      "Tom direto usa os lembretes funcionais neutros já aprovados/contratados; motivador, humor e drama são preferências explícitas, drama nunca padrão. Sem aumentar a frequência após silêncio ou inatividade; possibilidade de desativar por categoria e adiar.",
+      "Rotação por evento, tom permitido e ID; evitar repetir título/variante recente; mensagens raras e incentivo espontâneo somente por opção explícita e dentro do orçamento de notificações configurado.",
+      "Treino, Muay Thai e refeição pendentes exigem planejamento aplicável e estado confiável atualizado; cancelar após confirmação. Sem estado atualizado, usar texto neutro que não presume ausência. Nunca inferir ingestão de alimento, treino realizado ou falta de adesão. A variante refeicao_confirmada_sem_registro só é elegível com confirmação explícita; se não houver esse sinal, não usar.",
+      "Descanso apenas quando planejado; não cobrar treino em descanso, lesão, pausa ou mudança de plano. Recordes exigem comparação válida confirmada, sessão concluída exige recibo de gravação, resumo semanal exige dados confirmados e não soma Health Connect a registro manual duplicado.",
+      "Rotina somente em horários e itens configurados pelo usuário. Texto genérico na tela bloqueada por padrão; nenhuma dose, reposição, recomendação clínica ou confirmação de consumo pela notificação.",
+      "Sem zombar de aparência, peso, calorias, doença ou descanso; sem culpa, ameaça ou pressão por sequência. Brincadeiras dramáticas são opcionais e não devem aparecer como cobrança após rejeição/adiamento. Frases figurativas de surpresa são ficção/humor, não inferências nem contadores reais.",
+      "Ações e roteamento, canais, silêncio, permissões e testes Android permanecem sob o plano N1; não modificar fichas, histórico ou armazenamento. Preservar nomes e dados privados no aparelho."
+    ]
+  },
+  "counts": {
+    "parceiro": 63,
+    "ferraria": 37
+  },
+  "messages": [
+    {
+      "id": "N1-001",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "O halter perguntou de você",
+      "body": "O que eu respondo?"
+    },
+    {
+      "id": "N1-002",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Temos um encontro",
+      "body": "Eu, você e algumas séries."
+    },
+    {
+      "id": "N1-003",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Você vem sempre aqui?",
+      "body": "Ultimamente, espero que sim."
+    },
+    {
+      "id": "N1-004",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Sentiu minha falta?",
+      "body": "Porque eu já estava preparando seu treino."
+    },
+    {
+      "id": "N1-005",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Alô, atleta?",
+      "body": "Seu treino está tentando entrar em contato."
+    },
+    {
+      "id": "N1-006",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Não quero parecer carente",
+      "body": "Mas adoraria registrar um treino seu hoje."
+    },
+    {
+      "id": "N1-007",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Um pequeno problema",
+      "body": "Eu organizei seu treino, mas ainda não consigo levantar os pesos por você."
+    },
+    {
+      "id": "N1-008",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Operação sair do sofá",
+      "body": "A missão está disponível. Você aceita?"
+    },
+    {
+      "id": "N1-009",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Vim em paz",
+      "body": "E com uma sugestão de treino."
+    },
+    {
+      "id": "N1-010",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Minha função é lembrar",
+      "body": "A sua é decidir se vamos treinar hoje."
+    },
+    {
+      "id": "N1-011",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Estou sendo ignorado?",
+      "body": "Tudo bem. Vou fingir que não percebi.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-012",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Diário de uma FORJA abandonada",
+      "body": "Querido diário, hoje ainda não registramos nenhum treino.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-013",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Preciso de atenção",
+      "body": "Não tenho sentimentos, mas tenho notificações.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-014",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Uma notícia preocupante",
+      "body": "Os halteres estão começando a criar vínculos com outras pessoas.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-015",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Estamos em uma relação complicada",
+      "body": "Eu preparo o treino. Você visualiza a notificação.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-016",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "O retorno da lenda",
+      "body": "O próximo episódio da sua evolução está disponível.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-017",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Não sei lidar com saudade",
+      "body": "Por isso desenvolvi esta notificação.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-018",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Manifestação dos halteres",
+      "body": "Eles reivindicam melhores condições de utilização.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-019",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Sem querer interromper",
+      "body": "Mas seu personagem principal tem uma missão hoje.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-020",
+      "category": "treino",
+      "theme": "parceiro",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Fui programado para insistir",
+      "body": "Felizmente, você pode me silenciar nos Ajustes.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-021",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "recorde_confirmado",
+      "tone": "humor",
+      "title": "Você está ficando perigoso",
+      "body": "Novo recorde registrado."
+    },
+    {
+      "id": "N1-022",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "humor",
+      "title": "Respeitem o protagonista",
+      "body": "Mais um treino concluído."
+    },
+    {
+      "id": "N1-023",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "motivador",
+      "title": "O arco de evolução começou",
+      "body": "Cada sessão acrescenta um capítulo à sua história."
+    },
+    {
+      "id": "N1-024",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "humor",
+      "title": "Atualização de personagem",
+      "body": "Experiência adquirida com mais um treino."
+    },
+    {
+      "id": "N1-025",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "recorde_confirmado",
+      "tone": "humor",
+      "title": "Isso merece uma trilha sonora",
+      "body": "Você acaba de superar uma marca pessoal."
+    },
+    {
+      "id": "N1-026",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "humor",
+      "title": "A FORJA está orgulhosa",
+      "body": "Se eu tivesse braços, estaria aplaudindo."
+    },
+    {
+      "id": "N1-027",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "motivador",
+      "title": "Progresso desbloqueado",
+      "body": "O seu esforço está ficando registrado."
+    },
+    {
+      "id": "N1-028",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "recorde_confirmado",
+      "tone": "humor",
+      "title": "A concorrência está preocupada",
+      "body": "A concorrência é você de ontem."
+    },
+    {
+      "id": "N1-029",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "motivador",
+      "title": "De grão em grão",
+      "body": "De série em série, também."
+    },
+    {
+      "id": "N1-030",
+      "category": "conquista",
+      "theme": "parceiro",
+      "event": "sessao_concluida",
+      "tone": "humor",
+      "title": "Absolutamente cinema",
+      "body": "Mais uma sessão concluída."
+    },
+    {
+      "id": "N1-031",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "almoco_programado_sem_registro",
+      "tone": "humor",
+      "title": "CSI: Alimentação",
+      "body": "Estamos investigando o desaparecimento do registro do almoço."
+    },
+    {
+      "id": "N1-032",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_confirmada_sem_registro",
+      "tone": "drama",
+      "title": "O prato depôs contra você",
+      "body": "Ele disse que foi consumido, mas não registrado.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-033",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "Temos uma testemunha",
+      "body": "A geladeira sabe de tudo."
+    },
+    {
+      "id": "N1-034",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "drama",
+      "title": "Você comeu sem me contar?",
+      "body": "Essa relação precisa de mais comunicação.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-035",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "almoco_programado_sem_registro",
+      "tone": "humor",
+      "title": "A fofoca nutricional do dia",
+      "body": "Conte-me o que teve no almoço."
+    },
+    {
+      "id": "N1-036",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "Não sou fiscal de prato",
+      "body": "Só gosto de manter seus registros organizados."
+    },
+    {
+      "id": "N1-037",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "O mistério da última refeição",
+      "body": "Ajude a FORJA a solucionar esse caso."
+    },
+    {
+      "id": "N1-038",
+      "category": "alimentacao",
+      "theme": "parceiro",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "Alimente o atleta",
+      "body": "E, se puder, alimente também o banco de registros."
+    },
+    {
+      "id": "N1-039",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Sofá liberado",
+      "body": "Hoje ele é oficialmente um equipamento de recuperação."
+    },
+    {
+      "id": "N1-040",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "motivador",
+      "title": "Até o aço precisa esfriar",
+      "body": "Aproveite seu descanso."
+    },
+    {
+      "id": "N1-041",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Modo manutenção",
+      "body": "O protagonista também precisa recuperar energia."
+    },
+    {
+      "id": "N1-042",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Treino de hoje: existir",
+      "body": "Seu descanso está planejado. Aproveite."
+    },
+    {
+      "id": "N1-043",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "lembrete_sono_opt_in",
+      "tone": "humor",
+      "title": "Inimigo número um",
+      "body": "Dormir tarde quando você queria dormir cedo.",
+      "rare": true
+    },
+    {
+      "id": "N1-044",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Não somos máquinas",
+      "body": "Quer dizer, eu sou. Você não."
+    },
+    {
+      "id": "N1-045",
+      "category": "recuperacao",
+      "theme": "parceiro",
+      "event": "descanso_planejado",
+      "tone": "motivador",
+      "title": "O descanso entrou no chat",
+      "body": "E merece ser respeitado."
+    },
+    {
+      "id": "N1-046",
+      "category": "rotina",
+      "theme": "parceiro",
+      "event": "rotina_programada",
+      "tone": "humor",
+      "title": "Missão cotidiana",
+      "body": "Confira seu lembrete de rotina.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-047",
+      "category": "rotina",
+      "theme": "parceiro",
+      "event": "rotina_programada",
+      "tone": "motivador",
+      "title": "Pequeno ritual diário",
+      "body": "Você tem um lembrete programado.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-048",
+      "category": "rotina",
+      "theme": "parceiro",
+      "event": "suplemento_programado",
+      "tone": "humor",
+      "title": "Inventário do protagonista",
+      "body": "Confira sua suplementação de hoje.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-049",
+      "category": "rotina",
+      "theme": "parceiro",
+      "event": "rotina_programada",
+      "tone": "humor",
+      "title": "Memorizar é opcional",
+      "body": "Afinal, você me criou para lembrar dessas coisas.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-050",
+      "category": "rotina",
+      "theme": "parceiro",
+      "event": "rotina_programada",
+      "tone": "humor",
+      "title": "Assistente de memória ativado",
+      "body": "Está na hora do lembrete que você configurou.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-051",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_planejado_pendente",
+      "tone": "humor",
+      "title": "Modo guerreiro ativado",
+      "body": "Tem Muay Thai na sua programação."
+    },
+    {
+      "id": "N1-052",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_planejado_pendente",
+      "tone": "humor",
+      "title": "O saco de pancadas está tranquilo",
+      "body": "Por enquanto."
+    },
+    {
+      "id": "N1-053",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_planejado_pendente",
+      "tone": "motivador",
+      "title": "Hoje tem luta",
+      "body": "E seu adversário é a própria evolução."
+    },
+    {
+      "id": "N1-054",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_planejado_pendente",
+      "tone": "humor",
+      "title": "Hora de negociar",
+      "body": "Seus punhos e o saco de pancadas têm assuntos pendentes."
+    },
+    {
+      "id": "N1-055",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_concluido",
+      "tone": "motivador",
+      "title": "Mais um round",
+      "body": "Cada treino faz parte da sua trajetória."
+    },
+    {
+      "id": "N1-056",
+      "category": "muay_thai",
+      "theme": "parceiro",
+      "event": "muay_thai_planejado_pendente",
+      "tone": "humor",
+      "title": "Enredo de anime detectado",
+      "body": "Treinamento do protagonista disponível."
+    },
+    {
+      "id": "N1-057",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Notificação misteriosa",
+      "body": "Não tenho nada urgente. Só estou torcendo por você.",
+      "rare": true
+    },
+    {
+      "id": "N1-058",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Pesquisa interna",
+      "body": "100% das FORJAS entrevistadas acreditam no seu potencial. Amostra: uma FORJA.",
+      "rare": true
+    },
+    {
+      "id": "N1-059",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "motivador",
+      "title": "Comunicado oficial",
+      "body": "Você não precisa ser perfeito para continuar evoluindo.",
+      "rare": true
+    },
+    {
+      "id": "N1-060",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Confissão",
+      "body": "Eu adoro quando você registra um novo recorde.",
+      "rare": true
+    },
+    {
+      "id": "N1-061",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Meu sonho",
+      "body": "Ter braços para treinar com você.",
+      "rare": true
+    },
+    {
+      "id": "N1-062",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "motivador",
+      "title": "Spoiler",
+      "body": "A evolução não acontece de uma hora para outra.",
+      "rare": true
+    },
+    {
+      "id": "N1-063",
+      "category": "surpresa",
+      "theme": "parceiro",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Erro 404",
+      "body": "Desistência não encontrada.",
+      "rare": true
+    },
+    {
+      "id": "N1-064",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "A fornalha está acesa",
+      "body": "Só falta você aparecer."
+    },
+    {
+      "id": "N1-065",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "O martelo perguntou de você",
+      "body": "Disse que está se sentindo pouco utilizado."
+    },
+    {
+      "id": "N1-066",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Fofoca da ferraria",
+      "body": "A bigorna está achando que você esqueceu dela."
+    },
+    {
+      "id": "N1-067",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Comunicado da gerência",
+      "body": "A ferraria está operando com excesso de saudade.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-068",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Ferro parado enferruja",
+      "body": "Mas fique tranquilo, também sabemos respeitar os dias de descanso.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-069",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Reunião de emergência",
+      "body": "O martelo e a bigorna solicitaram sua presença."
+    },
+    {
+      "id": "N1-070",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "A ferraria está silenciosa",
+      "body": "Até demais para o meu gosto.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-071",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Atualização do ferreiro",
+      "body": "Continuo sem braços. Ainda preciso da sua ajuda."
+    },
+    {
+      "id": "N1-072",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "drama",
+      "title": "Acendi a fornalha",
+      "body": "Não me faça gastar carvão à toa.",
+      "explicitDramaOptIn": true
+    },
+    {
+      "id": "N1-073",
+      "category": "treino",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "humor",
+      "title": "Procura-se aprendiz de ferreiro",
+      "body": "Experiência adquirida a cada treino."
+    },
+    {
+      "id": "N1-074",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "incentivo_opt_in",
+      "tone": "motivador",
+      "title": "Forjado, não encontrado",
+      "body": "O progresso é construído, não descoberto.",
+      "rare": true
+    },
+    {
+      "id": "N1-075",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "incentivo_opt_in",
+      "tone": "motivador",
+      "title": "Mais uma faísca",
+      "body": "Pequenos esforços também iluminam grandes jornadas.",
+      "rare": true
+    },
+    {
+      "id": "N1-076",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "treino_planejado_pendente",
+      "tone": "motivador",
+      "title": "A próxima martelada",
+      "body": "Mais uma oportunidade de construir sua força."
+    },
+    {
+      "id": "N1-077",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "incentivo_opt_in",
+      "tone": "motivador",
+      "title": "Aço em transformação",
+      "body": "Seu potencial não é uma forma definitiva.",
+      "rare": true
+    },
+    {
+      "id": "N1-078",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "sessao_concluida",
+      "tone": "motivador",
+      "title": "A FORJA reconhece seu esforço",
+      "body": "Mais uma sessão concluída."
+    },
+    {
+      "id": "N1-079",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "incentivo_opt_in",
+      "tone": "motivador",
+      "title": "Uma obra em construção",
+      "body": "Não precisamos terminar tudo hoje.",
+      "rare": true
+    },
+    {
+      "id": "N1-080",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "incentivo_opt_in",
+      "tone": "motivador",
+      "title": "O fogo da constância",
+      "body": "Não precisa ser intenso o tempo todo. Precisa continuar existindo.",
+      "rare": true
+    },
+    {
+      "id": "N1-081",
+      "category": "incentivo",
+      "theme": "ferraria",
+      "event": "recorde_confirmado",
+      "tone": "motivador",
+      "title": "Lenda em fabricação",
+      "body": "Novo recorde pessoal registrado."
+    },
+    {
+      "id": "N1-082",
+      "category": "alimentacao",
+      "theme": "ferraria",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "Abasteça a fornalha",
+      "body": "Lembre-se de registrar sua alimentação."
+    },
+    {
+      "id": "N1-083",
+      "category": "alimentacao",
+      "theme": "ferraria",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "humor",
+      "title": "Cadê a matéria-prima?",
+      "body": "Que tal registrar sua última refeição?"
+    },
+    {
+      "id": "N1-084",
+      "category": "alimentacao",
+      "theme": "ferraria",
+      "event": "almoco_programado_sem_registro",
+      "tone": "humor",
+      "title": "O ferreiro também almoça",
+      "body": "Como foi sua refeição?"
+    },
+    {
+      "id": "N1-085",
+      "category": "alimentacao",
+      "theme": "ferraria",
+      "event": "suplemento_programado",
+      "tone": "humor",
+      "title": "Inventário da ferraria",
+      "body": "Confira seu lembrete de suplementação.",
+      "private": true,
+      "lockScreenBody": "Você tem um lembrete programado.",
+      "lockScreenTitle": "FORJA"
+    },
+    {
+      "id": "N1-086",
+      "category": "alimentacao",
+      "theme": "ferraria",
+      "event": "refeicao_programada_sem_registro",
+      "tone": "motivador",
+      "title": "Fogo sem combustível?",
+      "body": "Nutrir-se também faz parte da construção."
+    },
+    {
+      "id": "N1-087",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "motivador",
+      "title": "Até o aço precisa esfriar",
+      "body": "Respeite seu tempo de recuperação."
+    },
+    {
+      "id": "N1-088",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Fornalha em manutenção",
+      "body": "Hoje é seu descanso programado."
+    },
+    {
+      "id": "N1-089",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "motivador",
+      "title": "A arte da têmpera",
+      "body": "A recuperação também transforma."
+    },
+    {
+      "id": "N1-090",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "O martelo ganhou folga",
+      "body": "Aproveite seu dia de descanso."
+    },
+    {
+      "id": "N1-091",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "humor",
+      "title": "Fechamos para manutenção",
+      "body": "Até as melhores ferrarias precisam de pausas."
+    },
+    {
+      "id": "N1-092",
+      "category": "recuperacao",
+      "theme": "ferraria",
+      "event": "descanso_planejado",
+      "tone": "motivador",
+      "title": "Não precisa viver no fogo",
+      "body": "Seu corpo merece descansar."
+    },
+    {
+      "id": "N1-093",
+      "category": "conquista",
+      "theme": "ferraria",
+      "event": "recorde_confirmado",
+      "tone": "humor",
+      "title": "Faíscas por toda parte",
+      "body": "Novo recorde pessoal!"
+    },
+    {
+      "id": "N1-094",
+      "category": "conquista",
+      "theme": "ferraria",
+      "event": "resumo_semanal_disponivel",
+      "tone": "motivador",
+      "title": "Obra-prima em andamento",
+      "body": "Confira sua evolução semanal."
+    },
+    {
+      "id": "N1-095",
+      "category": "conquista",
+      "theme": "ferraria",
+      "event": "sessao_concluida",
+      "tone": "humor",
+      "title": "O ferreiro está emocionado",
+      "body": "Se eu tivesse olhos, estaria chorando."
+    },
+    {
+      "id": "N1-096",
+      "category": "conquista",
+      "theme": "ferraria",
+      "event": "resumo_semanal_disponivel",
+      "tone": "motivador",
+      "title": "Força em construção",
+      "body": "Mais uma semana registrada na sua trajetória."
+    },
+    {
+      "id": "N1-097",
+      "category": "surpresa",
+      "theme": "ferraria",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Greve na ferraria",
+      "body": "A bigorna reivindica melhores condições de entretenimento.",
+      "rare": true
+    },
+    {
+      "id": "N1-098",
+      "category": "surpresa",
+      "theme": "ferraria",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Segredo industrial",
+      "body": "Nosso método envolve constância, recuperação e uma quantidade absurda de boas intenções.",
+      "rare": true
+    },
+    {
+      "id": "N1-099",
+      "category": "surpresa",
+      "theme": "ferraria",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Relatório metalúrgico",
+      "body": "Detectamos potencial de evolução. Fonte: minha intuição de bigorna.",
+      "rare": true
+    },
+    {
+      "id": "N1-100",
+      "category": "surpresa",
+      "theme": "ferraria",
+      "event": "surpresa_opt_in",
+      "tone": "humor",
+      "title": "Diário do ferreiro",
+      "body": "Dia 247. Continuo tentando descobrir como levantar um halter sem ter braços.",
+      "rare": true
+    }
+  ]
+}
