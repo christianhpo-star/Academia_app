@@ -41,7 +41,7 @@ with sync_playwright() as p:
     assert not stored(page)['nutrition'].get('draft')
     # The home shortcut must work even if the last body chart was measures.
     page.locator('#nav [data-tab="progress"]').click()
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     page.locator('#nav [data-tab="home"]').click()
     page.locator('[data-action="home-weight-open"]').click()
     assert page.locator('#new-weight').is_visible()

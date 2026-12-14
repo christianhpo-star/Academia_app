@@ -270,7 +270,22 @@
     return {fat,muscle,illustrative:true,simulated:simulation!==null};
   }
 
+  // Only complete, actual manual readings provide both tissue axes in HC2.
+  // Keep both endpoints in the requested period; do not fill missing values
+  // from another date or use separate imported fat readings as a pair.
+  function compositionPair(state,day,days=30){
+    if(!validDate(day))return null;
+    const period=[7,30,90].includes(days)?days:30;
+    const start=new Date(day+'T12:00:00Z');start.setUTCDate(start.getUTCDate()+1-period);
+    const from=start.toISOString().slice(0,10);
+    const rows=recentBio((state?.bioimpedance||[]).filter(r=>validBioRecord(r)&&r.date>=from&&r.date<=day&&Object.hasOwn(r.values,'bodyFatPercent')&&Object.hasOwn(r.values,'skeletalMuscleKg')));
+    const unique=[...new Map(rows.map(r=>[r.date,r])).values()];
+    if(unique.length<2)return null;
+    const endpoint=r=>({date:r.date,visual:compositionVisual({metrics:Object.fromEntries(['bodyFatPercent','skeletalMuscleKg'].map(id=>[id,{value:r.values[id],date:r.date,source:'Galaxy Watch · manual'}]))})});
+    return {first:endpoint(unique.at(-1)),last:endpoint(unique[0])};
+  }
+
   const fmt=value=>typeof value==='number' ? new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(value)+' cm':'—';
-  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview,silhouette,evaluationDates,COMPOSITION_FIELDS,compositionVisual};
+  root.ForjaBodyMeasures={FIELDS,validDate,validRecord,validRecords,recent,findDay,upsert,merge,diff,fmt,BIO_FIELDS,validBioRecord,validBioRecords,upsertBio,mergeBio,recentBio,anchor,overview,silhouette,evaluationDates,COMPOSITION_FIELDS,compositionVisual,compositionPair};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaBodyMeasures;
 })(typeof window!=='undefined'?window:globalThis);

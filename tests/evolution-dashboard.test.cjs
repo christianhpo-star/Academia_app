@@ -100,12 +100,14 @@ test('measure chart switches from weight and preserves the original body-record 
  const previous=JSON.stringify(state.bodyMeasurements);
  const m=E.measuresModel(state,date,'chest');
  assert.equal(m.field.id,'chest');assert.equal(m.all.length,2);assert.equal(m.latest.value,104);
- const html=E.renderWeight(state,date,5,{chartMode:'measures',measureKey:'chest'});
- for(const label of ['Evolução corporal','Medidas','Peitoral','Registrar medidas','104 cm','evo-measure-field'])assert.ok(html.includes(label),label);
- assert.doesNotMatch(html,/Nenhuma pesagem disponível/);
+ require('../muscle-body.js');
+ const html=E.renderBodyExplorer(state,date,{selected:'chest'});
+ for(const label of ['Medidas','Peitoral','Registrar medida','104 cm','Histórico e gráfico'])assert.ok(html.includes(label),label);
+ assert.doesNotMatch(html,/evo-measure-field|evo-chart-selector/);
+ assert.match(html,/aria-label="Evolução de Peitoral/);
  assert.equal(JSON.stringify(state.bodyMeasurements),previous);
- const empty=E.renderWeight({...state,bodyMeasurements:[]},date,5,{chartMode:'measures'});
- assert.match(empty,/Sem medidas de abdômen/);
+ const empty=E.renderBodyExplorer({...state,bodyMeasurements:[]},date,{selected:'abdomen'});
+ assert.match(empty,/Sem registros comparáveis de abdômen/);
 });
 test('group volume counts only effective strength sets by exercise group and bounded dates',()=>{
  const state={exercises:[{id:'pull',group:'A'},{id:'bench',group:'B'},{id:'leg',group:'C'},{id:'hip',group:'D'}],sessions:[
@@ -165,11 +167,12 @@ test('compact body overview is contextual, preserves dates, and avoids duplicate
  assert.match(weight,/fora do período/);assert.match(weight,/Peso desejado/);
  assert.match(weight,/data-action="evo-add-weight"/);
  assert.doesNotMatch(weight,/Primeiro registro|Último registro/);
- const measures=E.renderWeight(state,date,8,{bodyDays:7,chartMode:'measures',measureKey:'abdomen'});
- assert.match(measures,/Somente uma aferição/);assert.match(measures,/91 cm/);
- assert.match(measures,/data-action="body-open"[^>]*>Registrar medidas/);
- assert.doesNotMatch(measures,/Peso inicial|Peso atual|Peso desejado|evo-add-weight|Pesagens registradas|Primeiro registro|Último registro/);
- assert.equal((measures.match(/class="evo-body-latest"/g)||[]).length,1);
+ require('../muscle-body.js');
+ const measures=E.renderBodyExplorer(state,date,{days:7,mode:'compare',selected:'abdomen'});
+ assert.match(measures,/duas aferições/);assert.match(measures,/91 cm/);
+ assert.match(measures,/data-action="body-explore-edit"/);
+ assert.doesNotMatch(measures,/evo-measure-field|evo-chart-selector|evo-add-weight/);
+ assert.equal((measures.match(/class="body-indicator-history"/g)||[]).length,1);
 });
 
 test('body explorer modes present measured height, weight, and composition without changing records',()=>{

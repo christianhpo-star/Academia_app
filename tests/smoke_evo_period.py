@@ -23,6 +23,7 @@ with sync_playwright() as p:
     page.close()
     page=open_app(ctx,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('[data-action="body-explore-weight"]').click()
     period=page.locator('[data-action="evo-period"][data-kind="body"]')
     assert period.count()==3
     before=readonly_baseline(page)
@@ -34,21 +35,23 @@ with sync_playwright() as p:
     assert period.filter(has_text='7 dias').get_attribute('aria-pressed')=='true'
     period.filter(has_text='90 dias').click()
     assert change.inner_text().replace('−','-')=='-2 kg'
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    page.locator('#evo-measure-field').select_option('abdomen')
+    page.locator('#evo-weight-history > summary').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="compare"]').click()
+    page.locator('[data-action="body-explore-kind"][data-kind="measures"]').click()
+    page.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
+    period=page.locator('[data-action="body-explore-period"]')
     assert period.filter(has_text='90 dias').get_attribute('aria-pressed')=='true'
-    assert change.inner_text().replace('−','-')=='-3 cm'
-    assert page.locator('.evo-body-goals').count()==0
-    assert page.locator('[data-action="evo-add-weight"]').count()==0
-    assert page.locator('[data-action="body-open"]').inner_text()=='Registrar medidas'
-    assert page.locator('.evo-history-fold').count()==0
-    assert page.locator('.evo-body-latest').count()==1
+    assert '-3 cm' in page.locator('.body-explore-delta').inner_text().replace('−','-')
+    assert not page.locator('.evo-body-goals').is_visible()
+    assert not page.locator('[data-action="evo-add-weight"]').is_visible()
+    assert page.locator('#evo-measure-field').count()==0
+    assert page.locator('.body-indicator-history').count()==1
     for width in (320,360,390,412,768):
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert all(b.bounding_box()['height']>=44 for b in period.all())
-        assert page.locator('[data-action="body-open"]').bounding_box()['height']>=44
-        assert page.locator('.evo-chart-selector button').first.bounding_box()['height']>=44
+        assert page.locator('[data-action="body-explore-edit"]:not([data-date])').bounding_box()['height']>=44
+        assert page.locator('[data-action="body-explore-mode"]').first.bounding_box()['height']>=44
     assert_readonly(page,before)
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     page.set_viewport_size({'width':390,'height':844})

@@ -40,12 +40,21 @@ with sync_playwright() as p:
     assert '95 cm' in card.locator('[data-field="abdomen"]').inner_text()
     assert 'Histórico' in card.inner_text()
     card.locator('#body-explore-date').select_option('')
+    assert not page.locator('#evo-weight-history').evaluate('(e)=>e.open')
+    card.locator('[data-action="body-explore-weight"]').click()
     point=page.locator('[data-action="body-explore-history"][data-date="2026-11-20"]')
     point.focus();point.press('Enter')
     assert card.locator('#body-explore-date').input_value()=='2026-11-20'
     card.locator('#body-explore-date').select_option('')
     card.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
     assert '92 cm' in card.locator('.body-explore-detail').inner_text()
+    card.locator('.body-indicator-history > summary').click()
+    assert card.locator('.body-indicator-history svg[role="img"]').count()==1
+    card.locator('[data-action="body-explore-select"][data-field="chest"]').click()
+    assert card.locator('.body-indicator-history').evaluate('(e)=>e.open')
+    assert 'Peitoral' in card.locator('.body-indicator-history svg').get_attribute('aria-label')
+    card.locator('[data-action="body-explore-select"][data-field="abdomen"]').click()
+    card.locator('.body-indicator-history > summary').click()
     card.locator('[data-action="body-explore-view"][data-view="back"]').click()
     assert card.locator('svg[data-body-anatomy-view="back"]').count()==1
     card.locator('[data-action="body-explore-view"][data-view="front"]').click()
@@ -101,6 +110,18 @@ with sync_playwright() as p:
             assert '20 %' in card.locator('.body-explore-delta').inner_text()
             card.locator('[data-action="body-explore-select"][data-field="skeletalMuscleKg"]').click()
             assert '+3 kg' in card.locator('.body-explore-delta').inner_text()
+            card.locator('.body-visual-compare > summary').click()
+            assert card.locator('.body-pair-figure').count()==2
+            assert '25 %' in card.locator('.body-pair-figure').first.inner_text()
+            assert '33 kg' in card.locator('.body-pair-figure').last.inner_text()
+            page.set_viewport_size({'width':390,'height':844})
+            card.locator('.body-visual-compare').screenshot(path=str(shots/'body-composition-pair-390.png'))
+            card.locator('[data-action="body-explore-period"][data-days="7"]').click()
+            assert card.locator('.body-visual-compare').evaluate('(e)=>e.open')
+            assert card.locator('.body-pair-figure').count()==0
+            card.locator('[data-action="body-explore-period"][data-days="30"]').click()
+            assert card.locator('.body-pair-figure').count()==2
+            card.locator('.body-visual-compare > summary').click()
             for width in (320,360,390,430):
                 page.set_viewport_size({'width':width,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

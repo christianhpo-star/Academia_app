@@ -3064,3 +3064,15 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 
 /* Composition is a schematic overlay, not a regional diagnosis. */
 .body-tissue-key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:5px 0}.body-tissue-key span{display:flex;align-items:center;gap:5px}.body-tissue-key i{width:10px;height:10px;border-radius:50%;background:#61899F}.body-tissue-key span+span i{background:#D8AF73}
+
+/* C5: one contextual indicator history; weight has its own accessible fold. */
+.body-explore-kpis .body-weight-kpi button{display:grid;gap:2px;justify-items:center;align-content:center;width:100%;min-height:44px;border:0;background:transparent;padding:0;color:inherit}
+.body-explore-kpis .body-weight-kpi button>div{display:grid;gap:2px;min-width:0}
+.body-weight-kpi button>div>span{text-decoration:underline;text-underline-offset:3px}
+.body-indicator-history .evo-chart{padding:0;margin:4px 0}
+.body-visual-compare{margin:8px 0}.body-visual-compare>summary,#evo-weight-history>summary{min-height:44px;cursor:pointer;font-weight:700;padding:10px 0;line-height:1.4}
+.body-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.body-pair-figure{margin:0;min-width:0;text-align:center}.body-pair-figure figcaption,.body-pair-values{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.body-pair-figure figcaption strong,.body-pair-values strong{color:var(--text)}.body-pair-figure svg{width:100%;height:auto;max-height:260px;display:block;margin:auto}
+.body-pair-values span{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.body-pair-values strong{white-space:nowrap}
+#evo-weight-history[open]>summary{margin-bottom:6px}#evo-weight-history .evo-history-fold{margin:12px 0 0}

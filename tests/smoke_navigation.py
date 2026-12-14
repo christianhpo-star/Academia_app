@@ -192,9 +192,10 @@ with sync_playwright() as playwright:
         assert_evolution_selected(page, expected, focused=True)
     assert page.locator('.evo-body-chart').count() == 1
     assert page.locator('.progress-steps-card, .evo-volume-card, .progress-strength-card').count() == 0
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert page.locator('#evo-measure-field').is_visible()
-    page.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert page.locator('#evo-measure-field').count()==0
+    assert page.locator('#body-explorer .body-indicator-history').count()==1
+    page.locator('[data-action="body-explore-weight"]').click()
     evolution_view(page, 'nutrition')
     assert page.locator('#evo-panel-nutrition').is_visible()
     assert page.locator('.progress-steps-card, .evo-volume-card, .evo-body-chart').count() == 0

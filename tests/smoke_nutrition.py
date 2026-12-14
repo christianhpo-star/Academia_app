@@ -479,6 +479,8 @@ with sync_playwright() as p:
     assert evo.locator('.evo-tabs [data-action="evo-view"]').count()==3
     assert evo.locator('#evo-panel-weight').is_visible()
     # v92: retain visible initial and desired weight without duplicating the current value.
+    assert not evo.locator('#evo-weight-history').evaluate('(e)=>e.open')
+    evo.locator('[data-action="body-explore-weight"]').click()
     references=evo.locator('.evo-body-goals')
     assert references.is_visible()
     assert 'Peso inicial:' in references.inner_text()
@@ -490,12 +492,14 @@ with sync_playwright() as p:
     assert evo.locator('.evo-more-tools').count()==1
     assert not evo.locator('.evo-more-tools').evaluate('(x)=>x.open')
     assert evo.locator('.evo-hero').count()==0
-    assert evo.locator('.evo-chart-selector').count()==1
-    evo.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert evo.locator('#evo-measure-field').is_visible()
-    evo.locator('#evo-measure-field').select_option('chest')
-    assert 'Peitoral' in evo.locator('#evo-weight-heading').locator('..').inner_text() or 'Peitoral' in evo.locator('.evo-body-chart').inner_text()
-    evo.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    assert evo.locator('.evo-chart-selector').count()==0
+    evo.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert evo.locator('#evo-measure-field').count()==0
+    evo.locator('[data-action="body-explore-select"][data-field="chest"]').click()
+    evo.locator('.body-indicator-history > summary').click()
+    assert 'Peitoral' in evo.locator('.body-explore-detail').inner_text()
+    assert evo.locator('.body-indicator-history').evaluate('(e)=>e.open')
+    evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('[data-action="evo-view"][data-view="training"]').click()
     assert evo.locator('.muscle-map-card').count()==1
     assert evo.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
@@ -516,6 +520,7 @@ with sync_playwright() as p:
         evo.set_viewport_size({'width':width,'height':844})
         assert evo.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
     evo.locator('[data-action="evo-view"][data-view="weight"]').click()
+    evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('.evo-cta').click()
     assert evo.locator('#evo-weight-editor').evaluate('(e)=>e.open')
     assert evo.locator('#weight-form').is_visible()

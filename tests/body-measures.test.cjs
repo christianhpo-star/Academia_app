@@ -137,3 +137,16 @@ test('composition illustration keeps fat and muscle independent and missing neut
  assert.equal(B.compositionVisual(model,{bodyFatPercent:75}).fat.level,1);
  assert.equal(JSON.stringify(model),saved);
 });
+
+
+test('visual pair only uses complete distinct manual readings within the chosen window',()=>{
+ const B=require('../body-measures.js');
+ const row=(date,values)=>({id:'bia-'+date,date,source:'galaxy-watch-manual',values});
+ const state={bioimpedance:[row('2026-11-01',{bodyFatPercent:30,skeletalMuscleKg:35}),row('2026-11-10',{bodyFatPercent:28}),row('2026-11-18',{bodyFatPercent:25,skeletalMuscleKg:36}),row('2026-11-20',{skeletalMuscleKg:38}),row('2026-11-23',{bodyFatPercent:20,skeletalMuscleKg:40})]};
+ const before=JSON.stringify(state),pair=B.compositionPair(state,'2026-11-22',30);
+ assert.equal(pair.first.date,'2026-11-01');assert.equal(pair.last.date,'2026-11-18');
+ assert.equal(pair.first.visual.fat.value,30);assert.equal(pair.last.visual.muscle.value,36);
+ assert.equal(B.compositionPair(state,'2026-11-22',7),null);
+ assert.equal(B.compositionPair(state,'2026-11-10',30),null);
+ assert.equal(JSON.stringify(state),before);
+});
