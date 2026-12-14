@@ -22,8 +22,9 @@
     if (!isStorage(storage) || typeof archiveKey !== 'string' || !archiveKey) {
       return { ok: false, error: 'invalid_storage_args' };
     }
-    const raw = storage.get(archiveKey);
-    if (raw === null || raw === undefined || raw === '') {
+    let raw;
+    try { raw = storage.get(archiveKey); } catch (_) { return { ok: false, error: 'storage_read_failed' }; }
+    if (raw === null || raw === undefined) {
       return { ok: true, archive: undefined, raw: null };
     }
     if (typeof raw !== 'string') {
@@ -42,10 +43,22 @@
     try {
       if (prevRaw === null || prevRaw === undefined) storage.remove(key);
       else storage.set(key, prevRaw);
-      return true;
+      const actual = storage.get(key);
+      return prevRaw == null ? actual == null : actual === prevRaw;
     } catch (_) {
       return false;
     }
+  }
+
+  // These helpers require an exclusive synchronous writer; they are not a
+  // cross-tab lock or a crash-recovery journal. Verify every compensated key.
+  const sameRaw = (a, b) => a == null ? b == null : a === b;
+  function compensate(storage, snapshots) {
+    let ok = true;
+    for (const [key, raw] of snapshots) {
+      if (!rollbackKey(storage, key, raw)) ok = false;
+    }
+    return ok;
   }
 
   /**
@@ -63,12 +76,19 @@
     if (!A.validArchive(next)) {
       return { ok: false, error: 'invalid_archive', rolledBack: false };
     }
-    if (typeof validateState === 'function' && validateState() !== true) {
-      return { ok: false, error: 'invalid_state', rolledBack: false };
-    }
-
-    const prevRaw = storage.get(archiveKey);
-    const draftBefore = draftKey ? storage.get(draftKey) : undefined;
+    try {
+      if (typeof validateState === 'function' && validateState() !== true) {
+        return { ok: false, error: 'invalid_state', rolledBack: false };
+      }
+    } catch (_) { return { ok: false, error: 'invalid_state', rolledBack: false }; }
+    const current = readArchive(storage, archiveKey);
+    if (!current.ok) return { ok: false, error: current.error, rolledBack: false };
+    if (Object.hasOwn(opts, 'expectedRaw') && !sameRaw(current.raw, opts.expectedRaw))
+      return { ok: false, error: 'stale_archive', rolledBack: false };
+    const prevRaw = current.raw;
+    let draftBefore;
+    try { draftBefore = draftKey ? storage.get(draftKey) : undefined; }
+    catch (_) { return { ok: false, error: 'storage_read_failed', rolledBack: false }; }
     try {
       if (next === undefined) {
         storage.remove(archiveKey);
@@ -77,7 +97,7 @@
       }
       const afterRaw = storage.get(archiveKey);
       if (next === undefined) {
-        if (afterRaw !== null && afterRaw !== undefined && afterRaw !== '') {
+        if (afterRaw !== null && afterRaw !== undefined) {
           throw new Error('remove_verification_failed');
         }
       } else {
@@ -91,7 +111,7 @@
       }
       return { ok: true, archive: next === undefined ? undefined : clone(next) };
     } catch (e) {
-      const rolledBack = rollbackKey(storage, archiveKey, prevRaw);
+      const rolledBack = compensate(storage, [[archiveKey, prevRaw], ...(draftKey ? [[draftKey, draftBefore]] : [])]);
       return { ok: false, error: e && e.message ? e.message : 'commit_failed', rolledBack };
     }
   }
@@ -104,21 +124,22 @@
     const candidate = A.exportCandidate(current.archive, includeHealth === true);
     if (candidate.error) return { ok: false, error: candidate.error };
     const payload = clone(baseBackup);
+    delete payload.healthSessions;
     if (candidate.included) payload.healthSessions = candidate.archive;
     return { ok: true, included: candidate.included, payload };
   }
 
   /**
-   * Restore a backup envelope atomically across legacy storage and HC3 archive:
-   * conflicts and invalid payloads abort before any write occurs.
+   * Restore with compensating rollback across known keys under an exclusive
+   * synchronous writer. Not atomic against process death or external writers.
    */
   function restoreBackupEnvelope(storage, opts) {
     if (!isStorage(storage) || !obj(opts) || !obj(opts.incoming)) {
       return { ok: false, error: 'invalid_restore_args', rolledBack: false };
     }
-    const { archiveKey, draftKey, legacyKey, incoming, confirmed, writeLegacy } = opts;
+    const { archiveKey, draftKey, legacyKey, incoming, confirmed, writeLegacy, validateLegacy } = opts;
     if (confirmed !== true) return { ok: false, error: 'confirmation_required', rolledBack: false };
-    if (typeof archiveKey !== 'string' || !archiveKey || (draftKey && draftKey === archiveKey) || (legacyKey && legacyKey === archiveKey)) {
+    if (typeof archiveKey !== 'string' || !archiveKey || (draftKey && draftKey === archiveKey) || (legacyKey && legacyKey === archiveKey) || (legacyKey && draftKey && legacyKey === draftKey) || (typeof writeLegacy === 'function' && !legacyKey)) {
       return { ok: false, error: 'invalid_key_layout', rolledBack: false };
     }
     if (!A.validArchive(incoming.healthSessions)) {
@@ -135,25 +156,32 @@
       nextArchive = merged.next;
     }
 
-    const legacyBefore = legacyKey ? storage.get(legacyKey) : undefined;
-    if (typeof writeLegacy === 'function') {
-      const legacyResult = writeLegacy(clone(incoming));
-      if (legacyResult === false || (obj(legacyResult) && legacyResult.ok === false)) {
-        if (legacyKey) rollbackKey(storage, legacyKey, legacyBefore);
-        return { ok: false, error: (obj(legacyResult) && legacyResult.error) || 'legacy_write_failed', rolledBack: true };
+    const legacyPayload = clone(incoming);
+    delete legacyPayload.healthSessions;
+    try {
+      if (typeof validateLegacy === 'function' && validateLegacy(legacyPayload) !== true)
+        return { ok: false, error: 'invalid_legacy', rolledBack: false };
+    } catch (_) { return { ok: false, error: 'invalid_legacy', rolledBack: false }; }
+    let snapshots;
+    try {
+      snapshots = [[archiveKey, current.raw], ...(legacyKey ? [[legacyKey, storage.get(legacyKey)]] : []), ...(draftKey ? [[draftKey, storage.get(draftKey)]] : [])];
+    } catch (_) { return { ok: false, error: 'storage_read_failed', rolledBack: false }; }
+    const before = new Map(snapshots);
+    const fail = error => ({ ok: false, error, rolledBack: compensate(storage, snapshots) });
+    try {
+      if (typeof writeLegacy === 'function') {
+        const legacyResult = writeLegacy(legacyPayload);
+        if (legacyResult !== true && !(obj(legacyResult) && legacyResult.ok === true))
+          return fail('legacy_write_failed');
       }
-    }
-
-    if (incoming.healthSessions === undefined) {
-      return { ok: true, archive: nextArchive === undefined ? undefined : clone(nextArchive) };
-    }
-
-    const tx = commitTransaction(storage, { archiveKey, draftKey, next: nextArchive });
-    if (!tx.ok) {
-      if (legacyKey) rollbackKey(storage, legacyKey, legacyBefore);
-      return { ok: false, error: tx.error, rolledBack: tx.rolledBack };
-    }
-    return { ok: true, archive: tx.archive };
+      if (!sameRaw(storage.get(archiveKey), current.raw) || (draftKey && !sameRaw(storage.get(draftKey), before.get(draftKey))))
+        return fail('protected_key_mutated');
+      if (incoming.healthSessions === undefined)
+        return { ok: true, archive: nextArchive === undefined ? undefined : clone(nextArchive) };
+      const tx = commitTransaction(storage, { archiveKey, draftKey, next: nextArchive, expectedRaw: current.raw });
+      if (!tx.ok) return fail(tx.error);
+      return { ok: true, archive: tx.archive };
+    } catch (_) { return fail('legacy_write_failed'); }
   }
 
   /** Compute a DST-safe UTC-noon civil-day window bounded to [1, 32] days. */
