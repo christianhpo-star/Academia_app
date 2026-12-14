@@ -9,6 +9,8 @@
   const defaultAnatomy = node ? require('./exercise-anatomy.js') : null;
   const defaultDose = node ? require('./dose.js') : null;
   const defaultCardio = node ? require('./cardio.js') : null;
+  const sideAdapter = () => root.ForjaUnilateralEntry || (node ? require('./unilateral-entry.js') : null);
+  const hasSide = entry => !!entry && Object.hasOwn(entry, 'sideSeries');
   const REGIONS = Object.freeze([
     ['chest', 'Peitoral maior', ['front']],
     ['frontDelts', 'Deltoide anterior', ['front']],
@@ -62,6 +64,8 @@
     const activeDays = new Set(), seenSessions = new Set();
     let knownEntries = 0, unknownEntries = 0, knownSets = 0, unknownSets = 0;
     let completedSessions = 0, mappedSessions = 0, duplicateSessions = 0;
+    let completePairs = 0, partialPairs = 0, invalidSideEntries = 0;
+    const sideObservations = [];
     // Cardio exposure is separate from resistance volume and muscle-set colors.
     const stair = {minutes:0, sessions:0, dates:new Set(), lastDay:null,
       latestPace:null, latestPaceKey:null};
@@ -94,9 +98,35 @@
       const skipped = new Set((Array.isArray(session.skipped) ? session.skipped : [])
         .map(item => typeof item === 'string' ? item : item?.id));
       let hasSets = false, hasMappedSets = false;
-      for (const entry of Array.isArray(session.entries) ? session.entries : []) {
-        if (!entry || skipped.has(entry.id) || entry.skipped === true || entry.status === 'skipped') continue;
-        const count = setsFor(entry, dose).length;
+      const entries = Array.isArray(session.entries) ? session.entries : [];
+      const sideIds = new Set(entries.filter(hasSide).map(entry => entry.id));
+      const conflicting = new Set([...sideIds].filter(id => entries.filter(entry => entry?.id === id).length > 1));
+      for (const entry of entries) {
+        if (!entry) continue;
+        const omitted = skipped.has(entry.id) || entry.skipped === true || entry.status === 'skipped';
+        let count;
+        if (conflicting.has(entry.id)) {
+          if (hasSide(entry)) invalidSideEntries++;
+          continue;
+        }
+        if (hasSide(entry)) {
+          const q = !omitted && sideAdapter()?.inspect(entry, 'saved');
+          if (!q?.ok || q.mode !== 'side') { invalidSideEntries++; continue; }
+          const side = q.side;
+          completePairs += side.completePairs; partialPairs += side.partialPairs;
+          if (side.logicalWorkSlots) {
+            hasSets = true;
+            sideObservations.push({exerciseId:entry.id, day:session.day, sessionKey,
+              sideMeaning:q.context.sideMeaning, completePairs:side.completePairs,
+              partialPairs:side.partialPairs, workSetsBySide:{left:side.bySide.left.workSets,right:side.bySide.right.workSets}});
+          }
+          // Existing anatomical regions have no side dimension. Count a complete
+          // pair once; leave partial pairs unallocated, never paint both sides.
+          count = side.completePairs;
+        } else {
+          if (omitted) continue;
+          count = setsFor(entry, dose).length;
+        }
         if (!count) continue;
         hasSets = true;
         const profile = typeof entry.id === 'string' ? anatomy.describe(entry.id) : null;
@@ -154,6 +184,8 @@
       zero: regions.filter(region => !region.total).map(region => region.id),
       untracked: UNTRACKED.map(region => ({...region})),
       knownEntries, unknownEntries, knownSets, unknownSets, totalSets,
+      completePairs, partialPairs, invalidSideEntries, sideObservations,
+      sideCoveragePartial: partialPairs > 0 || invalidSideEntries > 0,
       completedSessions, mappedSessions, duplicateSessions,
       stair: {
         minutes: Number(stair.minutes.toFixed(2)), sessions:stair.sessions,
@@ -161,7 +193,7 @@
         primaryRegions:[...stairPrimaryRegions], supportingRegions:[...stairSupportingRegions],
       },
       activeDays: [...activeDays].sort(),
-      coverage: totalSets ? knownSets / totalSets : null,
+      coverage: totalSets && !partialPairs && !invalidSideEntries ? knownSets / totalSets : null,
       hasEvidence: knownSets > 0,
     };
   }

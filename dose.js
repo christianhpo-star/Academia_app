@@ -79,13 +79,15 @@
     ? Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(day+'T12:00:00Z'))/86400000):NaN;
   const number=v=>v==null||v===''?null:
     (Number.isFinite(Number(v))?Number(v):null);
+  const hasSide = entry => !!entry && Object.hasOwn(entry,'sideSeries');
+  const sideAdapter = () => root.ForjaUnilateralEntry || (typeof module !== 'undefined' && module.exports ? require('./unilateral-entry.js') : null);
+  const hasSideHistory = (sessions,id) => (sessions || []).some(s=>(s?.entries||[]).some(e=>e?.id===id&&hasSide(e)));
   function workSets(entry) {
-    return SETS.workSets(entry);
+    return hasSide(entry)?[]:SETS.workSets(entry);
   }
-  function doseItem(id,entry) {
+  function doseItem(id,sets) {
     const profile=MAP[id];
     if(!profile)return null;
-    const sets=workSets(entry).length;
     return {id,sets,profile};
   }
   function initStats() {
@@ -95,8 +97,8 @@
       prior21:0,activeDays7:[],activeDays28:[],lastDay:null,
     }]));
   }
-  function accumulate(stats,id,entry,day,today) {
-    const item=doseItem(id,entry);
+  function accumulate(stats,id,sets,day,today) {
+    const item=doseItem(id,sets);
     if(!item || !item.sets) return !!item;
     const age=dayAge(today,day);
     if(!Number.isFinite(age) || age<0 || age>=28) return true;
@@ -122,30 +124,66 @@
   function volume({strengthSessions=[],draft=null,today=''}={}) {
     const stats=initStats();
     let unknown=0, known=0, actualEntries=0, completedSessions=0;
-    const consume=(entries,day)=>{
+    let completePairs=0,partialPairs=0,invalidSideEntries=0,duplicateSideSessions=0,draftEditExcluded=false;
+    const sideExerciseIds=new Set();
+    const consume=(entries,day,phase,skippedRows=[])=>{
+      const sideIds=new Set(entries.filter(hasSide).map(e=>e.id));
+      const skipped=new Set((Array.isArray(skippedRows)?skippedRows:[]).map(x=>typeof x==='string'?x:x?.id));
+      let performed=false;
       for(const entry of entries){
-        if(!entry || !workSets(entry).length)continue;
-        actualEntries++;
+        if(!entry)continue;
+        let count;
+        if(sideIds.has(entry.id)&&entries.filter(e=>e?.id===entry.id).length!==1){
+          if(hasSide(entry)){invalidSideEntries++;sideExerciseIds.add(entry.id);}continue;
+        }
+        if(hasSide(entry)){
+          sideExerciseIds.add(entry.id);
+          const q=!skipped.has(entry.id)&&!entry.skipped&&entry.status!=='skipped'&&sideAdapter()?.counts(entry,phase);
+          if(!q?.ok){invalidSideEntries++;continue;}
+          completePairs+=q.completePairs;partialPairs+=q.partialPairs;
+          performed=performed||q.logicalWorkSlots>0;
+          // Complete pairs can enter the existing symmetric estimate once.
+          // Partial pairs are reported separately, never an anatomical dose.
+          count=q.completePairs;
+        }else count=workSets(entry).length;
+        if(!count)continue;
+        performed=true;actualEntries++;
         if(!MAP[entry.id])unknown++;
         else known++;
-        accumulate(stats,entry.id,entry,day,today);
+        accumulate(stats,entry.id,count,day,today);
       }
+      return performed;
     };
-    for(const session of strengthSessions||[]){
-      const age=dayAge(today,session?.day);
-      if(!Number.isFinite(age) || age<0 || age>=28)continue;
-      const entries=Array.isArray(session.entries)?session.entries:[];
-      if(entries.some(en=>workSets(en).length))completedSessions++;
-      consume(entries,session.day);
+    for(const s of strengthSessions||[])if(!validDate(s?.day)&&Array.isArray(s?.entries)){
+      for(const e of s.entries.filter(hasSide)){invalidSideEntries++;sideExerciseIds.add(e.id);}
     }
-    if(draft?.entries && validDate(today))
-      consume(Object.values(draft.entries),today);
+    const scoped=(strengthSessions||[]).filter(s=>{const age=dayAge(today,s?.day);return Number.isFinite(age)&&age>=0&&age<28;});
+    const bySession=new Map();
+    for(const s of scoped)if(typeof s.id==='string'&&s.id){const rows=bySession.get(s.id)||[];rows.push(s);bySession.set(s.id,rows);}
+    const conflicts=new Set([...bySession].filter(([,rows])=>rows.length>1&&rows.some(s=>Array.isArray(s.entries)&&s.entries.some(hasSide))).map(([id])=>id));
+    duplicateSideSessions=conflicts.size;
+    for(const session of scoped){
+      const entries=Array.isArray(session.entries)?session.entries:[];
+      if(conflicts.has(session.id)){for(const e of entries.filter(hasSide))sideExerciseIds.add(e.id);continue;}
+      if(consume(entries,session.day,'saved',session.skipped))completedSessions++;
+    }
+    if(draft?.entries && validDate(today)){
+      const entries=Object.values(draft.entries);
+      const original=(strengthSessions||[]).find(s=>draft.editingId&&s.id===draft.editingId);
+      // Editing a saved side session is not a second workout. Keep the saved
+      // estimate until the edit is confirmed; don't add its draft again.
+      if(draft.editingId&&(entries.some(hasSide)||(Array.isArray(original?.entries)&&original.entries.some(hasSide))))draftEditExcluded=true;
+      else consume(entries,today,'draft',draft.skipped);
+    }
+    const sideCoveragePartial=partialPairs>0||invalidSideEntries>0||duplicateSideSessions>0||draftEditExcluded;
     const rows=Object.values(stats).map(m=>({
       ...m, priorWeekly:m.prior21/3,
       days7:m.activeDays7.length,days28:m.activeDays28.length,
     }));
     return {rows,unknown,known,actualEntries,completedSessions,fromDraft:!!draft,
-      hasEvidence:completedSessions>0,coverage:actualEntries?known/actualEntries:null};
+      completePairs,partialPairs,invalidSideEntries,duplicateSideSessions,draftEditExcluded,sideCoveragePartial,
+      sideExerciseIds:[...sideExerciseIds].sort(),
+      hasEvidence:completedSessions>0,coverage:actualEntries&&!sideCoveragePartial?known/actualEntries:null};
   }
   function recentExercise(exId,sessions,today) {
     return (Array.isArray(sessions)?sessions:[])
@@ -190,6 +228,8 @@
   }
   function candidateFor(exercise,sessionRows,draft,summary,settings,muaySessions,today) {
     const entry=draft?.entries?.[exercise.id];
+    if(summary?.sideCoveragePartial||hasSide(entry)||hasSideHistory(sessionRows,exercise.id))
+      return {eligible:false,reason:'Revise o histórico por lado e a cobertura do volume antes de acrescentar séries.'};
     if(!entry || !MAP[exercise.id])return {eligible:false,reason:'Exercício não mapeado ou não presente no treino atual.'};
     if(draft?.extraChoice)return {eligible:false,reason:'Já existe um acréscimo opcional escolhido nesta sessão.'};
     const profile=MAP[exercise.id];
@@ -257,6 +297,10 @@
     if(anyRecovery)suggestions.push({
       level:'recover',title:'Priorize recuperação antes de acrescentar volume',reason:anyRecovery,
     });
+    else if(summary.sideCoveragePartial&&draft)suggestions.push({
+      level:'maintain',title:'Revise a cobertura do volume',
+      reason:'Há registros por lado parciais, incompatíveis ou em edição. Não sugerir séries adicionais até revisar.',
+    });
     else if(draft?.extraChoice)suggestions.push({
       level:'maintain',title:'Acréscimo opcional já escolhido nesta sessão',
       reason:'Registre ou retire o acréscimo escolhido antes de considerar outra opção. Não some automaticamente séries e novos equipamentos.',
@@ -293,6 +337,7 @@
     return `<section class="card dose-card" aria-labelledby="dose-title">
       <div class="row-between"><h2 class="section-title" id="dose-title">Volume por grupo muscular</h2><span class="pill green">${escape(objectiveLabel)}</span></div>
       <p class="small muted">Séries efetivas realizadas, não planejadas. Exercícios principais contam como uma série por músculo; participações auxiliares como 0,5 (estimativa de pesquisa, não medida individual).</p>
+      ${data.summary.sideCoveragePartial?'<p class="small muted" role="status">Estimativa parcial: registros por lado incompletos, incompatíveis ou em edição não entram como pares completos. Consulte o histórico.</p>':''}
       ${rows.length?`<div class="dose-table" role="table" aria-label="Volume de treino estimado nos últimos sete e vinte e oito dias">
         <div role="row" class="dose-header"><span role="columnheader">Grupo</span><span role="columnheader">7 dias</span><span role="columnheader">Média 28 dias/sem.</span></div>
         ${rows.map(m=>`<div role="row" class="dose-row"><strong role="cell">${escape(m.label)}</strong><span role="cell">${val(m.estimated7)}</span><span role="cell">${val(m.estimated28/4)}</span></div>`).join('')}

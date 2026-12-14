@@ -28,7 +28,7 @@ test('compares matched rep counts and distinct recorded days, not duplicate sess
  assert.deepEqual(p.recovery,{days:2,lowEnergy:1,highFatigue:1});
  assert.equal(JSON.stringify(state),before);
  const html=M.content(state,day,{days:7,selected:'chest'});
- assert.match(html,/Comparar períodos/);assert.match(html,/23 → 27 kg · 10 reps/);
+ assert.match(html,/Comparar períodos/);assert.match(html,/23 → 27 unidade não confirmada · 10 reps/);assert.match(html,/Comparação provisória/);
  assert.match(html,/Autorrelato geral/);
 });
 test('missing periods and same-day repeated sets do not imply a comparable change',()=>{

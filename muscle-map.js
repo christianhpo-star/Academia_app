@@ -19,6 +19,47 @@
   }
   const shiftDay=(day,offset)=>new Date(Date.parse(day+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10);
   const median=values=>{const a=values.slice().sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;};
+  // Do not join a scalar series across a recorded change of equipment, unit
+  // or execution. Historical entries without metadata remain explicitly provisional.
+  function loadReview(sessions,ids,start,end){
+    const blocked=new Set(),contexts=new Map(),units=Object.create(null),unverified=new Set();
+    for(const session of sessions||[]){
+      const skipped=new Set((Array.isArray(session?.skipped)?session.skipped:[]).map(x=>typeof x==='string'?x:x?.id));
+      for(const entry of Array.isArray(session?.entries)?session.entries:[]){
+        if(!ids.has(entry?.id))continue;
+        if(Object.hasOwn(entry,'sideSeries')){blocked.add(entry.id);continue;}
+        if(typeof session.day!=='string'||session.day<start||session.day>end||entry.skipped===true||entry.status==='skipped'||skipped.has(entry.id)||!SETS.workSets(entry).length)continue;
+        if(entry.assistance===true||entry.loadDirection==='decrease'||(entry.unit!=null&&entry.unit!==''&&!['kg','kg/halter'].includes(entry.unit))){blocked.add(entry.id);continue;}
+        const unit=['kg','kg/halter'].includes(entry.unit)?entry.unit:null;
+        const variant=typeof entry.variant==='string'&&entry.variant.trim()?entry.variant:null;
+        const signature=JSON.stringify([unit,variant]);
+        if(contexts.has(entry.id)&&contexts.get(entry.id)!==signature)blocked.add(entry.id);
+        contexts.set(entry.id,signature);
+        if(unit)units[entry.id]=unit;
+        if(!unit||!variant)unverified.add(entry.id);
+      }
+    }
+    return {allowed:new Set([...ids].filter(id=>!blocked.has(id))),blocked:[...blocked],units,unverified:[...unverified].filter(id=>!blocked.has(id))};
+  }
+  function sideCoverageMarkup(data,state,open=false){
+    const observations=Array.isArray(data.sideObservations)?data.sideObservations:[];
+    if(!observations.length&&!data.sideCoveragePartial)return '';
+    const names=new Map((state?.exercises||[]).map(ex=>[ex.id,ex.name]));
+    const groups=new Map();
+    for(const x of observations){
+      const key=JSON.stringify([x.exerciseId,x.sideMeaning]);
+      const row=groups.get(key)||{id:x.exerciseId,meaning:x.sideMeaning,left:0,right:0,complete:0,partial:0};
+      row.left+=x.workSetsBySide.left;row.right+=x.workSetsBySide.right;row.complete+=x.completePairs;row.partial+=x.partialPairs;groups.set(key,row);
+    }
+    const labels=meaning=>meaning==='direction'?['Direção esquerda','Direção direita']:meaning==='alternating'?['Referência esquerda','Referência direita']:['Esquerdo','Direito'];
+    const note=data.sideCoveragePartial?'<p class="muscle-map-coverage" role="status"><strong>Mapa parcial.</strong> '+
+      (data.partialPairs?fmt(data.partialPairs)+' par(es) parcial(is) registrados fora da escala simétrica. ':'')+
+      (data.invalidSideEntries?fmt(data.invalidSideEntries)+' registro(s) por lado precisam de revisão. ':'')+
+      'Sem cor de volume não significa ausência de treino.</p>':'';
+    return note+(groups.size?'<details class="muscle-map-breakdown muscle-map-side-records"'+(open?' open':'')+'><summary>Registros por lado · '+groups.size+' exercício(s)</summary><ul class="muscle-map-exercises">'+
+      [...groups.values()].map(row=>{const [l,r]=labels(row.meaning);return '<li><div><strong>'+escape(names.get(row.id)||row.id)+'</strong><br><small>'+escape(l)+': '+fmt(row.left)+' · '+escape(r)+': '+fmt(row.right)+'</small></div><small>'+fmt(row.complete)+' completos · '+fmt(row.partial)+' parciais</small></li>';}).join('')+
+      '</ul><p class="muscle-map-last">Contagens de execução, não estimativas de força ou ativação de cada lado.</p></details>':'');
+  }
   // Same exercise, same repetitions: one maximum recorded load per civil day.
   // No mixing bodyweight/timed movements or assistance with external resistance.
   function dailyLoads(sessions,start,end,ids){
@@ -49,8 +90,9 @@
     const previous=H.analyze({strengthSessions:state?.sessions||[],today:shiftDay(day,-now.days),days:now.days});
     const old=previous.byId[id];
     const ids=new Set(row.exercises.filter(e=>e.directSets>0).map(e=>e.id));
-    const before=dailyLoads(state?.sessions,previous.startDay,previous.endDay,ids);
-    const after=dailyLoads(state?.sessions,now.startDay,now.endDay,ids);
+    const review=loadReview(state?.sessions,ids,previous.startDay,now.endDay);
+    const before=dailyLoads(state?.sessions,previous.startDay,previous.endDay,review.allowed);
+    const after=dailyLoads(state?.sessions,now.startDay,now.endDay,review.allowed);
     const comparisons=[];
     for(const [exerciseId,repMap] of before){
       const newer=after.get(exerciseId);if(!newer)continue;
@@ -67,8 +109,9 @@
       ['boa','normal','baixa'].includes(r.energy)&&['normal','moderada','alta'].includes(r.fatigue))checkins.set(r.day,r);
     const recovery=[...checkins.values()];
     return {current:row,previous:old,priorStart:previous.startDay,priorEnd:previous.endDay,start:now.startDay,end:now.endDay,
-      comparable:now.hasEvidence&&previous.hasEvidence,partial:now.unknownSets>0||previous.unknownSets>0,
-      comparisons,recovery:{days:recovery.length,lowEnergy:recovery.filter(r=>r.energy==='baixa').length,highFatigue:recovery.filter(r=>r.fatigue==='alta').length}};
+      comparable:now.hasEvidence&&previous.hasEvidence,partial:now.unknownSets>0||previous.unknownSets>0||now.sideCoveragePartial||previous.sideCoveragePartial,
+      comparisons,blockedLoadIds:review.blocked,unverifiedLoadIds:review.unverified,loadUnits:review.units,
+      recovery:{days:recovery.length,lowEnergy:recovery.filter(r=>r.energy==='baixa').length,highFatigue:recovery.filter(r=>r.fatigue==='alta').length}};
   }
   function renderRegionProgress(state,data,row,names){
     const p=regionProgress(state,data.endDay,data.days,row.id,data);
@@ -80,13 +123,14 @@
         '<div class="muscle-compare-row muscle-compare-head"><span>Registros</span><span>Anterior<br>'+date(p.priorStart)+'–'+date(p.priorEnd)+'</span><span>Atual<br>'+date(p.start)+'–'+date(p.end)+'</span></div>'+
         stat('Dias com participação',p.previous.days,p.current.days)+stat('Séries principais',p.previous.directSets,p.current.directSets)+
         stat('Séries auxiliares',p.previous.indirectSets,p.current.indirectSets)+'</div>'+
-        (p.partial?'<p class="muscle-map-last">Há exercícios sem classificação em um dos períodos; comparação parcial.</p>':''):
+        (p.partial?'<p class="muscle-map-last">Há registros fora da escala muscular em um dos períodos; comparação parcial.</p>':''):
         '<p class="muscle-map-last">Ainda não há séries classificadas em ambos os períodos. Ausência de registro não comprova redução do treino.</p>')+
       '<h4>Carga no mesmo exercício</h4>'+
       (p.comparisons.length?'<div class="muscle-load-list">'+p.comparisons.slice(0,3).map(c=>'<div><strong>'+escape(names.get(c.exerciseId)||c.exerciseId)+'</strong>'+
-        '<span>'+fmt(c.prior)+' → '+fmt(c.recent)+' kg · '+c.reps+' reps</span><small>'+c.priorDays+' + '+c.recentDays+' dias comparados</small></div>').join('')+
+        '<span>'+fmt(c.prior)+' → '+fmt(c.recent)+' '+escape(p.loadUnits[c.exerciseId]||'unidade não confirmada')+' · '+c.reps+' reps</span><small>'+c.priorDays+' + '+c.recentDays+' dias comparados</small>'+(p.unverifiedLoadIds.includes(c.exerciseId)?'<small>Registro legado: unidade ou variante não confirmada. Comparação provisória.</small>':'')+'</div>').join('')+
         '</div>'+(p.comparisons.length>3?'<p class="muscle-map-last">Mais '+(p.comparisons.length-3)+' exercícios comparáveis; confira o histórico.</p>':''):
         '<p class="muscle-map-last">São necessários pelo menos dois dias com o mesmo exercício e número de repetições em cada período.</p>')+
+      (p.blockedLoadIds.length?'<p class="muscle-map-last">Comparação de carga suspensa para '+p.blockedLoadIds.length+' exercício(s) com histórico por lado ou contexto incompatível. Consulte o histórico.</p>':'')+
       '<p class="muscle-map-last">Carga: mediana das maiores cargas diárias com repetições iguais (até 12). Compare a mesma máquina, técnica e esforço. Não mede força isolada, hipertrofia ou recuperação.</p>'+
       '<h4>Recuperação geral</h4>'+
       '<p class="muscle-map-last">'+(r.days?r.days+' check-ins · '+r.lowEnergy+' com baixa energia · '+r.highFatigue+' com fadiga alta.':'Nenhum check-in no período.')+
@@ -94,7 +138,7 @@
   }
   function optionsFor(options={}){
     return {days:validDays(options.days),view:options.view==='back'?'back':'front',
-      selected:options.selected||null,listOpen:!!options.listOpen,methodOpen:!!options.methodOpen};
+      selected:options.selected||null,listOpen:!!options.listOpen,methodOpen:!!options.methodOpen,sideOpen:!!options.sideOpen};
   }
   function regionButton(row,selected,kind='chip'){
     return '<button type="button" class="muscle-map-'+kind+'" data-action="muscle-region" data-muscle="'+escape(row.id)+
@@ -127,7 +171,7 @@
         '<p class="muscle-map-last">Último registro: '+date(row.lastDay)+' · '+row.days+' dia'+(row.days===1?'':'s')+' com participação.</p>'+
         '<ul class="muscle-map-exercises">'+row.exercises.slice(0,5).map(ex=>'<li><span>'+escape(names.get(ex.id)||ex.id)+'</span><span>'+fmt(ex.total)+'</span></li>').join('')+'</ul>'+
         (row.exercises.length>5?'<p class="muscle-map-last">E mais '+(row.exercises.length-5)+' exercícios neste período.</p>':''):
-        '<p>Nenhuma série classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+renderRegionProgress(state,data,row,names)+stairNote+muayNote+'</section>';
+        '<p>Nenhuma série completa classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">'+(data.sideCoveragePartial?'Há registros por lado fora da escala; consulte o resumo do mapa. ':'')+'Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+renderRegionProgress(state,data,row,names)+stairNote+muayNote+'</section>';
   }
   function insight(data,ids,title,selected){
     if(!ids.length)return '';
@@ -139,8 +183,8 @@
     const opts=optionsFor(options),data=model(state,day,opts.days);
     const selected=Object.hasOwn(data.byId,opts.selected)?opts.selected:null;
     const noKnown=!data.hasEvidence||!data.regions.some(r=>r.total>0);
-    const empty=noKnown?'<div class="muscle-map-empty"><strong>Sem séries de musculação neste período</strong><p>'+
-      (data.unknownEntries?'Os exercícios registrados ainda não têm classificação muscular. As regiões permanecem neutras.':
+    const empty=noKnown?'<div class="muscle-map-empty"><strong>'+(data.sideCoveragePartial?'Sem pares completos classificados neste período':'Sem séries de musculação neste período')+'</strong><p>'+
+      (data.sideCoveragePartial?'Há registros por lado fora da escala ou que precisam de revisão. Confira os detalhes acima.':data.unknownEntries?'Os exercícios registrados ainda não têm classificação muscular. As regiões permanecem neutras.':
         'As cores mostram apenas séries de musculação. A escada registrada aparece com contorno âmbar, sem se converter em séries.')+'</p></div>':'';
     const coverage=data.unknownEntries?'<p class="muscle-map-coverage">'+data.unknownEntries+' registro'+(data.unknownEntries===1?'':'s')+' de exercício sem classificação ('+data.unknownSets+' série'+(data.unknownSets===1?'':'s')+') fora do mapa. A distribuição é parcial.</p>':'';
     const figures=B.figure({view:opts.view,rows:data.regions,selected,
@@ -162,7 +206,7 @@
       (muaySummary?'<span><i class="muscle-map-muay-key" aria-hidden="true"></i>Muay Thai · '+data.muay.sessions+' dia'+(data.muay.sessions===1?'':'s')+'</span>':'')+
       '<small>Contornos: participação provável, não séries.</small></div>':'';
     return '<p class="muscle-map-period-label">'+date(data.startDay)+' a '+date(data.endDay)+' · '+data.completedSessions+' treino'+(data.completedSessions===1?'':'s')+' registrado'+(data.completedSessions===1?'':'s')+'</p>'+
-      empty+'<div class="muscle-map-layout"><div class="muscle-map-visual"><div class="muscle-map-canvas">'+figures+
+      sideCoverageMarkup(data,state,opts.sideOpen)+empty+'<div class="muscle-map-layout"><div class="muscle-map-visual"><div class="muscle-map-canvas">'+figures+
       '<div class="muscle-map-keys"><strong class="muscle-map-key-title">Volume de séries</strong>'+
       '<div class="muscle-map-legend" aria-label="Escala relativa de volume">'+LEVELS.map((label,i)=>'<span><i class="muscle-map-swatch muscle-level-'+i+'" aria-hidden="true"></i>'+label+'</span>').join('')+'</div>'+
       '<p class="muscle-map-scale-note">Cores comparadas entre músculos dentro deste período.</p>'+activityLegend+'</div></div>'+
@@ -173,7 +217,7 @@
       detail(data,selected,state)+(selected?'<button type="button" class="muscle-map-return" data-action="muscle-map-return">Voltar ao corpo</button>':'')+'</div></div>'+coverage+
       '<details class="muscle-map-breakdown"'+(opts.listOpen?' open':'')+'><summary>Ver distribuição por região <span aria-hidden="true">⌄</span></summary>'+
       (!noKnown?'<div class="muscle-map-insights">'+insight(data,data.most,'Mais presentes',selected)+
-        insight(data,data.least,'Menor volume registrado',selected)+insight(data,data.zero,'Sem registro no período',selected)+'</div>':'')+
+        insight(data,data.least,'Menor volume registrado',selected)+(data.sideCoveragePartial?'':insight(data,data.zero,'Sem registro no período',selected))+'</div>':'')+
       '<div class="muscle-map-region-list">'+
       data.regions.slice().sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,'pt-BR')).map(row=>regionButton(row,selected,'row')).join('')+'</div></details>'+
       '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary>Como ler o mapa <span aria-hidden="true">⌄</span></summary><div>'+stairSummary+muaySummary+
@@ -181,7 +225,7 @@
       '<p>O mapa usa as séries válidas dos treinos salvos: cada participação principal soma 1 e cada auxiliar soma 0,5. É a mesma convenção do quadro de volume, aplicada às regiões das ilustrações dos exercícios.</p>'+
       '<p>Menor volume: até um terço do maior valor da janela; intermediário: até dois terços; maior volume: acima disso. A escala é recalculada ao mudar o período. Um músculo pode aparecer em mais de uma vista; seu volume é o mesmo.</p>'+
       '<p>Aquecimentos, séries em branco, exercícios pulados e o treino ainda em andamento ficam fora. Repetições válidas e carga registrada são necessárias; nos abdominais de solo e inverso, 0 kg significa peso do corpo e conta como série. Nos demais exercícios, a carga precisa ser positiva. Muay Thai e atividades livres não são convertidos em séries musculares.</p>'+
-      '<p>Reto do abdômen e oblíquos recebem volume dos exercícios específicos de abdômen. A participação estabilizadora em outros movimentos não é estimada automaticamente. A lombar permanece hachurada porque o catálogo ainda não quantifica sua participação; isso não significa ausência de trabalho. Direita e esquerda compartilham o mesmo registro.</p>'+
+      '<p>Reto do abdômen e oblíquos recebem volume dos exercícios específicos de abdômen. A participação estabilizadora em outros movimentos não é estimada automaticamente. A lombar permanece hachurada porque o catálogo ainda não quantifica sua participação; isso não significa ausência de trabalho. A escala corporal continua simétrica: pares completos contam uma vez; execuções parciais ficam no resumo por lado, sem atribuição a ambos os lados.</p>'+
       '<p>Muay Thai: blocos estruturados de exaustão, sequência e sparring permitem destacar regiões provavelmente envolvidas. O contorno violeta é qualitativo e preserva a escala de cores exclusiva das séries de musculação. Dados antigos sem golpes classificados não são inferidos por texto livre; ausência de detalhes não significa falta de treino.</p>'+
       '<p>Escada: minutos e ritmo médio (quando informados) aparecem separadamente. O contorno âmbar representa participação provável de quadríceps, glúteos e panturrilhas na subida; posteriores podem auxiliar. Nenhuma duração ou velocidade vira séries equivalentes ou muda a escala de cores. Níveis de máquinas diferentes não são diretamente comparáveis.</p>'+
       '<p>As cores mostram participação estimada no treino registrado. Não medem ativação, recuperação, força ou crescimento de cada músculo. Compare também os exercícios, a técnica e seu planejamento.</p>'+

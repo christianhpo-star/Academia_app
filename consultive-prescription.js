@@ -4,6 +4,9 @@
   'use strict';
 
   const P = root.ForjaConsultivePlanner || (typeof require === 'function' ? require('./consultive-planner.js') : null);
+  const H = root.ForjaConsultiveHistory || (typeof require === 'function' ? require('./consultive-history.js') : null);
+  const U = root.ForjaUnilateralSets || (typeof require === 'function' ? require('./unilateral-sets.js') : null);
+  const S = root.ForjaTrainingSets || (typeof require === 'function' ? require('./training-sets.js') : null);
   const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const out = (status, extra = {}) => ({
     status,
@@ -71,58 +74,41 @@
     return input.experience === 'years' ? 'years' : 'months';
   }
 
-  /**
-   * Count only actually executed resistance sets; cardio minutes and uncompleted
-   * alternatives never count as sets. Missing history stays null, never zero.
-   */
+  // Keep the public reader API, with one source of truth for set validity.
   function summarizeExecutedHistory(sessions, exerciseMetaById) {
-    if (sessions === undefined || sessions === null) return { status: 'unknown', executedSets: null, comparableByKey: {} };
-    if (!Array.isArray(sessions) || sessions.length > 5000) return { status: 'invalid', executedSets: null, comparableByKey: {} };
-
-    let totalSets = 0;
-    const comparableByKey = {};
-    for (const s of sessions) {
-      if (!obj(s) || !Array.isArray(s.entries)) continue;
-      for (const e of s.entries) {
-        if (!obj(e) || typeof e.id !== 'string' || !e.id || !Array.isArray(e.sets)) continue;
-        const completedSets = e.sets.filter(st => obj(st) && Number.isFinite(st.reps) && st.reps > 0);
-        if (!completedSets.length) continue;
-        totalSets += completedSets.length;
-        const meta = exerciseMetaById && exerciseMetaById[e.id];
-        const unit = typeof e.unit === 'string' ? e.unit : (meta && meta.unit) || 'kg';
-        const variant = typeof e.variant === 'string' ? e.variant : (meta && meta.mode) || 'default';
-        const key = `${e.id}::${unit}::${variant}`;
-        if (!comparableByKey[key]) comparableByKey[key] = [];
-        comparableByKey[key].push({
-          day: typeof s.day === 'string' ? s.day : null,
-          sets: completedSets.length,
-          maxLoad: Math.max(...completedSets.map(st => Number.isFinite(st.load) ? st.load : 0)),
-          minReps: Math.min(...completedSets.map(st => st.reps)),
-          maxReps: Math.max(...completedSets.map(st => st.reps)),
-          minRir: completedSets.some(st => Number.isFinite(st.rir))
-            ? Math.min(...completedSets.filter(st => Number.isFinite(st.rir)).map(st => st.rir))
-            : null
-        });
-      }
-    }
-    return { status: totalSets > 0 ? 'observed' : 'empty', executedSets: totalSets, comparableByKey };
+    return H ? H.summarize(sessions, exerciseMetaById) : { status: 'invalid', executedSets: null, comparableByKey: {} };
   }
 
-  function progressionAdvice(history, repRange, concurrentHard) {
-    if (!history || history.status === 'unknown') return { status: 'history_unknown', action: 'establish_baseline' };
-    if (history.status === 'invalid') return { status: 'history_invalid', action: 'review_history' };
-    const entries = Object.entries(history.comparableByKey).map(([key, rows]) => {
-      if (rows.length < 2) return { key, status: 'insufficient_comparable', action: 'keep_baseline' };
-      const latest = rows[rows.length - 1];
-      if (concurrentHard || (latest.minRir !== null && latest.minRir <= 0)) {
-        return { key, status: 'fatigue_guard', action: 'hold_or_reduce_sets' };
-      }
-      if (latest.minReps >= repRange[1] && (latest.minRir === null || latest.minRir >= 2)) {
-        return { key, status: 'ready_for_small_increment', action: 'propose_load_step', loadStepPendingUserConfirm: true };
-      }
-      return { key, status: 'double_progression', action: 'add_reps_within_range' };
-    });
-    return { status: 'ok', exercises: entries };
+  const civilDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value + 'T12:00:00Z')) && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
+  const age = (today, day) => (Date.parse(today + 'T12:00:00Z') - Date.parse(day + 'T12:00:00Z')) / 86400000;
+  const own = (o, k) => obj(o) && Object.hasOwn(o, k);
+  // A candidate increase from the reader is not a recommendation for the
+  // current exercise until the caller supplies confirmed current context.
+  function progressionAdvice(history, repRange, input, exerciseMetaById) {
+    const candidate = H.progression(history, repRange, input.concurrent === 'hard');
+    if (candidate.status !== 'ok') return candidate;
+    const context = input.progressionContext;
+    const ready = input.readiness === 'ready' && input.trend === 'consistent' && input.continuity === 'regular' &&
+      input.technique === 'adequate' && ['months', 'years'].includes(input.experience) && input.concurrent === 'none';
+    const review = key => ({ key, status: 'current_context_review', action: 'review_before_progression' });
+    return { ...candidate, exercises: candidate.exercises.map(item => {
+      if (!['propose_load_step', 'review_reps_within_range'].includes(item.action)) return item;
+      const [id, unit, variant] = JSON.parse(item.key);
+      const meta = own(exerciseMetaById, id) ? exerciseMetaById[id] : null;
+      const current = own(context?.byExercise, id) ? context.byExercise[id] : null;
+      if (!ready || context?.confirmed !== true || !civilDay(context.asOfDay) || current?.confirmed !== true ||
+          current.unit !== unit || current.variant !== variant || current.execution !== 'bilateral' ||
+          meta?.id !== id || meta.active !== true || meta.unit !== unit || meta.knee === true ||
+          meta.assistance === true || meta.loadDirection === 'decrease' || meta.repPerSide === true ||
+          !U || U.classification(id) !== null || S.isTimed(id) || S.allowsZero(id)) return review(item.key);
+      const rows = history.comparableByKey[item.key], recent = rows.slice(-2);
+      if (recent.length !== 2 || recent.some(r => age(context.asOfDay, r.day) < 0 || age(context.asOfDay, r.day) >= 28)) return review(item.key);
+      // Do not advance an older variant after an intervening different one.
+      const otherRecent = Object.entries(history.comparableByKey).some(([k, observations]) => k !== item.key && JSON.parse(k)[0] === id && observations.some(r => r.day >= recent[0].day));
+      if (otherRecent) return review(item.key);
+      return item;
+    }) };
   }
 
   function prescribe(input, draft, register, historySessions, exerciseMetaById) {
@@ -141,11 +127,17 @@
         note: 'Never convert cardio/mobility/power minutes into resistance sets.'
       });
     }
-    const spec = DOSE_TABLE[goal];
+    const spec = Object.hasOwn(DOSE_TABLE, goal) ? DOSE_TABLE[goal] : null;
     if (!spec) return out('goal_pending');
     if (!Number.isInteger(input.days) || input.days < 1 || input.days > 7 || !Number.isFinite(input.minutes) || input.minutes <= 0 || input.minutes > 180) {
       return out('context_pending');
     }
+
+    if (input.contextConfirmed !== true || !['starting', 'months', 'years', 'unknown'].includes(input.experience) ||
+        !['regular', 'returning', 'unknown'].includes(input.continuity) || !['adequate', 'learning', 'unknown'].includes(input.technique) ||
+        !['ready', 'unknown'].includes(input.readiness) || !['consistent', 'unknown'].includes(input.trend) ||
+        !['none', 'hard'].includes(input.concurrent)) return out('context_pending');
+    if (!H || !U || !S || !P) return out('history_adapter_pending');
 
     const tier = tierFor(input);
     const dose = spec[tier];
@@ -157,7 +149,7 @@
     const observed = P ? P.durationContext(input.durationSamples) : { minutes: null, count: 0, status: 'unknown' };
     const history = summarizeExecutedHistory(historySessions, exerciseMetaById);
     const concurrentHard = input.concurrent === 'hard';
-    const progression = progressionAdvice(history, dose.reps, concurrentHard);
+    const progression = progressionAdvice(history, dose.reps, input, exerciseMetaById);
 
     return out('consultive_prescription_ready', {
       goal,
@@ -182,7 +174,11 @@
       },
       historySummary: {
         status: history.status,
-        executedSets: history.executedSets
+        executedSets: history.executedSets,
+        partialPairs: history.partialPairs,
+        logicalWorkSlots: history.logicalWorkSlots,
+        sideWorkSets: history.sideWorkSets,
+        unclassifiedEntries: history.unclassifiedEntries
       },
       progression,
       draftSlotCount: obj(draft) && Array.isArray(draft.sessions) ? draft.sessions.length : null
