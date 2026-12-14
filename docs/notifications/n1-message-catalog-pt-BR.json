@@ -3,11 +3,11 @@
   "locale": "pt-BR",
   "status": "approved-editorial-candidate",
   "source": "100 pares de título/mensagem aprovados por Christian na conversa de notificações; 63 de parceiro e 37 de ferraria. Identificadores/eventos/tons são metadados candidatos para N1, não contrato do runtime.",
-  "motto": "Força em construção",
+  "motto": "O que te move te forja.",
   "integration": {
     "plan": "Issue #100, comentário 7694997989",
     "base": "aa01d9071be9edec7e87c3a5f5b8578e367c59ec",
-    "mascot": "Adiado para próxima etapa; nenhuma imagem ou personagem criado.",
+    "mascot": "Brasa — o guardião da FORJA. Nome, conceito, lema e seis expressões aprovados em 14/12/2026; arte final e integração pendentes. Ver n1-brasa-identidade.md. Sem alteração do logo oficial.",
     "rules": [
       "Reutilizar o plano N1 e Ajustes > Rotina e notificações; não ativar notificações, pedir permissões ou criar novo agendador a partir deste catálogo isolado.",
       "Tom direto usa os lembretes funcionais neutros já aprovados/contratados; motivador, humor e drama são preferências explícitas, drama nunca padrão. Sem aumentar a frequência após silêncio ou inatividade; possibilidade de desativar por categoria e adiar.",
