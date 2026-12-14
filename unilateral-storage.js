@@ -14,6 +14,8 @@
  const validTime=s=>typeof s==='string'&&s.length<=40&&Number.isFinite(Date.parse(s));
  const pairShape=p=>exact(p,['state','draft'])&&typeof p.state==='string'&&(p.draft===null||typeof p.draft==='string');
  const pairEqual=(a,b)=>pairShape(a)&&pairShape(b)&&a.state===b.state&&a.draft===b.draft;
+ const rawShape=p=>exact(p,['state','draft'])&&(p.state===null||typeof p.state==='string')&&(p.draft===null||typeof p.draft==='string');
+ const rawEqual=(a,b)=>rawShape(a)&&rawShape(b)&&a.state===b.state&&a.draft===b.draft;
  const omit=(o,k)=>{const n={...o};delete n[k];return n;};
  const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
  const blankRow=r=>sideKeys.every(k=>r[k].status==='pending'&&r[k].load===null&&r[k].result===null&&r[k].rir===null&&!r[k].warmup);
@@ -130,6 +132,64 @@
    }
    return completeJournal(raw);
   }
+  // First use: materialize only a missing v1 archive. An existing legacy
+  // draft must validate against the actual initial catalog and stays byte-exact.
+  function initialize(expected,initialState){
+   return operation(()=>{
+    if(!lease())return fail('exclusive_required');
+    if(fault||journal()!==null)return fail('recovery_required');
+    if(!rawShape(expected)||expected.state!==null||!rawEqual(rawPair(),expected))return fail('stale_snapshot');
+    if(!obj(initialState)||initialState.version!==1||!Array.isArray(initialState.sessions)||initialState.sessions.length!==0)return fail('invalid_initial_state');
+    const next={state:json(initialState),draft:expected.draft};
+    if(!decode(next).ok)return fail('invalid_candidate');
+    if(!lease()||journal()!==null||!rawEqual(rawPair(),expected))return fail('stale_snapshot');
+    try{storage.set(KEY,next.state);}catch(_){/* determine actual result */}
+    try{
+     if(lease()&&journal()===null&&rawEqual(rawPair(),next))return {ok:true};
+     if(lease()&&journal()===null&&rawEqual(rawPair(),expected))return fail('write_failed');
+    }catch(_){}
+    fault=true;return fail('recovery_required');
+   });
+  }
+  // A v2 archive must also support ordinary planned and empty free drafts.
+  // Loads may be seeded, but execution must be recorded by the editor.
+  function startDraft(expected,record){
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    if(r.state.version!==2||r.draft!==null||record?.version!==2||!A.validateDraft(record).ok||record.draft.editingId)return fail('invalid_draft');
+    if(Object.values(record.draft.entries).some(e=>hasSide(e)||e.sets.some(x=>x.reps!==null&&x.reps!==undefined&&x.reps!=='')))return fail('preserve_existing');
+    return transition(r.raw,{state:r.raw.state,draft:json(record)});
+   });
+  }
+  // A compatible v1 draft restored into an existing v2 archive must be
+  // adopted explicitly; do not change its contents or savedAt.
+  function adoptLegacyDraft(expected,confirmed){
+   if(confirmed!==true)return fail('confirmation_required');
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    if(r.state.version!==2||r.draft?.version!==1)return fail('invalid_draft');
+    return transition(r.raw,{state:r.raw.state,draft:json({...r.draft,version:2})});
+   });
+  }
+  // Adding a side exercise to a workout already in progress is NOT conversion
+  // of an old scalar entry. Build the new empty entry from the actual catalog.
+  // Preserve all existing entries, notes, cardio, planned and skipped data.
+  function appendSide(expected,request,confirmed){
+   if(confirmed!==true)return fail('confirmation_required');
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    if(!r.draft||r.draft.draft.editingId||!obj(request)||!validTime(request.savedAt))return fail('invalid_draft');
+    const d=r.draft.draft,id=request.exerciseId;
+    const ex=r.state.exercises.find(e=>e.id===id);
+    if(!ex||Object.hasOwn(d.entries,id)||(d.skipped||[]).some(x=>x.id===id)||Object.keys(d.entries).length>=30)return fail('preserve_existing');
+    const added=d.addedIds??[],planned=d.plannedIds??[];
+    if(!Array.isArray(added)||!Array.isArray(planned)||added.includes(id)||planned.includes(id))return fail('preserve_existing');
+    const prepared=A.begin({id,sets:[],pain:''},ex,request.variantKey,request.slotIds,true);
+    if(!prepared.ok)return prepared;
+    const next={...r.draft,version:2,savedAt:request.savedAt,draft:{...d,entries:{...d.entries,[id]:prepared.entry},addedIds:[...added,id]}};
+    return transition(r.raw,rawNext({...r.state,version:2},next));
+   });
+  }
   // A new v2 draft may only start before scalar seeding, or convert a
   // demonstrably blank entry. No prefilled load or completed legacy row lost.
   function begin(expected,next,confirmed){
@@ -212,6 +272,25 @@
     return transition(r.raw,rawNext({...r.state,sessions:[...r.state.sessions,clone(session)]},null));
    });
   }
+  // Preserve the ordinary history controls after v2 activation. Only these
+  // specific mutations are authorized; no generic session-list replacement.
+  function deleteSession(expected,id,confirmed){
+   if(confirmed!==true)return fail('confirmation_required');
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    if(r.state.version!==2||typeof id!=='string'||r.draft?.draft.editingId===id||r.state.sessions.filter(s=>s.id===id).length!==1)return fail('invalid_session');
+    return transition(r.raw,{state:json({...r.state,sessions:r.state.sessions.filter(s=>s.id!==id)}),draft:r.raw.draft});
+   });
+  }
+  function setKneeNextDay(expected,id,value,now,confirmed){
+   if(confirmed!==true)return fail('confirmation_required');
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    const s=r.state.sessions.find(row=>row.id===id);
+    if(r.state.version!==2||!s||!Number.isInteger(value)||value<0||value>5||!validTime(s.timestamp)||!Number.isSafeInteger(now)||now-Date.parse(s.timestamp)<86400000||r.draft?.draft.editingId===id)return fail('invalid_session');
+    return transition(r.raw,{state:json({...r.state,sessions:r.state.sessions.map(row=>row.id===id?{...row,kneeNextDay:value}:row)}),draft:r.raw.draft});
+   });
+  }
   function backup(){
    return operation(()=>{const r=ready();return r.ok?{ok:true,archive:{...r.state,...(r.draft?{strengthDraft:r.draft}:{})}}:r;});
   }
@@ -241,7 +320,7 @@
    });
   }
   const gateway=Object.freeze({enabled:()=>{const r=ready();return r.ok&&r.state.version===2&&r.draft?.version===2;},read:()=>{const r=ready();return r.ok?r.draft:null;},compareAndWrite});
-  return Object.freeze({snapshot:ready,begin,saveOtherState,updateDraft,discardDraft,finish,backup,mergeBackup,inspectRecovery,recover,gateway});
+  return Object.freeze({snapshot:ready,initialize,startDraft,adoptLegacyDraft,appendSide,begin,saveOtherState,updateDraft,discardDraft,finish,deleteSession,setKneeNextDay,backup,mergeBackup,inspectRecovery,recover,gateway});
  }
  const api=Object.freeze({create,prepareEntries,KEY,DRAFT,JOURNAL});root.ForjaUnilateralStorage=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
