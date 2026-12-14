@@ -1,0 +1,906 @@
+{
+  "schema": "FORJA_TRAINING_ONBOARDING_RESEARCH_V0_1",
+  "date": "2026-12-13",
+  "status": "proposal_not_clinically_validated",
+  "scope": "Adultos; assistente original de configuração de objetivo e esboço de ficha, não avaliação clínica nem instrumento validado.",
+  "consensus": {
+    "status": "quota_exhausted",
+    "results": 0
+  },
+  "provenance": {
+    "canonical": "docs/evidence-register.json",
+    "prior": "docs/research/training-status-v0.1.json",
+    "priorCommit": "6334ae8dadea8298efe15414d385f851a0e91946",
+    "canonicalCount": 21,
+    "additionalSources": 5,
+    "review": "Consulta direcionada às fontes; sínteses candidatas, sem revisão sistemática formal. A outra frente não tem catálogo versionado localizado; cruzamento integral ainda pendente."
+  },
+  "sources": [
+    {
+      "id": "QF01",
+      "authors": "Riebe et al.",
+      "year": 2015,
+      "title": "Updating ACSM's Recommendations for Exercise Preparticipation Health Screening",
+      "doi": "10.1249/MSS.0000000000000664",
+      "pmid": "26473759",
+      "type": "consensus-statement",
+      "populationAndMethod": "Mesa-redonda científica ACSM sobre triagem pré-participação",
+      "summaryPt": "A triagem considera atividade habitual, sinais/sintomas ou doença cardiovascular, metabólica ou renal conhecida, e intensidade desejada.",
+      "limitationsPt": "Não valida este formulário nem sua capacidade de predizer eventos; não exige encaminhamento universal de toda pessoa com fator de risco. O MVP é conservador e não oferece liberação médica.",
+      "supports": [
+        "triagem_separada",
+        "atividade_atual",
+        "intensidade_desejada"
+      ],
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/26473759/",
+      "sourceAccess": "Registro bibliográfico e resumo PubMed consultados em 13/12/2026; síntese própria",
+      "review_status": "triagem_preliminar"
+    },
+    {
+      "id": "QF02",
+      "authors": "Iversen et al.",
+      "year": 2021,
+      "title": "No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review",
+      "doi": "10.1007/s40279-021-01490-1",
+      "pmid": "34125411",
+      "type": "narrative-review",
+      "populationAndMethod": "Revisão de literatura sobre eficiência temporal do treino resistido",
+      "summaryPt": "A disponibilidade de tempo, volume, movimentos multiarticulares e equipamento/preferências ajudam a orientar a montagem de uma ficha viável.",
+      "limitationsPt": "Não valida limites de minutos nem contagem automática de exercícios; técnicas avançadas de economia temporal não são padrão para iniciantes.",
+      "supports": [
+        "disponibilidade",
+        "tempo_sessao",
+        "equipamento"
+      ],
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/34125411/",
+      "sourceAccess": "Registro bibliográfico e resumo PubMed consultados em 13/12/2026; síntese própria",
+      "review_status": "triagem_preliminar"
+    },
+    {
+      "id": "QF03",
+      "authors": "Teixeira et al.",
+      "year": 2012,
+      "title": "Exercise, physical activity, and self-determination theory: a systematic review",
+      "doi": "10.1186/1479-5868-9-78",
+      "pmid": "22726453",
+      "type": "systematic-review",
+      "populationAndMethod": "66 estudos empíricos, incluindo estudos observacionais e experimentais",
+      "summaryPt": "Formas mais autônomas de motivação e percepção de competência foram associadas à participação e adesão.",
+      "limitationsPt": "Maioria de estudos descritivos; não demonstra efeito de uma interface específica ou de sete blocos.",
+      "supports": [
+        "objetivo_escolhido",
+        "preferencias",
+        "confirmacao"
+      ],
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/22726453/",
+      "sourceAccess": "Registro bibliográfico e resumo PubMed consultados em 13/12/2026; síntese própria",
+      "review_status": "triagem_preliminar"
+    },
+    {
+      "id": "QF04",
+      "authors": "Garstang et al.",
+      "year": 2024,
+      "title": "What Effect Do Goal Setting Interventions Have on Physical Activity and Psychological Outcomes in Insufficiently Active Adults? A Systematic Review and Meta-Analysis",
+      "doi": "10.1123/jpah.2023-0340",
+      "pmid": "38560998",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "13 estudos, 1208 adultos insuficientemente ativos, intervenções 3–24 semanas",
+      "summaryPt": "Metas específicas associadas a maior atividade física (g=1,11; IC95% 0,74–1,47) e efeito menor em desfechos psicológicos (g=0,25; IC95% 0,10–0,40).",
+      "limitationsPt": "Não prova que metas de peso/prazo impostas melhoram resultados; população insuficientemente ativa, não atletas.",
+      "supports": [
+        "meta_de_processo",
+        "objetivo_especifico",
+        "revisao"
+      ],
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38560998/",
+      "sourceAccess": "Registro bibliográfico e resumo PubMed consultados em 13/12/2026; síntese própria",
+      "review_status": "triagem_preliminar"
+    },
+    {
+      "id": "QF05",
+      "authors": "Binmahfoz et al.",
+      "year": 2025,
+      "title": "Effect of resistance exercise on body composition, muscle strength and cardiometabolic health during dietary weight loss in people living with overweight or obesity: a systematic review and meta-analysis",
+      "doi": "10.1136/bmjsem-2024-002363",
+      "pmid": "40909191",
+      "type": "systematic-review-meta-analysis",
+      "populationAndMethod": "25 ensaios randomizados em adultos de 18–65 anos com IMC ≥25 kg/m²; dieta mais treino resistido versus dieta isolada.",
+      "summaryPt": "Sem efeito claro adicional no peso total (diferença média −0,32 kg, p=0,35); atenuação de perda de massa livre de gordura (SMD 0,40; certeza moderada) e aumento da perda de gordura (SMD −0,36; certeza alta).",
+      "limitationsPt": "Massa livre de gordura não é exclusivamente músculo; sem extrapolação automática a adultos magros, nem déficit ou dose ideal por nível. GRADE conforme autores.",
+      "supports": [
+        "emagrecimento",
+        "preservacao_massa_livre_gordura",
+        "indicadores_multiplos"
+      ],
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/40909191/",
+      "sourceAccess": "Registro bibliográfico e resumo PubMed consultados em 13/12/2026; síntese própria",
+      "review_status": "triagem_preliminar"
+    }
+  ],
+  "reused": [
+    {
+      "id": "RT01",
+      "registry": "prior",
+      "canonicalId": "currier-2026-acsm",
+      "purpose": "prescrição progressiva e flexível"
+    },
+    {
+      "id": "RT03",
+      "registry": "prior",
+      "purpose": "modelo multidimensional; não valida classificação individual"
+    },
+    {
+      "id": "RT04",
+      "registry": "prior",
+      "purpose": "limites da força isolada"
+    },
+    {
+      "id": "RT05",
+      "registry": "prior",
+      "purpose": "carga, séries e frequência"
+    },
+    {
+      "id": "RT06",
+      "registry": "prior",
+      "canonicalId": "pelland-2026-dose",
+      "purpose": "volume individualizado e retornos decrescentes"
+    },
+    {
+      "id": "RT07",
+      "registry": "prior",
+      "purpose": "full body ou split"
+    },
+    {
+      "id": "RT08",
+      "registry": "prior",
+      "purpose": "seleção de movimentos de menor complexidade para iniciantes"
+    },
+    {
+      "id": "RT09",
+      "registry": "prior",
+      "purpose": "limites da autoestimativa de esforço"
+    },
+    {
+      "id": "RT10",
+      "registry": "prior",
+      "purpose": "proximidade da falha"
+    },
+    {
+      "id": "RT12",
+      "registry": "prior",
+      "purpose": "progressão por repetições ou carga"
+    },
+    {
+      "id": "RT13",
+      "registry": "prior",
+      "purpose": "destreinamento e retorno"
+    },
+    {
+      "id": "RT15",
+      "registry": "prior",
+      "purpose": "descansos"
+    },
+    {
+      "id": "schumann-2022-concurrent",
+      "registry": "canonical",
+      "purpose": "treinamento concorrente; efeito dependente do desfecho; não extrapolar diretamente a lutas"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "label": "O que você deseja alcançar?",
+      "fields": [
+        {
+          "id": "goal",
+          "required": true,
+          "choices": [
+            [
+              "fat_loss",
+              "Reduzir gordura"
+            ],
+            [
+              "hypertrophy",
+              "Ganhar músculos"
+            ],
+            [
+              "recomp",
+              "Recomposição corporal"
+            ],
+            [
+              "strength",
+              "Aumentar força"
+            ],
+            [
+              "health",
+              "Saúde e disposição"
+            ],
+            [
+              "undecided",
+              "Ainda não sei"
+            ]
+          ]
+        }
+      ],
+      "conditional": "Objetivo secundário opcional; após escolha, propor meta de processo e indicadores, confirmar antes de aplicar. Peso/prazo apenas se usuário solicitar e dados apropriados; não exigir.",
+      "reuse": "Objetivo existente em Ajustes/planejador, confirmar apenas mudança.",
+      "decisions": [
+        "goal_action",
+        "metrics",
+        "objective_priority"
+      ],
+      "sources": [
+        "QF03",
+        "QF04",
+        "QF05",
+        "RT01"
+      ]
+    },
+    {
+      "id": "Q02",
+      "label": "Qual sua experiência com musculação?",
+      "fields": [
+        {
+          "id": "experience",
+          "required": false,
+          "choices": [
+            [
+              "starting",
+              "Nunca treinei ou estou começando"
+            ],
+            [
+              "months",
+              "Treino há alguns meses"
+            ],
+            [
+              "years",
+              "Treino há anos"
+            ],
+            [
+              "unknown",
+              "Não sei avaliar"
+            ]
+          ]
+        },
+        {
+          "id": "continuity",
+          "required": false,
+          "choices": [
+            [
+              "regular",
+              "Treino regularmente"
+            ],
+            [
+              "returning",
+              "Estou voltando após uma pausa"
+            ],
+            [
+              "unknown",
+              "Não sei informar"
+            ]
+          ]
+        },
+        {
+          "id": "technique",
+          "required": false,
+          "choices": [
+            [
+              "learning",
+              "Ainda estou aprendendo"
+            ],
+            [
+              "adequate",
+              "Consigo executar os exercícios que conheço"
+            ],
+            [
+              "unknown",
+              "Não sei avaliar"
+            ]
+          ]
+        }
+      ],
+      "conditional": "Retorno é eixo separado da experiência; perguntar continuidade e técnica apenas quando não verificadas; se começando, sugerir aprendizagem, sem teste máximo. Preferir domínio por movimento e históricos recentes; não inferir experiência completa de histórico parcial.",
+      "reuse": "Sessões concluídas, cargas/repetições e RIR quando registrados; início da prática e técnica não são inferidos apenas de registros locais.",
+      "decisions": [
+        "level",
+        "return_mode",
+        "exercise_complexity"
+      ],
+      "sources": [
+        "RT03",
+        "RT04",
+        "RT08",
+        "RT09",
+        "RT13"
+      ]
+    },
+    {
+      "id": "Q03",
+      "label": "Quanto tempo você tem para treinar?",
+      "fields": [
+        {
+          "id": "days",
+          "required": true,
+          "choices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            null
+          ],
+          "units": "dias/semana"
+        },
+        {
+          "id": "minutes",
+          "required": true,
+          "choices": [
+            20,
+            30,
+            45,
+            60,
+            75,
+            null
+          ],
+          "units": "minutos aproximados"
+        }
+      ],
+      "conditional": "Perguntar dias específicos só quando necessário para combinar agenda; zero dias ou desconhecido pede ajuste, não gera ficha. Um dia não implica fracasso. Faixas de tempo são UX; utilizar valor real confirmado.",
+      "reuse": "Rotina configurada como sugestão editável; frequência observada não equivale à disponibilidade futura.",
+      "decisions": [
+        "suggested_days",
+        "structure_options",
+        "session_budget"
+      ],
+      "sources": [
+        "QF02",
+        "RT01",
+        "RT07"
+      ]
+    },
+    {
+      "id": "Q04",
+      "label": "Onde você vai treinar?",
+      "fields": [
+        {
+          "id": "location",
+          "required": true,
+          "choices": [
+            [
+              "gym",
+              "Academia"
+            ],
+            [
+              "home_equipment",
+              "Casa com equipamentos"
+            ],
+            [
+              "home_none",
+              "Casa sem equipamentos"
+            ],
+            [
+              "mixed",
+              "Alterno locais"
+            ],
+            [
+              "unknown",
+              "Não sei ainda"
+            ]
+          ]
+        }
+      ],
+      "conditional": "Quando em casa com equipamentos ou alternando, confirmar inventário por local/dia (pesos, elásticos, banco, barra, máquinas); normalizar equipment em gym, home_none, home_known, home_unknown, mixed_known, mixed_unknown, unknown. Não presumir que academia tenha todos os aparelhos.",
+      "reuse": "Equipamentos conhecidos da ficha/catálogo podem ser sugeridos, sem confundir histórico com acesso atual.",
+      "decisions": [
+        "equipment_filter",
+        "exercise_alternatives",
+        "context_pending"
+      ],
+      "sources": [
+        "QF02",
+        "RT01",
+        "RT08"
+      ]
+    },
+    {
+      "id": "Q05",
+      "label": "Você pratica outras atividades físicas?",
+      "fields": [
+        {
+          "id": "activities",
+          "required": false,
+          "choices": [
+            [
+              "martial_arts",
+              "Muay Thai ou outra luta"
+            ],
+            [
+              "running",
+              "Corrida"
+            ],
+            [
+              "cycling",
+              "Ciclismo"
+            ],
+            [
+              "sport",
+              "Esportes"
+            ],
+            [
+              "other",
+              "Outras"
+            ],
+            [
+              "none",
+              "Nenhuma"
+            ],
+            [
+              "unknown",
+              "Não sei informar"
+            ]
+          ],
+          "multiple": true
+        }
+      ],
+      "conditional": "Tipo, dias e intensidade autodeclarada apenas quando ausentes. Normalizar concurrent como none (sem atividade concorrente intensa relatada), hard (intensa), unknown. O protótipo SQL agrupa baixa/moderada em none; no produto real distinguir modalidades e cargas. Revisar agenda e recuperação, não converter cardio/lutas em séries.",
+      "reuse": "Agenda Muay/cardio e sessões existentes, confirmar rotina atual; ausência de registros não equivale a nenhuma atividade.",
+      "decisions": [
+        "concurrent_action",
+        "recovery_review"
+      ],
+      "sources": [
+        "schumann-2022-concurrent",
+        "RT01"
+      ]
+    },
+    {
+      "id": "Q06",
+      "label": "Tem alguma preferência de treino?",
+      "fields": [
+        {
+          "id": "preferences",
+          "required": false,
+          "choices": [
+            [
+              "priority_muscles",
+              "Priorizar determinados músculos"
+            ],
+            [
+              "machines",
+              "Prefiro máquinas"
+            ],
+            [
+              "free_weights",
+              "Prefiro pesos livres"
+            ],
+            [
+              "avoid_exercise",
+              "Evitar algum exercício"
+            ],
+            [
+              "no_preference",
+              "Deixar o FORJA sugerir"
+            ]
+          ],
+          "multiple": true
+        }
+      ],
+      "conditional": "Prioridades e exercícios a evitar são opcionais e editáveis; desconforto/dor redireciona à triagem Q07; preferências não superam segurança/equipamento e não prometem perda de gordura localizada.",
+      "reuse": "Preferências e ficha atual, somente como sugestão.",
+      "decisions": [
+        "exercise_selection",
+        "adherence"
+      ],
+      "sources": [
+        "QF03",
+        "QF02",
+        "RT01",
+        "RT08"
+      ]
+    },
+    {
+      "id": "Q07",
+      "label": "Há alguma condição que precisamos considerar para sua segurança?",
+      "fields": [
+        {
+          "id": "adult",
+          "required": true,
+          "choices": [
+            [
+              "adult",
+              "Tenho 18 anos ou mais"
+            ],
+            [
+              "minor",
+              "Tenho menos de 18 anos"
+            ],
+            [
+              "unknown",
+              "Prefiro não informar"
+            ]
+          ]
+        },
+        {
+          "id": "safety",
+          "required": true,
+          "choices": [
+            [
+              "none_reported",
+              "Nenhuma conhecida"
+            ],
+            [
+              "movement_pain",
+              "Dor ou limitação de movimento"
+            ],
+            [
+              "medical_review",
+              "Condição ou restrição profissional que pode afetar exercício"
+            ],
+            [
+              "urgent_symptoms",
+              "Sintomas preocupantes atuais ou durante esforço"
+            ],
+            [
+              "unknown",
+              "Não sei ou prefiro não informar"
+            ]
+          ],
+          "multiple": true
+        }
+      ],
+      "conditional": "Na interface, permitir múltiplas condições sem exigir diagnóstico; normalizar por prioridade urgent_symptoms > medical_review > movement_pain > unknown > none_reported; 'nenhuma' é exclusiva. Sintomas agudos como dor no peito, falta de ar intensa inesperada ou desmaio requerem interromper e buscar atendimento urgente (SAMU 192 no Brasil se emergência atual); outras condições exigem revisão apropriada antes de recomendação automática. Perguntar somente o necessário e permitir pular com estado pendente. Não copiar PAR-Q+ nem alegar equivalência; ausência de relatos não é liberação. Segurança reavaliada quando contexto muda.",
+      "reuse": "Faixa adulta confirmada em perfil quando disponível; confirmar segurança atual. Não inferir saúde por bioimpedância, medicações, histórico incompleto ou relógio.",
+      "decisions": [
+        "urgent_stop",
+        "adult_scope_pending",
+        "professional_review",
+        "movement_review",
+        "safety_pending"
+      ],
+      "sources": [
+        "QF01",
+        "RT01"
+      ]
+    }
+  ],
+  "goalMetrics": [
+    {
+      "goal": "fat_loss",
+      "focus": "Treino resistido e preservação de capacidade/tecido magro, integrado à nutrição conforme contexto.",
+      "metrics": [
+        "sessões concluídas",
+        "desempenho em movimentos estáveis",
+        "tendência de cintura/peso, se desejada"
+      ],
+      "limits": "Sem meta calórica ou de peso automática; peso isolado não mede gordura."
+    },
+    {
+      "goal": "hypertrophy",
+      "focus": "Volume tolerado e progressão de carga/repetições.",
+      "metrics": [
+        "séries de trabalho por grupo",
+        "evolução de carga/repetições",
+        "medidas opcionais"
+      ],
+      "limits": "Volume não garante ganho individual; não confundir bioimpedância com medida direta de hipertrofia."
+    },
+    {
+      "goal": "recomp",
+      "focus": "Estímulo resistido, recuperação e avaliação de tendências de gordura/massa magra.",
+      "metrics": [
+        "desempenho",
+        "cintura, se desejada",
+        "tendências de composição, com incerteza"
+      ],
+      "limits": "Não prometer ganho e perda simultâneos; mudanças lentas e erro de medição."
+    },
+    {
+      "goal": "strength",
+      "focus": "Técnica consistente e progressão nos movimentos prioritários.",
+      "metrics": [
+        "carga e repetições comparáveis",
+        "RIR quando conhecido",
+        "estimativa de força somente em movimentos apropriados"
+      ],
+      "limits": "Sem teste máximo obrigatório, sem comparar cargas de máquinas distintas."
+    },
+    {
+      "goal": "health",
+      "focus": "Regularidade, capacidade funcional e preferência.",
+      "metrics": [
+        "sessões realizadas/planejadas",
+        "continuidade",
+        "conforto e disposição autorrelatados"
+      ],
+      "limits": "Não diagnosticar saúde nem prometer prevenção individual."
+    },
+    {
+      "goal": "undecided",
+      "focus": "Explorar uma meta de processo escolhida em conjunto.",
+      "metrics": [
+        "meta semanal factível",
+        "sessões realizadas"
+      ],
+      "limits": "Não selecionar emagrecimento ou impor meta corporal."
+    }
+  ],
+  "workflow": {
+    "entry": "Ação opcional Criar/ajustar ficha em Treinos > Minhas fichas, ou primeiro uso; não criar segundo perfil.",
+    "steps": [
+      "recuperar dados já existentes e confirmar contexto",
+      "perguntar apenas lacunas essenciais; Q06 opcional",
+      "avaliar escopo adulto e triagem de segurança antes da geração",
+      "propor objetivo e meta de processo com indicadores; sugerir estrutura de ficha editável",
+      "explicar decisões em linguagem breve e permitir ajustar/confirmar",
+      "acompanhar histórico e revisar após novas evidências de desempenho, recuperação, rotina ou objetivo"
+    ],
+    "invariants": [
+      "não alterar ficha ou objetivo existente sem confirmação",
+      "sem meta calórica, aumento de carga ou intensidade automática",
+      "sem usar aparência, gordura, força absoluta ou frequência isolada para classificar",
+      "dados ausentes não são zero",
+      "nenhum dado pessoal no GitHub/BigQuery de pesquisa",
+      "não enviar respostas de saúde à IA externa sem consentimento e contrato específico",
+      "na interface cotidiana orientação curta; referências somente consulta opcional em Ajustes"
+    ]
+  },
+  "decisionPrototype": {
+    "sql": "onboarding-v0.1-bigquery.sql",
+    "heuristics": "Limites iniciais de 2 dias no retorno e 3 dias na base são hipóteses editáveis de estrutura, não doses clínicas ou limiares validados. Candidatos a nível não são rótulos finais. A capacidade da sessão não é testada pelo SQL; exige inventário de exercícios e estimativa de tempo, seleção e revisão profissional quando indicada.",
+    "routing": "Urgência primeiro, escopo adulto, revisão de condição médica, limitação de movimento, segurança desconhecida, contexto incompleto, retorno, objetivo indefinido, base, rascunho padrão. Proposta nunca aplicada automaticamente.",
+    "constraints": [
+      "Sem dados pessoais ou tabelas persistentes",
+      "Sem runtime, prescrição de carga, volume, RIR, calorias ou metas corporais"
+    ]
+  },
+  "bigquery": {
+    "queryFile": "onboarding-v0.1-bigquery.sql",
+    "readOnly": true,
+    "usedPersonalData": false,
+    "persistedDataset": false,
+    "gridCombinations": 699840,
+    "violations": 0,
+    "targetedCount": 20,
+    "targetedPass": 20,
+    "totalBytesProcessed": 0,
+    "totalBytesBilled": 0,
+    "slotMs": 884,
+    "results": [
+      {
+        "group_name": "grid",
+        "scenario": "cartesian_invariants",
+        "mode": null,
+        "level": null,
+        "suggested_days": null,
+        "concurrent_action": null,
+        "pass": true,
+        "total": 699840,
+        "violations": 0
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "01_inicio_casa",
+        "mode": "foundation_draft",
+        "level": "base_candidate",
+        "suggested_days": 2,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "02_experiente_2_dias",
+        "mode": "standard_draft",
+        "level": "experienced_candidate_review",
+        "suggested_days": 2,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "03_retorno",
+        "mode": "return_draft",
+        "level": "experienced_candidate_review",
+        "suggested_days": 2,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "04_objetivo_incerto",
+        "mode": "explore_goal_draft",
+        "level": "intermediate_candidate",
+        "suggested_days": 3,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "05_sintomas_agudos",
+        "mode": "urgent_stop",
+        "level": "experienced_candidate_review",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "06_condicao_restricao",
+        "mode": "professional_review",
+        "level": "experienced_candidate_review",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "07_dor_movimento",
+        "mode": "movement_review",
+        "level": "intermediate_candidate",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "08_seguranca_ausente",
+        "mode": "safety_pending",
+        "level": "base_candidate",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "09_idade_nao_confirmada",
+        "mode": "adult_scope_pending",
+        "level": "experienced_candidate_review",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "10_menor",
+        "mode": "outside_adult_scope",
+        "level": "intermediate_candidate",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "11_tempo_ausente",
+        "mode": "context_pending",
+        "level": "intermediate_candidate",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "12_uma_sessao",
+        "mode": "foundation_draft",
+        "level": "base_candidate",
+        "suggested_days": 1,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "13_equipo_desconhecido",
+        "mode": "context_pending",
+        "level": "experienced_candidate_review",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "14_concorrente_intenso",
+        "mode": "standard_draft",
+        "level": "experienced_candidate_review",
+        "suggested_days": 4,
+        "concurrent_action": "review_schedule_recovery",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "15_historia_ausente",
+        "mode": "foundation_draft",
+        "level": "indeterminate",
+        "suggested_days": 3,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "16_anos_tecnica_aprendendo",
+        "mode": "foundation_draft",
+        "level": "review_needed",
+        "suggested_days": 3,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "17_concorrente_desconhecido",
+        "mode": "context_pending",
+        "level": "intermediate_candidate",
+        "suggested_days": null,
+        "concurrent_action": "clarify",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "18_sem_dias",
+        "mode": "context_pending",
+        "level": "base_candidate",
+        "suggested_days": null,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "19_urgencia_sem_idade",
+        "mode": "urgent_stop",
+        "level": "indeterminate",
+        "suggested_days": null,
+        "concurrent_action": "clarify",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "20_pausa_sem_historico",
+        "mode": "return_draft",
+        "level": "indeterminate",
+        "suggested_days": 2,
+        "concurrent_action": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      }
+    ],
+    "limitations": "Grade cartesiana cobre combinações discretas enumeradas e invariantes do SQL, não pessoas reais, resultados clínicos, formulário, regras completas ou testes de runtime. Flags de aplicação automática são constantes do modelo; não provam ausência de escrita no app. Ainda faltam validação de enums inválidos, escolhas múltiplas/contraditórias, normalização, orçamento por sessão e testes de experiência real."
+  }
+}
