@@ -139,11 +139,13 @@
       p(arm)+p(arm,true)+(ghost?'':'<g stroke="none"><g transform="'+lowerTransform+'">'+lower+'</g>'+upper+'</g>')+
       '<g fill="none"><g transform="'+lowerTransform+'">'+openLower+'</g>'+openUpper+'</g>'+p(head)+'</g>';
   }
-  function measurementFigure({view='front',markers=[],shape=null,baseline=null,callouts=false}={}){
+  function measurementFigure({view='front',markers=[],shape=null,baseline=null,callouts=false,globalCallouts=[]}={}){
     view=view==='back'?'back':'front';
     const uid='forja-measure-body-'+(++sequence);
     const regionsLayer=(area,lower=false)=>Object.values(area).map(parts=>parts.map(part=>morphPath(part,shape,view,lower)).join('')).join('');
     const points=(Array.isArray(markers)?markers:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=260&&p.y>=0&&p.y<=564);
+    const globals=(Array.isArray(globalCallouts)?globalCallouts:[]).filter(p=>p&&(p.side==='left'||p.side==='right')&&Number.isFinite(p.labelY)&&p.labelY>=45&&p.labelY<=519);
+    const globalLayer=callouts&&globals.length?'<g class="body-global-callouts" fill="none" stroke="#82A8B9" stroke-width="1" aria-hidden="true"><path d="M 4 52 H -2 V 512 H 4 M 256 52 H 262 V 512 H 256" opacity=".65"/>'+globals.map(p=>'<path d="M '+(p.side==='left'?-2:262)+' '+p.labelY+' H '+(p.side==='left'?-11:271)+'" stroke="'+(p.selected?'#E4B17A':'#82A8B9')+'" opacity="'+(p.known||p.selected?'.95':'.35')+'"/>').join('')+'</g>':'';
     return '<svg xmlns="http://www.w3.org/2000/svg" class="muscle-body-svg body-anatomy-svg" data-body-anatomy-view="'+view+'" viewBox="'+(callouts?'-100 0 460 564':'0 0 260 564')+'" role="img" aria-labelledby="'+uid+'-title '+uid+'-desc">'+
       '<title id="'+uid+'-title">Modelo corporal · '+(view==='back'?'Costas':'Frente')+'</title>'+
       '<desc id="'+uid+'-desc">Modelo ilustrativo: variação visual relativa às aferições, não reprodução anatômica individual nem composição por região. Use os controles de medidas para consultar dados.</desc>'+
@@ -151,7 +153,7 @@
       morphOutline(uid,shape,view)+
       '<g fill="#526B7E" stroke="#839AAB" stroke-width=".7" stroke-linejoin="round" opacity=".8" aria-hidden="true">'+regionsLayer(view==='back'?upperBack:upperFront)+
       '<g transform="'+lowerTransform+'">'+regionsLayer(view==='back'?lowerBack:lowerFront,true)+'</g></g>'+
-      (baseline?morphOutline(uid,baseline,view,true):'')+
+      (baseline?morphOutline(uid,baseline,view,true):'')+globalLayer+
       '<g aria-hidden="true">'+points.map(p=>{
         const q=shape?warpPoint(p.x,p.y,shape,view):p,selected=!!p.selected;
         const line=callouts&&Number.isFinite(p.labelY)&&(p.side==='left'||p.side==='right')?'<path d="M '+q.x+' '+q.y+' L '+(p.side==='left'?-2:262)+' '+p.labelY+' L '+(p.side==='left'?-11:271)+' '+p.labelY+'" fill="none" stroke="'+(selected?'#E4B17A':'#7FBBCF')+'" stroke-width="1.15" opacity="'+(p.known||selected?'.95':'.3')+'"/>':'';

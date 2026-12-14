@@ -22,7 +22,7 @@ with sync_playwright() as p:
     state['bodyMeasurements']=[
         {'id':'body-2026-11-01','date':'2026-11-01','values':{'abdomen':95,'chest':100}},
         {'id':'body-2026-11-20','date':'2026-11-20','values':{'abdomen':92,'chest':101,'armRight':34}}]
-    state['bioimpedance']=[{'id':'bia-2026-11-20','date':'2026-11-20','source':'galaxy-watch-manual','values':{'weightKg':80,'bodyFatPercent':20,'skeletalMuscleKg':33,'bodyWaterKg':45}}]
+    state['bioimpedance']=[{'id':'bia-2026-11-01','date':'2026-11-01','source':'galaxy-watch-manual','values':{'weightKg':80,'bodyFatPercent':25,'skeletalMuscleKg':30,'bodyWaterKg':44}},{'id':'bia-2026-11-20','date':'2026-11-20','source':'galaxy-watch-manual','values':{'weightKg':80,'bodyFatPercent':20,'skeletalMuscleKg':33,'bodyWaterKg':45}}]
     state['nutrition']['settings']['profile']={'heightCm':175,'age':None,'weightKg':None,'activity':None,'sex':'','goal':'maintain','adultScope':True,'confirmedAt':'2026-11-20'}
     seed[KEY]=json.dumps(state)
     page.close()
@@ -66,15 +66,34 @@ with sync_playwright() as p:
     for mode in ('measures','composition','compare'):
         card.locator('[data-action="body-explore-mode"][data-mode="'+mode+'"]').click()
         if mode=='composition':
-            assert '16 kg' in card.locator('.body-explore-masskey').inner_text()
-            assert '64 kg' in card.locator('.body-explore-masskey').inner_text()
-            assert card.locator('.body-explore-metric').filter(has_text='Massa de gordura').count()==0
+            assert card.locator('svg.body-anatomy-svg').count()==1
+            assert card.locator('.body-global-callouts').count()==1
+            assert card.locator('[data-action="body-explore-select"]').count()==6
+            assert '16 kg' in card.locator('[data-field="fatMassKg"][data-action="body-explore-select"]').inner_text()
+            assert '64 kg' in card.locator('[data-field="leanMassKg"][data-action="body-explore-select"]').inner_text()
+            assert card.locator('.body-explore-metric').count()==0
+            card.locator('[data-action="body-explore-view"][data-view="back"]').click()
+            assert card.locator('svg[data-body-anatomy-view="back"]').count()==1
+            card.locator('[data-action="body-explore-view"][data-view="front"]').click()
         if mode=='compare':
             assert '-3 cm' in card.locator('.body-explore-delta').inner_text().replace('−','-')
             card.locator('[data-action="body-explore-period"][data-days="7"]').click()
             assert 'duas aferições' in card.locator('.body-explore-delta').inner_text()
             card.locator('[data-action="body-explore-period"][data-days="30"]').click()
-        for width in (320,390,430,768):
+            card.locator('[data-action="body-explore-kind"][data-kind="composition"]').click()
+            assert '-5 p.p.' in card.locator('.body-explore-delta').inner_text().replace('−','-')
+            assert '25 %' in card.locator('.body-explore-delta').inner_text()
+            assert '20 %' in card.locator('.body-explore-delta').inner_text()
+            card.locator('[data-action="body-explore-select"][data-field="skeletalMuscleKg"]').click()
+            assert '+3 kg' in card.locator('.body-explore-delta').inner_text()
+            for width in (320,360,390,430):
+                page.set_viewport_size({'width':width,'height':844})
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                assert all(btn.bounding_box()['height']>=44 for btn in card.locator('button:visible').all())
+                if width in (320,390):card.screenshot(path=str(shots/f'body-explorer-compare-composition-{width}.png'))
+            card.locator('[data-action="body-explore-kind"][data-kind="measures"]').click()
+            assert '-3 cm' in card.locator('.body-explore-delta').inner_text().replace('−','-')
+        for width in (320,360,390,430,768):
             page.set_viewport_size({'width':width,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert all(btn.bounding_box()['height']>=44 for btn in card.locator('button:visible').all())

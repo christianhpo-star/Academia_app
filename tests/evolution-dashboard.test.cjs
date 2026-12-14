@@ -184,10 +184,11 @@ test('body explorer modes present measured height, weight, and composition witho
   assert.match(map,/data-body-anatomy-view="front"/);
   const comp=E.renderBodyExplorer(state,day,{mode:'composition'});
   assert.match(comp,/16 kg/);assert.match(comp,/64 kg/);
-  assert.doesNotMatch(comp,/<span>Massa de gordura<\/span>/);
+  assert.match(comp,/body-global-callouts/);assert.match(comp,/data-body-anatomy-view="front"/);
+  assert.match(comp,/data-field="fatMassKg"[^>]*aria-label="Massa de gordura: 16 kg"/);
   const independent={...state,bioimpedance:[...state.bioimpedance,{id:'bia-2026-11-21',date:'2026-11-21',source:'galaxy-watch-manual',values:{fatMassKg:17}}]};
   const separate=E.renderBodyExplorer(independent,day,{mode:'composition'});
-  assert.match(separate,/<span>Massa de gordura<\/span><strong>17 kg<\/strong>/);
+  assert.match(separate,/data-field="fatMassKg"[^>]*aria-label="Massa de gordura: 17 kg"/);
   const compare=E.renderBodyExplorer(state,day,{mode:'compare',selected:'abdomen',days:30});
   assert.match(compare,/-3 cm/);assert.equal(JSON.stringify(state),before);
   const empty=E.renderBodyExplorer({},day,{mode:'composition'});
