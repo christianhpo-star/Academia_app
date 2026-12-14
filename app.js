@@ -581,6 +581,7 @@
   }
   function render() {
     const main = document.getElementById('screen');
+    const previousWorkoutScroll=main.querySelector('.t1-session-scroll')?.scrollTop||0;
     main.querySelectorAll('details[data-settings-fold]').forEach(node=>settingsOpened.set(node.dataset.settingsFold,node.open));
     if (loadFailure) {
       main.innerHTML = '<section class="card" role="alert" aria-label="Proteção de histórico">'+
@@ -596,6 +597,14 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    // Keep the planned workout's action bar outside its scroll region. Native
+    // dialogs, delegated actions and draft fields retain their existing owner.
+    const controls=main.querySelector(':scope > .t1-training-controls');
+    if(controls){
+      const scroll=document.createElement('div');scroll.className='t1-session-scroll';
+      while(main.firstChild!==controls)scroll.appendChild(main.firstChild);
+      main.prepend(scroll);scroll.scrollTop=previousWorkoutScroll;
+    }
     if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
     if(ui.tab==='nutrition')diary.mount();
@@ -1509,7 +1518,7 @@
     ui.focusedExercise=selected;
     const ids=Object.keys(entries);
     const focusIndex=Math.max(0,ids.indexOf(selected));
-    return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span></div></header>
+    return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1></div></header>
       <section class="workout-focus-bar card ${ui.focusedMode?'focus-compact-toolbar':''}" aria-label="Modo de visualização e andamento">
         <div class="row-between focus-mode-row">${ui.focusedMode && selected ? `
           <details class="focus-exercise-list"><summary><strong>Exercício ${focusIndex+1} de ${ids.length}</strong><span class="sr-only">Escolher exercício da ficha</span></summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
@@ -1551,7 +1560,9 @@
         <div class="field mt-12"><label for="session-energy">Como foi a sessão?</label>
       <select id="session-energy" data-draft-meta="energy"><option value="leve" ${ui.draft.energy==='leve'?'selected':''}>Leve / sobrou energia</option><option value="normal" ${ui.draft.energy==='normal'?'selected':''}>Normal / esforço esperado</option><option value="intenso" ${ui.draft.energy==='intenso'?'selected':''}>Intensa / muita fadiga</option></select></div>
       <div class="field mt-12"><label for="session-notes">Observações (opcional)</label><textarea id="session-notes" data-draft-meta="notes" placeholder="Ex.: sono, dor, execução, Muay Thai no mesmo dia">${esc(ui.draft.notes)}</textarea></div></details>
-      <div class="training-controls"><div class="btnrow"><button class="${ui.focusedMode?'secondary':'primary'}" style="flex:2" data-action="finish">Salvar treino</button><button class="ghost" style="flex:1" data-action="cancel">Cancelar</button></div></div>`;
+      <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
+        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Salvar treino</button>
+        <details class="t1-session-menu"><summary aria-label="Mais opções da sessão">Mais opções</summary><button type="button" class="ghost" data-action="cancel">Cancelar</button></details></div></div>`;
   }
   function balanceReport(draft=ui.draft){
     return BALANCE?.evaluate?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
@@ -1808,6 +1819,20 @@
     if(!SETS.performed(previous,ex))return '';
     return '<div class="focused-reference-line"><span>Referência · '+esc(date?dateBR(date):'Última sessão')+'</span><strong>'+esc(loadLabel(previous.load,ex))+' · '+esc(previous.reps)+' '+esc(resultUnit(ex))+(previous.rir==null||previous.rir===''?'':' · RIR '+esc(previous.rir))+'</strong></div>';
   }
+  // Single field renderer for both session views; the free-workout editor is unchanged.
+  function renderSeriesField(en,ex,index,field,focused=false){
+    const set=en.sets[index],attrs=' data-ex="'+esc(ex.id)+'" data-index="'+index+'" data-field="'+field+'"';
+    const timed=SETS.isTimed(ex),load=field==='load';
+    const label=load?(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')':field==='rir'?'RIR (opcional)':timed?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
+    const name=' aria-label="'+esc('Série '+(index+1)+', '+label+' em '+ex.name)+'"';
+    if(field==='rir'){
+      const opts=['',...Array.from({length:11},(_,i)=>String(i))];
+      // Keep a malformed recovered value visible and reviewable, never silently clear it.
+      const current=String(set.rir??'');if(!opts.includes(current))opts.push(current);
+      return '<select'+attrs+name+' title="Repetições em reserva (opcional)">'+opts.map(n=>'<option value="'+esc(n)+'" '+(current===n?'selected':'')+'>'+(n===''?(focused?'Não informado':'—'):esc(n))+'</option>').join('')+'</select>';
+    }
+    return '<input type="number" min="'+(load?0:timed?5:1)+'" max="'+(load?1500:timed?300:100)+'" step="'+(load?'any':'1')+'" inputmode="'+(load?'decimal':'numeric')+'" placeholder="—"'+attrs+name+' value="'+esc(set[field])+'">';
+  }
   function renderFocusedSets(en,ex,previous){
     const firstPending=en.sets.findIndex(row=>!SETS.performed(row,ex));
     let active=ui.focusedSetByExercise[en.id];
@@ -1815,17 +1840,16 @@
     ui.focusedSetByExercise[en.id]=active;
     const loadTitle=(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')';
     const countTitle=SETS.isTimed(ex)?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
-    const opts=['',...Array.from({length:11},(_,i)=>String(i))];
     return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
       return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
       '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day)+'</div>'+
-      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span><input type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—"'+attrs+' data-field="load" value="'+esc(set.load)+'"><small>Carga real (ajuste a referência)</small></label>'+
-      '<label class="focused-number-field"><span>'+esc(countTitle)+'</span><input type="number" min="'+(SETS.isTimed(ex)?'5':'1')+'" max="'+(SETS.isTimed(ex)?'300':'100')+'" step="1" inputmode="numeric" placeholder="—"'+attrs+' data-field="reps" value="'+esc(set.reps)+'"><small>'+ (SETS.isTimed(ex)?'Segundos reais':'Repetições reais')+'</small></label></div>'+
+      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
+      '<label class="focused-number-field"><span>'+esc(countTitle)+'</span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
-      '<label class="focused-rir-field"><span>RIR (opcional)</span><small>Quantas repetições ainda conseguiria fazer?</small><select'+attrs+' data-field="rir">'+opts.map(n=>'<option value="'+n+'" '+(String(set.rir??'')===n?'selected':'')+'>'+(n===''?'Não informado':n)+'</option>').join('')+'</select></label>'+
+      '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
       '<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
     }).join('')+'</div>';
   }
@@ -1841,6 +1865,11 @@
   }
   function refreshFocusedSet(exId,index){
     const en=ui.draft?.entries[exId],ex=exerciseFor(exId),set=en?.sets[index];if(!set||!ex)return;
+    const performed=SETS.performed(set,ex);
+    const compact=[...document.querySelectorAll('[data-t1-set-status]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
+    if(compact){compact.classList.toggle('is-performed',performed);compact.querySelector('[data-t1-set-mark]').textContent=performed?'✓':'·';compact.setAttribute('aria-label','Série '+(index+1)+(performed?' preenchida':' pendente'));}
+    const compactWarning=[...document.querySelectorAll('[data-t1-set-warning]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
+    if(compactWarning){const msg=focusedSetWarning(set,en,ex);compactWarning.hidden=!msg;compactWarning.textContent=msg;}
     const panel=[...document.querySelectorAll('.focused-series')].find(node=>node.dataset.exerciseId===exId&&Number(node.dataset.focusedSet)===index);if(!panel)return;
     panel.classList.toggle('is-performed',SETS.performed(set,ex));
     panel.querySelector('[data-series-result]').textContent=focusedSetSummary(set,ex);
@@ -1852,7 +1881,21 @@
   function renderFullExercise(en,index,total,stat){
     const ex=exerciseFor(en.id);
     const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
-    return '<details class="full-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary><span class="full-exercise-order">'+(index+1)+'</span><span class="full-exercise-name"><strong>'+esc(ex?.name||en.id)+'</strong><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small></span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
+    const thumb=ANATOMY?.thumbnail(en.id,ui.anatomyViews[en.id])||'';
+    return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
+  }
+  function renderCompactSets(en,ex,previous){
+    const rows=previous?.entry.sets||[],validRef=rows.some(row=>SETS.performed(row,ex));
+    return '<div class="t1-compact-sets">'+(!validRef?'<p class="set-history-empty">Sem registro anterior deste exercício.</p>':'')+
+      '<div class="set-grid t1-set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">'+(SETS.allowsZero(ex)?'Extra':'Carga')+'<br>('+esc(ex.unit)+')</div><div class="caption">'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+'</div><div class="caption" title="Repetições em reserva (opcional)">RIR</div>'+
+      en.sets.map((set,i)=>{
+        const attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"',done=SETS.performed(set,ex),warning=focusedSetWarning(set,en,ex);
+        return '<div class="cell-label t1-set-status'+(done?' is-performed':'')+'" data-t1-set-status'+attrs+' aria-label="Série '+(i+1)+(done?' preenchida':' pendente')+'">'+(i+1)+'<span aria-hidden="true" data-t1-set-mark>'+(done?'✓':'·')+'</span></div>'+
+          '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
+          ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
+          (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day)+'</div>':'')+
+          '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>';
+      }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
   }
   function renderExercise(en,index=0,total=1) {
     const ex=exerciseFor(en.id), reco=E.recommend(ex,state.sessions), previousSession=history(ex.id)[0], previousEntry=previousSession?.entry, hasData=!!previousEntry;
@@ -1869,36 +1912,24 @@
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
-      ${!ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
+      ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
-      ${ui.focusedMode?'':`<p class="small muted">${SETS.isTimed(ex)?'Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.':'Toque no RIR para registrar o esforço. As repetições só contam quando você informar o que realmente fez.'}</p>`}
+      ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
       ${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
-      <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode||reco.level==='protect')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
+      <details class="recommend ${cls} focused-recommend" ${(cls||reco.level==='increase')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
       ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
-      ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):`<div class="set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">${SETS.allowsZero(ex)?'Extra':'Carga'}<br>(${esc(ex.unit)})</div><div class="caption">${SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps')}</div><div class="caption">RIR</div>
-      ${en.sets.map((set,i)=>`<div class="cell-label">${i+1}</div><button class="button-inline set-type ${set.warmup?'warmup':'work'}" data-action="toggle-warmup" data-ex="${esc(ex.id)}" data-index="${i}" title="Alternar entre aquecimento e série efetiva">${set.warmup?'Aquec.':'Efetiva'}</button>
-      <input aria-label="Série ${i+1}, carga ${SETS.allowsZero(ex)?'adicional ':''}${esc(ex.unit)} em ${esc(ex.name)}" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="load" value="${esc(set.load)}" />
-      <input aria-label="Série ${i+1}, ${repsLabel(ex)} em ${esc(ex.name)}" type="number" min="${SETS.isTimed(ex)?'5':'0'}" max="${SETS.isTimed(ex)?'300':'100'}" step="1" inputmode="numeric" placeholder="${SETS.isTimed(ex)?'Seg':'—'}" data-ex="${esc(ex.id)}" data-index="${i}" data-field="reps" value="${esc(set.reps)}" />
-      <input aria-label="Série ${i+1}, repetições em reserva em ${esc(ex.name)}" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="rir" value="${esc(set.rir)}" />
-      <div class="set-history" data-ex="${esc(ex.id)}" data-index="${i}">${setComparisonText(previousEntry?.sets[i],set,ex,previousSession?.session.day)}</div>
-      <div class="quick-set-row">
-        <div class="quick-rir" role="group" aria-label="RIR rápido da série ${i+1} de ${esc(ex.name)}">
-          ${[0,1,2,3].map(n=>`<button type="button" class="secondary ${String(set.rir)===String(n)?'selected':''}" data-action="quick-rir" data-ex="${esc(ex.id)}" data-index="${i}" data-rir="${n}" aria-pressed="${String(set.rir)===String(n)}">RIR ${n}</button>`).join('')}
-        </div>
-        <button type="button" class="secondary quick-set-confirm ${FOCUS.performed(set,ex.id)?'is-done':''}" data-action="quick-set-confirm" data-ex="${esc(ex.id)}" data-index="${i}">${FOCUS.performed(set,ex.id)?'Série registrada ✓':'Conferir série'}</button>
-      </div>`).join('')}</div>`}
-      ${ui.focusedMode?kneeField:''}
-      ${ui.focusedMode?`<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="${esc(ex.id)}" ${en.sets.length>=12?'disabled':''}>+ Série</button></div>`:''}
-      ${ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
-      ${ui.focusedMode?`<details class="focus-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>`:''}
+      ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
+      ${kneeField}
+      <div class="t1-exercise-actions"><div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="${esc(ex.id)}" ${en.sets.length>=12?'disabled':''}>+ Série</button></div>
+      <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
       <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
       <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
-      <div class="card-footer">${ui.focusedMode?'':`<button class="button-inline" data-action="add-set" data-ex="${esc(ex.id)}">+ Série</button>`}<button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
-      ${ui.focusedMode?'</details>':kneeField}
+      <div class="card-footer"><button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
+      </details></div>
     </section>`;
   }
   function renderGoalPlannerSummary(result){
@@ -2532,6 +2563,7 @@
       const row=ui.draft.entries[el.dataset.ex]?.sets[Number(el.dataset.index)];
       if(row) {
         row[el.dataset.field]=el.value;
+        if(!FREE.isEditor(ui.draft)&&ui.draft.entries[el.dataset.ex])ui.focusedExercise=el.dataset.ex;
         persistDraft();
         refreshReview();
         updateSetComparison(el.dataset.ex, Number(el.dataset.index));
@@ -3035,7 +3067,7 @@
         const note=ANATOMY.legendNote(id,view,label.dataset.anatomyLocation);
         label.textContent=note;label.hidden=!note;
       });
-      const thumb=host?.querySelector('.ex-anatomy-thumb');
+      const thumb=host?.querySelector('.ex-anatomy-thumb')||host?.closest('.full-exercise-fold')?.querySelector(':scope > summary .ex-anatomy-thumb');
       if(thumb)thumb.innerHTML=ANATOMY.figure(id,true,view);
       return;
     }
@@ -3138,7 +3170,17 @@
       btn.textContent=ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos';btn.setAttribute('aria-pressed',String(ui.fullWorkoutExpanded));return;
     }
     if(action==='rest-toggle'){toggleRestTimer();return;}
-    if(action==='focus-toggle'){if(!ui.draft)return;ui.focusedMode=!ui.focusedMode;render();window.scrollTo(0,0);return;}
+    if(action==='focus-toggle'){
+      if(!ui.draft)return;
+      ui.focusedMode=!ui.focusedMode;
+      if(!ui.focusedMode&&ui.focusedExercise)ui.fullExerciseOpen[ui.focusedExercise]=true;
+      render();const scroll=document.querySelector('.t1-session-scroll');if(scroll)scroll.scrollTop=0;
+      if(!ui.focusedMode&&ui.focusedExercise){
+        const target=[...document.querySelectorAll('[data-full-exercise]')].find(node=>node.dataset.fullExercise===ui.focusedExercise);
+        target?.scrollIntoView({block:'nearest'});
+      }
+      document.querySelector('[data-action="focus-toggle"]')?.focus({preventScroll:true});return;
+    }
     if(action==='focus-select' || action==='focus-next' || action==='focus-prev'){
       if(!ui.draft)return;
       const ids=Object.keys(ui.draft.entries);
@@ -3147,20 +3189,6 @@
       const id=action==='focus-select'?btn.dataset.ex:ids[i+(action==='focus-next'?1:-1)];
       if(!id||!ui.draft.entries[id])return;
       ui.focusedExercise=id;render();document.querySelector('.workout-focus-bar')?.scrollIntoView({block:'start'});return;
-    }
-    if(action==='quick-rir'){
-      const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),n=Number(btn.dataset.rir);
-      if(!en||!en.sets[i]||![0,1,2,3].includes(n))return;
-      const old=en.sets[i].rir;en.sets[i].rir=String(n);
-      if(!persistDraft()){en.sets[i].rir=old;return notify('Não foi possível salvar o RIR.');}
-      const input=document.querySelector('[data-field="rir"][data-ex="'+en.id+'"][data-index="'+i+'"]');
-      if(input)input.value=String(n);
-      const row=btn.closest('.quick-rir');
-      if(row)row.querySelectorAll('[data-action="quick-rir"]').forEach(el=>{
-        const active=el.dataset.rir===String(n);
-        el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active));
-      });
-      refreshReview();return;
     }
     if(action==='quick-set-confirm'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
@@ -3706,7 +3734,7 @@
     if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;
     if(ui.tab==='progress'){ui.bodyOpen=false;ui.nutritionOpen=false;ui.nutritionEditId=null;}
-    render();window.scrollTo(0,0);
+    render();const workoutScroll=document.querySelector('.t1-session-scroll');if(workoutScroll)workoutScroll.scrollTop=0;window.scrollTo(0,0);
   });
   const screen=document.getElementById('screen');
   screen.addEventListener('toggle',event=>{
@@ -3966,7 +3994,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-corpo6',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-treino1',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

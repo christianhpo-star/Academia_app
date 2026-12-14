@@ -40,6 +40,7 @@ with sync_playwright() as p:
     assert adjust.locator('summary').inner_text()=='Ajustar treino'
     assert adjust.evaluate('node=>node.open')
     assert adjust.locator('[data-action="catalog-session-open"][data-mode="add"]').is_visible()
+    page.locator('[data-exercise="pulley-aberto"] .t1-exercise-tools > summary').click()
     page.locator('[data-action="flex-withdraw"][data-ex="pulley-aberto"]').click()
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0
     page.locator('[data-skip-reason="pulley-aberto"]').select_option('tempo')
@@ -55,7 +56,7 @@ with sync_playwright() as p:
     assert target.count()==1
     target.locator('[data-field="load"]').first.fill('45')
     target.locator('[data-field="reps"]').first.fill('10')
-    target.locator('[data-field="rir"]').first.fill('2')
+    target.locator('[data-field="rir"]').first.select_option('2')
     assert page.get_by_role('heading',name='Volume por grupo muscular').count()==1
     assert 'Costas' in page.locator('.dose-card').inner_text()
     assert 'Mantenha o volume' in page.locator('.dose-card').inner_text()

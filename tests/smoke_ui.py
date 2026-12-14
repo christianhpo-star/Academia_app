@@ -118,18 +118,21 @@ with sync_playwright() as p:
             assert card.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'workout card clipping at {width}'
     page.set_viewport_size({'width':390,'height':800})
     supino=page.locator('[data-exercise="supino-halteres"]')
-    assert supino.locator('.set-history-empty').count()>=1
+    assert supino.locator('.set-history-empty').count()==1
     assert page.locator('#workout-review').count()==1
-    rir=supino.locator('[data-action="quick-rir"][data-index="1"][data-rir="2"]')
-    rir.click()
+    rir=supino.locator('[data-field="rir"][data-index="1"]')
+    rir.select_option("2")
+    assert rir.locator("option").count()==12
     assert supino.locator('[data-field="rir"]').nth(1).input_value()=='2'
     assert page.locator('#workout-review').count()==1
-    supino.locator('[data-action="quick-set-confirm"][data-index="1"]').click()
-    assert 'Informe a carga' in page.locator('#toast').inner_text()
+    assert supino.locator('[data-action="quick-set-confirm"]').count()==0
+    assert supino.locator('[data-t1-set-status][data-index="1"]').get_attribute("aria-label")=="Série 2 pendente"
+    page.get_by_role("button",name="Salvar treino",exact=True).click()
+    assert "Registre pelo menos uma série efetiva" in page.locator("#toast").inner_text()
     for i, load in enumerate(['14','16','18','18']):
         supino.locator('[data-field="load"]').nth(i).fill(load)
         supino.locator('[data-field="reps"]').nth(i).fill('12')
-        supino.locator('[data-field="rir"]').nth(i).fill('2')
+        supino.locator('[data-field="rir"]').nth(i).select_option('2')
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()

@@ -72,9 +72,9 @@ with sync_playwright() as p:
     for i, load in enumerate(['14','16','18','18']):
         supino.locator('[data-field="load"]').nth(i).fill(load)
     supino.locator('[data-field="reps"]').nth(0).fill('12')
-    supino.locator('[data-field="rir"]').nth(0).fill('5')
+    supino.locator('[data-field="rir"]').nth(0).select_option('5')
     supino.locator('[data-field="reps"]').nth(3).fill('10')
-    supino.locator('[data-field="rir"]').nth(3).fill('2')
+    supino.locator('[data-field="rir"]').nth(3).select_option('2')
     page.locator('[data-draft-meta="notes"]').fill('Muay Thai antes do treino; fadiga moderada')
     raw = storage_snapshot(page).get('forja.academia.draft.v1')
     assert raw and '"planId":"B"' in raw and '"reps":"10"' in raw
@@ -193,7 +193,7 @@ with sync_playwright() as p:
     assert supino.locator('[data-field="reps"]').nth(3).input_value() == '10'
     for i in range(4):
         supino.locator('[data-field="reps"]').nth(i).fill('10' if i == 3 else '12')
-        supino.locator('[data-field="rir"]').nth(i).fill('5' if i == 0 else '2')
+        supino.locator('[data-field="rir"]').nth(i).select_option('5' if i == 0 else '2')
     page.get_by_role('button', name='Salvar treino').click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
@@ -231,6 +231,7 @@ with sync_playwright() as p:
     assert supino.locator('[data-action="toggle-warmup"]').nth(3).inner_text().strip() == 'Aquec.'
     assert 'Tipo de série diferente' in supino.inner_text()
     page.once('dialog', lambda dialog: dialog.accept())
+    page.locator(".t1-session-menu > summary").click()
     page.get_by_role('button', name='Cancelar').click()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.get_by_role('button', name='Histórico', exact=True).click()
@@ -251,7 +252,7 @@ with sync_playwright() as p:
     failed_supino = failed.locator('[data-exercise="supino-halteres"]')
     failed_supino.locator('[data-field="load"]').nth(1).fill('16')
     failed_supino.locator('[data-field="reps"]').nth(1).fill('10')
-    failed_supino.locator('[data-field="rir"]').nth(1).fill('2')
+    failed_supino.locator('[data-field="rir"]').nth(1).select_option('2')
     failed.evaluate("""() => {
       const setter = localStorage.setItem.bind(localStorage);
       localStorage.setItem = (key, value) => {

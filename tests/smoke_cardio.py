@@ -19,7 +19,7 @@ def strength_set(page):
     exercise = page.locator('[data-exercise="pulley-aberto"]')
     exercise.locator('[data-field="load"]').first.fill('30')
     exercise.locator('[data-field="reps"]').first.fill('10')
-    exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-field="rir"]').first.select_option('2')
     return exercise
 
 

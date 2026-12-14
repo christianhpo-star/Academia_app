@@ -133,7 +133,8 @@ with sync_playwright() as p:
     assert entry.locator('.focused-series.is-performed').count()==1
     page.get_by_role('button',name='Ver ficha completa').click()
     assert page.locator('.exercise-card').count()==total
-    assert page.locator('.full-exercise-fold[open]').count()==0
+    assert page.locator('.full-exercise-fold[open]').count()==1
+    assert page.locator('.full-exercise-fold[open]').get_attribute('data-full-exercise')==first
     assert page.locator('.workout-analysis').count()==1
     assert page.locator('.session-cardio').count()==1
     assert not page.locator('.session-cardio').evaluate('node=>node.open')
@@ -141,7 +142,6 @@ with sync_playwright() as p:
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
     assert page.locator('[data-action="focus-cardio"]').count()==0
     fold=page.locator('.full-exercise-fold[data-full-exercise="'+first+'"]')
-    fold.locator('summary').first.click()
     assert fold.evaluate('node=>node.open')
     assert 'Parcial' in fold.locator('[data-full-status]').inner_text()
     assert fold.locator('[data-field="reps"]').first.input_value()=='10'
