@@ -39,16 +39,16 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261213-science15'
+release = '20261214-hc3-cp4'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
-          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'app.js']
+          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'app.js']
 for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
     assert expected in worker, f'missing asset version in offline worker: {asset}'
-assert f'forja-shell-v92-{release}' in worker, 'offline cache not version-bumped'
+assert f'forja-shell-v93-{release}' in worker, 'offline cache not version-bumped'
 assert f"./sw.js?v={release}" in app, 'worker registration not versioned'
 assert "updateViaCache:'none'" in app, 'worker updates may use stale HTTP cache'
 assert 'plan-block-selector' in app, 'published JavaScript has legacy workout picker'

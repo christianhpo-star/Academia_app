@@ -3131,3 +3131,17 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 
 /* Keep +Series visible; put preparation and structural changes in one fold. */
 .t1-exercise-actions{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px;align-items:start;margin-top:6px}.t1-exercise-actions:has(.t1-exercise-tools[open]){grid-template-columns:1fr}.t1-exercise-actions .focus-add-set{margin:0;padding:0}.t1-exercise-actions .focus-add-set>button{min-height:44px}.t1-exercise-tools{margin:0!important;min-width:0}.t1-exercise-tools>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px}.t1-exercise-tools .quick-log-tools{margin:4px 0}.t1-exercise-tools .card-footer{padding-top:6px}
+.cp4-hc3-card{display:flex;flex-direction:column;gap:8px}
+.cp4-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cp4-assistant{margin-top:10px}
+.cp4-body{display:grid;gap:10px;padding-top:8px}
+.cp4-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cp4-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+.cp4-grid select{min-height:44px;width:100%;max-width:100%}
+.cp4-dose{display:grid;gap:6px}
+.cp4-tag{display:inline-block;padding:4px 8px;border-radius:8px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.cp4-tag--ev{background:#14532d;color:#bbf7d0}
+.cp4-tag--heu{background:#422006;color:#fde68a}
+.cp4-alt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cp4-alt-row span{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.cp4-footer-actions button{min-height:44px}

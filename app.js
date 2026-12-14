@@ -862,6 +862,7 @@
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
       </section>
+      ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
@@ -1233,7 +1234,8 @@
           <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
         </article>`).join('')}</div>
         <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
-      </details>`;
+      </details>
+      ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}`;
   }
 
 
@@ -3777,6 +3779,8 @@
       if(opening)panel.open=true;
       return;
     }
+    const cp4Btn=event.target.closest('[data-cp4-action]');
+    if(cp4Btn&&window.ForjaConsultiveUI?.handleAction?.(cp4Btn,state,today(),render,notify)){return;}
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('input',event=>{
@@ -3994,7 +3998,8 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-science15',{updateViaCache:'none'})
+    screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-hc3-cp4',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
