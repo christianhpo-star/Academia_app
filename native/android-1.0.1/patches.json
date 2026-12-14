@@ -1,6 +1,6 @@
 {
-  "baseWebSha": "792d17baf3f5bd151d403908df2b4d2abf4e3c5b",
-  "baseBundleSha256": "f5151e888a0f11fac102c8c1064c0ef7d77e4edbe790468cc0894cf9c2eda1b9",
+  "baseWebSha": "ec8d139efa3263e25e3bec53f6ba0eb68da8afbf",
+  "baseBundleSha256": "ddd25444d035d94ea1145d0272669430547bf0d4799d73ff2deda0cc28584023",
   "versionCode": 3,
   "versionName": "1.0.2",
   "patches": {
@@ -10,12 +10,12 @@
         "after": "width=device-width, initial-scale=1"
       },
       {
-        "before": "  <script defer src=\"./nutrition-photo-ui.js?v=20261213-corpo6\"></script>",
-        "after": "  <script defer src=\"./forja-native.js\"></script>\n  <script defer src=\"./nutrition-photo-ui.js?v=20261213-corpo6\"></script>"
+        "before": "  <script defer src=\"./nutrition-photo-ui.js?v=20261213-treino1\"></script>",
+        "after": "  <script defer src=\"./forja-native.js\"></script>\n  <script defer src=\"./nutrition-photo-ui.js?v=20261213-treino1\"></script>"
       },
       {
-        "before": "  <script defer src=\"./activity.js?v=20261213-corpo6\"></script>",
-        "after": "  <script defer src=\"./activity.js?v=20261213-corpo6\"></script>\n  <script defer src=\"./forja-health.js\"></script>\n  <script defer src=\"./forja-health-metrics.js\"></script>"
+        "before": "  <script defer src=\"./activity.js?v=20261213-treino1\"></script>",
+        "after": "  <script defer src=\"./activity.js?v=20261213-treino1\"></script>\n  <script defer src=\"./forja-health.js\"></script>\n  <script defer src=\"./forja-health-metrics.js\"></script>"
       }
     ],
     "app.js": [

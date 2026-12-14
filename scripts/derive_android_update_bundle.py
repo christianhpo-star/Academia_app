@@ -1,25 +1,23 @@
-"""Derive the independent expected 1.0.2 base inventory from the reviewed 1.0.1 base proof.
+"""Derive the independent expected 1.0.2 base inventory from the reviewed C5 base proof.
 
 No APK input, no build, no network and no writes to the source report.
-The seven replacement rows were computed from Git-verified web sources before build.
+The five replacement rows were computed from Git-verified web sources before build.
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
-OLD_SOURCE = '462e3ff1edbd0599ae382880461dea45d2471fe3'
-OLD_SHA = '86ab4e174646cb9b2e1400670b87eae3c2545f53f964b9ed8cab913564cddafb'
-SOURCE = '792d17baf3f5bd151d403908df2b4d2abf4e3c5b'
-EXPECTED_SHA = 'f5151e888a0f11fac102c8c1064c0ef7d77e4edbe790468cc0894cf9c2eda1b9'
+OLD_SOURCE = '792d17baf3f5bd151d403908df2b4d2abf4e3c5b'
+OLD_SHA = 'f5151e888a0f11fac102c8c1064c0ef7d77e4edbe790468cc0894cf9c2eda1b9'
+SOURCE = 'ec8d139efa3263e25e3bec53f6ba0eb68da8afbf'
+EXPECTED_SHA = 'ddd25444d035d94ea1145d0272669430547bf0d4799d73ff2deda0cc28584023'
 UPDATES = {
-    'app.js': (302267, 'b8ab413ddff202bb91e09d5261b649f4a3c2aec657d92e512b25d85597a05894', 'ae6f78db7edd513b932d7a3fbe98660b2b86c1fbfc075fc738fcee313024e4f1'),
-    'body-measures.js': (18693, 'd81137a6924a44d5c7ac9e735fa2e600f18e8dcf4666da6ba513b46b1de1e5b0', 'd81137a6924a44d5c7ac9e735fa2e600f18e8dcf4666da6ba513b46b1de1e5b0'),
-    'evolution-dashboard.js': (49766, '004e075a910808313ab020df4f868dbf017a0ed81393b7b0063654f35a55a8bc', '004e075a910808313ab020df4f868dbf017a0ed81393b7b0063654f35a55a8bc'),
-    'index.html': (7351, '3246537e072d65debff9bb5eec574513f10e9817e337b64903d2f5695f6aace1', '3246537e072d65debff9bb5eec574513f10e9817e337b64903d2f5695f6aace1'),
-    'muscle-body.js': (20182, '812cf89e785b461b01a8cd455dd0d4bbd8df8c0f3a92f7d4ba9d87c8022910e9', '812cf89e785b461b01a8cd455dd0d4bbd8df8c0f3a92f7d4ba9d87c8022910e9'),
-    'styles.css': (268475, 'c5e38efdd8bd97894de6de141daced4a8bb614c54927665f9ba73ef61a5aeb15', 'c5e38efdd8bd97894de6de141daced4a8bb614c54927665f9ba73ef61a5aeb15'),
-    'sw.js': (5070, '02b5df585cf1c5d52e4a028277304c4c5779c2d75681878b99fd00f6f98875b6', '02b5df585cf1c5d52e4a028277304c4c5779c2d75681878b99fd00f6f98875b6'),
+    'app.js': (303900, '231b5eb5bb652c75d365eec79b13fbd4540b7814a3bfa1871f259dfe11bfb3b6', '628343653289403a84a0dda43689567979d2fd76ab06385cf7767a455ec6756f'),
+    'exercise-anatomy.js': (32108, '931207a85f82ddabafb19a56eb910ea5ea3b3e6ea9151a452f1ef8648fabd8b0', '931207a85f82ddabafb19a56eb910ea5ea3b3e6ea9151a452f1ef8648fabd8b0'),
+    'index.html': (7393, 'f08c31fa9b0980684ab66f64dcba47a95d0df388a727c6136740c8e1541f3e33', 'f08c31fa9b0980684ab66f64dcba47a95d0df388a727c6136740c8e1541f3e33'),
+    'styles.css': (275554, '8ef1b36f4f9d2b9ab4c5787dbd8dd46802be5a8656e7c2213e54955d509182f9', '8ef1b36f4f9d2b9ab4c5787dbd8dd46802be5a8656e7c2213e54955d509182f9'),
+    'sw.js': (5124, '68ff2a1eb8b1e253803c1a3896472be9ab9015327f44627606cfacd7101fe9b3', '68ff2a1eb8b1e253803c1a3896472be9ab9015327f44627606cfacd7101fe9b3'),
 }
 
 
