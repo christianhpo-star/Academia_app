@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "status": "component-versioned-assets-pending-import",
+  "component": {
+    "path": "forja-brasa.js",
+    "bytes": 29212,
+    "sha256": "634cf8ffa726a79f53cb6076f1ff0590e9a837d077bf99d3b3320de6f740f25a",
+    "gitBlob": "a09060cdd4e40cd941737d5bece3ff68325d2f92"
+  },
+  "sourcePackage": {
+    "filename": "FORJA_Brasa_componente_revisado.zip",
+    "sha256": "854e54e6cd9d8eea690730b94656348eac48ddc64f2c6838b45fc76b691658b4"
+  },
+  "binaryPatch": {
+    "filename": "FORJA_Brasa_assets.patch",
+    "sha256": "9e6125c932665ae9e00cb1bc120dd656ab08ed67390c09109c64129b565901f5",
+    "verification": "git apply --check --binary e git apply --binary em repo temporário, 12/12 bytes idênticos"
+  },
+  "assets": [
+    {
+      "path": "assets/brasa/brasa-dramatico-192.png",
+      "mood": "dramatico",
+      "size": 192,
+      "bytes": 26319,
+      "sha256": "5e82381d14c7b0b737ffa8c78c895e4e4ecbf61638d4511b3081a4502d2e54ab",
+      "gitBlob": "936150829cc23cc26916dae1e4e3ff012166d33a",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-dramatico-512.png",
+      "mood": "dramatico",
+      "size": 512,
+      "bytes": 100861,
+      "sha256": "b19ab86c191dadcd7b6f98e14e187fac35b8490daf0f9131a1e6d4612d4742ef",
+      "gitBlob": "9b6a979d257176638346ac7cc83fbfa6a832ca5c",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-motivador-192.png",
+      "mood": "motivador",
+      "size": 192,
+      "bytes": 27332,
+      "sha256": "31f78dbfd52d570e795666d5c068b98d5dad83526f4e2354aa6913c86b88f7cb",
+      "gitBlob": "09dfffc419501db44a5b6dcb357f3fdd8a3035d3",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-motivador-512.png",
+      "mood": "motivador",
+      "size": 512,
+      "bytes": 99590,
+      "sha256": "a738aa43bb4cd300ca3230b976e8af9da9799365f577e0e8584bab50a1e31243",
+      "gitBlob": "b500e1248236eb8f958785cdbe69e9c371c33a6e",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-orgulhoso-192.png",
+      "mood": "orgulhoso",
+      "size": 192,
+      "bytes": 24125,
+      "sha256": "6a2c3cdd75c652336d9bc6c0b84c0b4296c93f53fd85f0827a6b6ed774eebdc9",
+      "gitBlob": "e77b282e75be6af36f962b01793835cff4f13084",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-orgulhoso-512.png",
+      "mood": "orgulhoso",
+      "size": 512,
+      "bytes": 91959,
+      "sha256": "e330ac7eab184a61cda4957afa49ca94c3ca21e5cba74c68feb85d0861b50846",
+      "gitBlob": "799d8b35f4bb203045cf63adbd1a7abe7b1f9c07",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-sarcastico-192.png",
+      "mood": "sarcastico",
+      "size": 192,
+      "bytes": 27019,
+      "sha256": "6fdde70b262074ac22646a8b2bae46f6a0500fd2895ca3c7004fa63191eabe85",
+      "gitBlob": "86da61d5ea485e03478f80c5e73aa2465c152445",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-sarcastico-512.png",
+      "mood": "sarcastico",
+      "size": 512,
+      "bytes": 100059,
+      "sha256": "b8e61452ba467d219eb9b1edd809075b11d4c1b743fc85c639375940e7347c5a",
+      "gitBlob": "7beaa5bfc121a0767898f90fc8f1c388dc4ea308",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-sonolento-192.png",
+      "mood": "sonolento",
+      "size": 192,
+      "bytes": 23887,
+      "sha256": "8e4812d6c3d9500ef0d850f9eb26341ada5d0647300ff9a3e35c99e6416fac08",
+      "gitBlob": "a8803f839f21b7c102d78428c179499a22c6ac5a",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-sonolento-512.png",
+      "mood": "sonolento",
+      "size": 512,
+      "bytes": 93256,
+      "sha256": "d663bfb82b19927011c57a207a3b4b4fa7bdc9ddd72651e5c55874455d0ba0e5",
+      "gitBlob": "a091273847cbd329ff20df26faeb3151f3fa1a5c",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-surpreso-192.png",
+      "mood": "surpreso",
+      "size": 192,
+      "bytes": 27044,
+      "sha256": "cc73c718fb6d613e9e1bea1940bc25359fbe182e499ab430c1ec571363668688",
+      "gitBlob": "732873ebc5f780bf48dfbe6e5d69b75d3e367faa",
+      "alpha": true
+    },
+    {
+      "path": "assets/brasa/brasa-surpreso-512.png",
+      "mood": "surpreso",
+      "size": 512,
+      "bytes": 100736,
+      "sha256": "926f8ab3911d19c5e7097929ddfadfac818141c8341e90a3363fa136d5d26e66",
+      "gitBlob": "ea1edf4c2a043ea5672922480960c6cae31388b3",
+      "alpha": true
+    }
+  ]
+}
