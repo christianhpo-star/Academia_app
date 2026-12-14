@@ -35,7 +35,7 @@ with sync_playwright() as p:
     assert page.locator('#evo-measure-field').is_visible()
     page.locator('[data-action="body-open"]').click()
     assert page.get_by_role('heading',name='Medidas corporais.').count()==1
-    assert page.locator('.body-figure svg').count()==1
+    assert page.locator('.body-page svg.body-anatomy-svg').count()==0
     assert page.locator('.body-measure-pin').count()==0
     # Save a purely synthetic record. Never commit real measurements to public tests.
     page.locator('#body-date').fill('2026-11-14')
@@ -46,8 +46,11 @@ with sync_playwright() as p:
     state=json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))
     assert len(state['bodyMeasurements'])==1
     assert state['bodyMeasurements'][0]['values']['chest']==100
-    assert page.locator('.body-measure-pin').count()==8
-    assert '100 cm' in page.locator('.body-figure').inner_text()
+    assert page.locator('.body-measure-pin').count()==0
+    page.locator('[data-action="body-back"]').click()
+    page.locator('#body-explorer [data-action="body-explore-select"][data-field="chest"]').click()
+    assert '100 cm' in page.locator('#body-explorer .body-explore-detail').inner_text()
+    page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     # A second recording has its own day and history comparison.
     page.locator('#body-date').fill('2026-11-21')
     page.locator('#measure-chest').fill('101')
@@ -95,4 +98,4 @@ with sync_playwright() as p:
     page.screenshot(path=str(out/'body-320.png'),full_page=True)
     assert errors==[],errors
     browser.close()
-    print('PASS body: illustration, 12-field editor, history, merging, idempotence and 320px')
+    print('PASS body: shared explorer, no duplicate map, 12-field editor, history, merging, idempotence and 320px')

@@ -258,7 +258,7 @@
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
-    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
+    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
@@ -2154,17 +2154,7 @@
     }else window.scrollTo(0,0);
   }
   function renderBodyExplorer(){
-    return EVO.renderBodyExplorer(state,today(),{mode:ui.bodyExploreMode,view:ui.bodyExploreView,selected:ui.bodyExploreSelected,days:ui.evolutionPeriods.body,date:ui.bodyExploreDate,simOpen:ui.bodyExploreSimOpen,simulation:ui.bodyExploreSimulation});
-  }
-  // The editor and the evolution map share one vector outline; the original
-  // dated manual records and submit handlers remain unchanged.
-  function bodyFigure(current){
-    const values=current?.values||{};
-    const labels=BODY.FIELDS.filter(f=>values[f.id]!==undefined).map(f=>{
-      const pos=BODY.anchor(f.id);
-      return '<span class="body-measure-pin" style="--pin-x:'+pos.x/260*100+'%;--pin-y:'+pos.y/564*100+'%" title="'+esc(f.label)+'" aria-label="'+esc(f.label)+': '+esc(BODY.fmt(values[f.id]))+'">'+esc(BODY.fmt(values[f.id]))+'</span>';
-    }).join('');
-    return '<div class="body-figure" role="group" aria-label="Mapa ilustrativo das circunferências corporais">'+MUSCLE_BODY.measurementFigure()+labels+'</div>';
+    return EVO.renderBodyExplorer(state,today(),{mode:ui.bodyExploreMode,view:ui.bodyExploreView,selected:ui.bodyExploreSelected,compSelected:ui.bodyExploreCompSelected,compareKind:ui.bodyExploreCompareKind,days:ui.evolutionPeriods.body,date:ui.bodyExploreDate,simOpen:ui.bodyExploreSimOpen,simulation:ui.bodyExploreSimulation});
   }
   function refreshBodyExplorer(selector){
     const panel=document.getElementById('body-explorer');
@@ -2183,7 +2173,7 @@
   }
   function renderBodyMeasures(){
     const records=BODY.recent(state.bodyMeasurements||[]);
-    const current=records[0]||null, history=ui.bodyView==='history';
+    const history=ui.bodyView==='history';
     const edit=BODY.findDay(records,ui.bodyEditDate||today());
     const formDay=ui.bodyEditDate||today();
     return '<div class="body-page">'+
@@ -2205,9 +2195,6 @@
         }).join('')+'</div>':'<div class="empty">Nenhuma aferição salva até o momento.</div>')+
         '<p class="small muted">As diferenças mostram apenas variação de circunferência, não uma estimativa de gordura ou massa muscular.</p>'
       :
-      '<section class="body-figure-card"><div class="row-between"><strong>Vista frontal</strong><span class="pill">'+(current?dateBR(current.date):'Sem aferição')+'</span></div>'+
-       bodyFigure(current)+
-       '<p class="tiny muted body-side-note">Direita e esquerda correspondem aos lados da pessoa representada. Silhueta ilustrativa, sem proporções clínicas.</p></section>'+
        '<form class="card body-form" id="body-measures-form">'+
        '<div class="row-between"><h2 class="section-title">'+(ui.bodyEditDate?'Editar aferição':'Registrar aferição')+'</h2><span class="pill">cm</span></div>'+
        '<div class="field mt-12"><label for="body-date">Data da medição</label><input id="body-date" name="date" type="date" value="'+esc(formDay)+'" required /></div>'+
@@ -2221,16 +2208,12 @@
   }
   function renderBioSection(){
     const readings=BODY.recentBio(state.bioimpedance||[]);
-    const recent=readings[0];
     const day=ui.bioEditDate||today();
     const editing=readings.find(row=>row.date===day)||null;
-    const latest=recent?'<div class="bio-latest"><strong>Última leitura · '+dateBR(recent.date)+'</strong><div class="bio-values">'+
-      BODY.BIO_FIELDS.filter(f=>recent.values[f.id]!=null).map(f=>'<div><span>'+esc(f.label)+'</span><strong>'+fmt(recent.values[f.id])+' '+esc(f.unit)+'</strong></div>').join('')+'</div></div>':
-      '<p class="small muted">Nenhuma leitura registrada ainda.</p>';
     const fields=BODY.BIO_FIELDS.map(f=>'<div class="field"><label for="bio-'+esc(f.id)+'">'+esc(f.label)+' ('+esc(f.unit)+')</label>'+
       '<input id="bio-'+esc(f.id)+'" name="'+esc(f.id)+'" type="number" inputmode="decimal" min="'+f.min+'" max="'+f.max+'" step="any" placeholder="Opcional" value="'+esc(editing?.values?.[f.id]??'')+'"></div>').join('');
     return '<details class="card bio-panel" '+(ui.bioOpen?'open':'')+'><summary>Bioimpedância · Galaxy Watch ('+readings.length+')</summary>'+
-      '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+latest+
+      '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+
       '<form id="bio-form"><div class="field"><label for="bio-date">Data da leitura</label><input id="bio-date" name="date" type="date" max="'+today()+'" value="'+esc(day)+'" required></div>'+
       '<div class="bio-field-grid">'+fields+'</div><button class="primary full mt-16" type="submit">Salvar leitura do relógio</button></form>'+
       (readings.length?'<details class="bio-history mt-12"><summary>Ver leituras anteriores</summary>'+readings.slice(0,12).map(r=>
@@ -3230,7 +3213,7 @@
       document.getElementById('body-explorer')?.scrollIntoView({block:'start'});return;
     }
     if(action==='body-explore-sim'||action==='body-explore-sim-reset'){
-      if(ui.bodyExploreDate||ui.bodyExploreMode!=='measures')return;
+      if(ui.bodyExploreDate||!['measures','composition'].includes(ui.bodyExploreMode))return;
       ui.bodyExploreSimulation={};
       if(action==='body-explore-sim')ui.bodyExploreSimOpen=!ui.bodyExploreSimOpen;
       refreshBodyExplorer('[data-action="'+action+'"]');return;
@@ -3246,9 +3229,16 @@
       ui.bodyExploreView=view;
       refreshBodyExplorer('[data-action="body-explore-view"][data-view="'+view+'"]');return;
     }
+    if(action==='body-explore-kind'){
+      const kind=btn.dataset.kind;if(!['measures','composition'].includes(kind))return;
+      ui.bodyExploreCompareKind=kind;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('[data-action="body-explore-kind"][data-kind="'+kind+'"]');return;
+    }
     if(action==='body-explore-select'){
-      const field=btn.dataset.field;if(!BODY.FIELDS.some(f=>f.id===field))return;
-      ui.bodyExploreSelected=field;
+      const field=btn.dataset.field;
+      if(BODY.FIELDS.some(f=>f.id===field))ui.bodyExploreSelected=field;
+      else if(BODY.COMPOSITION_FIELDS.some(f=>f.id===field))ui.bodyExploreCompSelected=field;
+      else return;
       refreshBodyExplorer('[data-action="body-explore-select"][data-field="'+field+'"]');return;
     }
     if(action==='body-explore-period'){
@@ -3271,9 +3261,9 @@
       ui.bodyOpen=true;ui.bodyView='current';ui.tab='progress';ui.evolutionView='weight';
       ui.bodyEditDate=action==='body-explore-edit'?(day||null):null;
       ui.bioOpen=action==='body-explore-bio';
-      if(ui.bioOpen)ui.bioEditDate=null;
+      if(ui.bioOpen)ui.bioEditDate=day||null;
       render();
-      const target=document.getElementById(ui.bioOpen?'bio-date':'measure-'+field);
+      const target=document.getElementById(ui.bioOpen?(BODY.BIO_FIELDS.some(f=>f.id===field)?'bio-'+field:'bio-date'):'measure-'+field);
       target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});return;
     }
     if(action==='body-open'){
@@ -3765,13 +3755,13 @@
     const input=event.target.closest('[data-body-sim-field]');
     if(!input||!ui.bodyExploreSimOpen||ui.bodyExploreDate)return;
     const id=input.dataset.bodySimField,value=Number(input.value);
-    if(!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max)||!(id==='weight'||BODY.FIELDS.some(f=>f.id===id)))return;
+    if(!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max)||!(ui.bodyExploreMode==='composition'?['bodyFatPercent','skeletalMuscleKg'].includes(id):(id==='weight'||BODY.FIELDS.some(f=>f.id===id))))return;
     ui.bodyExploreSimulation={...ui.bodyExploreSimulation,[id]:value};
     // Update just the map and value labels; the slider retains focus and drag.
     const fragment=document.createElement('template');fragment.innerHTML=renderBodyExplorer();
     const map=document.querySelector('#body-explorer .body-floating-map'),next=fragment.content.querySelector('.body-floating-map');
     if(map&&next)map.replaceWith(next);
-    const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='weight'?' kg':' cm');
+    const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
   });
   screen.addEventListener('change',event=>{
     if(!event.target.matches('#body-explore-date'))return;
@@ -3984,7 +3974,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-corpo4',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261213-corpo5',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
