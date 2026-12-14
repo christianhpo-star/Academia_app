@@ -1,0 +1,1155 @@
+{
+  "schema": "FORJA_GOAL_MATRIX_RESEARCH_V0_1",
+  "date": "2026-12-13",
+  "status": "reference_only_not_validated",
+  "scope": "Adultos, contexto não clínico. Matriz de pesquisa para consulta futura; não motor de prescrição.",
+  "provenance": {
+    "researchBranchBase": "f8c544d33976365a486e1a1ed299f63be88ed3cf",
+    "science15Candidate": {
+      "pr": 110,
+      "sha": "d5003d70e8a825818f37f2706ca85284ca2d12da",
+      "source": "docs/science15-objetivos.md",
+      "entries": 33,
+      "previouslyAdmitted": 12,
+      "screenedDois": 26,
+      "consensusRecords": 19,
+      "consensusUrl": "https://consensus.app/search/produza-uma-sintese-cientifica-aplicada-a-ampliaca/mD1KN6oHQJevXfR7eozvRg/",
+      "note": "Resultados do Consensus reportados e versionados na PR #110, não executados nesta sessão; o acesso anterior desta sessão foi bloqueado. Preservar 13 DOI pendentes da PR e não contar como admitidos."
+    },
+    "method": "Reuso de registros versionados e complementação dirigida por fontes bibliográficas/resumos; não revisão sistemática própria ou GRADE independente.",
+    "dedup": {
+      "priorResearch37": 37,
+      "science15Entries": 33,
+      "unionBefore": 64,
+      "added": 11,
+      "unionAfter": 75,
+      "overlaps": [
+        {
+          "doi": "10.1249/MSS.0000000000003897",
+          "pmid": "41843416",
+          "references": [
+            {
+              "id": "currier-2026-acsm",
+              "origin": "science15"
+            },
+            {
+              "id": "RT01",
+              "origin": "training-status"
+            }
+          ]
+        },
+        {
+          "doi": "10.1007/s40279-025-02344-w",
+          "pmid": "41343037",
+          "references": [
+            {
+              "id": "pelland-2026-dose",
+              "origin": "science15"
+            },
+            {
+              "id": "RT06",
+              "origin": "training-status"
+            }
+          ]
+        },
+        {
+          "doi": "10.1136/bjsports-2023-106807",
+          "pmid": "37414459",
+          "references": [
+            {
+              "id": "currier-2023-prescription",
+              "origin": "science15"
+            },
+            {
+              "id": "RT05",
+              "origin": "training-status"
+            }
+          ]
+        },
+        {
+          "doi": "10.1007/s40279-024-02069-2",
+          "pmid": "38970765",
+          "references": [
+            {
+              "id": "robinson-2024-proximity",
+              "origin": "science15"
+            },
+            {
+              "id": "RT10",
+              "origin": "training-status"
+            }
+          ]
+        },
+        {
+          "doi": "10.3389/fspor.2024.1429789",
+          "pmid": "39205815",
+          "references": [
+            {
+              "id": "singer-2024-rest",
+              "origin": "science15"
+            },
+            {
+              "id": "RT15",
+              "origin": "training-status"
+            }
+          ]
+        },
+        {
+          "doi": "10.1519/JSC.0000000000004774",
+          "pmid": "38595233",
+          "references": [
+            {
+              "id": "ramos-campo-2024-split",
+              "origin": "science15"
+            },
+            {
+              "id": "RT07",
+              "origin": "training-status"
+            }
+          ]
+        }
+      ],
+      "method": "DOI normalizado e PMID, inclusive extraído do locator; referências sem identificadores não foram fundidas por semelhança de título. Não implica revisão ou admissão científica; número inclui entradas canônicas de outros domínios."
+    }
+  },
+  "newSources": [
+    {
+      "id": "OG01",
+      "authors": "Lopez et al.",
+      "year": 2021,
+      "title": "Resistance Training Load Effects on Muscle Hypertrophy and Strength Gain: Systematic Review and Network Meta-analysis",
+      "doi": "10.1249/MSS.0000000000002585",
+      "pmid": "33433148",
+      "type": "systematic-review-network-meta-analysis",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/33433148/",
+      "populationAndMethod": "28 estudos, 747 adultos saudáveis; comparações de cargas.",
+      "summaryPt": "Hipertrofia sem diferença significativa por faixa de carga; força favorecida por cargas moderadas/altas frente às baixas.",
+      "limitationsPt": "Resultados agregados; não estabelecer zona exclusiva de hipertrofia ou protocolo máximo para iniciantes.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG02",
+      "authors": "Garthe et al.",
+      "year": 2011,
+      "title": "Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes",
+      "doi": "10.1123/ijsnem.21.2.97",
+      "pmid": "21558571",
+      "type": "randomized-trial",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/21558571/",
+      "populationAndMethod": "24 atletas, duas estratégias de redução de peso com musculação; média 8,5 e 5,3 semanas.",
+      "summaryPt": "Perda de peso semelhante; grupo de redução mais gradual ganhou 2,1% de massa magra, versus −0,2% no grupo mais rápido.",
+      "limitationsPt": "Atletas, amostra pequena; não transformar ritmo experimental em meta, déficit ou prazo universal.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG03",
+      "authors": "Bickel, Cross e Bamman",
+      "year": 2011,
+      "title": "Exercise dosing to retain resistance training adaptations in young and older adults",
+      "doi": "10.1249/MSS.0b013e318207c15d",
+      "pmid": "21131862",
+      "type": "randomized-trial",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/21131862/",
+      "populationAndMethod": "70 adultos de 20–35 ou 60–75 anos; 16 semanas de treino, seguidas de 32 semanas de manutenção ou destreinamento.",
+      "summaryPt": "Em jovens, doses reduzidas para 1/3 ou 1/9 preservaram hipertrofia obtida; em idosos não preservaram da mesma forma; força permaneceu relativamente conservada.",
+      "limitationsPt": "Protocolo particular; não usar 1/3 ou 1/9 como redução automática, nem extrapolar a todas as idades.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG04",
+      "authors": "Schoenfeld et al.",
+      "year": 2021,
+      "title": "Loading Recommendations for Muscle Strength, Hypertrophy, and Local Endurance: A Re-Examination of the Repetition Continuum",
+      "doi": "10.3390/sports9020032",
+      "pmid": "33671664",
+      "type": "narrative-review",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/33671664/",
+      "populationAndMethod": "Revisão da literatura sobre continuum de repetições, força, hipertrofia e resistência muscular localizada.",
+      "summaryPt": "Adaptações podem ocorrer em várias zonas de carga; especificidade de carga favorece força máxima, e resistência local depende do teste/tarefa.",
+      "limitationsPt": "Revisão narrativa; não usar faixas de reps como fronteiras exclusivas entre objetivos.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG05",
+      "authors": "Alizadeh et al.",
+      "year": 2023,
+      "title": "Resistance Training Induces Improvements in Range of Motion: A Systematic Review and Meta-Analysis",
+      "doi": "10.1007/s40279-022-01804-x",
+      "pmid": "36622555",
+      "type": "systematic-review-meta-analysis",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/36622555/",
+      "populationAndMethod": "55 estudos elegíveis, participantes saudáveis, treinamento resistido versus controle/alongamento.",
+      "summaryPt": "Amplitude aumentou com treino resistido (ES 0,73, p<0,001); sem diferença clara versus alongamento.",
+      "limitationsPt": "Não forçar amplitude dolorosa nem inferir tratamento de limitação clínica; treino só com peso corporal não mostrou efeito significativo neste conjunto.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG06",
+      "authors": "Dzator et al.",
+      "year": 2023,
+      "title": "Agreement Between Dual-Energy X-ray Absorptiometry and Bioelectric Impedance Analysis for Assessing Body Composition in Athletes: A Systematic Review and Meta-Analysis",
+      "doi": "10.1097/JSM.0000000000001136",
+      "pmid": "36853902",
+      "type": "systematic-review-meta-analysis",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/36853902/",
+      "populationAndMethod": "Oito estudos em atletas (461 participantes), cinco na meta-análise.",
+      "summaryPt": "BIA superestimou massa livre de gordura em relação à DXA em média 2,78 kg (IC95% 1,38–4,18); limites de concordância amplos.",
+      "limitationsPt": "Não extrapolar viés médio para relógios ou corrigir valor individual por 2,78 kg; DXA e BIA não são intercambiáveis; não recomendar DXA rotineira.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG07",
+      "authors": "Cid-Calfucura et al.",
+      "year": 2023,
+      "title": "Effects of Strength Training on Physical Fitness of Olympic Combat Sports Athletes: A Systematic Review",
+      "doi": "10.3390/ijerph20043516",
+      "pmid": "36834211",
+      "type": "systematic-review",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/36834211/",
+      "populationAndMethod": "20 estudos, 504 atletas (428 homens e 76 mulheres) de esportes olímpicos de combate.",
+      "summaryPt": "Treino de força favoreceu força dinâmica/isométrica, potência, flexibilidade, equilíbrio e algumas ações específicas dos esportes.",
+      "limitationsPt": "Evidência indireta para Muay Thai recreativo; não valida converter golpes em séries nem prescrever sessões de luta.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG08",
+      "authors": "Momma et al.",
+      "year": 2022,
+      "title": "Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies",
+      "doi": "10.1136/bjsports-2021-105061",
+      "pmid": "35228201",
+      "type": "systematic-review-meta-analysis-cohorts",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/35228201/",
+      "populationAndMethod": "Estudos de coorte sobre fortalecimento e desfechos de doenças crônicas/mortalidade.",
+      "summaryPt": "Associações entre atividades de fortalecimento e menor risco de mortalidade e determinadas doenças crônicas.",
+      "limitationsPt": "Observacional; não prova causalidade individual, não usar para calcular probabilidade pessoal de longevidade.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG09",
+      "authors": "Wewege et al.",
+      "year": 2017,
+      "title": "The effects of high-intensity interval training vs. moderate-intensity continuous training on body composition in overweight and obese adults: a systematic review and meta-analysis",
+      "doi": "10.1111/obr.12532",
+      "pmid": "28401638",
+      "type": "systematic-review-meta-analysis",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/28401638/",
+      "populationAndMethod": "13 estudos em adultos 18–45 anos com sobrepeso/obesidade, média 10 semanas e 3 sessões por semana.",
+      "summaryPt": "Ambas modalidades reduziram gordura e cintura; sem diferença significativa entre HIIT e MICT na composição; HIIT demandou menos tempo nos protocolos.",
+      "limitationsPt": "Estudos curtos e populações específicas; não inferir que HIIT seja melhor ou indicado a todos.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG10",
+      "authors": "Lan et al.",
+      "year": 2026,
+      "title": "Effects of High-Intensity Interval Training on Body Composition and Cardiometabolic Health in Physically Inactive Individuals: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
+      "doi": "10.3390/metabo16070514",
+      "pmid": "42506465",
+      "type": "systematic-review-meta-analysis",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/42506465/",
+      "populationAndMethod": "24 ensaios randomizados, 877 participantes inativos; busca até 8/7/2026.",
+      "summaryPt": "Em comparação com treino contínuo moderado, maioria dos desfechos sem diferença significativa; VO2máx favoreceu HIIT (diferença média 3,72 mL/kg/min).",
+      "limitationsPt": "Certeza baixa/muito baixa, estudos com preocupações de viés; não impor HIIT, equivalência ou protocolo ótimo.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    },
+    {
+      "id": "OG11",
+      "authors": "Petisco-Rodríguez et al.",
+      "year": 2026,
+      "title": "Comparative Effects of Resistance Training and High-Intensity Interval Training on Body Composition, Metabolic Health, and Functional Strength in Overweight and Obese Adults: A 12-Week Randomized Controlled Trial",
+      "doi": "10.1519/JSC.0000000000005668",
+      "pmid": "43055231",
+      "type": "randomized-trial-ahead-of-print",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/43055231/",
+      "populationAndMethod": "90 adultos com sobrepeso/obesidade, três grupos de 30, 12 semanas, duas sessões semanais; publicação antecipada 19/11/2026.",
+      "summaryPt": "Ambas modalidades melhoraram medidas de adiposidade frente ao controle; treino resistido apresentou benefícios musculares adicionais nos desfechos relatados.",
+      "limitationsPt": "Estudo único, curto; não converter seu protocolo de oito exercícios em número ideal ou extrapolar resultados para todos os praticantes.",
+      "reviewStatus": "triagem_candidata",
+      "sourceAccess": "Metadados e resumo bibliográfico PubMed ou página do periódico, consulta 13/12/2026; síntese própria."
+    }
+  ],
+  "goals": [
+    {
+      "id": "hypertrophy",
+      "label": "Hipertrofia",
+      "priority": "Aumentar tamanho muscular; progressão tolerável",
+      "sourceIds": [
+        "currier-2026-acsm",
+        "pelland-2026-dose",
+        "currier-2023-prescription",
+        "refalo-2024-rir",
+        "robinson-2024-proximity",
+        "singer-2024-rest",
+        "OG01",
+        "helms-2023-surplus",
+        "morton-2018"
+      ],
+      "reps": "6–15 reps como opção prática; outras faixas funcionam",
+      "training": "Priorizar séries de qualidade e volume progressivo; >=10 séries/músculo/semana associadas a ganhos maiores em síntese ACSM, não mínimo obrigatório; iniciar pela tolerância.",
+      "effort": "1–3 RIR como hipótese inicial quando estimável; descanso suficiente para preservar qualidade, frequentemente 2–3 min.",
+      "energy": "Manutenção ou pequeno excedente apenas conforme contexto; proteína suficiente; evitar excedente grande.",
+      "monitor": "Séries diretas/indiretas, carga/reps comparáveis, recuperação, medidas repetidas; massa corporal não comprova músculo.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "fat_loss",
+      "label": "Emagrecimento",
+      "priority": "Reduzir gordura preservando massa magra e força",
+      "sourceIds": [
+        "lopez-2022-fat-loss",
+        "wewege-2022-adiposity",
+        "QF05",
+        "murphy-2022-deficit",
+        "jayedi-2024-aerobic",
+        "OG02",
+        "OG09",
+        "OG11",
+        "SG14"
+      ],
+      "reps": "6–15 reps como opção de musculação; sem faixa especial para queimar gordura",
+      "training": "Preservar estímulo resistido tolerável; não somar exercícios por desejo de emagrecer; cardio graduado conforme capacidade e agenda.",
+      "effort": "Manter qualidade e descanso; revisar se desempenho/recuperação piorarem; não exigir HIIT/falha.",
+      "energy": "Avaliar déficit moderado, ingestão adequada e cobertura; nenhum déficit automático por prazo.",
+      "monitor": "Tendências de cintura/peso, desempenho, adesão, fadiga; peso estável não é falha isolada.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "recomposition",
+      "label": "Recomposição corporal",
+      "priority": "Ganhar músculo e reduzir gordura quando viável",
+      "sourceIds": [
+        "naddafha-2026-recomposition",
+        "longland-2016-protein",
+        "murphy-2022-deficit",
+        "QF05",
+        "morton-2018",
+        "currier-2026-acsm",
+        "OG06"
+      ],
+      "reps": "6–15 reps como opção; base de hipertrofia",
+      "training": "Progressão e volume compatíveis com experiência e recuperação; déficit não implica automaticamente mais cardio.",
+      "effort": "RIR auxiliar e descanso adequados; preservar qualidade.",
+      "energy": "Manutenção ou déficit pequeno podem ser considerados; proteína adequada; não prometer dois resultados simultâneos.",
+      "monitor": "Convergência de cintura, composição na mesma origem/condições e desempenho; não igualar FFM a músculo; sem veredito por leitura isolada.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "strength",
+      "label": "Força",
+      "priority": "Elevar capacidade de força nos movimentos prioritários",
+      "sourceIds": [
+        "currier-2026-acsm",
+        "currier-2023-prescription",
+        "OG01",
+        "OG04",
+        "RT11",
+        "RT12"
+      ],
+      "reps": "1–6 reps com cargas altas em experientes aptos; aprendizagem com cargas toleráveis e mais reps",
+      "training": "Cargas >=80% 1RM e 2–3 séries por exercício favorecem força em síntese ACSM; praticar prioritários no começo; não exigir teste máximo.",
+      "effort": "Descansos mais longos conforme desempenho (2–5 min como referência prática); evitar falha habitual.",
+      "energy": "Energia suficiente à rotina e recuperação; sem meta de peso obrigatória.",
+      "monitor": "Carga/reps comparáveis, técnica, RIR, estimativa de força quando válida; não comparar máquinas.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "health",
+      "label": "Saúde e longevidade",
+      "priority": "Regularidade, função e autonomia",
+      "sourceIds": [
+        "who-2020",
+        "currier-2026-acsm",
+        "OG08",
+        "QF03",
+        "QF04"
+      ],
+      "reps": "8–15 reps como exemplo confortável; adaptar à pessoa",
+      "training": "Progredir a partir do possível; objetivo geral OMS de fortalecimento >=2 dias e 150–300 min aeróbico moderado/semana ou equivalente vigoroso; não exigir tudo no início.",
+      "effort": "Descanso conforme necessidade; sem falha obrigatória; considerar equilíbrio e mobilidade.",
+      "energy": "Sem meta de peso ou déficit por padrão; alimentação suficiente e preferências.",
+      "monitor": "Adesão, função, capacidade e disposição; medidas clínicas só quando apropriadas, sem prognóstico individual.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "conditioning",
+      "label": "Condicionamento físico",
+      "priority": "Melhorar aptidão cardiorrespiratória e tolerância ao esforço",
+      "sourceIds": [
+        "who-2020",
+        "jayedi-2024-aerobic",
+        "OG09",
+        "OG10",
+        "OG11",
+        "schumann-2022-concurrent"
+      ],
+      "reps": "Cardio por minutos, intensidade percebida e modalidade; musculação complementar",
+      "training": "Priorizar modalidade aeróbica tolerável; HIIT opcional e dependente de prontidão; contabilizar tempo real e evitar sobreposição.",
+      "effort": "Aumentar gradualmente duração e/ou intensidade conforme adaptação; evitar escalada simultânea sem revisão.",
+      "energy": "Energia e hidratação compatíveis com treino; sem déficit implícito.",
+      "monitor": "Minutos/distância/ritmo em condições comparáveis e RPE; estimativa de VO2 de relógio não é medida direta.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "power",
+      "label": "Potência e desempenho esportivo",
+      "priority": "Melhorar produção rápida de força e ações prioritárias",
+      "sourceIds": [
+        "currier-2026-acsm",
+        "schumann-2022-concurrent",
+        "OG07"
+      ],
+      "reps": "Poucas reps de alta qualidade; 30–70% 1RM em exercícios apropriados conforme ACSM, só após técnica/prontidão",
+      "training": "Volume baixo/moderado para potência; técnica e velocidade prioritárias; escolher exercícios e sequenciamento por modalidade; separar quando possível esforços concorrentes exigentes.",
+      "effort": "Descanso suficiente para preservar velocidade/qualidade; sem treino até falha como padrão; parar se técnica/velocidade piorar.",
+      "energy": "Suficiência energética; não induzir cortes rápidos de peso esportivo.",
+      "monitor": "Desempenho específico, velocidade/potência quando medição confiável, recuperação; evidência indireta para Muay Thai.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "mobility",
+      "label": "Mobilidade",
+      "priority": "Ampliar amplitude ativa e controle dentro da tolerância",
+      "sourceIds": [
+        "OG05",
+        "currier-2026-acsm"
+      ],
+      "reps": "Reps controladas ou tempo de sustentação quando pertinente",
+      "training": "Movimentos com amplitude confortável, treino resistido e alongamento específico opcional; não forçar dor; revisão para limitação clínica.",
+      "effort": "Priorizar controle e conforto, não falha ou volume máximo.",
+      "energy": "Sem alteração calórica por objetivo.",
+      "monitor": "Amplitude comparável em tarefa definida, conforto e controle; não diagnóstico.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "muscular_endurance",
+      "label": "Resistência muscular localizada",
+      "priority": "Sustentar esforços repetidos de uma tarefa",
+      "sourceIds": [
+        "OG04",
+        "OG01",
+        "currier-2026-acsm"
+      ],
+      "reps": "12–25+ reps como opção prática para tarefa repetitiva; carga tolerável; não zona exclusiva",
+      "training": "Especificidade por duração/reps, sem transformar toda musculação em circuito; musculação e cardio medidos separadamente.",
+      "effort": "Descansos ajustados à tarefa, frequentemente menores que força quando tolerados; não encurtar por obrigação.",
+      "energy": "Sem déficit obrigatório; abastecimento de esforços repetidos.",
+      "monitor": "Reps/tempo numa carga/tarefa padronizada, qualidade e esforço percebido.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    },
+    {
+      "id": "maintenance",
+      "label": "Manutenção muscular e de desempenho",
+      "priority": "Preservar adaptações com dose sustentável",
+      "sourceIds": [
+        "OG03",
+        "currier-2026-acsm",
+        "RT13"
+      ],
+      "reps": "Manter movimentos e cargas toleráveis da rotina",
+      "training": "Reduzir dose se necessário e acompanhar resposta; não fixar fração universal de volume, especialmente em mais velhos.",
+      "effort": "Manter qualidade; revisar após pausas ou deterioração.",
+      "energy": "Manutenção energética como ponto de conversa quando desejada; preservar metas profissionais/manuais.",
+      "monitor": "Tendência de desempenho, função e medidas comparáveis; preservar histórico.",
+      "status": "reference_only_candidate",
+      "qualification": "Faixas práticas de reps/descanso são heurísticas editáveis, não limites validados por nível; nenhuma aplicação automática."
+    }
+  ],
+  "rules": [
+    {
+      "id": "OR01",
+      "statement": "Objetivo principal e secundários confirmados; explicitar trade-offs de hipertrofia e perda de gordura, ou de potência e esforço concorrente; não somar doses dos objetivos.",
+      "sourceIds": [
+        "QF03",
+        "QF04",
+        "murphy-2022-deficit",
+        "schumann-2022-concurrent"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR02",
+      "statement": "Experiência, técnica específica, segurança, prontidão e retorno determinam nível de complexidade; não presumir progressão por tempo ou sexo.",
+      "sourceIds": [
+        "RT03",
+        "RT04",
+        "RT08",
+        "RT13",
+        "SG01",
+        "SG02"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR03",
+      "statement": "Frequência e divisão pela disponibilidade, volume e recuperação; 2 dias podem atender praticantes experientes, 1 dia pode ser ponto de partida.",
+      "sourceIds": [
+        "ramos-campo-2024-split",
+        "QF02",
+        "currier-2026-acsm"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR04",
+      "statement": "Número de exercícios decorre de cobertura de movimentos, orçamento real de tempo, equipamento, séries, descansos e prioridades, não de sexo ou objetivo isolado.",
+      "sourceIds": [
+        "QF02",
+        "currier-2026-acsm",
+        "RT08",
+        "RT16"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR05",
+      "statement": "Progressão: técnica e esforço, séries reais, tendências comparáveis, adesão, recuperação; rever antes de acrescentar; carga ou reps podem progredir, sem exigir falha.",
+      "sourceIds": [
+        "RT09",
+        "RT12",
+        "refalo-2024-rir",
+        "robinson-2024-proximity",
+        "singer-2024-rest",
+        "pelland-2026-dose"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR06",
+      "statement": "Na perda de gordura preservar musculação e energia suficiente à função; déficit apenas como estratégia revisada, jamais para cumprir prazo automaticamente.",
+      "sourceIds": [
+        "QF05",
+        "murphy-2022-deficit",
+        "OG02",
+        "SG14"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR07",
+      "statement": "Em recomposição avaliar sinais convergentes sob mesma metodologia; não comprovar músculo por FFM, BIA única, desenho ou aumento de carga.",
+      "sourceIds": [
+        "naddafha-2026-recomposition",
+        "longland-2016-protein",
+        "OG06"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR08",
+      "statement": "Em potência preservar técnica/velocidade e recuperação; avaliar espaçamento concorrente, sem converter cardio/luta em séries.",
+      "sourceIds": [
+        "currier-2026-acsm",
+        "schumann-2022-concurrent",
+        "OG07"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR09",
+      "statement": "Em saúde/condicionamento priorizar adesão e progressão gradual; HIIT opcional; sem meta corporal por padrão.",
+      "sourceIds": [
+        "who-2020",
+        "OG08",
+        "OG09",
+        "OG10"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR10",
+      "statement": "Mobilidade e manutenção são objetivos distintos; amplitude tolerável e redução de dose condicionada a resposta, não aplicar regras universais.",
+      "sourceIds": [
+        "OG05",
+        "OG03",
+        "RT13"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR11",
+      "statement": "Sem alterar alvo energético manual/profissional; estimativa não é ingestão prescrita. Dados incompletos, risco energético ou sintomas requerem revisão; nunca ajustar por data ou peso isolado.",
+      "sourceIds": [
+        "mifflin-1990",
+        "hall-2011",
+        "SG14",
+        "morton-2018"
+      ],
+      "status": "candidate_not_activated"
+    },
+    {
+      "id": "OR12",
+      "statement": "Nenhum cálculo de intensidade, série, carga ou kcal é aplicado pelo protótipo; sugestão revisável com confirmação e histórico; metas de processo antes de métricas de resultado.",
+      "sourceIds": [
+        "QF03",
+        "QF04",
+        "RT01"
+      ],
+      "status": "candidate_not_activated"
+    }
+  ],
+  "audit": [
+    {
+      "module": "engine.js",
+      "observed": "recommend / successful (linhas 22–32,38); RIR conhecido e metas de repetição no sucesso; nextWorkout (126).",
+      "sourceIds": [
+        "RT09",
+        "RT12",
+        "refalo-2024-rir"
+      ],
+      "next": "Distinguir força/hipertrofia, prontidão e exercício; não exigir RIR como único caminho nem inferir RIR ausente; auditar sequência de progressão.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "dose.js",
+      "observed": "Revisão de volume e extra de dose; verificações de RIR nas linhas 210–220.",
+      "sourceIds": [
+        "pelland-2026-dose",
+        "currier-2026-acsm"
+      ],
+      "next": "Separar séries realizadas/planejadas, diretas/auxiliares; não aplicar 10 séries como mínimo; não aumentar por déficit.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "training-balance.js",
+      "observed": "Alvos de grupos e datas de séries de trabalho (10–22).",
+      "sourceIds": [
+        "pelland-2026-dose",
+        "QF02"
+      ],
+      "next": "Preservar cobertura; verificar sobreposição e atribuição, evitar duplicatas e inferência por ausência.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "catalog-recommendations.js",
+      "observed": "Defaults de reps 8–12 (283–284); RIR orientativo 2–3 (358); cautela de recuperação (345,364).",
+      "sourceIds": [
+        "OG01",
+        "OG04",
+        "RT08",
+        "QF02"
+      ],
+      "next": "Candidatar faixas por objetivo/experiência, escolha por equipamento e movimento; não transformar default em zona exclusiva.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "activity.js",
+      "observed": "Janelas 7/14/28 e bandas PAL (107,135).",
+      "sourceIds": [
+        "who-2020",
+        "mifflin-1990",
+        "SG15"
+      ],
+      "next": "PAL é heurística; não duplicar gasto do cardio/relógio; diferenciar zero de falta.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "goal-planner.js",
+      "observed": "MODES (8); ritmo %/semana e alertas >1/0,75% (51,73–75).",
+      "sourceIds": [
+        "murphy-2022-deficit",
+        "OG02",
+        "hall-2011"
+      ],
+      "next": "Manter prazo informativo; não converter em kcal; mapear objetivos novos sem trocar IDs automaticamente.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "nutrition-goals.js",
+      "observed": "estimate (21), fator por objetivo 0,9/1/1,05 e proteína 1,8 g/kg; coeficiente Mifflin.",
+      "sourceIds": [
+        "mifflin-1990",
+        "morton-2018",
+        "helms-2023-surplus",
+        "SG14"
+      ],
+      "next": "Heurísticas, não doses validadas; preservar metas manuais/profissionais; calibrar com dados e segurança.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    },
+    {
+      "module": "body-measures.js",
+      "observed": "Janelas de histórico comparável (179).",
+      "sourceIds": [
+        "OG06",
+        "QF05"
+      ],
+      "next": "Mesma origem, data e unidade; não comparar BIA/DXA como intercambiáveis nem concluir recomposição por uma leitura.",
+      "status": "triagem_de_impacto_focal_nao_auditoria_integral",
+      "ref": "d5003d70e8a825818f37f2706ca85284ca2d12da"
+    }
+  ],
+  "science15Mappings": {
+    "hypertrophy": "muscle_gain",
+    "fat_loss": "fat_loss",
+    "recomposition": "recomposition",
+    "maintenance": "maintenance",
+    "note": "Objetivos força, saúde, condicionamento, potência, mobilidade e resistência local requerem extensão futura; não migrar os IDs existentes em runtime."
+  },
+  "planning": {
+    "principle": "Selecionar primeiro objetivo, segurança e capacidade; depois restrições e cobertura; por último dose e progressão; objetivos secundários complementam, não somam volume automaticamente.",
+    "experience": {
+      "beginner": "aprendizagem e dose de partida tolerável, poucos padrões essenciais; sem carga máxima ou falha obrigatória",
+      "intermediate": "refinar volume e progressão pela resposta e prioridade",
+      "experienced": "especialização possível, preservar capacidade de recuperação e qualidade; sem volume ou frequência mínima por rótulo",
+      "returning": "readaptação gradual separada da experiência",
+      "unknown": "proposta de base/revisão, sem classificação final"
+    },
+    "timeBudget": {
+      "status": "demonstracao_heuristica",
+      "formula": "slotMinutes = setup + sets*execution + (sets-1)*rest; maxSlots = floor((strengthMinutes-reserve)/slotMinutes)",
+      "reserveMinutes": 5,
+      "setupMinutes": 2,
+      "executionMinutesPerSet": 1,
+      "demo": "3 séries, 2 min de intervalo, 2 min preparo, 1 min de execução por série => 9 min/slot; 45 min menos 5 => até 4 slots completos. Com 3 min de descanso => 11 min/slot, 45 min => até 3. Estimativa de capacidade, não prescrição de número de exercícios. Aquecimento específico, filas, pausas, trabalho unilateral, deslocamento, cardio e outras tarefas exigem reserva adicional ou medição.",
+      "note": "Não encher todos os slots. Priorizar movimentos que cubram objetivos e grupos musculares, preferências, segurança e equipamento; selecionar número/volume real só depois de verificar cobertura e tempo."
+    },
+    "reviewPolicy": "Proposta de revisar após janela de registros comparáveis e suficiente cobertura; 2–4 semanas pode ser agenda de revisão, não garantia de adaptação; antes de qualquer ajuste de dose, verificar adesão, dados ausentes, sintomas, sono, técnica e treino concorrente. Sinal de segurança tem precedência. Sem escalada automática por estagnação."
+  },
+  "bigquery": {
+    "queryFile": "goals-matrix-v0.1-bigquery.sql",
+    "usedPersonalData": false,
+    "persistedDataset": false,
+    "targeted": 26,
+    "targetedPass": 26,
+    "gridCombinations": 3888000,
+    "violations": 0,
+    "bytesProcessed": 0,
+    "bytesBilled": 0,
+    "slotMs": 10486,
+    "results": [
+      {
+        "group_name": "grid",
+        "scenario": "invariants",
+        "mode": null,
+        "focus_name": null,
+        "energy_mode": null,
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": null,
+        "secondary_review": null,
+        "concurrent_review": null,
+        "pass": true,
+        "total": 3888000,
+        "violations": 0
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "01_hypertrophy",
+        "mode": "standard_draft",
+        "focus_name": "muscle_growth",
+        "energy_mode": "review_surplus_or_maintenance",
+        "planned_days": 3,
+        "max_demo_slots": 4,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "02_recomp",
+        "mode": "standard_draft",
+        "focus_name": "recomposition",
+        "energy_mode": "review_maintenance_or_modest_deficit",
+        "planned_days": 4,
+        "max_demo_slots": 4,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "03_fat_loss",
+        "mode": "standard_draft",
+        "focus_name": "preserve_muscle",
+        "energy_mode": "review_moderate_deficit",
+        "planned_days": 2,
+        "max_demo_slots": 2,
+        "slot_minutes": 9,
+        "secondary_review": "clarify_tradeoff_keep_primary",
+        "concurrent_review": "review_weekly_schedule_and_recovery",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "04_strength",
+        "mode": "standard_draft",
+        "focus_name": "max_strength",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 4,
+        "max_demo_slots": 5,
+        "slot_minutes": 11,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "05_power_foundation",
+        "mode": "foundation_draft",
+        "focus_name": "power_skill_foundation",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 3,
+        "max_demo_slots": 6,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "06_power_ready",
+        "mode": "standard_draft",
+        "focus_name": "power_quality",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 3,
+        "max_demo_slots": 3,
+        "slot_minutes": 11,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "review_weekly_schedule_and_recovery",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "07_endurance",
+        "mode": "standard_draft",
+        "focus_name": "local_endurance",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 3,
+        "max_demo_slots": 3,
+        "slot_minutes": 7,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "08_conditioning",
+        "mode": "standard_draft",
+        "focus_name": "aerobic_capacity",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 2,
+        "max_demo_slots": 2,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "09_health",
+        "mode": "foundation_draft",
+        "focus_name": "function_and_adherence",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 1,
+        "max_demo_slots": 2,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "10_mobility",
+        "mode": "standard_draft",
+        "focus_name": "controlled_range",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 2,
+        "max_demo_slots": 2,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "11_maintain",
+        "mode": "standard_draft",
+        "focus_name": "retain_adaptation",
+        "energy_mode": "preserve_existing_target",
+        "planned_days": 2,
+        "max_demo_slots": 4,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "12_unknown_goal",
+        "mode": "explore_goal",
+        "focus_name": "explore_process",
+        "energy_mode": "goal_pending",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "13_fatigue",
+        "mode": "recovery_review",
+        "focus_name": "muscle_growth",
+        "energy_mode": "review_recovery_before_energy",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "review_weekly_schedule_and_recovery",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "14_return",
+        "mode": "return_draft",
+        "focus_name": "strength_skill_foundation",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": 2,
+        "max_demo_slots": 6,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "15_urgent",
+        "mode": "urgent_stop",
+        "focus_name": "preserve_muscle",
+        "energy_mode": "professional_review",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "16_restriction",
+        "mode": "professional_review",
+        "focus_name": "power_quality",
+        "energy_mode": "preserve_existing_target",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 11,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "17_missing_energy",
+        "mode": "foundation_draft",
+        "focus_name": "preserve_muscle",
+        "energy_mode": "energy_inputs_pending",
+        "planned_days": 2,
+        "max_demo_slots": 4,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "18_missing_time",
+        "mode": "context_pending",
+        "focus_name": "recomposition",
+        "energy_mode": "review_maintenance_or_modest_deficit",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "19_unknown_equipment",
+        "mode": "context_pending",
+        "focus_name": "max_strength",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 11,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "20_no_days",
+        "mode": "context_pending",
+        "focus_name": "function_and_adherence",
+        "energy_mode": "no_weight_change_required",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "21_tiny_budget",
+        "mode": "time_budget_review",
+        "focus_name": "muscle_growth",
+        "energy_mode": "review_surplus_or_maintenance",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "22_low_energy",
+        "mode": "professional_review",
+        "focus_name": "preserve_muscle",
+        "energy_mode": "professional_review",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "review_weekly_schedule_and_recovery",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "23_manual_target",
+        "mode": "standard_draft",
+        "focus_name": "muscle_growth",
+        "energy_mode": "preserve_existing_target",
+        "planned_days": 3,
+        "max_demo_slots": 4,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "24_unknown_history",
+        "mode": "foundation_draft",
+        "focus_name": "recomposition",
+        "energy_mode": "energy_inputs_pending",
+        "planned_days": 3,
+        "max_demo_slots": 4,
+        "slot_minutes": 6,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "25_invalid_goal",
+        "mode": "goal_pending",
+        "focus_name": "unknown",
+        "energy_mode": "goal_pending",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 9,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      },
+      {
+        "group_name": "targeted",
+        "scenario": "26_unknown_safety",
+        "mode": "safety_pending",
+        "focus_name": "max_strength",
+        "energy_mode": "professional_review",
+        "planned_days": null,
+        "max_demo_slots": null,
+        "slot_minutes": 11,
+        "secondary_review": "keep_primary",
+        "concurrent_review": "no_extra_constraint_reported",
+        "pass": true,
+        "total": null,
+        "violations": null
+      }
+    ],
+    "limitations": "Grid cartesiana de valores discretos, não usuários nem eficácia clínica. Objetivo secundário só testado nos casos dirigidos, não todas as combinações. Limites de 2/3 dias e minutos de slot são hipóteses. SQL assume perfil adulto e triagem Q07 já normalizada; ainda requer integração do escopo adulto, respostas múltiplas, enums/NULL arbitrários, segurança de sinais, catálogo real, orçamento de modalidades, cobertura muscular, equipamentos por exercício e validação de usuário. Flags de não aplicação são constantes; não provam preservação no app. 'Preserve_existing_target' significa não sobrescrever; não autoriza continuar alvo inadequado diante de risco. Sem kcal/carga/séries aplicadas."
+  },
+  "next": "Consolidar os mapeamentos com PR #110, rever fontes e limites, normalizar objetivos/perfil/triagem, implementar somente em modo consultivo com validação focal e regressões previstas; sem merge ou mudança de produção."
+}
