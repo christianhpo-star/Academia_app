@@ -42,7 +42,10 @@ with sync_playwright() as p:
         }
         page.evaluate(f"localStorage.setItem('forja_hc3_sessions_v1', {json.dumps(json.dumps(hc3_archive))})")
         page.reload(wait_until='networkidle')
-        assert page.locator('.cp4-hc3-card').is_visible(), f'HC3 card missing at {width}px'
+        # A persisted archive alone is not permission to disclose health data.
+        assert page.locator('.cp4-hc3-card').count() == 0, f'Unconsented HC3 card at {width}px'
+        assert page.locator('[data-hc3-private]').count() == 0
+        assert page.evaluate("JSON.parse(localStorage.getItem('forja_hc3_sessions_v1'))") == hc3_archive
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Overflow on Home at {width}px'
 
         # Navigate to Treinos and exercise CP4 assistant
@@ -61,4 +64,4 @@ with sync_playwright() as p:
         page.close()
     browser.close()
 srv.shutdown()
-print('PASS CP4 mobile: HC3 card, adaptive assistant, evidence/heuristic, compare, preserve, 320/390/430px')
+print('PASS CP4 mobile: HC3 privacy fallback, adaptive assistant, evidence/heuristic, compare, preserve, 320/390/430px')

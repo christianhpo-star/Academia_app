@@ -108,3 +108,43 @@ test('Web Locks adapter does not run without lease and singleton install is not 
   assert.equal(H.webLock(undefined),null);let ran=false;const lock=H.webLock({request:async (name,opts,cb)=>{assert.equal(name,H.LOCK);assert.equal(opts.ifAvailable,true);return cb(null)}});
   assert.equal((await lock(()=>{ran=true})).status,'busy');assert.equal(ran,false);const f=fixture();const h=H.installHost(f.config);assert.equal(H.getHost(),h);assert.throws(()=>H.installHost(f.config),/host_already_installed/);
 });
+
+test('unlink reverses a confirmed link without deleting either original',async()=>{
+  const f=fixture();await f.host.sync(true);const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  await f.host.applyReview(ANCHOR,{...d,action:'link',localId:'workout:target',confirmed:true});
+  const u=(await f.host.getPending(ANCHOR)).undo[0];assert.equal(u.action,'unlink');
+  assert.equal((await f.host.applyReview(ANCHOR,{...u,confirmed:true})).status,'reviewed');
+  assert.equal(f.archive().items.length,1);assert.equal(f.archive().review.links.length,0);
+  assert.equal((await f.host.getPending(ANCHOR)).decisions.length,1);untouched(f);
+  assert.equal((await f.host.applyReview(ANCHOR,{...u,confirmed:true})).status,'stale_or_invalid_review');
+});
+test('unignore restores an observation and its recorded minutes',async()=>{
+  const f=fixture();await f.host.sync(true);const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  await f.host.applyReview(ANCHOR,{...d,action:'ignore',confirmed:true});
+  const u=(await f.host.getPending(ANCHOR)).undo[0];assert.equal(u.action,'unignore');
+  assert.equal((await f.host.applyReview(ANCHOR,{...u,confirmed:true})).status,'reviewed');
+  assert.equal(f.archive().review.ignored.length,0);assert.equal((await f.host.getWeekly(ANCHOR)).summary.elapsedMs,60*MIN);untouched(f);
+});
+test('undo is explicit and a revoked grant cannot expose or modify decisions',async()=>{
+  const f=fixture();await f.host.sync(true);const d=(await f.host.getPending(ANCHOR)).decisions[0];await f.host.applyReview(ANCHOR,{...d,action:'ignore',confirmed:true});
+  const u=(await f.host.getPending(ANCHOR)).undo[0];assert.equal((await f.host.applyReview(ANCHOR,u)).status,'confirmation_required');f.deny();
+  assert.equal((await f.host.getPending(ANCHOR)).undo,undefined);assert.equal((await f.host.applyReview(ANCHOR,{...u,confirmed:true})).status,'denied');assert.equal(f.archive().review.ignored.length,1);untouched(f);
+});
+test('HC3 opt-in export/restore is independent of the actual legacy and draft keys',async()=>{
+  const f=fixture();assert.equal((await f.host.exportHealth(true)).status,'not_synced');await f.host.sync(true);
+  assert.equal((await f.host.exportHealth(false)).status,'confirmation_required');
+  const exp=await f.host.exportHealth(true);assert.equal(exp.payload.type,'forja-health-sessions');assert.equal(exp.payload.version,1);
+  assert.deepEqual(Object.keys(exp.payload).sort(),['healthSessions','type','version']);
+  const target=fixture();assert.equal((await target.host.restoreHealth(exp.payload,false)).status,'confirmation_required');assert.equal((await target.host.restoreHealth(exp.payload,true)).status,'restored');
+  assert.deepEqual(target.archive(),f.archive());assert.equal((await target.host.getWeekly(ANCHOR)).summary.elapsedMs,60*MIN);untouched(f);untouched(target);
+});
+test('backup conflicts do not overwrite observations or leave a recovery marker',async()=>{
+  const f=fixture();await f.host.sync(true);const exp=(await f.host.exportHealth(true)).payload;
+  f.advance(MIN);f.batch.events=[event({end:NOW-50*MIN,modifiedAt:NOW-50*MIN})];await f.host.sync(true);const before=f.map.get(H.ARCHIVE);
+  assert.equal((await f.host.restoreHealth(exp,true)).status,'restore_conflict');assert.equal(f.map.get(H.ARCHIVE),before);assert.equal(f.map.has(H.RECOVERY),false);untouched(f);
+});
+test('invalid or foreign backup and denied permission cannot access health archive',async()=>{
+  const f=fixture();await f.host.sync(true);const exp=(await f.host.exportHealth(true)).payload;f.deny();f.reads.length=0;
+  assert.equal((await f.host.exportHealth(true)).status,'denied');assert.equal((await f.host.restoreHealth(exp,true)).status,'denied');assert.ok(!f.reads.includes(H.ARCHIVE));
+  assert.equal((await f.host.restoreHealth({...exp,legacy:{sessions:[]}},true)).status,'invalid_backup');untouched(f);
+});

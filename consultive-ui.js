@@ -23,51 +23,9 @@
       .replace(/"/g, '&quot;');
   }
 
-  function storageAdapter() {
-    try {
-      const ls = root.localStorage;
-      if (!ls) return null;
-      return {
-        get: k => ls.getItem(k),
-        set: (k, v) => ls.setItem(k, v),
-        remove: k => ls.removeItem(k)
-      };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function runtimeFor(CARDIO) {
-    const R = root.ForjaHealthSessionRuntime;
-    const store = storageAdapter();
-    if (!R || !store || !CARDIO) return null;
-    return R.createRuntime({ storage: store, draftKey: 'forja_draft', legacyKey: 'forja_state', CARDIO });
-  }
-
-  function civilToday(todayStr) {
-    const S = root.ForjaHealthSessionStore;
-    return S ? S.civilWindow(todayStr, 27) : { fromDay: todayStr, toDay: todayStr };
-  }
-
-  function renderHomePending(state, todayStr) {
-    const CARDIO = root.ForjaCardio;
-    const rt = runtimeFor(CARDIO);
-    if (!rt) return '';
-    const win = civilToday(todayStr);
-    const proj = rt.getProjection(state, win);
-    if (!proj || !proj.ok || !proj.review || !Array.isArray(proj.review.decisions) || !proj.review.decisions.length) {
-      return '';
-    }
-    const d = proj.review.decisions[0];
-    const localOpt = (proj.projection.locals || [])[0];
-    return `<section class="callout home-pending cp4-hc3-card" aria-label="Conciliação Health Connect">
-      <div><strong>Sessão Health Connect pendente</strong>
-      <p>${esc(d.kind || 'treino')} · revisão sem alterar séries ou kcal do PAL.</p></div>
-      <div class="cp4-actions">
-        ${localOpt ? `<button type="button" class="primary small-button" data-cp4-action="hc3-link" data-key="${esc(d.key)}" data-token="${esc(d.token)}" data-local="${esc(localOpt.id)}">Vincular</button>` : ''}
-        <button type="button" class="secondary small-button" data-cp4-action="hc3-ignore" data-key="${esc(d.key)}" data-token="${esc(d.token)}">Ignorar</button>
-      </div>
-    </section>`;
+  // HC3 reads and mutations are owned by the single foreground host.
+  function renderHomePending() {
+    return root.ForjaHealthSessionUI?.get()?.renderHomePending() || '';
   }
 
   function buildInput(state) {
@@ -189,23 +147,8 @@
       render();
       return true;
     }
-    if (action === 'hc3-link' || action === 'hc3-ignore') {
-      const rt = runtimeFor(root.ForjaCardio);
-      if (!rt) return true;
-      const win = civilToday(todayStr);
-      const cmd = {
-        key: btn.dataset.key,
-        token: btn.dataset.token,
-        action: action === 'hc3-link' ? 'link' : 'ignore',
-        localId: btn.dataset.local || undefined,
-        confirmed: true
-      };
-      Promise.resolve(rt.applyReview(state, win, cmd)).then(res => {
-        if (typeof notify === 'function') notify(res && res.ok ? 'Conciliação salva.' : 'Não foi possível conciliar.');
-        render();
-      });
-      return true;
-    }
+    // Without a native/authorized host, health actions are intentionally inert.
+    if (action.startsWith('hc3-')) return root.ForjaHealthSessionUI?.get()?.handleAction(btn) ?? true;
     return false;
   }
 

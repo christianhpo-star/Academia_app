@@ -856,6 +856,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${homeStepsCard()}
+        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
         ${renderHomeWeight()}
@@ -2084,7 +2085,7 @@
       content=EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
-        renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
+        (window.ForjaHealthSessionUI?.get()?.renderWeekly(true)||'')+renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
         renderPerformanceTrends()+
         '<details class="evo-training-tools" '+(ui.evolutionTrainingOpen?'open':'')+'>'+
         '<summary>Constância e volume <span aria-hidden="true">⌄</span></summary>'+
@@ -2536,7 +2537,7 @@
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`)}
       ${settingsFold('health','Conexões de saúde',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}
-      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>`)}
+      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}`)}
       ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
         <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true)}
@@ -3725,6 +3726,11 @@
       }
     }
   }
+  // H1: one foreground controller, installed only on the verified Android bridge.
+  const healthSessionUI=window.ForjaHealthSessionUI?.install({today,getState:()=>state,render,notify,
+    allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
+    confirmAction:message=>window.confirm(message),
+    saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
     if (loadFailure) return;
     ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;render();window.scrollTo(0,0);
@@ -3780,7 +3786,7 @@
       return;
     }
     const cp4Btn=event.target.closest('[data-cp4-action]');
-    if(cp4Btn&&window.ForjaConsultiveUI?.handleAction?.(cp4Btn,state,today(),render,notify)){return;}
+    if(cp4Btn&&(healthSessionUI?.handleAction(cp4Btn)||window.ForjaConsultiveUI?.handleAction?.(cp4Btn,state,today(),render,notify))){return;}
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('input',event=>{
@@ -3796,6 +3802,7 @@
     const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
   });
   screen.addEventListener('change',event=>{
+    if(event.target.matches('[data-hc3-file]')){healthSessionUI?.handleFile(event.target);return;}
     if(!event.target.matches('#body-explore-date'))return;
     const date=event.target.value;
     if(date&&!BODY.evaluationDates(state,today()).includes(date))return;
@@ -3988,6 +3995,7 @@
     mountRestTimer();
   });
   window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();});
+  screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);
@@ -3998,8 +4006,7 @@
         window.location.reload();
       }
     });
-    screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-hc3-cp4',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-h1b3',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

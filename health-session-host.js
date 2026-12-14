@@ -13,6 +13,7 @@
   const RECOVERY = 'forja_hc3_recovery_v1';
   const LOCK = 'forja-hc3-writer-v1';
   const MARK = 'pending-v1';
+  const BACKUP_TYPE = 'forja-health-sessions';
   const fail = status => ({ ok: false, status });
   const key = x => JSON.stringify([x.origin, x.recordId]);
   const same = (a, b) => a == null ? b == null : a === b;
@@ -137,7 +138,20 @@
               .map(b=>({id:b.id,kind:b.kind,day:b.day})) : [];
         decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId});
       }
-      return {ok:true,state,window,decisions};
+      // Reversal includes old/missing-source links and ignored observations. It
+      // never reconstructs or deletes the underlying workout or external row.
+      const currentReview = stored.archive?.review || {links:[],ignored:[]};
+      const reviewed = new Map([...result.review.decisions,...result.review.missingLinks].map(d=>[d.key,d]));
+      const undo = [];
+      for (const link of currentReview.links) {
+        const d = reviewed.get(key(link));
+        if (d) undo.push({key:d.key,token:d.token,action:'unlink',kind:link.kind,day:link.localDay});
+      }
+      for (const d of result.review.ignored) {
+        const a = items.get(d.key);
+        if (a) undo.push({key:d.key,token:d.token,action:'unignore',kind:a.kind||'unknown',day:a.status==='live'?localDay(a.start):null});
+      }
+      return {ok:true,state,window,decisions,undo};
     }
     async function getPending(anchorDay) {
       return run(async () => {
@@ -146,26 +160,66 @@
         const p = project(anchorDay);
         if (!p.ok) return p;
         const after = await connection.checkPermission();
-        return after.ok ? {ok:true,decisions:p.decisions} : after;
+        return after.ok ? {ok:true,decisions:p.decisions,undo:p.undo} : after;
       });
     }
     async function applyReview(anchorDay,command) {
-      if (command?.confirmed!==true || !['link','ignore'].includes(command.action)) return fail('confirmation_required');
+      if (command?.confirmed!==true || !['link','ignore','unlink','unignore'].includes(command.action)) return fail('confirmation_required');
       return run(async () => {
         const permission = await connection.checkPermission();
         if (!permission.ok) return permission;
         const p = project(anchorDay);
         if (!p.ok) return p;
-        const d = p.decisions.find(x=>x.key===command.key && x.token===command.token);
-        if (!d || (command.action==='link' ? !d.candidates.some(b=>b.id===command.localId) : !d.canIgnore)) return fail('stale_or_invalid_review');
+        const reversing = ['unlink','unignore'].includes(command.action);
+        const d = (reversing?p.undo:p.decisions).find(x=>x.key===command.key && x.token===command.token);
+        if (!d || (reversing?d.action!==command.action:command.action==='link'?!d.candidates.some(b=>b.id===command.localId):!d.canIgnore)) return fail('stale_or_invalid_review');
         const result = await transaction(()=>runtime.applyReview(p.state,p.window,command));
         if (!result?.ok) return fail(fault?'recovery_required':'review_failed');
         const after = await connection.checkPermission();
         return after.ok ? {ok:true,status:'reviewed'} : after;
       });
     }
+    // HC3 has a separate optional backup. The legacy JSON and AI export keep
+    // their current schema; this envelope is never merged into the primary key.
+    async function exportHealth(confirmed) {
+      if (confirmed!==true) return fail('confirmation_required');
+      return run(async()=>{
+        const permission=await connection.checkPermission();
+        if (!permission.ok) return permission;
+        const result=runtime.exportBackup({type:BACKUP_TYPE,version:1},true);
+        if (!result?.ok) return fail('archive_unavailable');
+        if (!result.included) return fail('not_synced');
+        const after=await connection.checkPermission();
+        return after.ok?{ok:true,payload:result.payload}:after;
+      });
+    }
+    async function restoreHealth(incoming,confirmed) {
+      if (confirmed!==true) return fail('confirmation_required');
+      if (!incoming || typeof incoming!=='object' || Array.isArray(incoming) || Object.keys(incoming).length!==3 ||
+          incoming.type!==BACKUP_TYPE || incoming.version!==1 || !Object.hasOwn(incoming,'healthSessions') ||
+          !incoming.healthSessions || typeof incoming.healthSessions!=='object') return fail('invalid_backup');
+      // Freeze caller input before awaiting permission; the canonical store
+      // validates and merges the archive, with conflicts never overwritten.
+      let payload;
+      try { payload=JSON.parse(JSON.stringify(incoming)); } catch (_) {return fail('invalid_backup');}
+      return run(async()=>{
+        const permission=await connection.checkPermission();
+        if (!permission.ok) return permission;
+        const stored=readArchive();
+        if (!stored.ok) return fail('archive_unavailable');
+        // Validate and stage conflicts before writing the durable marker. A
+        // rejected proposal is not a failed transaction requiring recovery.
+        const A=root.ForjaHealthSessionArchive || (typeof require==='function'?require('./health-session-archive.js'):null);
+        const proposal=A?.restoreCandidate(stored.archive,payload.healthSessions,true);
+        if (!proposal || proposal.error) return fail(proposal?.error||'invalid_backup');
+        const result=await transaction(()=>runtime.restoreBackup(payload,true));
+        if (!result?.ok) return fail(fault?'recovery_required':'restore_failed');
+        const after=await connection.checkPermission();
+        return after.ok?{ok:true,status:'restored'}:after;
+      });
+    }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, invalidate});
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, exportHealth, restoreHealth, invalidate});
   }
   // Production shell will install once per boot and inject the same host into
   // CP4 and H1. Do not expose the raw runtime or create it per render.
