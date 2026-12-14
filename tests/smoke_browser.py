@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button',name='Iniciar treino B').click()
     expand_workout(page)
-    page.locator('.workout-full-header #draft-status').wait_for(state='visible')
+    page.locator('.t1-training-controls #draft-status').wait_for(state='visible')
     assert page.get_by_role('heading', name='Exercícios da sessão', exact=True).is_visible()
     assert page.locator('.focus-progress-label').is_visible()
     cards=page.locator('.exercise-card')
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(screenshots/'treino.png'),full_page=True)
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).fill('2')
+        first.locator('[data-field="rir"]').nth(i).select_option('2')
     page.get_by_role('button',name='Salvar treino').click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     first=page.locator('[data-exercise="supino-halteres"]')
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).fill('2')
+        first.locator('[data-field="rir"]').nth(i).select_option('2')
     page.get_by_role('button',name='Salvar treino').click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()

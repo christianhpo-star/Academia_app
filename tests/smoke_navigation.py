@@ -278,7 +278,7 @@ with sync_playwright() as playwright:
     exercise = page.locator('[data-exercise="supino-halteres"]')
     exercise.locator('[data-field="load"]').first.fill('24')
     exercise.locator('[data-field="reps"]').first.fill('11')
-    exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-field="rir"]').first.select_option('2')
     exercise.locator('[data-field="rir"]').first.press('Tab')
     draft_before = readonly_baseline(page)
     navigate(page, 'home')

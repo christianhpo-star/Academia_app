@@ -364,17 +364,28 @@
       '</div></div><div class="ex-anatomy-canvas '+canvasClass+'">'+figure(id,false,info.view)+'</div>'+
       '<p class="ex-anatomy-view-note" role="status" aria-live="polite" aria-atomic="true">'+safe(info.note)+'</p></div>';
   }
-  function panel(id,expanded=false,viewOverride=null){
+  // The collapsed exercise and the focused header share the same semantic thumbnail.
+  function thumbnail(id,viewOverride=null){
+    const item=describe(id),info=viewInfo(id,viewOverride);if(!item||!info)return '';
+    return '<span class="ex-anatomy-thumb t1-muscle-thumb">'+figure(id,true,info.view)+'</span>';
+  }
+  function muscleLabels(id){
+    const item=describe(id);if(!item)return '<small class="t1-muscle-missing">Mapa muscular indisponível</small>';
+    return '<span class="t1-muscle-labels"><small><i class="ex-anatomy-swatch is-main"></i><b>Principal:</b> '+safe(item.primary)+'</small>'+
+      (item.secondary?'<small><i class="ex-anatomy-swatch is-assist"></i><b>Auxiliares:</b> '+safe(item.secondary)+'</small>':'')+'</span>';
+  }
+  function panel(id,expanded=false,viewOverride=null,presentation='legacy'){
     const item=describe(id),info=viewInfo(id,viewOverride);if(!item||!info)return '';
     const location=role=>{
       const note=legendNote(id,info.view,role);
       return '<small class="ex-anatomy-legend-location" data-anatomy-location="'+role+'"'+(note?'':' hidden')+'>'+safe(note)+'</small>';
     };
-    return '<details class="ex-anatomy" data-anatomy="'+safe(item.id)+'"'+(expanded?' open':'')+'>'+
+    const integrated=presentation!=='legacy';
+    return '<details class="ex-anatomy'+(integrated?' t1-anatomy-'+presentation:'')+'" data-anatomy="'+safe(item.id)+'"'+(expanded?' open':'')+'>'+
       '<summary class="ex-anatomy-summary">'+
-      '<span class="ex-anatomy-thumb">'+figure(id,true,info.view)+'</span>'+
-      '<span class="ex-anatomy-title"><strong>Músculos e execução</strong>'+
-      '<small>'+safe(item.primary)+'</small></span>'+
+      (presentation==='detail'?'':integrated?thumbnail(id,info.view):'<span class="ex-anatomy-thumb">'+figure(id,true,info.view)+'</span>')+
+      '<span class="ex-anatomy-title"><strong>'+(integrated?'Ampliar mapa · execução':'Músculos e execução')+'</strong>'+
+      (presentation==='detail'?'':integrated?muscleLabels(id):'<small>'+safe(item.primary)+'</small>')+'</span>'+
       '<span class="ex-anatomy-chevron" aria-hidden="true">⌄</span></summary>'+
       '<div class="ex-anatomy-expanded">'+viewer(id,info.view,'workout')+
       '<div class="ex-anatomy-info"><span class="ex-anatomy-legend"><span class="ex-anatomy-legend-head"><i class="ex-anatomy-swatch is-main"></i><b>Principal</b></span><span>'+safe(item.primary)+'</span>'+location('main')+'</span>'+
@@ -383,7 +394,7 @@
       '<p class="ex-anatomy-disclaimer">Ilustração orientativa: a participação muscular varia com a execução, carga e equipamento.</p>'+
       '</div></div></details>';
   }
-  const api={VERSION:4,describe,viewInfo,legendNote,figure,viewer,panel,coveredIds:Object.keys(maps)};
+  const api={VERSION:4,describe,viewInfo,legendNote,figure,viewer,panel,thumbnail,muscleLabels,coveredIds:Object.keys(maps)};
   root.ForjaExerciseAnatomy=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
