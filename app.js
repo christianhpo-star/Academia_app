@@ -264,7 +264,7 @@
     progressStepDays:14,progressRadarOpen:false,
     evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
     evolutionWeightOpen:false,evolutionWeightListOpen:false,bodyExploreDisclosures:{},evolutionVolumeDays:30,evolutionTrainingOpen:false,
-    evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
+    evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,evolutionMuscleSideOpen:false,
   };
   function commitActivitySteps(next){
     if(!ACT.validSteps(next))return false;
@@ -359,8 +359,10 @@
     : fmt(load)+' '+(ex?.unit||'kg');
   // Keep the legacy scalar editor separate from the side-aware history reader.
   const hasSideSeries=en=>!!en&&Object.hasOwn(en,'sideSeries');
-  function entryHasConfirmedWork(en){
+  function entryHasConfirmedWork(en,session){
     if(!hasSideSeries(en))return E.workSets(en).length>0;
+    const skipped=(Array.isArray(session?.skipped)?session.skipped:[]).some(x=>(typeof x==='string'?x:x?.id)===en.id);
+    if(en.skipped===true||en.status==='skipped'||skipped||session?.entries?.filter(e=>e?.id===en.id).length>1)return false;
     const q=window.ForjaUnilateralEntry?.counts(en,'saved');
     return !!q?.ok&&q.logicalWorkSlots>0;
   }
@@ -447,7 +449,7 @@
   const latestSessions = () => [...state.sessions].sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
   function dueKnee() {
     return latestSessions().filter(s => s.kneeNextDay == null &&
-      s.entries.some(en=>exerciseFor(en.id)?.knee && entryHasConfirmedWork(en)) &&
+      s.entries.some(en=>exerciseFor(en.id)?.knee && entryHasConfirmedWork(en,s)) &&
       dayGap(s.day,today()) >= 1 && Date.now()-new Date(s.timestamp).getTime()>=86400000);
   }
   const tag = (name, className='') => `<span class="pill ${className}">${esc(name)}</span>`;
@@ -660,7 +662,7 @@
       '<button class="primary full mt-12" type="submit">Salvar peso</button></form>';
   }
   function renderQueue(queue) {
-    if(queue.sideReviewRequired)return '<section class="queue-panel" aria-label="Treinos pendentes da rodada"><p class="small muted" role="status">Revise os registros por lado antes de seguir a sugestão automática.</p><button type="button" class="button-inline" data-action="navigate" data-to="history">Ver histórico</button></section>';
+    if(queue.sideReviewRequired)return '<section class="queue-panel" aria-label="Treinos pendentes da rodada"><p class="small muted" role="status">Revise os registros por lado antes de seguir a sugestão automática.</p><button type="button" class="button-inline" data-action="history-review">Ver histórico</button></section>';
     return `<section class="queue-panel" aria-label="Treinos pendentes da rodada">
       <div class="row-between"><strong>Rodada ${queue.completedRounds + 1}</strong><span class="tiny muted">${queue.completed.length} de ${DATA.rotation.length} blocos concluídos</span></div>
       <div class="queue-chips">${DATA.rotation.map(id => {
@@ -869,7 +871,7 @@
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action" data-action="resume">Continuar treino</button>`:
           plan?`<button class="primary full home-main-action" data-action="start" data-plan="${next.id}">Iniciar treino ${next.id}</button>`:
-          `<button class="secondary full home-main-action" data-action="navigate" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
+          `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
         <div class="home-secondary-actions">
           <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
           <button class="button-inline" data-action="open-muay">${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</button>
@@ -2137,7 +2139,7 @@
   }
   function muscleMapOptions(){
     return {days:ui.evolutionVolumeDays,view:ui.evolutionMuscleView,selected:ui.evolutionMuscleSelected,
-      listOpen:ui.evolutionMuscleListOpen,methodOpen:ui.evolutionMuscleMethodOpen};
+      listOpen:ui.evolutionMuscleListOpen,methodOpen:ui.evolutionMuscleMethodOpen,sideOpen:ui.evolutionMuscleSideOpen};
   }
   function renderMuscleMap(){
     // Preserve a readable overview if a new presentation asset is unavailable.
@@ -2155,7 +2157,8 @@
     const scroll=window.scrollY;
     // Native details.toggle is queued: read the actual open state before a
     // synchronous selection rebuild, so the replacement focus target is visible.
-    ui.evolutionMuscleListOpen=Boolean(content.querySelector('.muscle-map-breakdown')?.open);
+    ui.evolutionMuscleListOpen=Boolean(content.querySelector('.muscle-map-breakdown:not(.muscle-map-side-records)')?.open);
+    ui.evolutionMuscleSideOpen=Boolean(content.querySelector('.muscle-map-side-records')?.open);
     ui.evolutionMuscleMethodOpen=Boolean(content.querySelector('.muscle-map-method')?.open);
     card.dataset.muscleDays=String(ui.evolutionVolumeDays);
     card.dataset.muscleView=ui.evolutionMuscleView;
@@ -2457,7 +2460,7 @@
       ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
       ${shown.length?shown.map(session=>{
         const cardio=CARDIO.summarize(session.cardio);
-        const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&entryHasConfirmedWork(en))&&session.kneeNextDay==null;
+        const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&entryHasConfirmedWork(en,session))&&session.kneeNextDay==null;
         const canAssess=Date.now()-new Date(session.timestamp).getTime()>=86400000;
         const kneePrompt=needsDay&&canAssess;
         const count=session.entries.length;
@@ -2472,7 +2475,7 @@
           </summary>
           <div class="history-content">
             <div class="history-record-actions" role="group" aria-label="Ações deste treino">
-              <button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>
+              ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
               ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
               <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
             </div>
@@ -3148,6 +3151,14 @@
       ui.historyFilter=btn.dataset.kind;
       render();document.querySelector('.history-filter[aria-pressed="true"]')?.focus({preventScroll:true});return;
     }
+    if(action==='history-review'){
+      ui.tab='history';ui.editor=null;ui.historyFilter='strength';muayMode=false;
+      const sessions=latestSessions(),byId=new Map();
+      for(const s of sessions)byId.set(s.id,(byId.get(s.id)||0)+1);
+      const index=sessions.findIndex(s=>E.sessionActivity(s).sideReviewRequired||(byId.get(s.id)>1&&s.entries.some(hasSideSeries)));
+      if(index>=0)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
+      render();window.scrollTo(0,0);return;
+    }
     if(action==='history-knee'){
       ui.tab='history';ui.editor=null;ui.historyFilter='strength';
       const pendingIds=new Set(dueKnee().map(s=>s.id));
@@ -3793,7 +3804,8 @@
     if(event.target.matches?.('[data-body-disclosure]'))ui.bodyExploreDisclosures[event.target.dataset.bodyDisclosure]=event.target.open;
     if(event.target.matches?.('.evo-more-tools'))ui.evolutionExtrasOpen=event.target.open;
     if(event.target.matches?.('.evo-training-tools'))ui.evolutionTrainingOpen=event.target.open;
-    if(event.target.matches?.('.muscle-map-breakdown'))ui.evolutionMuscleListOpen=event.target.open;
+    if(event.target.matches?.('.muscle-map-breakdown:not(.muscle-map-side-records)'))ui.evolutionMuscleListOpen=event.target.open;
+    if(event.target.matches?.('.muscle-map-side-records'))ui.evolutionMuscleSideOpen=event.target.open;
     if(event.target.matches?.('.muscle-map-method'))ui.evolutionMuscleMethodOpen=event.target.open;
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
   },true);
