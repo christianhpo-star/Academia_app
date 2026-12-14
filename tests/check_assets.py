@@ -41,7 +41,7 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261214-u1c2b'
+release = '20261214-u1c2c'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',

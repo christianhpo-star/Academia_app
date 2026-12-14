@@ -1,23 +1,23 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
-const CACHE = 'forja-shell-v94-20261214-u1c2b';
+const CACHE = 'forja-shell-v94-20261214-u1c2c';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261214-u1c2b', './body-measures.js?v=20261214-u1c2b', './activity.js?v=20261214-u1c2b', './health-import.js?v=20261214-u1c2b', './nutrition-goals.js?v=20261214-u1c2b', './goal-planner.js?v=20261214-u1c2b', './reminders.js?v=20261214-u1c2b', './daily-routine.js?v=20261214-u1c2b', './nutrition-plan-contract.js?v=20261214-u1c2b', './nutrition.js?v=20261214-u1c2b', './nutrition-catalog.js?v=20261214-u1c2b', './nutrition-photo.js?v=20261214-u1c2b', './nutrition-photo-ui.js?v=20261214-u1c2b', './nutrition-prescription.json?v=20261214-u1c2b', './nutrition-prescription-data.js?v=20261214-u1c2b', './nutrition-presets.js?v=20261214-u1c2b', './nutrition-balance.js?v=20261214-u1c2b', './nutrition-ui.js?v=20261214-u1c2b', './evolution-dashboard.js?v=20261214-u1c2b', './performance-trends.js?v=20261214-u1c2b', './exercise-anatomy.js?v=20261214-u1c2b', './muscle-history.js?v=20261214-u1c2b', './muscle-body.js?v=20261214-u1c2b', './muscle-map.js?v=20261214-u1c2b', './training-balance.js?v=20261214-u1c2b', './catalog-recommendations.js?v=20261214-u1c2b', './share-summary.js?v=20261214-u1c2b', './share-sticker.js?v=20261214-u1c2b',  './evidence-library.js?v=20261214-u1c2b', './health-sessions.js?v=20261214-u1c2b', './health-session-review.js?v=20261214-u1c2b', './health-session-archive.js?v=20261214-u1c2b', './health-session-store.js?v=20261214-u1c2b', './health-session-runtime.js?v=20261214-u1c2b', './health-weekly-training.js?v=20261214-u1c2b', './health-weekly-connection.js?v=20261214-u1c2b', './health-session-host.js?v=20261214-u1c2b', './health-session-ui.js?v=20261214-u1c2b', './consultive-planner.js?v=20261214-u1c2b', './consultive-onboarding.js?v=20261214-u1c2b', './consultive-coverage.js?v=20261214-u1c2b', './consultive-history.js?v=20261214-u1c2b', './consultive-prescription.js?v=20261214-u1c2b', './consultive-ui.js?v=20261214-u1c2b', './app.js?v=20261214-u1c2b', './data.js?v=20261214-u1c2b',
-  './cardio.js?v=20261214-u1c2b', './training-sets.js?v=20261214-u1c2b', './unilateral-sets.js?v=20261214-u1c2b', './unilateral-entry.js?v=20261214-u1c2b', './engine.js?v=20261214-u1c2b', './muay-visuals.js?v=20261214-u1c2b', './muay.js?v=20261214-u1c2b', './calendar.js?v=20261214-u1c2b', './flex.js?v=20261214-u1c2b', './free-workout.js?v=20261214-u1c2b', './catalog-session.js?v=20261214-u1c2b', './dose.js?v=20261214-u1c2b', './focus.js?v=20261214-u1c2b', './catalog-advice.js?v=20261214-u1c2b', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261214-u1c2c', './body-measures.js?v=20261214-u1c2c', './activity.js?v=20261214-u1c2c', './health-import.js?v=20261214-u1c2c', './nutrition-goals.js?v=20261214-u1c2c', './goal-planner.js?v=20261214-u1c2c', './reminders.js?v=20261214-u1c2c', './daily-routine.js?v=20261214-u1c2c', './nutrition-plan-contract.js?v=20261214-u1c2c', './nutrition.js?v=20261214-u1c2c', './nutrition-catalog.js?v=20261214-u1c2c', './nutrition-photo.js?v=20261214-u1c2c', './nutrition-photo-ui.js?v=20261214-u1c2c', './nutrition-prescription.json?v=20261214-u1c2c', './nutrition-prescription-data.js?v=20261214-u1c2c', './nutrition-presets.js?v=20261214-u1c2c', './nutrition-balance.js?v=20261214-u1c2c', './nutrition-ui.js?v=20261214-u1c2c', './evolution-dashboard.js?v=20261214-u1c2c', './performance-trends.js?v=20261214-u1c2c', './exercise-anatomy.js?v=20261214-u1c2c', './muscle-history.js?v=20261214-u1c2c', './muscle-body.js?v=20261214-u1c2c', './muscle-map.js?v=20261214-u1c2c', './training-balance.js?v=20261214-u1c2c', './catalog-recommendations.js?v=20261214-u1c2c', './share-summary.js?v=20261214-u1c2c', './share-sticker.js?v=20261214-u1c2c',  './evidence-library.js?v=20261214-u1c2c', './health-sessions.js?v=20261214-u1c2c', './health-session-review.js?v=20261214-u1c2c', './health-session-archive.js?v=20261214-u1c2c', './health-session-store.js?v=20261214-u1c2c', './health-session-runtime.js?v=20261214-u1c2c', './health-weekly-training.js?v=20261214-u1c2c', './health-weekly-connection.js?v=20261214-u1c2c', './health-session-host.js?v=20261214-u1c2c', './health-session-ui.js?v=20261214-u1c2c', './consultive-planner.js?v=20261214-u1c2c', './consultive-onboarding.js?v=20261214-u1c2c', './consultive-coverage.js?v=20261214-u1c2c', './consultive-history.js?v=20261214-u1c2c', './consultive-prescription.js?v=20261214-u1c2c', './consultive-ui.js?v=20261214-u1c2c', './app.js?v=20261214-u1c2c', './data.js?v=20261214-u1c2c',
+  './cardio.js?v=20261214-u1c2c', './training-sets.js?v=20261214-u1c2c', './unilateral-sets.js?v=20261214-u1c2c', './unilateral-entry.js?v=20261214-u1c2c', './engine.js?v=20261214-u1c2c', './muay-visuals.js?v=20261214-u1c2c', './muay.js?v=20261214-u1c2c', './calendar.js?v=20261214-u1c2c', './flex.js?v=20261214-u1c2c', './free-workout.js?v=20261214-u1c2c', './catalog-session.js?v=20261214-u1c2c', './dose.js?v=20261214-u1c2c', './focus.js?v=20261214-u1c2c', './catalog-advice.js?v=20261214-u1c2c', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 // Optional visuals cannot prevent installation of the core application.
 const VISUAL_FILES = [
-  "./assets/muay/reverse-lunge-start.webp?v=20261214-u1c2b",
-  "./assets/muay/reverse-lunge-end.webp?v=20261214-u1c2b",
-  "./assets/muay/rope-march-start.webp?v=20261214-u1c2b",
-  "./assets/muay/rope-march-end.webp?v=20261214-u1c2b",
-  "./assets/muay/thoracic-start.webp?v=20261214-u1c2b",
-  "./assets/muay/thoracic-end.webp?v=20261214-u1c2b",
-  "./assets/muay/leg-raise-start.webp?v=20261214-u1c2b",
-  "./assets/muay/leg-raise-end.webp?v=20261214-u1c2b",
-  "./assets/muay/adductors-start.webp?v=20261214-u1c2b",
-  "./assets/muay/adductors-end.webp?v=20261214-u1c2b"
+  "./assets/muay/reverse-lunge-start.webp?v=20261214-u1c2c",
+  "./assets/muay/reverse-lunge-end.webp?v=20261214-u1c2c",
+  "./assets/muay/rope-march-start.webp?v=20261214-u1c2c",
+  "./assets/muay/rope-march-end.webp?v=20261214-u1c2c",
+  "./assets/muay/thoracic-start.webp?v=20261214-u1c2c",
+  "./assets/muay/thoracic-end.webp?v=20261214-u1c2c",
+  "./assets/muay/leg-raise-start.webp?v=20261214-u1c2c",
+  "./assets/muay/leg-raise-end.webp?v=20261214-u1c2c",
+  "./assets/muay/adductors-start.webp?v=20261214-u1c2c",
+  "./assets/muay/adductors-end.webp?v=20261214-u1c2c"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(

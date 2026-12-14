@@ -11,7 +11,7 @@ import subprocess
 NATIVE='d0e566933fe477e18f18b9e511740b923d757db0'
 HC3='77c09d69b6c903924f8953ef2b1bb72d62b5e041'
 BASE='d9a80a4183be9d6d2c33e882acdeb3d9b7a2edd3'
-RELEASE='20261214-u1c2b'
+RELEASE='20261214-u1c2c'
 FILES={'index.html','app.js','styles.css','nutrition-ui.js','nutrition-photo-ui.js'}
 BRIDGES={name:(NATIVE,'native/android-1.0.1/'+name) for name in ('forja-native.js','forja-health.js','forja-health-metrics.js')}
 BRIDGES['forja-health-sessions.js']=(HC3,'native/android-hc3/forja-health-sessions.js')

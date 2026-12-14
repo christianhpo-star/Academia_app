@@ -297,6 +297,8 @@
   }
   function persistDraft() {
     if (!ui.draft) return false;
+    // U1: the old version-1 writer must never serialize a lateral draft.
+    if(Object.values(ui.draft.entries||{}).some(hasSideSeries)){ui.draftSaveOk=false;updateDraftIndicator();return false;}
     const savedAt = new Date().toISOString();
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({version:1, savedAt, draft:ui.draft}));
@@ -404,6 +406,9 @@
   function reviewWarning(draft) {
     const review=FOCUS.review(draft?.entries);
     const issues=[];
+    if(review.invalidSideEntries)issues.push('Registro por lado requer revisão.');
+    if(review.unconfirmedSides)issues.push(review.unconfirmedSides+' lado(s) com valores ainda não confirmados.');
+    if(review.partialSideSlots)issues.push(review.partialSideSlots+' série(s) por lado parcial(is), sem execução bilateral presumida.');
     if(review.partialSets)issues.push(review.partialSets+' série(s) com repetições, mas sem carga válida; revise antes de salvar');
     if(review.missingRir)issues.push(review.missingRir+' série(s) sem RIR; serão salvas, mas reduzem a precisão das recomendações');
     if(review.skipped)issues.push(review.skipped+' exercício(s) ainda sem execução: serão marcados como pulados');
@@ -1404,6 +1409,7 @@
     if(state.sessions.filter(row=>row.id===id).length!==1)return notify('Não foi possível identificar um registro único. O histórico permanece intacto.');
     const original=state.sessions.find(row=>row.id===id);
     if(!original)return notify('Registro original não encontrado.');
+    if(original.entries.some(hasSideSeries))return notify('A edição por lado depende do novo salvamento. Registro original preservado.');
     if(ui.draft){
       if(ui.draft.editingId===id){
         ui.tab='plans';ui.editor=null;muayMode=false;render();window.scrollTo(0,0);return;
@@ -1564,7 +1570,7 @@
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
-        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}</p>
+        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}${focus.partialSideSlots?' · '+focus.partialSideSlots+' parcial(is) por lado':''}</p>
         ${ui.focusedMode ? `<div class="focus-step">
           ${selected?`<div class="focus-navigation" role="group" aria-label="Navegar entre exercícios">
             <button type="button" class="secondary small-button" data-action="focus-prev" ${focusIndex===0?'disabled':''}>Anterior</button>
@@ -1842,7 +1848,7 @@
     const previous=history(exId)[0];
     cell.innerHTML=cell.classList.contains('focused-set-reference')?compactSetReference(previous?.entry.sets[index],ex,previous?.session.day):setComparisonText(previous?.entry.sets[index],en.sets[index],ex,previous?.session.day);
   }
-  function focusStatus(stat){return stat?.finished?'Concluído':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
+  function focusStatus(stat){return stat?.invalidSide?'Revisar registro':stat?.finished?'Concluído':stat?.partialSideSlots?'Parcial · '+stat.partialSideSlots+' por lado':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
   function focusedSetSummary(set,ex){
     if(!SETS.performed(set,ex))return 'Pendente';
     return loadLabel(set.load,ex)+' · '+set.reps+' '+resultUnit(ex)+(set.rir==null||set.rir===''?'':' · RIR '+set.rir);
@@ -1893,7 +1899,7 @@
   function refreshWorkoutProgress(){
     const progress=FOCUS.summary(ui.draft?.entries);
     const status=document.querySelector('.focus-progress-label');
-    if(status)status.textContent=progress.completed+' de '+progress.total+' exercícios concluídos · '+progress.effectiveSets+(progress.effectiveSets===1?' série efetiva registrada':' séries efetivas registradas');
+    if(status)status.textContent=progress.completed+' de '+progress.total+' exercícios concluídos · '+progress.effectiveSets+(progress.effectiveSets===1?' série efetiva registrada':' séries efetivas registradas')+(progress.partialSideSlots?' · '+progress.partialSideSlots+' parcial(is) por lado':'');
     const bar=document.querySelector('.focus-progress');
     if(bar){bar.setAttribute('aria-label',progress.completed+' de '+progress.total+' exercícios concluídos');bar.querySelector('span').style.width=(progress.total?Math.round(progress.completed/progress.total*100):0)+'%';}
     document.querySelectorAll('[data-focus-status]').forEach(node=>{node.textContent=focusStatus(progress.byExercise[node.dataset.focusStatus]);});
@@ -2750,6 +2756,8 @@
     notify(message);
   }
   function finishWorkout() {
+    // Refuse the legacy finalize path rather than silently omit sideSeries.
+    if(Object.values(ui.draft?.entries||{}).some(hasSideSeries))return notify('O salvamento por lado ainda não está disponível nesta candidata. Preserve o rascunho.');
     const cardio=CARDIO.parse(ui.draft?.cardio);
     if(!cardio.ok){
       if(ui.focusedMode&&!FREE.isEditor(ui.draft))openFocusedCardio();
@@ -4055,7 +4063,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-u1c2b',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261214-u1c2c',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

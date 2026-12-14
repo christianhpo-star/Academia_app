@@ -1,14 +1,31 @@
 (function install(root) {
   'use strict';
   const SETS = root.ForjaTrainingSets || (typeof require === 'function' ? require('./training-sets.js') : null);
+  const sideAdapter=()=>root.ForjaUnilateralEntry||(typeof require==='function'?require('./unilateral-entry.js'):null);
+  const hasSide=e=>!!e&&Object.hasOwn(e,'sideSeries');
+  const sides=['left','right'];
+  const workSide=s=>s.status==='performed'&&!s.warmup;
+  const pendingInput=s=>s.status==='pending'&&(s.load!==null||s.result!==null||s.rir!==null||s.warmup);
   const validPositive = v => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) > 0;
   const performed = (set, idOrEntry) => SETS.performed(set, idOrEntry);
   const workPerformed = (set, idOrEntry) => performed(set, idOrEntry) && !set.warmup;
   function summary(entries) {
     const list=Object.values(entries||{}).filter(Boolean);
-    let completed=0, effectiveSets=0;
+    let completed=0, effectiveSets=0, sideData=false, partialSideSlots=0, invalidSideEntries=0;
     const byExercise={};
     for(const entry of list) {
+      if(hasSide(entry)) {
+        sideData=true;
+        const q=sideAdapter()?.inspect(entry,'draft');
+        if(!q?.ok){invalidSideEntries++;byExercise[entry.id]={finished:false,done:0,total:0,invalidSide:true};continue;}
+        const work=entry.sideSeries.filter(r=>!sides.every(k=>r[k].status==='performed'&&r[k].warmup));
+        const done=q.side.completePairs,partial=q.side.partialPairs;
+        const finished=work.length>0&&done===work.length;
+        byExercise[entry.id]={finished,done,total:work.length,partialSideSlots:partial};
+        if(finished)completed++;
+        // A partial slot is not a bilateral effective set. Surface it separately.
+        effectiveSets+=done;partialSideSlots+=partial;continue;
+      }
       const sets=Array.isArray(entry.sets)?entry.sets:[];
       const working=sets.filter(set=>!set.warmup);
       const done=working.filter(set=>workPerformed(set,entry)).length;
@@ -17,7 +34,7 @@
       if(finished)completed++;
       effectiveSets+=done;
     }
-    return {total:list.length,completed,effectiveSets,byExercise};
+    return {total:list.length,completed,effectiveSets,byExercise,...(sideData?{partialSideSlots,invalidSideEntries}:{})};
   }
   function selectedId(entries,preferred) {
     const list=Object.keys(entries||{});
@@ -26,6 +43,7 @@
     return list.find(id=>!stats[id]?.finished)||list[0]||null;
   }
   function quickLoad(entry,index,mode,previousSets=[]) {
+    if(hasSide(entry))return {error:'Consulte as séries por lado antes de copiar cargas.'};
     if(!entry || !Array.isArray(entry.sets) || !Number.isInteger(index) ||
       index<0 || index>=entry.sets.length)return {error:'Série não encontrada.'};
     const target=entry.sets[index];
@@ -43,7 +61,21 @@
   function review(entries) {
     const list=Object.values(entries||{}).filter(Boolean);
     const report={effectiveSets:0,exercisesLogged:0,skipped:0,missingRir:0,partialSets:0};
+    let sideData=false;
     for(const entry of list){
+      if(hasSide(entry)){
+        if(!sideData){sideData=true;Object.assign(report,{partialSideSlots:0,unconfirmedSides:0,invalidSideEntries:0});}
+        const q=sideAdapter()?.inspect(entry,'draft');
+        if(!q?.ok){report.invalidSideEntries++;continue;}
+        report.effectiveSets+=q.side.completePairs;
+        report.partialSideSlots+=q.side.partialPairs;
+        const rows=entry.sideSeries;
+        report.unconfirmedSides+=rows.reduce((n,r)=>n+sides.filter(k=>pendingInput(r[k])).length,0);
+        report.missingRir+=rows.filter(r=>sides.some(k=>workSide(r[k])&&r[k].rir===null)).length;
+        if(rows.some(r=>sides.some(k=>r[k].status==='performed')))report.exercisesLogged++;
+        else if(!rows.some(r=>sides.some(k=>pendingInput(r[k]))))report.skipped++;
+        continue;
+      }
       let logged=false;
       for(const set of (entry.sets||[])){
         if(performed(set,entry)){
