@@ -1,0 +1,858 @@
+{
+  "schema_version": "0.1.0",
+  "research_date": "2026-12-13",
+  "scope": "Treinamento resistido de adultos saudáveis: classificação, prescrição, progressão; pesquisa para cruzamento com hipertrofia, emagrecimento, força, composição e recuperação.",
+  "status": "preliminar_nao_homologado",
+  "method": "Busca bibliográfica direcionada em PubMed, PMC, ACSM, IUSCA e metadados, conforme levantamento prévio; não revisão sistemática nem avaliação formal de risco de viés/GRADE.",
+  "consensus": {
+    "status": "bloqueado_por_cota",
+    "results_used": 0
+  },
+  "canonical_registry": {
+    "path": "docs/evidence-register.json",
+    "base_sha": "b3a861df9f6be2a3ec5181eb0f77233f89d85b6c",
+    "existing_count": 21,
+    "matched_count": 2,
+    "new_candidates": 15,
+    "merge_key": "doi_normalized_then_pmid",
+    "policy": "Reutilizar IDs canônicos, não duplicar nem promover fontes/rules antes de revisão; o arquivo candidato não é fonte do runtime."
+  },
+  "studies": [
+    {
+      "study_id": "RT01",
+      "authors": "Currier et al. (ACSM)",
+      "year": 2026,
+      "title": "Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews",
+      "type": "position-stand-overview",
+      "doi": "10.1249/MSS.0000000000003897",
+      "pmid": "41843416",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/41843416/",
+      "populationAndMethod": "137 revisões; mais de 30 mil adultos saudáveis; intervenções de 6 a 52 semanas",
+      "summaryPt": "Treino progressivo pelo menos duas vezes por semana envolvendo grandes grupos musculares; força favorecida por cargas ≥80% de 1RM; hipertrofia favorecida por volume semanal mais alto (≥10 séries).",
+      "limitationsPt": "Atualiza ACSM 2009; busca até outubro de 2024; não valida classes individuais nem volume obrigatório.",
+      "tags": [
+        "prescricao",
+        "hipertrofia",
+        "forca",
+        "frequencia",
+        "volume"
+      ],
+      "canonicalId": "currier-2026-acsm",
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT02",
+      "authors": "American College of Sports Medicine",
+      "year": 2009,
+      "title": "Progression models in resistance training for healthy adults",
+      "type": "position-stand-historical",
+      "doi": "10.1249/MSS.0b013e3181915670",
+      "pmid": "19204579",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/19204579/",
+      "populationAndMethod": "Adultos saudáveis",
+      "summaryPt": "Critérios históricos de experiência e frequências de 2–3, 3–4 e 4–5 dias para diferentes níveis; progressão de carga de 2–10% quando excede a meta de repetições.",
+      "limitationsPt": "Substituída pela diretriz ACSM 2026; não tratar frequências nem cortes temporais como requisitos.",
+      "tags": [
+        "classificacao",
+        "progressao",
+        "historico"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT03",
+      "authors": "Santos Junior et al.",
+      "year": 2021,
+      "title": "Classification and Determination Model of Resistance Training Status",
+      "type": "conceptual-model",
+      "doi": "10.1519/SSC.0000000000000627",
+      "pmid": null,
+      "locator": "https://doi.org/10.1519/SSC.0000000000000627",
+      "populationAndMethod": "Praticantes de treinamento resistido; modelo conceitual",
+      "summaryPt": "Propõe cinco dimensões: continuidade, destreinamento, experiência prévia, técnica e força; quatro categorias.",
+      "limitationsPt": "Validação prospectiva universal não confirmada; texto integral original não verificado nesta rodada.",
+      "tags": [
+        "classificacao",
+        "tecnica",
+        "historico"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT04",
+      "authors": "Buckner et al.",
+      "year": 2017,
+      "title": "What does individual strength say about resistance training status?",
+      "type": "scientific-opinion",
+      "doi": "10.1002/mus.25461",
+      "pmid": "28066901",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/28066901/",
+      "populationAndMethod": "Discussão conceitual",
+      "summaryPt": "Força isolada não diferencia de forma confiável treinados de destreinados; considerar tempo e especificidade.",
+      "limitationsPt": "Não é estudo de validação de classificador.",
+      "tags": [
+        "classificacao",
+        "forca"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT05",
+      "authors": "Currier et al.",
+      "year": 2023,
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults",
+      "type": "network-meta-analysis",
+      "doi": "10.1136/bjsports-2023-106807",
+      "pmid": "37414459",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/37414459/",
+      "populationAndMethod": "178 estudos de força (5097 participantes); 119 de hipertrofia (3364)",
+      "summaryPt": "Todas as prescrições examinadas superaram controle sem treino; cargas altas favorecem força; múltiplas séries nas prescrições melhor ranqueadas para hipertrofia.",
+      "limitationsPt": "Rankings não estabelecem ficha ótima por classe.",
+      "tags": [
+        "forca",
+        "hipertrofia",
+        "prescricao"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT06",
+      "authors": "Pelland et al.",
+      "year": 2026,
+      "title": "The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains",
+      "type": "meta-regression",
+      "doi": "10.1007/s40279-025-02344-w",
+      "pmid": "41343037",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/41343037/",
+      "populationAndMethod": "67 estudos; 2058 participantes; 79,1% homens",
+      "summaryPt": "Volume associado a ganhos com retornos decrescentes; contagem fracionária (séries indiretas = 0,5) teve maior suporte relativo; frequência com efeito mais identificável para força.",
+      "limitationsPt": "Fração 0,5 não é equivalência fisiológica universal; associações agregadas; publicada online em 2025.",
+      "tags": [
+        "volume",
+        "frequencia",
+        "hipertrofia",
+        "forca"
+      ],
+      "canonicalId": "pelland-2026-dose",
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT07",
+      "authors": "Ramos-Campo et al.",
+      "year": 2024,
+      "title": "Efficacy of Split Versus Full-Body Resistance Training on Strength and Muscle Growth",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1519/JSC.0000000000004774",
+      "pmid": "38595233",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38595233/",
+      "populationAndMethod": "14 estudos; 392 adultos",
+      "summaryPt": "Sem diferença significativa detectada em força e hipertrofia com volume equalizado.",
+      "limitationsPt": "Não prova equivalência universal; amostras e protocolos específicos.",
+      "tags": [
+        "divisao",
+        "volume"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT08",
+      "authors": "Kompf, Rhodes e Lee",
+      "year": 2025,
+      "title": "Selecting Resistance Training Exercises for Novices: A Delphi Study with Expert Consensus",
+      "type": "delphi",
+      "doi": "10.1177/15598276221115662",
+      "pmid": "40041305",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/40041305/",
+      "populationAndMethod": "17 especialistas; 77 exercícios inicialmente avaliados",
+      "summaryPt": "41 exercícios considerados adequados para iniciantes; 32 para iniciantes acima de 60 anos.",
+      "limitationsPt": "Consenso de especialistas, não ensaio de efetividade; online em 2022, fascículo de 2025.",
+      "tags": [
+        "iniciante",
+        "tecnica",
+        "selecao"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes.",
+      "online_year": 2022,
+      "full_text_locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11873903/"
+    },
+    {
+      "study_id": "RT09",
+      "authors": "Halperin et al.",
+      "year": 2022,
+      "title": "Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise",
+      "type": "scoping-review-exploratory-meta-analysis",
+      "doi": "10.1007/s40279-021-01559-x",
+      "pmid": "34542869",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/34542869/",
+      "populationAndMethod": "12 estudos; 414 participantes na meta-análise",
+      "summaryPt": "Subestimação média de 0,95 repetição (IC95% 0,17–1,73); experiência não demonstrou moderação clara.",
+      "limitationsPt": "Heterogeneidade elevada; RIR não deve classificar experiência sozinho.",
+      "tags": [
+        "rir",
+        "autorregulacao"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT10",
+      "authors": "Robinson et al.",
+      "year": 2024,
+      "title": "Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy",
+      "type": "exploratory-meta-regression",
+      "doi": "10.1007/s40279-024-02069-2",
+      "pmid": "38970765",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38970765/",
+      "populationAndMethod": "Intervenções de treinamento resistido",
+      "summaryPt": "Maior proximidade estimada da falha associada a maior hipertrofia; efeito pouco claro sobre força.",
+      "limitationsPt": "RIR estimado pelos protocolos; ponto ótimo exato desconhecido.",
+      "tags": [
+        "rir",
+        "hipertrofia",
+        "forca"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT11",
+      "authors": "Moesgaard et al.",
+      "year": 2022,
+      "title": "Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1007/s40279-021-01636-1",
+      "pmid": "35044672",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/35044672/",
+      "populationAndMethod": "35 estudos",
+      "summaryPt": "Periodização favoreceu 1RM (ES 0,31; IC95% 0,04–0,57); hipertrofia sem diferença clara; ondulação vs linear mostrou sinal de benefício em treinados para força.",
+      "limitationsPt": "Subgrupo treinado com IC limítrofe; não tornar periodização obrigatória.",
+      "tags": [
+        "periodizacao",
+        "forca",
+        "classificacao"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT12",
+      "authors": "Plotkin et al.",
+      "year": 2022,
+      "title": "Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations",
+      "type": "randomized-trial",
+      "doi": "10.7717/peerj.14142",
+      "pmid": "36199287",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/36199287/",
+      "populationAndMethod": "43 participantes com ≥1 ano de treino de membros inferiores; 8 semanas",
+      "summaryPt": "Progressão por repetições ou carga produziu adaptações, sem diferenças importantes na maioria dos desfechos.",
+      "limitationsPt": "Intervenção curta, membros inferiores; não testa regra específica do FORJA.",
+      "tags": [
+        "progressao",
+        "forca",
+        "hipertrofia"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT13",
+      "authors": "Halonen et al.",
+      "year": 2024,
+      "title": "Does Taking a Break Matter—Adaptations in Muscle Strength and Size Between Continuous and Periodic Resistance Training",
+      "type": "randomized-trial",
+      "doi": "10.1111/sms.14739",
+      "pmid": "39364857",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/39364857/",
+      "populationAndMethod": "55 adultos inicialmente destreinados randomizados; 42 concluíram",
+      "summaryPt": "Após 10 semanas de pausa, recuperação rápida no retreinamento e adaptações finais semelhantes entre grupos.",
+      "limitationsPt": "Não generalizar a atletas avançados ou retorno após lesões.",
+      "tags": [
+        "destreinamento",
+        "retorno"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT14",
+      "authors": "Schoenfeld et al. (IUSCA)",
+      "year": 2021,
+      "title": "Resistance Training Recommendations to Maximize Muscle Hypertrophy in an Athletic Population",
+      "type": "position-stand-consensus",
+      "doi": "10.47206/ijsc.v1i1.81",
+      "pmid": null,
+      "locator": "https://doi.org/10.47206/ijsc.v1i1.81",
+      "populationAndMethod": "População atlética",
+      "summaryPt": "Repertório para prescrição de hipertrofia em praticantes experientes; múltiplas zonas de carga são viáveis.",
+      "limitationsPt": "Consenso aplicado a atletas; não valida classificação nem dose obrigatória.",
+      "tags": [
+        "hipertrofia",
+        "avancado"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT15",
+      "authors": "Singer et al.",
+      "year": 2024,
+      "title": "Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy",
+      "type": "systematic-review-bayesian-meta-analysis",
+      "doi": "10.3389/fspor.2024.1429789",
+      "pmid": "39205815",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/39205815/",
+      "populationAndMethod": "9 estudos; 19 medidas",
+      "summaryPt": "Ampla sobreposição de estimativas de hipertrofia entre durações de descanso.",
+      "limitationsPt": "Não define intervalo ideal por nível.",
+      "tags": [
+        "intervalos",
+        "hipertrofia"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT16",
+      "authors": "Nunes et al.",
+      "year": 2021,
+      "title": "What influence does resistance exercise order have on muscular strength gains and muscle hypertrophy?",
+      "type": "systematic-review-meta-analysis",
+      "doi": "10.1080/17461391.2020.1733672",
+      "pmid": "32077380",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/32077380/",
+      "populationAndMethod": "11 estudos",
+      "summaryPt": "Ganhos de força maiores nos exercícios feitos no início; sem efeito claro da ordem sobre hipertrofia.",
+      "limitationsPt": "Ordem depende de objetivo e tolerância.",
+      "tags": [
+        "ordem",
+        "forca",
+        "hipertrofia"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    },
+    {
+      "study_id": "RT17",
+      "authors": "Swinton, Schoenfeld e Murphy",
+      "year": 2024,
+      "title": "Dose-Response Modelling of Resistance Exercise Across Outcome Domains in Strength and Conditioning",
+      "type": "meta-analysis-modelling",
+      "doi": "10.1007/s40279-024-02006-3",
+      "pmid": "38652410",
+      "locator": "https://pubmed.ncbi.nlm.nih.gov/38652410/",
+      "populationAndMethod": "295 estudos; 6710 participantes; até 26 semanas",
+      "summaryPt": "No melhor modelo, incluir status de treinamento ou sexo não melhorou desempenho preditivo.",
+      "limitationsPt": "Não implica ausência de diferenças individuais; não é classificador validado.",
+      "tags": [
+        "classificacao",
+        "dose_resposta"
+      ],
+      "canonicalId": null,
+      "review_status": "triagem_bibliografica_preliminar",
+      "sourceAccess": "Metadados/resumos conforme levantamento de 13/12/2026; conferência bibliográfica e avaliação formal pendentes."
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "R01",
+      "descriptionPt": "Separar experiência acumulada, prontidão atual e domínio por exercício.",
+      "study_ids": [
+        "RT03",
+        "RT04",
+        "RT13"
+      ],
+      "evidence_type": "sintese_e_heuristica",
+      "conditionPt": "Não usar força absoluta, estética, dias disponíveis ou composição corporal isoladamente.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R02",
+      "descriptionPt": "Usar 6 e 36 meses apenas como pontos de triagem experimental associados a técnica geral; dados insuficientes geram estado indeterminado.",
+      "study_ids": [
+        "RT02",
+        "RT03",
+        "RT04"
+      ],
+      "evidence_type": "heuristica",
+      "conditionPt": "Cortes não validados. Nunca promover automaticamente por tempo.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R03",
+      "descriptionPt": "Permitir full body ou treino dividido em qualquer nível, considerando disponibilidade e volume.",
+      "study_ids": [
+        "RT01",
+        "RT05",
+        "RT07"
+      ],
+      "evidence_type": "evidencia_indireta_aplicada",
+      "conditionPt": "Dois dias podem organizar uma ficha; nível não exige frequência fixa.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R04",
+      "descriptionPt": "Ajustar volume semanal pelo objetivo e resposta; contabilizar séries diretas e indiretas separadamente.",
+      "study_ids": [
+        "RT01",
+        "RT06",
+        "RT14"
+      ],
+      "evidence_type": "sintese",
+      "conditionPt": "0,5 para indiretas é opção experimental, não equivalência fisiológica universal.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R05",
+      "descriptionPt": "Permitir progressão por carga ou repetições; não aumentar automaticamente com dor, técnica inadequada ou dados insuficientes.",
+      "study_ids": [
+        "RT12",
+        "RT01"
+      ],
+      "evidence_type": "sintese_e_regra_de_seguranca",
+      "conditionPt": "Meta, esforço, consistência e incremento dependem do exercício; dor persistente ou intensa requer avaliação profissional.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R06",
+      "descriptionPt": "Usar RIR como estimativa auxiliar; não exigir falha nem usar RIR como prova de nível.",
+      "study_ids": [
+        "RT09",
+        "RT10",
+        "RT01"
+      ],
+      "evidence_type": "sintese",
+      "conditionPt": "Considerar erro de autoestimativa e especificidade do objetivo.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R07",
+      "descriptionPt": "Oferecer retorno gradual após pausa sem apagar experiência acumulada.",
+      "study_ids": [
+        "RT13",
+        "RT03"
+      ],
+      "evidence_type": "sintese_e_heuristica",
+      "conditionPt": "Pausa de quatro semanas no teste SQL é gatilho ilustrativo, não limiar clínico validado.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R08",
+      "descriptionPt": "Periodização opcional, especialmente para força em treinados.",
+      "study_ids": [
+        "RT11",
+        "RT01"
+      ],
+      "evidence_type": "sintese",
+      "conditionPt": "Sem garantia de vantagem para hipertrofia com volume igual.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R09",
+      "descriptionPt": "Priorizar exercícios de interesse no início da sessão; selecionar complexidade conforme domínio.",
+      "study_ids": [
+        "RT08",
+        "RT16",
+        "RT01"
+      ],
+      "evidence_type": "sintese",
+      "conditionPt": "Alternativas em máquinas ou pesos livres segundo recursos, conforto e técnica.",
+      "status": "candidata_nao_homologada"
+    },
+    {
+      "rule_id": "R10",
+      "descriptionPt": "Ajustar descansos para manter qualidade das séries.",
+      "study_ids": [
+        "RT15",
+        "RT01"
+      ],
+      "evidence_type": "sintese",
+      "conditionPt": "Não impor descanso fixo por nível.",
+      "status": "candidata_nao_homologada"
+    }
+  ],
+  "classification": {
+    "dimensions": [
+      "continuidade",
+      "duracao_interrupcoes",
+      "experiencia_previa",
+      "dominio_tecnico",
+      "desempenho_de_forca_complementar"
+    ],
+    "separate_axes": [
+      "experiencia_acumulada",
+      "prontidao_atual",
+      "dominio_por_exercicio"
+    ],
+    "missing_data": "indeterminado; não assumir zero",
+    "labels": [
+      "iniciante",
+      "intermediario",
+      "avancado",
+      "indeterminado",
+      "revisao_necessaria"
+    ],
+    "limitations": "Classificação multidimensional proposta; não ferramenta diagnóstica validada."
+  },
+  "matrix": {
+    "status": "heuristica_exploratoria_nao_validada",
+    "units": {
+      "sets_per_muscle_week": "series/semana",
+      "rest_min": "min",
+      "rir": "repeticoes_em_reserva"
+    },
+    "beginner": {
+      "days": [
+        2,
+        3
+      ],
+      "sets_per_exercise": [
+        1,
+        3
+      ],
+      "sets_per_muscle_week": [
+        4,
+        8
+      ],
+      "reps": [
+        8,
+        15
+      ],
+      "rir": [
+        2,
+        4
+      ],
+      "rest_min": [
+        1,
+        3
+      ],
+      "failure": "evitar inicialmente",
+      "periodization": "simples",
+      "progression": "carga e repetições"
+    },
+    "intermediate": {
+      "days": [
+        3,
+        4
+      ],
+      "sets_per_exercise": [
+        2,
+        4
+      ],
+      "sets_per_muscle_week": [
+        8,
+        14
+      ],
+      "reps": [
+        6,
+        15
+      ],
+      "rir": [
+        1,
+        3
+      ],
+      "rest_min": [
+        1,
+        3
+      ],
+      "failure": "ocasional e opcional",
+      "periodization": "opcional",
+      "progression": "carga, repetições e volume"
+    },
+    "advanced": {
+      "days": [
+        4,
+        5
+      ],
+      "sets_per_exercise": null,
+      "sets_per_muscle_week": [
+        10,
+        20
+      ],
+      "reps": [
+        5,
+        20
+      ],
+      "rir": null,
+      "rest_min": [
+        1,
+        5
+      ],
+      "failure": "estratégica e opcional",
+      "periodization": "conforme objetivo",
+      "progression": "individualizada"
+    },
+    "limitations": "Faixas ilustrativas do levantamento, não limites biológicos nem recomendações homologadas; qualquer nível pode treinar com menos dias. Não usar sem cruzar objetivos, recuperação e evidência específica."
+  },
+  "structures": [
+    {
+      "days": 2,
+      "split": [
+        "Corpo inteiro A",
+        "Corpo inteiro B"
+      ]
+    },
+    {
+      "days": 3,
+      "split": [
+        "Corpo inteiro A",
+        "Corpo inteiro B",
+        "Corpo inteiro C"
+      ]
+    },
+    {
+      "days": 4,
+      "split": [
+        "Superiores A",
+        "Inferiores A",
+        "Superiores B",
+        "Inferiores B"
+      ]
+    },
+    {
+      "days": 5,
+      "split": [
+        "Empurrar",
+        "Puxar",
+        "Pernas",
+        "Superiores",
+        "Inferiores"
+      ]
+    },
+    {
+      "days": 6,
+      "split": [
+        "Empurrar A",
+        "Puxar A",
+        "Pernas A",
+        "Empurrar B",
+        "Puxar B",
+        "Pernas B"
+      ]
+    }
+  ],
+  "bigquery": {
+    "dataset_persisted": false,
+    "source": "Duas consultas somente leitura com CTEs sintéticas; recibo da segunda consulta no chat de 13/12/2026; identificadores de projeto/job omitidos deste repositório público.",
+    "synthetic_cases": 12,
+    "expected_matches": 12,
+    "bytes_processed": 0,
+    "bytes_billed": 0,
+    "interpretation": "Teste de consistência computacional, não validação científica ou clínica.",
+    "cases": [
+      {
+        "caso": "01_iniciante",
+        "total_meses": 1,
+        "meses_atuais": 1,
+        "pausa_semanas": 0,
+        "tecnica_geral": "basica",
+        "tecnica_movimento": "aprendendo",
+        "dias": 2,
+        "dor": false,
+        "nivel_esperado": "base_candidata",
+        "acao_esperada": "aprender_movimento",
+        "nivel_observado": "base_candidata",
+        "acao_observada": "aprender_movimento",
+        "estrutura_observada": "full_body_opcao",
+        "passa": true
+      },
+      {
+        "caso": "02_intermediario_2_dias",
+        "total_meses": 9,
+        "meses_atuais": 9,
+        "pausa_semanas": 0,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "adequada",
+        "dias": 2,
+        "dor": false,
+        "nivel_esperado": "intermediario_candidato",
+        "acao_esperada": "adaptar_ficha",
+        "nivel_observado": "intermediario_candidato",
+        "acao_observada": "adaptar_ficha",
+        "estrutura_observada": "full_body_opcao",
+        "passa": true
+      },
+      {
+        "caso": "03_avancado_2_dias",
+        "total_meses": 60,
+        "meses_atuais": 48,
+        "pausa_semanas": 0,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "adequada",
+        "dias": 2,
+        "dor": false,
+        "nivel_esperado": "avancado_candidato",
+        "acao_esperada": "adaptar_ficha",
+        "nivel_observado": "avancado_candidato",
+        "acao_observada": "adaptar_ficha",
+        "estrutura_observada": "full_body_opcao",
+        "passa": true
+      },
+      {
+        "caso": "04_retorno",
+        "total_meses": 60,
+        "meses_atuais": 0,
+        "pausa_semanas": 10,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "adequada",
+        "dias": 4,
+        "dor": false,
+        "nivel_esperado": "avancado_candidato",
+        "acao_esperada": "retorno_gradual",
+        "nivel_observado": "avancado_candidato",
+        "acao_observada": "retorno_gradual",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "05_dados_incompletos",
+        "total_meses": 48,
+        "meses_atuais": 48,
+        "pausa_semanas": 0,
+        "tecnica_geral": null,
+        "tecnica_movimento": "adequada",
+        "dias": 5,
+        "dor": false,
+        "nivel_esperado": "indeterminado",
+        "acao_esperada": "avaliacao_pendente",
+        "nivel_observado": "indeterminado",
+        "acao_observada": "avaliacao_pendente",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "06_dor",
+        "total_meses": 24,
+        "meses_atuais": 24,
+        "pausa_semanas": 0,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "adequada",
+        "dias": 4,
+        "dor": true,
+        "nivel_esperado": "intermediario_candidato",
+        "acao_esperada": "suspender_progressao_revisar_dor",
+        "nivel_observado": "intermediario_candidato",
+        "acao_observada": "suspender_progressao_revisar_dor",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "07_sem_historico",
+        "total_meses": null,
+        "meses_atuais": null,
+        "pausa_semanas": null,
+        "tecnica_geral": null,
+        "tecnica_movimento": null,
+        "dias": 3,
+        "dor": false,
+        "nivel_esperado": "indeterminado",
+        "acao_esperada": "avaliacao_pendente",
+        "nivel_observado": "indeterminado",
+        "acao_observada": "avaliacao_pendente",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "08_avancado_novo_exercicio",
+        "total_meses": 60,
+        "meses_atuais": 48,
+        "pausa_semanas": 0,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "aprendendo",
+        "dias": 4,
+        "dor": false,
+        "nivel_esperado": "avancado_candidato",
+        "acao_esperada": "aprender_movimento",
+        "nivel_observado": "avancado_candidato",
+        "acao_observada": "aprender_movimento",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "09_dor_sem_historico",
+        "total_meses": null,
+        "meses_atuais": null,
+        "pausa_semanas": null,
+        "tecnica_geral": null,
+        "tecnica_movimento": null,
+        "dias": 3,
+        "dor": true,
+        "nivel_esperado": "indeterminado",
+        "acao_esperada": "suspender_progressao_revisar_dor",
+        "nivel_observado": "indeterminado",
+        "acao_observada": "suspender_progressao_revisar_dor",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "10_pausa_desconhecida",
+        "total_meses": 60,
+        "meses_atuais": 48,
+        "pausa_semanas": null,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": "adequada",
+        "dias": 4,
+        "dor": false,
+        "nivel_esperado": "avancado_candidato",
+        "acao_esperada": "avaliacao_pendente",
+        "nivel_observado": "avancado_candidato",
+        "acao_observada": "avaliacao_pendente",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "11_anos_tecnica_basica",
+        "total_meses": 60,
+        "meses_atuais": 48,
+        "pausa_semanas": 0,
+        "tecnica_geral": "basica",
+        "tecnica_movimento": "adequada",
+        "dias": 5,
+        "dor": false,
+        "nivel_esperado": "revisao_necessaria",
+        "acao_esperada": "avaliacao_pendente",
+        "nivel_observado": "revisao_necessaria",
+        "acao_observada": "avaliacao_pendente",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      },
+      {
+        "caso": "12_movimento_sem_avaliacao",
+        "total_meses": 24,
+        "meses_atuais": 24,
+        "pausa_semanas": 0,
+        "tecnica_geral": "consolidada",
+        "tecnica_movimento": null,
+        "dias": 3,
+        "dor": false,
+        "nivel_esperado": "intermediario_candidato",
+        "acao_esperada": "avaliacao_pendente",
+        "nivel_observado": "intermediario_candidato",
+        "acao_observada": "avaliacao_pendente",
+        "estrutura_observada": "divisao_flexivel",
+        "passa": true
+      }
+    ]
+  }
+}
