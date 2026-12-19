@@ -51,3 +51,27 @@ test('civil date arithmetic across year boundary and deterministic preview',()=>
  const x={weekStart:'2026-12-28',asOf:'2026-12-28',availableDays:['2027-01-01'],reviewDays:[],occurrences:[{id:'x',blockId:'A',day:'2026-12-28',status:'planned'}]};
  const a=P.previewWeek(x,t);assert.equal(a.weekEnd,'2027-01-03');assert.equal(a.rows[0].proposedDay,'2027-01-01');assert.deepEqual(a,P.previewWeek(x,t));
 });
+const context={date:'2026-12-31',hasDraft:false,base:blocks.slice(0,4),
+  temporary:{start:'2026-12-31',end:'2027-01-02',blocks:blocks.slice(0,3)}};
+const resolve=patch=>P.previewForDay({...context,...patch},D.exercises);
+test('inclusive dates and return to base across year boundary',()=>{
+  for(const [date,source,n] of [['2026-12-30','base',4],['2026-12-31','temporary',3],['2027-01-02','temporary',3],['2027-01-03','base',4]]){
+    const r=resolve({date});assert.equal(r.source,source);assert.equal(r.blocks.length,n);assert.equal(r.autoApply,false);
+  }
+});
+test('active draft wins even after expiry; absent draft status is unknown',()=>{
+  assert.equal(resolve({hasDraft:true,date:'2027-01-03'}).status,'preserve_draft');
+  assert.equal(resolve({hasDraft:undefined}).status,'invalid_context');
+});
+test('invalid date, reversed window and missing identities block preview',()=>{
+  assert.equal(resolve({date:'2026-02-29'}).status,'invalid_context');
+  assert.equal(resolve({temporary:{...context.temporary,end:'2026-12-29'}}).status,'invalid_interval');
+  assert.equal(resolve({temporary:{...context.temporary,blocks:[]}}).status,'invalid_temporary');
+  assert.equal(resolve({base:[]}).status,'invalid_base');
+});
+test('no alias to original blocks or exercise lists; absence uses base',()=>{
+  const before=structuredClone(context);
+  resolve({}).blocks[0].exerciseIds.pop();
+  const r=resolve({temporary:null});assert.equal(r.source,'base');r.blocks.pop();
+  assert.deepEqual(context,before);
+});

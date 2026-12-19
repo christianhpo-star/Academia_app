@@ -1,4 +1,4 @@
-(function () {
+(async function bootApp() {
   'use strict';
   const DATA = window.AcademiaData;
   const E = window.AcademiaEngine;
@@ -126,7 +126,7 @@
       Number(x.high)<=(SETS.isTimed(x)?300:50)&&Number(x.step)>0;
   }
   function validState(value) {
-    return value && value.version === 1 && value.settings &&
+    return Boolean(value && (value.version === 1 || value.version === 2) && value.settings &&
       Number.isFinite(Number(value.settings.startWeight)) &&
       Number.isFinite(Number(value.settings.targetWeight)) &&
       (value.settings.goalDate===null||/^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '')) &&
@@ -137,7 +137,8 @@
       Array.isArray(value.sessions) && value.sessions.length <= 30000 &&
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
-      value.exercises.every(validExercise);
+      value.exercises.every(validExercise) &&
+      (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
   }
   // Atualiza somente exercícios que ainda conservam a configuração original.
   // Histórico real, exercícios personalizados e rascunhos em andamento são preservados.
@@ -172,13 +173,14 @@
         new Set(staged.map(ex=>ex.id)).size!==staged.length||
         (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
       throw new Error('Edição inválida');
-    if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
+    if ((record.version !== 1 && record.version !== 2) || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
         !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
         !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
-          [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
-          en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
+          [...exercises,...staged].some(ex => ex.id === key) && (Object.hasOwn(en, 'sideSeries')
+            ? Boolean(window.ForjaUnilateralEntry?.inspect(en, 'draft').ok)
+            : (Array.isArray(en.sets) && en.sets.length > 0 && en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))))
       throw new Error('Rascunho inválido');
-    return {version:1,draft,savedAt:record.savedAt};
+    return {version:record.version,draft,savedAt:record.savedAt};
   }
   function loadDraft(exercises) {
     try {
@@ -191,7 +193,7 @@
   }
   // Validate an isolated record before writing either storage key.
   function portableDraft(record,archive){
-    if(!record||typeof record!=='object'||Array.isArray(record)||record.version!==1||
+    if(!record||typeof record!=='object'||Array.isArray(record)||(record.version!==1&&record.version!==2)||
        typeof record.savedAt!=='string'||record.savedAt.length>40||!Number.isFinite(Date.parse(record.savedAt))||
        JSON.stringify(record).length>524288)throw Error('Rascunho de backup incompatível.');
     const decoded=decodeDraft(copy(record),archive.exercises),d=decoded.draft;
@@ -237,25 +239,113 @@
   // U1 preflight runs before migrations, draft recovery or event writers.
   // This shell still writes v1 only; never open v2 data in legacy mode.
   const bootAPI=window.ForjaUnilateralBootstrap;
-  let boot;
-  try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
-  if(!boot?.ok){
-    const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
-    const message=boot?.error==='transaction_pending'?'Há uma gravação interrompida. Preserve a cópia para recuperação.':
-      boot?.error==='version_or_side_data'?'Os registros exigem uma versão compatível do FORJA.':
-      boot?.error==='invalid_draft'?'O rascunho não pôde ser validado. Seus arquivos não serão substituídos.':
-      'Não foi possível validar os arquivos locais.';
+  const uniStorageAPI=window.ForjaUnilateralStorage;
+  const uniUIAPI=window.ForjaUnilateralWorkoutUI;
+  let uniLease=null, uniStorage=null, uniWorkoutUI=null;
+  // Only an acquired lock permits a v2 writer. Legacy preflight still
+  // protects v1 on hosts without Web Locks.
+  const leaseRes=navigator.locks && bootAPI?.acquireExclusive
+    ? await bootAPI.acquireExclusive(navigator.locks) : {ok:true,lease:null};
+  if(!leaseRes?.ok){
+    const raw=localStorage.getItem(KEY)||localStorage.getItem(DRAFT_KEY)?{state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')}:null;
+    const recovery=raw?bootAPI?.recoveryEnvelope(raw):null;
+    const busy=leaseRes?.error==='exclusive_busy';
     const main=document.getElementById('screen');
-    main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>'+esc(message)+'</p><p class="small muted">Não limpe os dados nem desinstale o aplicativo.</p>'+
-      (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button><p class="tiny muted">Contém histórico, rascunho e transação disponíveis. Não é um backup para importação direta.</p>':'<p>Não foi possível obter uma cópia completa dos arquivos.</p>')+'</section>';
+    main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>'+(busy?'Outra janela do FORJA está ativa.':'Seus dados precisam ser recuperados.')+'</h1><p>'+(busy?'Feche a outra aba ou janela antes de editar para evitar conflitos de gravação.':'Não foi possível obter a trava exclusiva de gravação.')+'</p>'+
+      (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
     document.getElementById('nav')?.setAttribute('inert','');
     document.querySelector('.top-settings')?.setAttribute('disabled','');
     main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
     return;
   }
+  uniLease=leaseRes.lease;
+  const planStoreAPI=window.ForjaPlanStore;
+  const uniSetsAPI=window.ForjaUnilateralSets;
+  if(uniStorageAPI && uniLease?.owns()){
+    uniStorage=uniStorageAPI.create({
+      storage:{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k)},
+      ownsExclusive:()=>Boolean(uniLease?.owns()),
+      validateState:s=>validState(s),
+      validateDraft:(d,s)=>{try{decodeDraft(d,s.exercises);return true;}catch(_){return false;}},
+      validateSession:(s)=>Boolean(s&&typeof s.timestamp==='string'&&typeof s.planId==='string'&&Array.isArray(s.entries)),
+      mergeOther:(cur,inc)=>mergeImportedHistory(cur,inc)
+    });
+  }
+  if(uniUIAPI&&uniStorage){
+    uniWorkoutUI=uniUIAPI.create({
+      gateway:uniStorage.gateway,
+      onChange:(id,next)=>{if(ui.draft?.entries?.[id]){ui.draft.entries[id]=next;ui.draftSavedAt=new Date().toISOString();ui.draftSaveOk=true;}},
+      onReview:()=>render()
+    });
+  }
+  // When exclusive Web Lock + uniStorage are active, route v2/journal through uniStorage
+  // recovery & snapshot; otherwise keep legacy preflight closed to v2/journal.
+  let v2BootSnap=null;
+  if(uniStorage){
+    let snap=uniStorage.snapshot();
+    if(!snap.ok && snap.error==='state_required'){
+      let boot;
+      try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
+      if(!boot?.ok){
+        const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
+        const main=document.getElementById('screen');
+        main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>Não foi possível validar o rascunho local.</p>'+
+          (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
+        document.getElementById('nav')?.setAttribute('inert','');
+        document.querySelector('.top-settings')?.setAttribute('disabled','');
+        main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+        return;
+      }
+    }else if(snap.ok){
+      v2BootSnap=snap;
+    }else if(snap.error==='recovery_required'){
+      const rec=uniStorage.inspectRecovery();
+      const raw={state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')};
+      const recovery=bootAPI?.recoveryEnvelope(raw);
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Recuperação transacional"><h1>Há uma gravação pendente.</h1><p>Uma gravação anterior foi interrompida antes de finalizar. Seus registros continuam protegidos.</p>'+
+        (recovery?'<button type="button" class="secondary full mb-8" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+
+        (rec.ok&&rec.phase!=='conflict'?'<button type="button" class="primary full mb-8" data-action="journal-complete" style="min-height:44px">Concluir gravação pendente</button>':'')+
+        (rec.ok&&rec.phase==='before'?'<button type="button" class="secondary full" data-action="journal-cancel" style="min-height:44px">Cancelar transação não iniciada</button>':'')+
+        '</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+      main.querySelector('[data-action="journal-complete"]')?.addEventListener('click',()=>{if(confirm('Concluir a gravação interrompida usando a transação salva?')&&uniStorage.recover(rec.receipt,'complete',true).ok)window.location.reload();});
+      main.querySelector('[data-action="journal-cancel"]')?.addEventListener('click',()=>{if(confirm('Cancelar a transação que ainda não alterou o histórico?')&&uniStorage.recover(rec.receipt,'cancel',true).ok)window.location.reload();});
+      return;
+    }else{
+      const raw={state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')};
+      const recovery=bootAPI?.recoveryEnvelope(raw);
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>Não foi possível validar os arquivos locais ('+esc(snap.error)+').</p>'+
+        (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+      return;
+    }
+  }else{
+    let boot;
+    try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
+    if(!boot?.ok){
+      const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
+      const message=boot?.error==='transaction_pending'?'Há uma gravação interrompida. Preserve a cópia para recuperação.':
+        boot?.error==='version_or_side_data'?'Os registros exigem uma versão compatível do FORJA.':
+        boot?.error==='invalid_draft'?'O rascunho não pôde ser validado. Seus arquivos não serão substituídos.':
+        'Não foi possível validar os arquivos locais.';
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>'+esc(message)+'</p><p class="small muted">Não limpe os dados nem desinstale o aplicativo.</p>'+
+        (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button><p class="tiny muted">Contém histórico, rascunho e transação disponíveis. Não é um backup para importação direta.</p>':'<p>Não foi possível obter uma cópia completa dos arquivos.</p>')+'</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
+      return;
+    }
+  }
   let restInterval=null;
-  let state = load();
-  const recoveredDraft = loadDraft(state.exercises);
+  let state = (v2BootSnap && v2BootSnap.state.version === 2) ? v2BootSnap.state : load();
+  const recoveredDraft = (v2BootSnap && v2BootSnap.draft?.version === 2) ? v2BootSnap.draft : loadDraft(state.exercises);
   // Return directly to the in-progress Muay form after closing the browser.
   // Prefer a separately recovered strength draft when both exist.
   let muayMode = !recoveredDraft && Boolean(state.muay.draft);
@@ -314,11 +404,43 @@
       el.classList.toggle('save-error', !ui.draftSaveOk);
     }
   }
+  function ensureUniSnap(){
+    if(!uniStorage)return {ok:false,error:'exclusive_required'};
+    let snap=uniStorage.snapshot();
+    if(!snap.ok&&snap.error==='state_required'&&localStorage.getItem(KEY)===null){
+      const empty=initial();
+      const expected={state:null,draft:localStorage.getItem(DRAFT_KEY)};
+      const res=uniStorage.initialize(expected,{...state,sessions:[],muay:{...state.muay,sessions:[]},weights:empty.weights});
+      if(res.ok)snap=uniStorage.snapshot();
+    }
+    return snap;
+  }
   function persistDraft() {
     if (!ui.draft) return false;
-    // U1: the old version-1 writer must never serialize a lateral draft.
-    if(Object.values(ui.draft.entries||{}).some(hasSideSeries)){ui.draftSaveOk=false;updateDraftIndicator();return false;}
     const savedAt = new Date().toISOString();
+    const hasSide=Object.values(ui.draft.entries||{}).some(hasSideSeries);
+    if(hasSide||state.version===2){
+      if(!uniStorage){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      let snap=ensureUniSnap();
+      if(!snap.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      if(snap.state.version===2&&snap.draft?.version===1){
+        if(!confirm('Adotar rascunho anterior para o novo formato com suporte unilateral?'))return false;
+        const adopted=uniStorage.adoptLegacyDraft(snap.raw,true);
+        if(!adopted.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+        snap=uniStorage.snapshot();
+        if(!snap.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      }
+      const rec={version:hasSide||snap.state.version===2?2:1,savedAt,draft:ui.draft};
+      let res;
+      if(snap.draft){
+        res=snap.state.version===1&&hasSide?uniStorage.begin(snap.raw,rec,true):uniStorage.updateDraft(snap.raw,rec,false);
+      }else{
+        res=hasSide?uniStorage.begin(snap.raw,rec,true):uniStorage.startDraft(snap.raw,rec);
+      }
+      if(!res.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      state=uniStorage.snapshot().state;
+      ui.draftSavedAt=savedAt;ui.draftSaveOk=true;ui.recovered=false;updateDraftIndicator();return true;
+    }
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({version:1, savedAt, draft:ui.draft}));
       ui.draftSavedAt = savedAt;
@@ -333,20 +455,39 @@
       return false;
     }
   }
-  function clearDraft() {
+  function clearDraft(confirmed=false) {
     resetRestTimer();
-    try { localStorage.removeItem(DRAFT_KEY); }
-    catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
+    if(state.version===2&&uniStorage){
+      const snap=uniStorage.snapshot();
+      if(snap.ok&&snap.draft){
+        if(confirmed!==true)return false;
+        const res=uniStorage.discardDraft(snap.raw,true);
+        if(!res.ok)return false;
+      }
+    }else{
+      try { localStorage.removeItem(DRAFT_KEY); }
+      catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
+    }
     ui.draft = null;
     ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
+    return true;
   }
   function save() {
     if (loadFailure) {
       notify('Dados antigos protegidos. Exporte a cópia original antes de tentar recuperar.');
       return false;
+    }
+    if(state.version===2){
+      if(!uniStorage){notify('Trava exclusiva necessária para gravar registros v2.');return false;}
+      const snap=uniStorage.snapshot();
+      if(!snap.ok)return false;
+      const res=uniStorage.saveOtherState(snap.raw,{...state,version:2});
+      if(!res.ok){notify('Não foi possível salvar com segurança ('+res.error+').');return false;}
+      state=uniStorage.snapshot().state;
+      return true;
     }
     try {
       const previous = localStorage.getItem(KEY);
@@ -370,7 +511,18 @@
     DATA.plans.find(p => p.id === id) || DATA.plans[0];
   const exerciseFor = id => state.exercises.find(x => x.id === id);
   const editExerciseFor=id=>exerciseFor(id)||(FREE.isHistoryEdit(ui.draft)?ui.draft.editExercises?.find(ex=>ex.id===id):null);
-  const currentExercises = id => state.exercises.filter(x=>x.group===id && x.active);
+  const resolveEffectivePlan=(date=today())=>{
+    if(!Object.hasOwn(state,'planLibrary')||!planStoreAPI)return null;
+    return planStoreAPI.resolveActive(state,date,false);
+  };
+  const currentExercises=(id,date=today())=>{
+    const resolved=resolveEffectivePlan(date);
+    if(!resolved)return state.exercises.filter(x=>x.group===id && x.active);
+    if(resolved.source!=='base'&&resolved.source!=='temporary')return [];
+    const block=(resolved.blocks||[]).find(b=>b.id===id);
+    if(!block)return [];
+    return block.exerciseIds.map(exId=>exerciseFor(exId)).filter(Boolean);
+  };
   const repsLabel = ex => SETS.isTimed(ex)
     ? (ex?.repPerSide?'segundos por lado':'segundos de sustentação')
     : (ex?.repPerSide?'repetições por lado':'repetições');
@@ -648,6 +800,7 @@
         '<p class="small muted">Após guardar o arquivo, procure o suporte para uma recuperação segura. Não desinstale ou limpe o armazenamento local.</p></section>';
       return;
     }
+    if(uniWorkoutUI&&!uniWorkoutUI.release()){notify('Confirme ou descarte a edição pendente antes de sair do cartão.');return;}
     const trainingArea=ui.tab==='plans'||ui.tab==='catalog';
     const content=ui.tab === 'plans' && muayMode ? renderMuay() : ui.editor ? renderEditor() : ui.draft && ui.tab === 'plans' ? (FREE.isEditor(ui.draft)?renderFreeWorkout():renderTraining()) :
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
@@ -664,6 +817,7 @@
     }
     if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
+    if(uniWorkoutUI)main.querySelectorAll('[data-uni-host]').forEach(host=>uniWorkoutUI.attach(host,host.dataset.uniHost,host.dataset.uniName||host.dataset.uniHost));
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
@@ -1260,8 +1414,12 @@
   }
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
+    const hasLib=Object.hasOwn(state,'planLibrary');
+    const resolved=resolveEffectivePlan(today());
+    const effective=currentExercises(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
-    const activeCount=all.filter(x=>x.active).length;
+    const activeCount=hasLib?effective.length:all.filter(x=>x.active).length;
+    const blockAbsent=hasLib&&(resolved?.source==='base'||resolved?.source==='temporary')&&!(resolved.blocks||[]).some(b=>b.id===ui.plan);
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
     return `${resumeBanner()}
@@ -1275,10 +1433,12 @@
           <span class="plan-choice-code">BLOCO ${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
       }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
-        <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}</span><h1>${esc(p.title)}</h1></div>
+        <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span><h1>${esc(p.title)}</h1></div>
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
-        ${all.some(ex=>ex.active&&ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${all.filter(ex=>ex.active&&ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
-        <button class="primary full" data-action="start" data-plan="${p.id}">Iniciar treino ${p.id}</button>
+        ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
+        ${hasLib&&effective.length?`<p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p>`:''}
+        ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
+        <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
@@ -1294,6 +1454,25 @@
         </article>`).join('')}</div>
         <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
       </details>
+      ${(()=>{
+        const lib=state.planLibrary;
+        const temp=lib?.temporary;
+        const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
+        const statusLabel=draftCheck?.status==='preserve_draft'?'Treino em andamento preservado':resolved?.source==='temporary'?'Temporária ('+esc(temp.start)+' a '+esc(temp.end)+')':lib?'Habitual':'Padrão local';
+        const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
+        const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
+        const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
+        return '<details class="plan-exercises plan-editor-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
+          '<p class="small muted">Salve a composição habitual ou defina uma ficha temporária por período sem alterar histórico, séries, cargas ou o cadastro habitual.</p>'+
+          '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
+          (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
+          '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
+          '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
+          '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
+          candidates.map(e=>'<label class="u-check" style="min-height:36px"><input type="checkbox" data-fa2-temp-ex="'+esc(e.id)+'" '+(tempChecked.has(e.id)?'checked':'')+'> '+esc(e.name)+'</label>').join('')+
+          '</div></div>'+
+          '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
+      })()}
       ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}`;
   }
 
@@ -1335,6 +1514,7 @@
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
           'Informe a carga utilizada; sem carga e repetições, a série não será considerada executada.')+
           (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>'+
+        (hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
         '<div class="free-set-table" role="group" aria-label="Séries de '+esc(ex.name)+'">'+
         '<div class="free-set-labels"><span>Série</span><span>Carga '+(SETS.allowsZero(ex)?'extra':'')+' ('+esc(ex.unit||'kg')+')</span>'+
         '<span>'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+
@@ -1349,14 +1529,15 @@
           '" step="1" inputmode="numeric" placeholder="'+(SETS.isTimed(ex)?'Seg':'Reps')+'" value="'+esc(set.reps)+'">'+
           '<input aria-label="Série '+(index+1)+', RIR de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="rir" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.rir)+'">'+
-          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+'</div>').join('')+'</div>'+
+          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+'</div>').join('')+'</div>')+
         (ex.knee?'<div class="field mt-12"><label for="free-knee-'+esc(ex.id)+'">Dor no joelho durante este exercício (0–5+)</label>'+
           '<select id="free-knee-'+esc(ex.id)+'" data-ex-pain="'+esc(ex.id)+'">'+
           painOptions(en.pain)+'</select></div>':'')+
-        '<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
+        (hasSideSeries(en)?'':'<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
           (en.sets.length>=12?'disabled':'')+'>+ Série</button>'+
         '<button type="button" class="button-inline" data-action="remove-set" data-ex="'+esc(ex.id)+'" '+
-          (en.sets.length<=1?'disabled':'')+'>− Última série</button></div></section>';
+          (en.sets.length<=1?'disabled':'')+'>− Última série</button>'+
+        (uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!editing?'<button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>')+'</section>';
     }).join('');
     return '<div class="free-workout'+(editing?' history-edit-workout':'')+'" aria-label="'+(editing?'Editar treino registrado':'Registro de treino livre')+'">'+
       (editing?headline('Histórico','Editar treino','Corrija somente este registro. A ficha de exercícios não será alterada.'):
@@ -1451,6 +1632,13 @@
     if(!original)return notify('Registro não encontrado.');
     if(ui.draft?.editingId===id)return notify('Cancele a edição deste treino antes de excluí-lo.');
     if(!confirm('Excluir permanentemente '+planFor(original.planId).title+' de '+dateBR(original.day)+'? As estatísticas serão recalculadas.'))return;
+    if(state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para excluir em arquivos v2.');
+      const snap=uniStorage.snapshot();
+      if(!snap.ok||!uniStorage.deleteSession(snap.raw,id,true).ok)return notify('Não foi possível excluir. O registro original permanece intacto.');
+      state=uniStorage.snapshot().state;
+      render();notify('Treino excluído. Histórico e evolução atualizados.');return;
+    }
     const previous=state.sessions;
     state.sessions=previous.filter(row=>row.id!==id);
     if(!save()){state.sessions=previous;return notify('Não foi possível excluir. O registro original permanece intacto.');}
@@ -1463,7 +1651,7 @@
         muayMode=false;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;
       }
       if(!confirm('Existe uma ficha em andamento. Descartar esse rascunho e começar um treino livre?'))return;
-      clearDraft();
+      if(!clearDraft(true))return notify('Não foi possível descartar o rascunho atual.');
     }
     const linked=origin==='muay'?FREE.linkedMuay(state.muay.sessions,today()):null;
     const draft=FREE.create({day:today(),afterMuayId:linked?.id||null});
@@ -1500,15 +1688,19 @@
   }
   function startWorkout(id) {
     if (!DATA.rotation.includes(id)) return;
+    const planned = currentExercises(id);
+    if (Object.hasOwn(state, 'planLibrary') && !planned.length) {
+      return notify('Este bloco não faz parte da ficha vigente para hoje.');
+    }
     if (ui.draft && !confirm('Existe um treino em andamento. Descartar esse rascunho e começar outro?')) return;
-    if (ui.draft) clearDraft();
+    if (ui.draft && !clearDraft(true)) return notify('Não foi possível descartar o rascunho atual.');
     ui.plan=id;
     ui.tab='plans';ui.editor=null;
     resetRestTimer();
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
-    currentExercises(id).forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
+    planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
     render();window.scrollTo(0,0);
   }
@@ -1896,6 +2088,7 @@
     return '<input type="number" min="'+(load?0:timed?5:1)+'" max="'+(load?1500:timed?300:100)+'" step="'+(load?'any':'1')+'" inputmode="'+(load?'decimal':'numeric')+'" placeholder="—"'+attrs+name+' value="'+esc(set[field])+'">';
   }
   function renderFocusedSets(en,ex,previous){
+    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
     const firstPending=en.sets.findIndex(row=>!SETS.performed(row,ex));
     let active=ui.focusedSetByExercise[en.id];
     if(!Number.isInteger(active)||active>=en.sets.length)active=firstPending;
@@ -1947,6 +2140,7 @@
     return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
   }
   function renderCompactSets(en,ex,previous){
+    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
     const rows=previous?.entry.sets||[],validRef=rows.some(row=>SETS.performed(row,ex));
     return '<div class="t1-compact-sets">'+(!validRef?'<p class="set-history-empty">'+(E.hasSideHistory(state.sessions,ex.id)?'Consulte o histórico por lado.':'Sem registro anterior deste exercício.')+'</p>':'')+
       '<div class="set-grid t1-set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">'+(SETS.allowsZero(ex)?'Extra':'Carga')+'<br>('+esc(ex.unit)+')</div><div class="caption">'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+'</div><div class="caption" title="Repetições em reserva (opcional)">RIR</div>'+
@@ -1969,7 +2163,7 @@
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
-        <p class="workout-exercise-target">${en.sets.length} séries nesta sessão · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
+        <p class="workout-exercise-target">${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries nesta sessão')} · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
         ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
@@ -1985,7 +2179,7 @@
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
       ${kneeField}
-      <div class="t1-exercise-actions"><div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="${esc(ex.id)}" ${en.sets.length>=12?'disabled':''}>+ Série</button></div>
+      <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
       <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
       <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
@@ -2775,8 +2969,21 @@
     notify(message);
   }
   function finishWorkout() {
-    // Refuse the legacy finalize path rather than silently omit sideSeries.
-    if(Object.values(ui.draft?.entries||{}).some(hasSideSeries))return notify('O salvamento por lado ainda não está disponível nesta candidata. Preserve o rascunho.');
+    const hasSide=Object.values(ui.draft?.entries||{}).some(hasSideSeries);
+    let sideReview=null, discardConfirmed=false;
+    if(hasSide){
+      if(!uniStorage||!uniWorkoutUI)return notify('O salvamento por lado requer a trava exclusiva ativa.');
+      if(uniWorkoutUI.hasUnsavedInput())return notify('Confirme ou limpe os valores ainda em edição no editor unilateral antes de finalizar.');
+      sideReview=uniWorkoutUI.review(false);
+      if(!sideReview.ok){
+        if(['review_pending_values','pending_values','unconfirmed_values'].includes(sideReview.error)){
+          if(!confirm('Há valores pendentes sem confirmação em um exercício por lado. Deseja descartar os valores não confirmados e salvar somente os lados confirmados?'))return;
+          discardConfirmed=true;
+          sideReview=uniWorkoutUI.review(true);
+        }
+        if(!sideReview.ok)return notify('Confira os exercícios unilaterais antes de finalizar ('+sideReview.error+').');
+      }
+    }
     const cardio=CARDIO.parse(ui.draft?.cardio);
     if(!cardio.ok){
       if(ui.focusedMode&&!FREE.isEditor(ui.draft))openFocusedCardio();
@@ -2792,6 +2999,11 @@
     for (const raw of Object.values(ui.draft.entries)) {
       const ex=editExerciseFor(raw.id), sets=[];
       if(!ex)return notify('Um exercício foi retirado do catálogo. Reabra o registro antes de salvar.');
+      if(hasSideSeries(raw)){
+        const fin=sideReview?.entries?.find(e=>e.id===raw.id);
+        if(fin)result.push(fin);
+        continue;
+      }
       const originalEntry=editing?original.entries.find(row=>row.id===raw.id):null;
       if(originalEntry&&JSON.stringify(originalEntry)===JSON.stringify(raw)){result.push(copy(originalEntry));continue;}
       for (const row of raw.sets) {
@@ -2830,18 +3042,33 @@
     }
     const now=new Date();
     const linked=free?state.muay.sessions.find(row=>row.id===ui.draft.afterMuayId&&row.day===sessionDay):null;
-    state.sessions.push({id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
+    const newSession={id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
       timestamp:now.toISOString(),day:sessionDay,entries:result,kneeNextDay:null,
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
       plannedIds:free?[]:[...ui.draft.plannedIds],skipped:free?[]:F.skippedForSave(ui.draft,result),
       energy:ui.draft.energy,notes:ui.draft.notes.trim().slice(0,1000),
-      ...(cardio.entries.length?{cardio:cardio.entries}:{})});
-    if (!save()) {
-      state.sessions.pop();
-      return notify('Não foi possível salvar o histórico. O rascunho foi mantido; não feche esta página.');
+      ...(cardio.entries.length?{cardio:cardio.entries}:{})};
+    if(hasSide||state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para finalizar treino v2.');
+      const snap=ensureUniSnap();
+      if(!snap.ok)return notify('Não foi possível validar o rascunho para finalização ('+snap.error+').');
+      const prep=uniStorageAPI.prepareEntries(snap.draft,snap.state,discardConfirmed);
+      if(!prep.ok)return prep.exerciseId?showWorkoutIssue(prep.exerciseId,'Confira os registros e a dor no joelho ('+prep.error+').'):notify('Confira o treino antes de finalizar ('+prep.error+').');
+      const canonicalSession={...newSession,entries:prep.entries,skipped:free?[]:F.skippedForSave(ui.draft,prep.entries)};
+      const fin=uniStorage.finish(snap.raw,canonicalSession,discardConfirmed);
+      if(!fin.ok)return notify('Não foi possível salvar o histórico ('+fin.error+'). O rascunho foi mantido.');
+      state=uniStorage.snapshot().state;
+      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
+    }else{
+      state.sessions.push(newSession);
+      if (!save()) {
+        state.sessions.pop();
+        return notify('Não foi possível salvar o histórico. O rascunho foi mantido; não feche esta página.');
+      }
+      clearDraft(true);
     }
     const discomfort=result.some(en=>en.pain!==null && en.pain>0);
-    clearDraft();ui.tab='history';ui.historyFilter='all';render();window.scrollTo(0,0);
+    ui.tab='history';ui.historyFilter='all';render();window.scrollTo(0,0);
     const skippedCount=state.sessions[state.sessions.length-1].skipped.filter(item=>item.reason==='sem-registro').length;
     notify(discomfort?'Treino salvo. Como houve desconforto no joelho, não aumente a carga.':
       free?(result.length?'Treino livre salvo. Fichas A/B/C/D inalteradas.':
@@ -2855,6 +3082,12 @@
     if(Date.now()-new Date(session.timestamp).getTime()<86400000) return notify('Registre a resposta do joelho após pelo menos 24 horas.');
     const sel=document.querySelector(`[data-after-day="${id}"]`);
     if(!sel||sel.value==='') return notify('Selecione a dor observada no dia seguinte, inclusive 0.');
+    if(state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para atualizar v2.');
+      const snap=uniStorage.snapshot();
+      if(!snap.ok||!uniStorage.setKneeNextDay(snap.raw,id,Number(sel.value),Date.now(),true).ok)return notify('Não foi possível salvar a resposta do joelho.');
+      state=uniStorage.snapshot().state;render();notify('Resposta do joelho salva no histórico.');return;
+    }
     session.kneeNextDay=Number(sel.value);save();render();notify('Resposta do joelho salva no histórico.');
   }
   function download(name,content,type) {
@@ -2863,16 +3096,22 @@
   }
   function exportJSON() {
     // Export a copy so a legacy plan is included without mutating this device.
-    const snapshot=copy(state);let planIncluded=true,draftIncluded=true;
+    let snapshot;let planIncluded=true,draftIncluded=true;
+    if(state.version===2&&uniStorage){
+      const b=uniStorage.backup();
+      snapshot=b.ok?copy(b.archive):copy(state);
+    }else{
+      snapshot=copy(state);
+      try{
+        const raw=localStorage.getItem(DRAFT_KEY);
+        const record=ui.draft?{version:1,savedAt:ui.draftSaveOk&&ui.draftSavedAt?ui.draftSavedAt:new Date().toISOString(),draft:ui.draft}:raw?JSON.parse(raw):null;
+        if(record)snapshot.strengthDraft=portableDraft(record,snapshot);
+      }catch(_){draftIncluded=false;}
+    }
     try{
       const raw=window.ForjaMealPresets.documentForArchive(snapshot.nutrition);
       if(raw!==null)snapshot.nutrition.localMealPlan=raw;
     }catch(_){planIncluded=false;}
-    try{
-      const raw=localStorage.getItem(DRAFT_KEY);
-      const record=ui.draft?{version:1,savedAt:ui.draftSaveOk&&ui.draftSavedAt?ui.draftSavedAt:new Date().toISOString(),draft:ui.draft}:raw?JSON.parse(raw):null;
-      if(record)snapshot.strengthDraft=portableDraft(record,snapshot);
-    }catch(_){draftIncluded=false;}
     download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');
     notify((planIncluded&&draftIncluded?'Backup exportado.':'Histórico exportado com ressalvas.')+
       (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+
@@ -2920,9 +3159,22 @@
     return `"${safe.replace(/"/g,'""')}"`;
   };
   function exportCSV() {
-    const rows=[['Data','Treino','Exercício','Série','Aquecimento','Carga (unidade indicada)','Unidade','Quantidade','Medida','RIR','Dor no joelho durante','Dor no dia seguinte']];
-    latestSessions().forEach(s=>s.entries.forEach(en=>en.sets.forEach((set,i)=>rows.push([
-      s.day,s.planId,exerciseFor(en.id)?.name||en.id,i+1,set.warmup?'sim':'não',set.load,exerciseFor(en.id)?.unit||'kg',set.reps,SETS.isTimed(en)?'segundos':'repetições',set.rir??'',en.pain??'',s.kneeNextDay??'']))));
+    const rows=[['Data','Treino','Exercício','Série','Lado','Aquecimento','Carga (unidade indicada)','Unidade','Quantidade','Medida','RIR','Dor no joelho durante','Dor no dia seguinte']];
+    latestSessions().forEach(s=>s.entries.forEach(en=>{
+      const ex=exerciseFor(en.id),name=ex?.name||en.id,unit=ex?.unit||'kg',measure=SETS.isTimed(en)?'segundos':'repetições';
+      if(hasSideSeries(en)){
+        en.sideSeries.forEach((slot,i)=>{
+          [['left','Esquerdo'],['right','Direito']].forEach(([sideKey,sideLabel])=>{
+            const side=slot[sideKey];
+            if(!side||side.status==='pending')return;
+            rows.push([s.day,s.planId,name,i+1,sideLabel,side.warmup?'sim':'não',side.load??'',unit,side.result??'',measure,side.rir??'',en.pain??'',s.kneeNextDay??'']);
+          });
+        });
+      }else{
+        en.sets.forEach((set,i)=>rows.push([
+          s.day,s.planId,name,i+1,'Bilateral',set.warmup?'sim':'não',set.load,unit,set.reps,measure,set.rir??'',en.pain??'',s.kneeNextDay??'']));
+      }
+    }));
     download(`forja-series-${today()}.csv`,'\ufeff'+rows.map(row=>row.map(csvSafe).join(';')).join('\r\n'),'text/csv;charset=utf-8');
     notify('Planilha CSV exportada.');
   }
@@ -2937,8 +3189,13 @@
     const existingDates=new Set(current.weights.map(item=>item.date));
     const existingWeightIds=new Set(current.weights.map(item=>item.id));
     const newWeights=incoming.weights.filter(item=>!existingDates.has(item.date)&&!existingWeightIds.has(item.id));
+    const mergedExercises=unionById(current.exercises,incoming.exercises);
+    const mergedPlanLib=planStoreAPI?planStoreAPI.mergePlanLibrary(current,incoming,mergedExercises):{ok:true,planLibrary:current.planLibrary??incoming.planLibrary};
+    if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
     return {
       ...incoming,...current,
+      version:Math.max(current.version||1,incoming.version||1),
+      ...(mergedPlanLib.planLibrary!==undefined?{planLibrary:mergedPlanLib.planLibrary}:{}),
       settings:current.settings.goalMode===undefined&&current.settings.startWeight===null&&current.settings.targetWeight===null&&current.settings.goalDate===null?
         {...current.settings,startWeight:incoming.settings.startWeight,targetWeight:incoming.settings.targetWeight,goalDate:incoming.settings.goalDate,
           ...(incoming.settings.goalMode!==undefined?{goalMode:incoming.settings.goalMode}:{})}:current.settings,
@@ -2972,6 +3229,7 @@
     try{
       const parsed=JSON.parse(await file.text());
       if(!validState(parsed))throw new Error('Estrutura incompatível');
+      const incomingWithDraft=copy(parsed);
       const incomingDraft=Object.hasOwn(parsed,'strengthDraft')?portableDraft(parsed.strengthDraft,parsed):null;
       delete parsed.strengthDraft; // envelope field, not part of the primary archive
       M.ensureArchive(parsed);
@@ -3003,6 +3261,21 @@
       // Prepare and validate an isolated candidate before changing live state.
       // Merge helpers can retain nested references, so clone the candidate before
       // migrations. Failure cannot mutate the currently loaded records.
+      const mergedEx=[...state.exercises,...parsed.exercises.filter(e=>!state.exercises.some(x=>x.id===e.id))];
+      const libMerge=hasCurrent&&planStoreAPI?planStoreAPI.mergePlanLibrary(state,parsed,mergedEx):null;
+      if(libMerge&&!libMerge.ok)throw new Error('Biblioteca de fichas incompatível.');
+      if(libMerge?.conflict && !confirm('O backup contém uma configuração diferente de fichas habitual/temporária. Manter a configuração atual deste aparelho e importar os demais registros?'))return;
+      if((state.version===2||parsed.version===2||incomingDraft?.version===2)&&uniStorage){
+        const snap=ensureUniSnap();
+        if(!snap.ok)throw new Error('Arquivo local não pronto para mesclagem ('+snap.error+').');
+        const res=uniStorage.mergeBackup(snap.raw,incomingWithDraft,true);
+        if(!res.ok)throw new Error('Mesclagem recusada ('+res.error+').');
+        const after=uniStorage.snapshot();
+        state=after.state;
+        ui.draft=after.draft?.draft||null;ui.draftSavedAt=after.draft?.savedAt||null;ui.draftSaveOk=Boolean(after.draft);ui.recovered=Boolean(after.draft);
+        muayMode=false;ui.editor=null;ui.tab='home';render();
+        return notify('Backup mesclado com segurança (versão '+state.version+').');
+      }
       const next=hasCurrent?copy(mergeImportedHistory(state,parsed)):parsed;
       DATA.ensureAbdomen(next);
       DATA.ensurePlank(next);
@@ -3783,7 +4056,8 @@
     else if(action==='cancel'){
       const id=ui.draft?.editingId;
       if(confirm(id?'Cancelar as alterações? O treino registrado permanecerá intacto.':'Descartar o treino em andamento e apagar seu rascunho salvo neste aparelho?')){
-        clearDraft();if(id)showHistoryRecord(id);else render();
+        if(!clearDraft(true))return notify('Não foi possível descartar o rascunho.');
+        if(id)showHistoryRecord(id);else render();
       }
     }
     else if(action==='edit-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
@@ -3795,9 +4069,71 @@
     else if(action==='import-health')document.getElementById('import-health-file').click();
     else if(action==='export-csv')exportCSV();
     else if(action==='import-json')document.getElementById('import-file').click();
+    else if(action==='enable-unilateral'){
+      const id=btn.dataset.ex,ex=exerciseFor(id),en=ui.draft?.entries?.[id];
+      if(!ex||!en||!uniStorage||!uniWorkoutUI)return notify('Registro por lado indisponível sem trava exclusiva.');
+      if(uniWorkoutUI.hasUnsavedInput())return notify('Confirme ou limpe os valores ainda em edição antes de continuar.');
+      if(hasSideSeries(en))return;
+      if(en.sets.some(s=>SETS.performed(s,ex)))return notify('Não é possível converter um exercício que já possui séries preenchidas.');
+      const variant=prompt('Informe a variante/equipamento para '+ex.name+' (ex.: halter, polia-a):',ex.id);
+      if(!variant||!variant.trim())return;
+      const prep=uniUIAPI.prepareEntry(en,ex,variant.trim(),en.sets.length||ex.sets||3,true);
+      if(!prep.ok)return notify('Este exercício não aceita registro por lado neste formato ('+prep.error+').');
+      let snap=ensureUniSnap();
+      if(!snap.ok)return notify('Armazenamento indisponível ('+snap.error+').');
+      const savedAt=new Date().toISOString();
+      if(!snap.draft){
+        const candidateDraft={version:2,savedAt,draft:{...copy(ui.draft),entries:{...copy(ui.draft.entries),[id]:prep.entry}}};
+        const res=uniStorage.begin(snap.raw,candidateDraft,true);
+        if(!res.ok)return notify('Não foi possível iniciar o editor unilateral ('+res.error+').');
+      }else{
+        const candidateDraft={version:2,savedAt,draft:{...copy(ui.draft),entries:{...copy(ui.draft.entries),[id]:prep.entry}}};
+        const res=uniStorage.begin(snap.raw,candidateDraft,true);
+        if(!res.ok){
+          // Try appendSide when adding to an in-progress workout without replacing existing entry
+          const slots=Array.from({length:en.sets.length||ex.sets||3},(_,i)=>'slot-'+(i+1));
+          const appRes=uniStorage.appendSide(snap.raw,{exerciseId:id,variantKey:variant.trim(),slotIds:slots,savedAt},true);
+          if(!appRes.ok)return notify('Não foi possível ativar o editor unilateral ('+res.error+').');
+        }
+      }
+      const after=uniStorage.snapshot();
+      state=after.state;ui.draft=after.draft.draft;ui.draftSavedAt=after.draft.savedAt;ui.draftSaveOk=true;ui.fullExerciseOpen[id]=true;
+      render();notify('Editor unilateral ativado para '+ex.name+'.');return;
+    }
+    else if(action==='fa2-save-habitual'||action==='fa2-save-temporary'||action==='fa2-clear-temporary'){
+      if(!uniStorage||!planStoreAPI)return notify('Persistência de fichas indisponível.');
+      if(ui.draft)return notify('Conclua ou descarte o treino em andamento antes de alterar a ficha.');
+      const snap=ensureUniSnap();if(!snap.ok)return notify('Snapshot indisponível ('+snap.error+').');
+      const activeBlocks=DATA.rotation.map(g=>({id:g,title:'Treino '+g,exerciseIds:state.exercises.filter(e=>e.group===g&&e.active!==false).map(e=>e.id)})).filter(b=>b.exerciseIds.length>0);
+      if(!activeBlocks.length)return notify('Nenhuma ficha ativa para salvar.');
+      const cur=state.planLibrary||{version:1,base:activeBlocks,temporary:null};
+      let nextLib;
+      if(action==='fa2-save-habitual'){
+        if(!confirm('Salvar a composição atual dos blocos como ficha habitual?'))return;
+        nextLib={version:1,base:activeBlocks,temporary:cur.temporary||null};
+      }else if(action==='fa2-save-temporary'){
+        const s=document.getElementById('fa2-temp-start')?.value,e=document.getElementById('fa2-temp-end')?.value;
+        if(!s||!e||e<s)return notify('Informe datas de início e fim válidas para a ficha temporária.');
+        const picked=[...document.querySelectorAll('[data-fa2-temp-ex]:checked')].map(el=>el.dataset.fa2TempEx);
+        if(!picked.length)return notify('Selecione pelo menos um exercício para o bloco '+ui.plan+' na ficha temporária.');
+        if(!confirm('Ativar ficha temporária de '+s+' até '+e+' (inclusivo)?'))return;
+        const baseBlocks=copy(cur.base||activeBlocks);
+        const existingTempBlocks=copy(cur.temporary?.blocks||baseBlocks);
+        const updatedBlocks=existingTempBlocks.some(b=>b.id===ui.plan)?
+          existingTempBlocks.map(b=>b.id===ui.plan?{...b,exerciseIds:picked}:b):
+          [...existingTempBlocks,{id:ui.plan,title:'Treino '+ui.plan,exerciseIds:picked}];
+        nextLib={version:1,base:baseBlocks,temporary:{start:s,end:e,blocks:updatedBlocks}};
+      }else{
+        if(!confirm('Remover a ficha temporária e retornar imediatamente à habitual?'))return;
+        nextLib={version:1,base:cur.base||activeBlocks,temporary:null};
+      }
+      const res=planStoreAPI.save(uniStorage,snap.raw,nextLib,true);
+      if(!res.ok)return notify('Não foi possível salvar a ficha ('+res.error+').');
+      state=uniStorage.snapshot().state;render();notify('Ficha atualizada com segurança.');return;
+    }
     else if(action==='reset'){
       if(confirm('Apagar permanentemente todos os registros deste aparelho? Exporte um backup antes de continuar.')){
-        state=initial();clearDraft();muayMode=false;ui.editor=null;ui.tab='home';save();render();notify('Registros locais redefinidos.');
+        state=initial();clearDraft(true);muayMode=false;ui.editor=null;ui.tab='home';save();render();notify('Registros locais redefinidos.');
       }
     }
   }

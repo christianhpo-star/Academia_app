@@ -77,6 +77,23 @@
       requiresReview:rows.some(r=>r.reason!=='unchanged'&&r.reason!=='completed_preserved'),
       unplacedIds:rows.filter(r=>r.proposedDay===null).map(r=>r.id)});
   }
-  root.ForjaWeeklyPlanner={previewTemplate,previewWeek};
+  // Resolve a preview for one civil day. A saved draft retains its own
+  // snapshot across date changes; this resolver never rewrites it.
+  function previewForDay(input,exercises){
+    if(!object(input)||!day(input.date)||typeof input.hasDraft!=='boolean')
+      return result('invalid_context');
+    if(input.hasDraft)return result('preserve_draft');
+    const base=previewTemplate(input.base,exercises);
+    if(base.status!=='review_template')return result('invalid_base');
+    const temp=input.temporary;
+    if(temp==null)return {...base,source:'base'};
+    if(!object(temp)||!day(temp.start)||!day(temp.end)||temp.end<temp.start)
+      return result('invalid_interval');
+    if(input.date<temp.start||input.date>temp.end)return {...base,source:'base'};
+    const candidate=previewTemplate(temp.blocks,exercises);
+    if(candidate.status!=='review_template')return result('invalid_temporary');
+    return {...candidate,source:'temporary',through:temp.end};
+  }
+  root.ForjaWeeklyPlanner={previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);
