@@ -1,0 +1,53 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const P=require('../weekly-planner.js');
+const D=require('../data.js');
+const blocks=[{id:'A',title:'Puxar',exerciseIds:['remada-baixa']},{id:'B',title:'Empurrar',exerciseIds:['supino-halteres']},{id:'C',title:'Pernas',exerciseIds:['leg-press']},{id:'D',title:'Posteriores',exerciseIds:['stiff']},{id:'E',title:'Personalizado',exerciseIds:['remada-baixa','stiff']}];
+const t=P.previewTemplate(blocks,D.exercises);
+const d=n=>'2026-12-'+n;
+const o=(n,b,status='planned')=>({id:'slot-'+n,blockId:b,day:d(n),status});
+const input={weekStart:d(14),asOf:d(14),availableDays:[14,15,16,17,18].map(d),reviewDays:[],occurrences:[o(14,'A'),o(15,'B'),o(16,'C'),o(17,'D'),o(18,'E')]};
+const run=x=>P.previewWeek({...input,...x},t);
+test('ABC through ABCDE and custom preview use real exercise IDs; no mutation or application',()=>{
+  const before=structuredClone(D.exercises);
+  for(let n=3;n<=5;n++){const b=P.previewTemplate(blocks.slice(0,n),D.exercises);assert.equal(b.status,'review_template');assert.equal(b.blocks.length,n);assert.equal(b.autoApply,false);}
+  assert.equal(t.blocks[4].exerciseIds[0],t.blocks[0].exerciseIds[0]);assert.deepEqual(D.exercises,before);
+  t.blocks[0].exerciseIds.push('stiff');assert.deepEqual(blocks[0].exerciseIds,['remada-baixa']);t.blocks[0].exerciseIds.pop();
+});
+test('unknown identity, duplicate slot, duplicate movement within block, malformed input rejected',()=>{
+ for(const x of [[{...blocks[0],exerciseIds:['fake']}],[blocks[0],blocks[0]],[{...blocks[0],exerciseIds:['stiff','stiff']}],null])
+ assert.equal(P.previewTemplate(x,D.exercises).status,'invalid_template');
+});
+test('unchanged plan yields five original dates and no writes',()=>{
+ const before=structuredClone(input);const a=run({});assert.equal(a.status,'review_week');assert.equal(a.autoApply,false);
+ assert.ok(a.rows.every(r=>r.originalDay===r.proposedDay));assert.equal(a.requiresReview,false);assert.deepEqual(input,before);
+});
+test('loss of one day does not compress five sessions into four',()=>{
+ const a=run({availableDays:[14,15,16,17].map(d)});assert.deepEqual(a.unplacedIds,['slot-18']);assert.equal(a.rows.at(-1).proposedDay,null);assert.ok(a.rows.slice(0,4).every(r=>r.reason==='unchanged'));
+});
+test('moves displaced appointment to spare explicitly available date',()=>{
+ const a=run({availableDays:[14,15,16,17,19].map(d)});assert.equal(a.rows.at(-1).proposedDay,d(19));assert.equal(a.rows.at(-1).reason,'reschedule_review');
+});
+test('concurrent or recovery review date excluded; no conversion of other modalities',()=>{
+ const a=run({reviewDays:[d(16)],availableDays:[14,15,16,17,18,19].map(d)});assert.equal(a.rows[2].proposedDay,d(19));assert.ok(!a.rows.some(r=>r.proposedDay===d(16)));assert.equal(a.rows.length,5);
+});
+test('past planned and unknown are preserved pending confirmation; missed explicit can move',()=>{
+ const a=run({asOf:d(16),availableDays:[16,17,18,19,20].map(d),occurrences:[o(14,'A','planned'),o(15,'B','missed'),o(16,'C','in_progress'),o(17,'D','unknown')]});
+ assert.deepEqual(a.rows.map(r=>r.reason),['confirmation_required','reschedule_review','active_preserved','confirmation_required']);assert.equal(a.rows[1].proposedDay,d(18));
+});
+test('completed history preserved even on unavailable date',()=>{
+ const a=run({asOf:d(16),availableDays:[d(17)],occurrences:[o(14,'A','completed'),o(16,'B','missed')]});assert.equal(a.rows[0].proposedDay,d(14));assert.equal(a.rows[0].reason,'completed_preserved');assert.equal(a.rows[1].proposedDay,d(17));
+});
+test('no available days and no next-week spill',()=>{
+ const a=run({availableDays:[]});assert.equal(a.unplacedIds.length,5);assert.ok(a.rows.every(r=>r.proposedDay===null));
+ assert.equal(run({availableDays:['2026-12-21']}).status,'invalid_week');
+});
+test('reject conflicting dates or IDs, unknown block, future completed, invalid dates and missing availability',()=>{
+ for(const x of [{occurrences:[o(14,'A'),o(14,'B')]},{occurrences:[o(14,'Z')]},{occurrences:[o(17,'A','completed')]},{occurrences:[{...o(14,'A'),day:'2026-12-32'}]},{availableDays:undefined},{reviewDays:[d(14),d(14)]},{weekStart:d(15)},{asOf:d(21)}])
+ assert.equal(run(x).status,'invalid_week');
+});
+test('civil date arithmetic across year boundary and deterministic preview',()=>{
+ const x={weekStart:'2026-12-28',asOf:'2026-12-28',availableDays:['2027-01-01'],reviewDays:[],occurrences:[{id:'x',blockId:'A',day:'2026-12-28',status:'planned'}]};
+ const a=P.previewWeek(x,t);assert.equal(a.weekEnd,'2027-01-03');assert.equal(a.rows[0].proposedDay,'2027-01-01');assert.deepEqual(a,P.previewWeek(x,t));
+});
