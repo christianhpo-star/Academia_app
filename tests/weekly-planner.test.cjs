@@ -185,3 +185,44 @@ test('FA3.4 space repeated muscles and explain unavoidable overlap',()=>{
   const prior=recoveryFixture({trained:{'2026-12-27':['quadriceps']}});
   assert.equal(simulate({...opts,queue:{pending:['C']},recovery:prior}).rows[0].date,tue);
 });
+
+function volumeFixture(directSets,extra={}){
+  return {validToday:true,coverage:1,completedSessions:3,totalSets:10,
+    byId:{chest:{label:'Peitoral',directSets,indirectSets:4,lastDay:null}},...extra};
+}
+function reviewVolume(extra={}){
+  return P.muscleReview({asOf:mon,targets:['chest'],month:volumeFixture(2),recent:volumeFixture(0),
+    week:volumeFixture(0),planned:[],...extra});
+}
+test('FA3.5 reject sparse, unmapped and incomplete side history',()=>{
+  for(const flags of [{coverage:.79},{completedSessions:2},{sideCoveragePartial:true},{coverage:null}])
+    assert.equal(reviewVolume({month:volumeFixture(0,flags)}).status,'insufficient_history');
+  assert.equal(reviewVolume({recent:volumeFixture(0,{coverage:.5})}).rows.length,0);
+});
+test('FA3.5 simulated sets remain separate from logged direct and indirect work',()=>{
+  const row=reviewVolume({planned:[{id:'C',direct:{chest:3}},{id:'B',direct:{chest:2},review:true}]}).rows[0];
+  assert.deepEqual([row.weekDirect,row.direct7,row.indirect7,row.direct30,row.projected],[0,0,4,2,5]);
+  assert.deepEqual(row.blocks,['C','B']);
+  assert.equal(row.review,true);
+  assert.equal(reviewVolume().autoApply,false);
+});
+test('FA3.5 compare three complete windows without inferring a target',()=>{
+  const opts={recent:volumeFixture(3),week:volumeFixture(1),month:volumeFixture(21),
+    previous:[6,5,7].map(n=>volumeFixture(n))};
+  const row=reviewVolume(opts).rows[0];
+  assert.deepEqual(row.trend,[6,5,7]);
+  assert.equal(row.weekDirect,1);
+  opts.previous[1]=volumeFixture(3);
+  assert.equal(reviewVolume(opts).rows.length,0);
+  opts.previous[1]=volumeFixture(5,{coverage:.4});
+  assert.equal(reviewVolume(opts).rows.length,0);
+});
+test('FA3.5 indirect exposure does not reset last direct date and prompts recovery review',()=>{
+  const month=volumeFixture(4);
+  month.byId.chest.exercises=[{directSets:4,lastDay:'2026-12-07'},{directSets:0,lastDay:mon}];
+  const recent=volumeFixture(0);
+  recent.byId.chest.lastDay=mon;
+  assert.equal(reviewVolume({month,recent}).rows[0].review,true);
+  month.byId.chest.exercises[0].lastDay='2026-12-08';
+  assert.equal(reviewVolume({month,recent}).rows.length,0);
+});

@@ -190,6 +190,34 @@
     const {rows}=best(0,0);
     return result('review_week',{rows,protectedDays,unplacedIds:pending.filter(id=>!rows.some(r=>r.blockId===id))});
   }
-  root.ForjaWeeklyPlanner={recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
+  // Actual sets stay separate from the simulated schedule. Missing primary
+  // work is not absence of indirect work or a recommendation to add sets.
+  function muscleReview({month,recent,week,previous=[],targets,planned,asOf,caution=false}){
+    if(!month?.validToday||!recent?.validToday||!week?.validToday||
+       month.completedSessions<3||month.coverage==null||month.coverage<.8||
+       month.sideCoveragePartial||recent.sideCoveragePartial||
+       (recent.totalSets>0&&!(recent.coverage>=.8)))
+      return result('insufficient_history',{rows:[]});
+    const rows=[];
+    for(const id of targets){
+      const m=month.byId[id],r=recent.byId[id],w=week.byId[id];
+      if(!m||!r||!w)continue;
+      const prior=previous.map(h=>h.validToday&&h.coverage>=.8&&!h.sideCoveragePartial?h.byId[id]?.directSets:null);
+      const decline=prior.length===3&&prior.every(n=>n>r.directSets);
+      const lastDirect=(m.exercises||[]).filter(e=>e.directSets>0).map(e=>e.lastDay).sort().at(-1);
+      if(!decline&&(r.directSets>0||(m.directSets>2&&(!lastDirect||lastDirect>shift(asOf,-21)))))continue;
+      const blocks=planned.filter(b=>b.direct[id]>0);
+      const projected=blocks.reduce((n,b)=>n+b.direct[id],0);
+      const review=caution||Boolean(r.lastDay&&r.lastDay>=shift(asOf,-1))||
+        blocks.some(b=>b.review);
+      rows.push({id,trend:decline?prior:null,label:m.label,direct30:m.directSets,direct7:r.directSets,
+        indirect7:r.indirectSets,weekDirect:w.directSets,projected,
+        blocks:blocks.map(b=>b.id),review});
+    }
+    rows.sort((a,b)=>Number(a.projected>0)-Number(b.projected>0)||
+      a.direct30-b.direct30||a.indirect7-b.indirect7);
+    return result('review_muscles',{rows});
+  }
+  root.ForjaWeeklyPlanner={muscleReview,recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);

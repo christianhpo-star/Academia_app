@@ -26,6 +26,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     preview = page.locator('[data-week-preview]')
     simulate = page.locator('[data-action="preview-availability"]')
     simulate.click()
+    assert 'Histórico insuficiente' in preview.inner_text()
     assert '28/12 · Bloco A · Muay Thai no mesmo dia' in preview.inner_text()
     assert 'Sem data nesta semana · C, B, D' in preview.inner_text()
     assert snap(page) == before
@@ -78,7 +79,30 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     other.uncheck()
     assert effort.is_hidden()
     assert snap(page) == after_rollover
+    # Synthetic history only, isolated context. No fixture writes after reload.
+    page.evaluate("""() => {
+      const key='forja.academia.v1', st=JSON.parse(localStorage.getItem(key));
+      st.sessions=['2026-12-16','2026-12-23','2026-12-30'].map((day,i)=>({
+        day, timestamp:day+'T12:00:00Z',id:'volume-'+i,planId:'B',
+        entries:[{id:'supino-halteres',sets:Array.from({length:3},()=>({load:20,reps:10,rir:2,warmup:false}))}]
+      }));
+      localStorage.setItem(key,JSON.stringify(st));
+    }""")
+    page.reload(wait_until='networkidle')
+    open_editor()
+    baseline = snap(page)
+    next_gym.check()
+    effort.select_option('6')
+    simulate.click()
+    page.click('[data-muscle-review] > summary')
+    page.click('[data-muscle-review] > details > summary')
+    lats = page.locator('[data-volume-region="lats"]').inner_text()
+    assert '0 diretas' in lats and 'previstas em A' in lats, lats
+    assert 'Rever recuperação' in lats
+    assert page.locator('[data-volume-region="chest"]').count() == 0
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    assert snap(page) == baseline
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort, cancel, overlap, isolation, reload, rollover')
+    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort + FA3.5 volume, cancel, overlap, isolation, reload, rollover')

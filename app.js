@@ -1479,6 +1479,41 @@
       .filter(el=>el.value&&muayDays.includes(el.dataset.effort)).map(el=>[el.dataset.effort,Number(el.value)]));
     return {availableDays:dates('availableDays'),muayDays,...(Object.keys(muayEffort).length?{muayEffort}:{})};
   }
+  function weeklyMusclePanel(preview,asOf,weekStart,recovery){
+    const H=window.ForjaMuscleHistory;
+    if(!H?.analyze||!BALANCE?.TARGETS)return '';
+    const analyze=(days,strengthSessions=state.sessions)=>H.analyze({today:asOf,days,strengthSessions});
+    const planned=preview.rows.map(row=>{
+      const direct=Object.create(null);
+      for(const ex of currentExercises(row.blockId,row.date)){
+        const sets=seedSets(ex).filter(s=>!s.warmup).length;
+        for(const id of ANATOMY?.describe(ex.id)?.main||[])direct[id]=(direct[id]||0)+sets;
+      }
+      return {id:row.blockId,direct,review:row.muay||Boolean(row.reasons?.length)};
+    });
+    const week=analyze(7,state.sessions.filter(s=>s.day>=weekStart&&s.day<=asOf));
+    const previous=[21,14,7].map(n=>H.analyze({days:7,strengthSessions:state.sessions,
+      today:new Date(Date.parse(asOf+'T12:00:00Z')-n*86400000).toISOString().slice(0,10)}));
+    const report=window.ForjaWeeklyPlanner.muscleReview({previous,month:analyze(30),recent:analyze(7),
+      week,targets:BALANCE.TARGETS,planned,asOf,caution:recovery.rest||Number(maxKneePain())>0||
+        recovery.checkin?.fatigue==='moderada'||preview.protectedDays.length>0});
+    if(report.status==='insufficient_history')
+      return '<p class="small muted" data-muscle-status>Histórico insuficiente para comparar grupos. São necessárias 3 sessões em 30 dias, cobertura de pelo menos 80% e séries por lado completas.</p>';
+    if(!report.rows.length)return '<p class="small muted" data-muscle-status>Nenhum grupo sinalizado pelos critérios de baixo volume direto.</p>';
+    const item=r=>`<div class="mt-12" data-volume-region="${esc(r.id)}"><strong>${esc(r.label)}</strong>
+      <div class="small muted">7 dias · ${r.direct7} diretas e ${r.indirect7} indiretas<br>30 dias · ${r.direct30} diretas</div>
+      ${r.trend?'<div class="small">Diretas por semana · '+r.trend.concat(r.direct7).join(' → ')+'</div>':''}
+      <div class="small">${weekStart<=asOf?'Semana · '+r.weekDirect+' diretas feitas · ':''}${r.projected?r.projected+' previstas em '+esc(r.blocks.join(', ')):'Sem séries diretas previstas'}</div>
+      ${r.review?'<small>Rever recuperação antes de ajustar.</small>':''}</div>`;
+    const rows=report.rows;
+    return `<details class="plan-library-accordion" data-muscle-review>
+      <summary>Volume direto baixo ou em queda · ${rows.length}</summary>
+      <p class="small muted">Grupos com pouco trabalho direto em 30 dias e nenhum em 7 dias, ou com menos séries nos últimos 7 dias que em cada uma das 3 semanas anteriores. A participação indireta conta à parte. A prévia não indica que você deva aumentar o volume.</p>
+      ${rows.slice(0,3).map(item).join('')}
+      ${rows.length>3?'<details class="mt-12"><summary>Ver outros grupos ('+(rows.length-3)+')</summary>'+rows.slice(3).map(item).join('')+'</details>':''}
+      </details>`;
+  }
+
   function previewAvailability(btn){
     const root=btn.closest('details'),panel=root.querySelector('[data-week]:not([hidden])');
     const output=root.querySelector('[data-week-preview]');
@@ -1540,6 +1575,8 @@
     if(preview.unplacedIds.length)lines.push('Sem data nesta semana · '+preview.unplacedIds.join(', '));
     lines.push('A simulação não altera a ficha nem a fila.');
     output.textContent=lines.join('\n');
+    const panelHTML=weeklyMusclePanel(preview,asOf,weekStart,recovery);
+    if(panelHTML)output.insertAdjacentHTML('beforeend','<div style="white-space:normal">'+panelHTML+'</div>');
     output.scrollIntoView({block:'nearest'});
   }
 
