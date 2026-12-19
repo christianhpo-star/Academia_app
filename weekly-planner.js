@@ -94,6 +94,26 @@
     if(candidate.status!=='review_template')return result('invalid_temporary');
     return {...candidate,source:'temporary',through:temp.end};
   }
-  root.ForjaWeeklyPlanner={previewTemplate,previewWeek,previewForDay};
+  function weekDates(date,offset=0){
+    if(!day(date)||![0,1].includes(offset))return [];
+    const monday=shift(date,7*offset-(new Date(date+'T12:00:00Z').getUTCDay()+6)%7);
+    return Array.from({length:7},(_,i)=>shift(monday,i));
+  }
+  function validAvailability(weeks){
+    return object(weeks)&&Object.keys(weeks).length<=1040&&Object.entries(weeks).every(([start,w])=>{
+      const days=weekDates(start);
+      return days[0]===start&&object(w)&&Object.keys(w).length===2&&
+        [w.availableDays,w.muayDays].every(a=>Array.isArray(a)&&a.length<=7&&unique(a)&&a.every(d=>days.includes(d)));
+    });
+  }
+  function mergeAvailability(local={},incoming={}){
+    if(!validAvailability(local)||!validAvailability(incoming))return null;
+    const weeks={...incoming,...local};
+    if(!validAvailability(weeks))return null;
+    const conflict=Object.keys(local).some(k=>incoming[k]&&['availableDays','muayDays'].some(field=>
+      [...local[k][field]].sort().join()!==[...incoming[k][field]].sort().join()));
+    return {weeks,conflict};
+  }
+  root.ForjaWeeklyPlanner={weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);

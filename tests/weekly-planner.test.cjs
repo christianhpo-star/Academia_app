@@ -75,3 +75,27 @@ test('no alias to original blocks or exercise lists; absence uses base',()=>{
   const r=resolve({temporary:null});assert.equal(r.source,'base');r.blocks.pop();
   assert.deepEqual(context,before);
 });
+
+test('FA3.2 civil Monday to Sunday across year and leap day',()=>{
+  const days=P.weekDates('2027-01-03');
+  assert.deepEqual([days[0],days[6],P.weekDates('2027-01-03',1)[0]],['2026-12-28','2027-01-03','2027-01-04']);
+  assert.equal(P.weekDates('2028-02-29')[1],'2028-02-29');
+  assert.deepEqual(P.weekDates('2027-02-29'),[]);
+});
+test('FA3.2 shared days, empty week, bad dates and duplicates',()=>{
+  const date='2026-12-28';
+  const check=(availableDays,muayDays=[])=>P.validAvailability({[date]:{availableDays,muayDays}});
+  assert.ok(check([date],[date]));
+  assert.ok(check([]));
+  assert.ok(!check([date,date]));
+  assert.ok(!check([],['2027-01-04']));
+  assert.ok(!check(null));
+  assert.ok(!P.validAvailability({'2026-12-29':{availableDays:[],muayDays:[]}}));
+});
+test('FA3.2 backup union keeps local choices and reports conflicts',()=>{
+  const a='2026-12-28',b='2027-01-04';
+  const empty={availableDays:[],muayDays:[]},local={[a]:{availableDays:[a],muayDays:[]}};
+  assert.deepEqual(P.mergeAvailability(local,{[a]:empty,[b]:empty}),{conflict:true,weeks:{...local,[b]:empty}});
+  assert.equal(P.mergeAvailability(local,local).conflict,false);
+  assert.equal(P.mergeAvailability(local,{[a]:null}),null);
+});

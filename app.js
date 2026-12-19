@@ -138,6 +138,7 @@
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
       value.exercises.every(validExercise) &&
+      (!Object.hasOwn(value,'weeklyAvailability')||window.ForjaWeeklyPlanner?.validAvailability(value.weeklyAvailability)) &&
       (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
   }
   // Atualiza somente exercícios que ainda conservam a configuração original.
@@ -1434,6 +1435,62 @@
     notify('Posição '+(index+1)+' de '+rows.length+'. Salve para confirmar.');
   }
 
+  function availabilitySummary(w){
+    if(!w)return 'Definir dias';
+    const both=w.availableDays.filter(d=>w.muayDays.includes(d)).length;
+    return 'Musculação '+w.availableDays.length+' · Muay Thai '+w.muayDays.length+
+      (both?' · '+both+(both===1?' dia em comum':' dias em comum'):'');
+  }
+  function renderAvailability(){
+    const planner=window.ForjaWeeklyPlanner;
+    if(!planner?.weekDates)return '';
+    const date=today(),weeks=state.weeklyAvailability||{};
+    const labels=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+    const panels=[0,1].map(offset=>{
+      const days=planner.weekDates(date,offset),start=days[0],w=weeks[start];
+      const column=(field,name)=>days.map((d,i)=>
+        `<label><input type="checkbox" data-sport="${field}" value="${d}" aria-label="${name}, ${labels[i]} ${dateBR(d)}" ${w?.[field].includes(d)?'checked':''}></label>`);
+      const gym=column('availableDays','Musculação'),muay=column('muayDays','Muay Thai');
+      return `<div data-week="${start}" ${offset?'hidden':''}>
+        <div class="availability-grid"><span>Dia</span><span>Musculação</span><span>Muay Thai</span>
+        ${days.map((d,i)=>`<span>${labels[i]} ${dateBR(d).slice(0,5)}</span>${gym[i]}${muay[i]}`).join('')}</div>
+        <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
+    });
+    return `<details id="weekly-availability" class="plan-library-accordion">
+      <summary>Disponibilidade semanal</summary>
+      <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
+        const dates=planner.weekDates(date,i);
+        return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
+      }).join('')}</select>
+      ${panels.join('')}
+      <p class="small muted">Marque as duas modalidades no mesmo dia se quiser. A ficha permanece igual.</p>
+      <button type="button" class="secondary full" data-action="save-availability">Salvar disponibilidade</button></details>`;
+  }
+  function readAvailability(panel){
+    const dates=field=>Array.from(panel.querySelectorAll('[data-sport="'+field+'"]:checked'),el=>el.value);
+    return {availableDays:dates('availableDays'),muayDays:dates('muayDays')};
+  }
+  function saveAvailability(btn){
+    const panels=Array.from(btn.closest('details').querySelectorAll('[data-week]'));
+    const changed=panels.filter(p=>p.dataset.edited||(!p.hidden&&!state.weeklyAvailability?.[p.dataset.week]));
+    if(!changed.length)return notify('Disponibilidade já salva.');
+    const updates=Object.fromEntries(changed.map(p=>[p.dataset.week,readAvailability(p)]));
+    const weeks={...state.weeklyAvailability,...updates};
+    if(!window.ForjaWeeklyPlanner.validAvailability(weeks))return notify('Confira os dias selecionados.');
+    if(!confirm(changed.map(p=>dateBR(p.dataset.week)+' · '+availabilitySummary(updates[p.dataset.week])).join('\n')+'\nSalvar disponibilidade?'))return;
+    const snap=ensureUniSnap();
+    if(!snap.ok||JSON.stringify(snap.state.weeklyAvailability)!==JSON.stringify(state.weeklyAvailability))
+      return notify('Não foi possível confirmar os dados. Reabra o FORJA.');
+    const result=uniStorage.saveOtherState(snap.raw,{...snap.state,weeklyAvailability:weeks});
+    if(!result.ok)return notify('Não foi possível salvar a disponibilidade. Tente novamente.');
+    const after=uniStorage.snapshot();
+    if(!after.ok||JSON.stringify(after.state.weeklyAvailability)!==JSON.stringify(weeks))
+      return notify('Gravação não confirmada. Reabra o FORJA.');
+    state.weeklyAvailability=after.state.weeklyAvailability;
+    changed.forEach(p=>{delete p.dataset.edited;p.querySelector('p').textContent=availabilitySummary(weeks[p.dataset.week]);});
+    notify('Disponibilidade salva.');
+  }
+
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
     const hasLib=Object.hasOwn(state,'planLibrary');
@@ -1464,6 +1521,7 @@
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
+      ${renderAvailability()}
       <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
         <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
@@ -3219,6 +3277,7 @@
     if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
     return {
       ...incoming,...current,
+      ...(incoming.weeklyAvailability||current.weeklyAvailability?{weeklyAvailability:{...incoming.weeklyAvailability,...current.weeklyAvailability}}:{}),
       version:Math.max(current.version||1,incoming.version||1),
       ...(mergedPlanLib.planLibrary!==undefined?{planLibrary:mergedPlanLib.planLibrary}:{}),
       settings:current.settings.goalMode===undefined&&current.settings.startWeight===null&&current.settings.targetWeight===null&&current.settings.goalDate===null?
@@ -3287,6 +3346,11 @@
       // Merge helpers can retain nested references, so clone the candidate before
       // migrations. Failure cannot mutate the currently loaded records.
       const mergedEx=[...state.exercises,...parsed.exercises.filter(e=>!state.exercises.some(x=>x.id===e.id))];
+      if(hasCurrent&&(parsed.weeklyAvailability||state.weeklyAvailability)){
+        const merged=window.ForjaWeeklyPlanner.mergeAvailability(state.weeklyAvailability,parsed.weeklyAvailability);
+        if(!merged)throw new Error('Disponibilidade semanal inválida.');
+        if(merged.conflict&&!confirm('Há semanas com dias diferentes no backup. Manter os dias deste aparelho e importar as demais semanas?'))return;
+      }
       const libMerge=hasCurrent&&planStoreAPI?planStoreAPI.mergePlanLibrary(state,parsed,mergedEx):null;
       if(libMerge&&!libMerge.ok)throw new Error('Biblioteca de fichas incompatível.');
       if(libMerge?.conflict && !confirm('O backup contém uma configuração diferente de fichas habitual/temporária. Manter a configuração atual deste aparelho e importar os demais registros?'))return;
@@ -3361,6 +3425,7 @@
       }
       return;
     }
+    if(action==='save-availability')return saveAvailability(btn);
     if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
       ui.tab='progress';ui.evolutionView='training';ui.evolutionVolumeDays=30;
@@ -4249,6 +4314,16 @@
     const map=document.querySelector('#body-explorer .body-floating-map'),next=fragment.content.querySelector('.body-floating-map');
     if(map&&next)map.replaceWith(next);
     const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
+  });
+  screen.addEventListener('change',event=>{
+    const el=event.target,root=el.closest('#weekly-availability');
+    if(!root)return;
+    if(el.matches('[data-choose-week]'))root.querySelectorAll('[data-week]').forEach(p=>p.hidden=p.dataset.week!==el.value);
+    if(el.matches('[data-sport]')){
+      const panel=el.closest('[data-week]');
+      panel.dataset.edited='true';
+      panel.querySelector('p').textContent=availabilitySummary(readAvailability(panel));
+    }
   });
   screen.addEventListener('change',event=>{
     if(event.target.matches('[data-hc3-file]')){healthSessionUI?.handleFile(event.target);return;}
