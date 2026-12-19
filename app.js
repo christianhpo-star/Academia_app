@@ -503,10 +503,11 @@
     }
     catch (err) { notify('Armazenamento indisponível. Exporte um backup antes de sair.'); return false; }
   }
-  function notify(message) {
+  function notify(message,trainingConfirmation=false) {
     const el = document.getElementById('toast');
+    el.classList.toggle('training-confirmation',trainingConfirmation===true);
     el.textContent = message; el.hidden = false;
-    clearTimeout(toastTimeout); toastTimeout = setTimeout(()=>{el.hidden=true;},4800);
+    clearTimeout(toastTimeout); toastTimeout = setTimeout(()=>{el.hidden=true;},trainingConfirmation===true?2200:4800);
   }
   const planFor = id => id===FREE.PLAN_ID?
     {id:FREE.PLAN_ID,title:'Treino livre',subtitle:'Exercícios avulsos, sem alterar a sequência A/B/C/D.',type:'free'}:
@@ -1533,7 +1534,7 @@
     if(!after.ok||JSON.stringify(after.state.weeklyAdjustments)!==JSON.stringify(next.weeklyAdjustments))
       return notify('Gravação não confirmada. Reabra o FORJA.');
     state=after.state;weeklyChoices=[];render();
-    notify(change?'Ajuste salvo para as datas confirmadas.':'Ajuste desfeito. Histórico preservado.');
+    notify(change?'Ajuste salvo':'Ajuste desfeito',true);
   }
   function decideWeekly(btn){
     if(btn.dataset.action==='undo-weekly'){
@@ -1718,7 +1719,7 @@
   function saveAvailability(btn){
     const panels=Array.from(btn.closest('details').querySelectorAll('[data-week]'));
     const changed=panels.filter(p=>p.dataset.edited||(!p.hidden&&!state.weeklyAvailability?.[p.dataset.week]));
-    if(!changed.length)return notify('Disponibilidade já salva.');
+    if(!changed.length)return notify('Disponibilidade já salva',true);
     const updates=Object.fromEntries(changed.map(p=>[p.dataset.week,readAvailability(p)]));
     const weeks={...state.weeklyAvailability,...updates};
     if(!window.ForjaWeeklyPlanner.validAvailability(weeks))return notify('Confira os dias selecionados.');
@@ -1733,7 +1734,7 @@
       return notify('Gravação não confirmada. Reabra o FORJA.');
     state.weeklyAvailability=after.state.weeklyAvailability;
     changed.forEach(p=>{delete p.dataset.edited;p.querySelector('p').textContent=availabilitySummary(weeks[p.dataset.week]);});
-    notify('Disponibilidade salva.');
+    notify('Disponibilidade salva',true);
   }
 
   function renderPlans() {
@@ -4484,7 +4485,7 @@
       }
       const res=planStoreAPI.save(uniStorage,snap.raw,nextLib,true);
       if(!res.ok)return notify('Não foi possível salvar a ficha ('+res.error+').');
-      state=uniStorage.snapshot().state;render();notify('Ficha atualizada com segurança.');return;
+      state=uniStorage.snapshot().state;render();notify('Ficha salva',true);return;
     }
     else if(action==='reset'){
       if(confirm('Apagar permanentemente todos os registros deste aparelho? Exporte um backup antes de continuar.')){
@@ -4532,6 +4533,11 @@
     if(event.target.matches?.('.muscle-map-side-records'))ui.evolutionMuscleSideOpen=event.target.open;
     if(event.target.matches?.('.muscle-map-method'))ui.evolutionMuscleMethodOpen=event.target.open;
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
+  },true);
+  // Dismiss only a previous successful save when starting another action.
+  document.addEventListener('click',()=>{
+    const previous=document.querySelector('#toast.training-confirmation:not([hidden])');
+    if(previous)previous.hidden=true;
   },true);
   screen.addEventListener('click',event=>{
     const fullSummary=event.target.closest('.full-exercise-fold > summary,.workout-fold > summary,.focus-exercise-tools > summary');

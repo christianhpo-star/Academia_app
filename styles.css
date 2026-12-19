@@ -3160,3 +3160,5 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 #fa2-plan-library [data-order-id] label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
 #fa2-plan-library [data-fa2-temp-ex]{flex:none;width:22px;height:22px;min-height:0;accent-color:var(--lime)}
 #fa2-plan-library [data-temp-search]{min-width:0;min-height:44px;width:100%}
+#toast.training-confirmation{top:calc(6px + env(safe-area-inset-top));bottom:auto;padding:8px 12px;max-width:calc(100vw - 116px);pointer-events:none;text-align:center}
+@media(max-width:600px){body:has(#toast.training-confirmation:not([hidden])) .topbar .brandcopy{visibility:hidden}}

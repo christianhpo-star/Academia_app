@@ -39,7 +39,7 @@ def prepare(out):
     old=out/'before'
     shutil.copytree(web,android)
     shutil.copytree(web,old)
-    for path in ('app.js','styles.css'):
+    for path in ('app.js','styles.css','consultive-ui.js'):
         (old/path).write_bytes(git(ROOT,'show',BEFORE+':'+path))
     recipe=json.loads(git(ROOT,'show',NATIVE+':native/android-1.0.1/patches.json'))['patches']
     assert set(recipe)==OVERLAY
@@ -115,12 +115,20 @@ def check(browser,folder,platform,width,height):
     if platform=='before':
         ctx.close()
         return m
+    assert p.evaluate('''() => {
+      const t=document.querySelector('#toast').getBoundingClientRect();
+      return [...document.querySelectorAll('#screen button,#screen summary')].every(el=>{
+        const r=el.getBoundingClientRect();
+        return !r.width || r.top>=t.bottom || r.bottom<=t.top;
+      });
+    }''')
     assert m['visible'] and m['bottom']<=m['limit'],m
     assert not p.locator('#weekly-availability[open],#plan-editor[open],#fa2-plan-library[open]').count()
     tap('#weekly-availability > summary')
     tap('[data-sport=availableDays][value="2026-12-28"]')
     tap('[data-action=preview-availability]')
     assert 'Bloco A' in p.locator('[data-week-preview]').inner_text()
+    assert p.locator('#toast').is_hidden()
     measure('week')
     tap('#weekly-availability > summary')
     p.evaluate('window.scrollTo({top:0,behavior:"instant"})')
@@ -131,6 +139,11 @@ def check(browser,folder,platform,width,height):
     measure('full')
     tap('[data-action=focus-toggle]')
     p.wait_for_selector('.focused-exercise-card')
+    assert p.locator('#toast').is_hidden()
+    assert p.locator('[data-action=finish]').evaluate('''el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }''')
     measure('focused')
     saved=snap(p)['draft']['draft']
     if platform=='android':

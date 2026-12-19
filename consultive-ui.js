@@ -72,9 +72,9 @@
     const heu = rx && rx.heuristic;
     const ev = rx && rx.evidence;
 
-    return `<details class="plan-exercises cp4-assistant" id="cp4-assistant" ${uiState.open ? 'open' : ''}>
-      <summary data-cp4-action="toggle-open"><span>Assistente consultivo (CP3/CP4)</span><small>Sem autoaplicar · preserva ficha atual</small></summary>
-      <div class="cp4-body">
+    return `<details class="plan-exercises cp4-assistant plan-library-accordion" id="cp4-assistant" ${uiState.open ? 'open' : ''}>
+      <summary data-cp4-action="toggle-open"><span>Assistente de treino</span></summary>
+      <div class="cp4-body"><small>Assistente consultivo (CP3/CP4) · Preserva a ficha atual.</small>
         <div class="cp4-grid">
           <label>Objetivo
             <select data-cp4-field="goal">
