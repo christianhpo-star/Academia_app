@@ -99,3 +99,43 @@ test('FA3.2 backup union keeps local choices and reports conflicts',()=>{
   assert.equal(P.mergeAvailability(local,local).conflict,false);
   assert.equal(P.mergeAvailability(local,{[a]:null}),null);
 });
+
+const [mon,tue,wed,thu]=P.weekDates('2026-12-28');
+const simulate=(extra={})=>P.suggestWeek({
+  weekStart:mon,asOf:mon,availability:{availableDays:[mon,tue,wed],muayDays:[mon]},
+  queue:{pending:['A','C'],id:'A'},blocksByDay:{[mon]:['A','C'],[tue]:['A','C'],[wed]:['A','C']},...extra
+});
+test('FA3.3 prefers separate dates and never writes a schedule',()=>{
+  const input={queue:{pending:['C','A'],id:'A'}};
+  const r=simulate(input);
+  assert.deepEqual(r.rows.map(x=>[x.date,x.blockId]),[[tue,'A'],[wed,'C']]);
+  assert.equal(r.autoApply,false);
+  assert.deepEqual(input.queue.pending,['C','A']);
+});
+test('FA3.3 honors a temporary block that expires before the last slot',()=>{
+  const r=simulate({blocksByDay:{[tue]:['A','C'],[wed]:['A']}});
+  assert.deepEqual(r.rows.map(x=>x.blockId),['C','A']);
+});
+test('FA3.3 keeps today recommendation and flags necessary shared days',()=>{
+  const r=simulate({queue:{pending:['C','A'],id:'A'},availability:{availableDays:[mon,tue],muayDays:[mon]}});
+  assert.deepEqual(r.rows[0],{date:mon,blockId:'A',muay:true});
+  assert.equal(r.rows.length,2);
+});
+test('FA3.3 no past, occupied, rest or absent block assignments',()=>{
+  const r=simulate({asOf:tue,occupied:[wed],queue:{pending:['C'],rest:true}});
+  assert.deepEqual(r.rows,[]);
+  assert.deepEqual(r.unplacedIds,['C']);
+  assert.deepEqual(simulate({blocksByDay:{}}).rows,[]);
+  assert.deepEqual(simulate({availability:{availableDays:[],muayDays:[mon]}}).rows,[]);
+});
+test('FA3.3 draft and side review pause simulation',()=>{
+  assert.equal(simulate({hasDraft:true}).status,'preserve_draft');
+  assert.equal(simulate({queue:{sideReviewRequired:true}}).status,'review_sides');
+});
+test('FA3.3 upcoming week uses only pending blocks, once per block',()=>{
+  const next='2027-01-04';
+  const r=simulate({weekStart:next,queue:{pending:['C']},blocksByDay:{[next]:['A','C']},
+    availability:{availableDays:[next],muayDays:[]}});
+  assert.deepEqual(r.rows,[{date:next,blockId:'C',muay:false}]);
+  assert.equal(simulate({weekStart:thu}).status,'invalid_week');
+});

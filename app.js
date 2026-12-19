@@ -1464,12 +1464,50 @@
       }).join('')}</select>
       ${panels.join('')}
       <p class="small muted">Marque as duas modalidades no mesmo dia se quiser. A ficha permanece igual.</p>
-      <button type="button" class="secondary full" data-action="save-availability">Salvar disponibilidade</button></details>`;
+      <button type="button" class="secondary full" data-action="save-availability">Salvar disponibilidade</button>
+      <button type="button" class="secondary full mt-8" data-action="preview-availability">Simular distribuição</button>
+      <div class="small mt-12" style="white-space:pre-line;line-height:1.65" data-week-preview aria-live="polite" hidden></div></details>`;
   }
   function readAvailability(panel){
     const dates=field=>Array.from(panel.querySelectorAll('[data-sport="'+field+'"]:checked'),el=>el.value);
     return {availableDays:dates('availableDays'),muayDays:dates('muayDays')};
   }
+  function previewAvailability(btn){
+    const root=btn.closest('details'),panel=root.querySelector('[data-week]:not([hidden])');
+    const output=root.querySelector('[data-week-preview]');
+    const asOf=today(),weekStart=panel.dataset.week,availability=readAvailability(panel);
+    const queue=getNext(),occupied=state.sessions.filter(s=>E.sessionActivity(s).performed)
+      .map(s=>{
+        if(s.day)return s.day;
+        const d=new Date(s.timestamp);
+        return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+      });
+    const blocksByDay=Object.fromEntries(availability.availableDays.map(d=>
+      [d,DATA.rotation.filter(id=>currentExercises(id,d).length>0)]));
+    const preview=window.ForjaWeeklyPlanner.suggestWeek({weekStart,asOf,availability,queue,
+      occupied,blocksByDay,hasDraft:Boolean(ui.draft)});
+    const labels=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    const messages={preserve_draft:'Retome o treino em andamento antes de simular a semana.',
+      review_sides:'Revise os registros por lado antes de simular.',invalid_week:'Reabra a tela para atualizar as datas.'};
+    output.hidden=false;
+    if(preview.status!=='review_week'){output.textContent=messages[preview.status];return;}
+    const lines=['Prévia da rodada atual · '+dateBR(weekStart)];
+    if(weekStart>asOf)lines.push('Simulação independente com os blocos pendentes de hoje.');
+    if(!availability.availableDays.length)lines.push('Marque os dias de musculação para distribuir os blocos.');
+    if(availability.availableDays.includes(asOf)){
+      if(occupied.includes(asOf))lines.push('Hoje · treino já registrado');
+      else if(queue.rest)lines.push('Hoje · descanso sugerido');
+    }
+    for(const {date,blockId,muay} of preview.rows){
+      lines.push(labels[new Date(date+'T12:00:00Z').getUTCDay()]+' '+dateBR(date).slice(0,5)+
+        ' · Bloco '+blockId+(muay?' · Muay Thai no mesmo dia':''));
+    }
+    if(preview.unplacedIds.length)lines.push('Sem data nesta semana · '+preview.unplacedIds.join(', '));
+    lines.push('A simulação não altera a ficha nem a fila.');
+    output.textContent=lines.join('\n');
+    output.scrollIntoView({block:'nearest'});
+  }
+
   function saveAvailability(btn){
     const panels=Array.from(btn.closest('details').querySelectorAll('[data-week]'));
     const changed=panels.filter(p=>p.dataset.edited||(!p.hidden&&!state.weeklyAvailability?.[p.dataset.week]));
@@ -3425,6 +3463,7 @@
       }
       return;
     }
+    if(action==='preview-availability')return previewAvailability(btn);
     if(action==='save-availability')return saveAvailability(btn);
     if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
@@ -4318,6 +4357,7 @@
   screen.addEventListener('change',event=>{
     const el=event.target,root=el.closest('#weekly-availability');
     if(!root)return;
+    root.querySelector('[data-week-preview]').hidden=true;
     if(el.matches('[data-choose-week]'))root.querySelectorAll('[data-week]').forEach(p=>p.hidden=p.dataset.week!==el.value);
     if(el.matches('[data-sport]')){
       const panel=el.closest('[data-week]');

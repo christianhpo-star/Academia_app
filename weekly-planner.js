@@ -114,6 +114,44 @@
       [...local[k][field]].sort().join()!==[...incoming[k][field]].sort().join()));
     return {weeks,conflict};
   }
-  root.ForjaWeeklyPlanner={weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
+  // Simulate one pending round. Never infer a missed session from an empty date.
+  function suggestWeek({weekStart,asOf,availability,queue,hasDraft,occupied=[],blocksByDay}){
+    if(!day(asOf)||![weekDates(asOf)[0],weekDates(asOf,1)[0]].includes(weekStart)||
+       !validAvailability({[weekStart]:availability})||!object(queue))return result('invalid_week');
+    if(hasDraft)return result('preserve_draft');
+    if(queue.sideReviewRequired)return result('review_sides');
+    if(!Array.isArray(queue.pending)||queue.pending.length>7||!unique(queue.pending)||
+       !Array.isArray(occupied)||!object(blocksByDay))return result('invalid_week');
+    const {availableDays,muayDays}=availability;
+    const pending=queue.pending.slice();
+    const dates=weekDates(weekStart).filter(d=>d>=asOf&&availableDays.includes(d)&&
+      !occupied.includes(d)&&!(d===asOf&&queue.rest));
+    if(queue.id&&pending.includes(queue.id)&&dates.includes(asOf))
+      pending.unshift(...pending.splice(pending.indexOf(queue.id),1));
+    // At most 7 dates x 128 masks. Maximize placed blocks, then minimize
+    // shared days. Iteration order breaks ties by earlier date and queue order.
+    const memo=new Map();
+    function best(i,mask){
+      if(i===dates.length)return {rows:[],shared:0};
+      const key=i*128+mask;
+      if(memo.has(key))return memo.get(key);
+      const date=dates[i],muay=muayDays.includes(date);
+      let winner=null;
+      for(let j=0;j<=pending.length;j++){
+        const blockId=pending[j];
+        if(blockId&&((mask&(1<<j))||!blocksByDay[date]?.includes(blockId)||
+           (date===asOf&&queue.id&&blockId!==queue.id)))continue;
+        const tail=best(i+1,blockId?mask|(1<<j):mask);
+        const option=blockId?{rows:[{date,blockId,muay},...tail.rows],shared:tail.shared+Number(muay)}:tail;
+        if(!winner||option.rows.length>winner.rows.length||
+          (option.rows.length===winner.rows.length&&option.shared<winner.shared))winner=option;
+      }
+      memo.set(key,winner);
+      return winner;
+    }
+    const {rows}=best(0,0);
+    return result('review_week',{rows,unplacedIds:pending.filter(id=>!rows.some(r=>r.blockId===id))});
+  }
+  root.ForjaWeeklyPlanner={suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);
