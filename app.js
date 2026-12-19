@@ -1478,7 +1478,7 @@
         return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
       }).join('')}</select>
       ${panels.join('')}
-      <p class="small muted">Marque as duas modalidades no mesmo dia se quiser. A ficha permanece igual.</p>
+      <p class="small muted">Você pode marcar as duas modalidades no mesmo dia.</p>
       <button type="button" class="secondary full" data-action="save-availability">Salvar disponibilidade</button>
       <button type="button" class="secondary full mt-8" data-action="preview-availability">Simular distribuição</button>
       <div class="small mt-12" style="white-space:pre-line;line-height:1.65" data-week-preview aria-live="polite" hidden></div></details>`;
@@ -1760,9 +1760,9 @@
         <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span><h1>${esc(p.title)}</h1></div>
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
         ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
-        ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p>`:''}
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
         <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
+        ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
@@ -1791,13 +1791,14 @@
         const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
         const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
         return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
-          '<p class="small muted">Salve a composição habitual ou defina uma ficha temporária por período sem alterar histórico, séries, cargas ou o cadastro habitual.</p>'+
+          '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
           '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
           (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
           (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
           '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
           '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
           '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
+          '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
           orderRows(ordered,tempChecked)+
           '</div></div>'+
           '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
@@ -4556,6 +4557,13 @@
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('input',event=>{
+    if(event.target.matches('[data-temp-search]')){
+      const fold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      const query=fold(event.target.value);
+      for(const row of event.target.parentElement.querySelectorAll('[data-order-id]'))
+        row.hidden=!fold(row.querySelector('label').textContent).includes(query);
+      return;
+    }
     const input=event.target.closest('[data-body-sim-field]');
     if(!input||!ui.bodyExploreSimOpen||ui.bodyExploreDate)return;
     const id=input.dataset.bodySimField,value=Number(input.value);
