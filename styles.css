@@ -1269,17 +1269,17 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 @media(max-width:350px){.plan-exercise-item{gap:6px;padding:9px 6px}.plan-exercise-detail h3{font-size:12px}.workout-list-heading .button-inline{font-size:10px}}
 
 /* UX43: organize the editable training list behind one deliberate disclosure. */
-.plan-editor-accordion{padding:0 12px 12px;border:1px solid #53504f;background:var(--card);border-radius:15px;margin:12px 0}
-.plan-editor-accordion>summary{display:flex;align-items:center;gap:8px;min-height:54px;cursor:pointer;list-style:none;font-size:14px;font-weight:800;color:var(--text)}
-.plan-editor-accordion>summary::-webkit-details-marker{display:none}
-.plan-editor-accordion>summary small{font-size:11px;color:var(--muted);font-weight:650;margin-left:auto}
-.plan-editor-accordion>summary:after{content:'⌄';color:var(--lime);font-size:19px;line-height:1;transition:transform .15s}
-.plan-editor-accordion[open]>summary:after{transform:rotate(180deg)}
-.plan-editor-accordion .plan-exercises-list{padding-top:9px;border-top:1px solid var(--line)}
-.plan-editor-accordion .plan-editor-actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:12px 0 0}
-.plan-editor-accordion .plan-editor-actions .secondary{min-height:44px;font-size:12px}
-@media(max-width:360px){.plan-editor-accordion{padding-left:9px;padding-right:9px}.plan-editor-accordion>summary small{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.plan-editor-accordion>summary:after{transition:none}}
+:is(.plan-editor-accordion,.plan-library-accordion){padding:0 12px 12px;border:1px solid #53504f;background:var(--card);border-radius:15px;margin:12px 0}
+:is(.plan-editor-accordion,.plan-library-accordion)>summary{display:flex;align-items:center;gap:8px;min-height:54px;cursor:pointer;list-style:none;font-size:14px;font-weight:800;color:var(--text)}
+:is(.plan-editor-accordion,.plan-library-accordion)>summary::-webkit-details-marker{display:none}
+:is(.plan-editor-accordion,.plan-library-accordion)>summary small{font-size:11px;color:var(--muted);font-weight:650;margin-left:auto}
+:is(.plan-editor-accordion,.plan-library-accordion)>summary:after{content:'⌄';color:var(--lime);font-size:19px;line-height:1;transition:transform .15s}
+:is(.plan-editor-accordion,.plan-library-accordion)[open]>summary:after{transform:rotate(180deg)}
+:is(.plan-editor-accordion,.plan-library-accordion) .plan-exercises-list{padding-top:9px;border-top:1px solid var(--line)}
+:is(.plan-editor-accordion,.plan-library-accordion) .plan-editor-actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:12px 0 0}
+:is(.plan-editor-accordion,.plan-library-accordion) .plan-editor-actions .secondary{min-height:44px;font-size:12px}
+@media(max-width:360px){:is(.plan-editor-accordion,.plan-library-accordion){padding-left:9px;padding-right:9px}:is(.plan-editor-accordion,.plan-library-accordion)>summary small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){:is(.plan-editor-accordion,.plan-library-accordion)>summary:after{transition:none}}
 
 
 /* Optional meal-plan suggestions: compact cards within the existing diary, no nested scroll. */
@@ -2768,7 +2768,7 @@ html:has(.nd-editor[open]){overflow:hidden}
 .science-choice{display:grid;gap:5px;padding:12px}.science-choice h2{font-size:15px;margin:0}.science-choice p{margin:0;line-height:1.45}.science-choice-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #4d4a49;min-width:0}.science-choice-row>div{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.science-choice-row strong{font-size:13px;line-height:1.4}.science-choice-row small{font-size:12px;color:var(--muted);line-height:1.4}.science-choice-row button{flex:0 0 auto;min-height:44px;padding:6px 9px;font-size:12px}.science-current{font-size:12px;color:var(--muted)}.science-clarification{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0}.science-clarification strong{color:var(--text)}.science-plan-review{margin:8px 0;background:transparent}.science-plan-item{border-top:1px solid #4d4a49;padding:9px 0;min-width:0}.science-plan-item>strong{font-size:14px}.science-plan-item>.science-decision{color:var(--muted);font-size:12px;margin:3px 0 6px}
 
 /* science13: useful inline guidance, not a second review list. */
-.science-inline-hint{display:flex;align-items:flex-start;gap:5px;color:#b6cbdc;font-size:12px;line-height:1.4;margin:5px 0 0;min-width:0;overflow-wrap:anywhere}.science-inline-hint svg{flex:0 0 16px;margin-top:1px;color:var(--blue)}.science-inline-hint span{min-width:0}.plan-exercise-item .science-inline-hint{font-size:12px}.catalog-detail-card .science-inline-hint{margin:0}.science-choice{gap:3px}.science-choice-row{padding:6px 0}.science-choice h2{margin:0}.plan-editor-accordion>summary small{max-width:65%;text-align:right;white-space:normal;line-height:1.3}
+.science-inline-hint{display:flex;align-items:flex-start;gap:5px;color:#b6cbdc;font-size:12px;line-height:1.4;margin:5px 0 0;min-width:0;overflow-wrap:anywhere}.science-inline-hint svg{flex:0 0 16px;margin-top:1px;color:var(--blue)}.science-inline-hint span{min-width:0}.plan-exercise-item .science-inline-hint{font-size:12px}.catalog-detail-card .science-inline-hint{margin:0}.science-choice{gap:3px}.science-choice-row{padding:6px 0}.science-choice h2{margin:0}:is(.plan-editor-accordion,.plan-library-accordion)>summary small{max-width:65%;text-align:right;white-space:normal;line-height:1.3}
 
 /* Meal photo: one existing dialog, local image preview and compact review. */
 .nd-simple .nd-meal-top:has(.nd-photo-card-button){grid-template-columns:36px minmax(0,1fr) 44px 44px;gap:5px}
@@ -2870,7 +2870,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
  .app-shell:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) .training-controls{position:static;background:transparent}
  html:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus){scroll-padding-block:12px}
  .focused-series input,.focused-series select{scroll-margin-block:12px}
- .plan-editor-accordion>summary{min-height:44px;overflow-wrap:anywhere}
+ :is(.plan-editor-accordion,.plan-library-accordion)>summary{min-height:44px;overflow-wrap:anywhere}
 }
 @media(max-width:719px) and (max-height:600px){
  .app-shell:has(.workout-execution-header) .training-controls{position:static;background:transparent}

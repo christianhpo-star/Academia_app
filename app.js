@@ -1486,7 +1486,7 @@
         const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
         const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
         const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-        return '<details class="plan-exercises plan-editor-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
+        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
           '<p class="small muted">Salve a composição habitual ou defina uma ficha temporária por período sem alterar histórico, séries, cargas ou o cadastro habitual.</p>'+
           '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
           (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
