@@ -24,8 +24,20 @@ test('renderPlansAssistant produces consultive HTML without mutating plans or go
   const snapshot = JSON.stringify(state);
   const html = UI.renderPlansAssistant(state, { id: 'A', title: 'Costas + bíceps' }, '2026-12-14');
   assert.match(html, /Assistente consultivo \(CP3\/CP4\)/);
-  assert.match(html, /Evidência:/);
-  assert.match(html, /Heurística:/);
+  const cp3 = globalThis.ForjaConsultivePrescription;
+  assert.equal(cp3.prescribe(UI.buildInput(state), null, null, []).status, 'context_pending');
+  assert.doesNotMatch(html, /cp4-dose|Evidência:|Heurística:/);
+  // Exercise the positive rendering contract with an explicitly confirmed
+  // synthetic context. This is not a confirmation path in the application.
+  const original = cp3.prescribe;
+  try {
+    cp3.prescribe = (input, ...args) => original({...input, contextConfirmed:true}, ...args);
+    const confirmed = UI.renderPlansAssistant(state, {id:'A', title:'Costas + bíceps'});
+    assert.match(confirmed, /Evidência:/);
+    assert.match(confirmed, /Heurística:/);
+  } finally {
+    cp3.prescribe = original;
+  }
   assert.match(html, /Preservar ficha atual/);
   assert.equal(JSON.stringify(state), snapshot);
 });

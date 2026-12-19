@@ -179,7 +179,7 @@ test('the period controls use exact 7/30/90 windows and retain a valid selected 
     const quads=regionGroups(svgFrom(html)).find(row=>row['data-muscle']==='quadriceps');
     assert.equal(Number(quads['data-total']),total);
     assert.match(html,/data-selected-muscle="quadriceps"/);
-    if(!total)assert.match(html,/Nenhuma série classificada para esta região nos 7 dias selecionados/);
+    if(!total)assert.match(html,/Nenhuma série completa classificada para esta região nos 7 dias selecionados/);
   }
   const invalid=MAP.render(state,TODAY,{days:365});
   assert.match(invalid,/data-muscle-days="30"/);

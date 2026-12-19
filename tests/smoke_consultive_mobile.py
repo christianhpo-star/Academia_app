@@ -55,13 +55,33 @@ with sync_playwright() as p:
         assistant.locator('summary').click()
         assert assistant.evaluate('el => el.open')
         assistant.locator('[data-cp4-field="goal"]').select_option('strength')
-        assert assistant.locator('.cp4-tag--ev').is_visible()
-        assert assistant.locator('.cp4-tag--heu').is_visible()
+        # Changing a goal alone cannot confirm the required context.
+        assert assistant.locator('.cp4-dose, .cp4-tag--ev, .cp4-tag--heu').count() == 0
+        assert page.evaluate("""() => ForjaConsultivePrescription.prescribe(
+            ForjaConsultiveUI.buildInput({exercises: []}), null, null, []
+        ).status""") == 'context_pending'
         assistant.locator('[data-cp4-action="compare-ex"]').first.click()
         assistant.locator('[data-cp4-action="preserve-plan"]').click()
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'Overflow on Treinos at {width}px'
+        # Separate rendering fixture after the real flow. Keep the real CP3
+        # gates and restore the adapter immediately, even on render failure.
+        page.evaluate("""() => {
+            const cp = ForjaConsultivePrescription, original = cp.prescribe;
+            try {
+                cp.prescribe = (input, ...args) => original({...input, contextConfirmed:true}, ...args);
+                const host = document.createElement('div');
+                host.id = 'confirmed-fixture';
+                host.innerHTML = ForjaConsultiveUI.renderPlansAssistant(
+                    {exercises:[], sessions:[]}, {id:'A', title:'A'});
+                host.querySelector('details').open = true;
+                document.body.replaceChildren(host);
+            } finally { cp.prescribe = original; }
+        }""")
+        confirmed = page.locator('#confirmed-fixture')
+        assert confirmed.locator('.cp4-tag--ev').is_visible()
+        assert confirmed.locator('.cp4-tag--heu').is_visible()
         assert not errors, errors
         page.close()
     browser.close()
 srv.shutdown()
-print('PASS CP4 mobile: HC3 privacy fallback, adaptive assistant, evidence/heuristic, compare, preserve, 320/390/430px')
+print('PASS CP4 mobile: HC3 privacy fallback, adaptive assistant, pending context, compare, preserve, 320/390/430px')
