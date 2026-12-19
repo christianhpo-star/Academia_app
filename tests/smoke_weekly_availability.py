@@ -102,7 +102,16 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     assert page.locator('[data-volume-region="chest"]').count() == 0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert snap(page) == baseline
+    assert page.locator('[data-week-options]').count() == 0
+    assert 'Muay Thai' in page.locator('[data-adjustment-status]').inner_text()
+    other.uncheck()
+    simulate.click()
+    page.click('[data-muscle-review] > summary')
+    assert page.locator('[data-adjustment="exercise"]').is_visible()
+    assert 'Bloco A' in page.locator('[data-week-options]').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    assert snap(page) == baseline
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort + FA3.5 volume, cancel, overlap, isolation, reload, rollover')
+    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort + FA3.5 volume + FA3.6 options, cancel, overlap, isolation, reload, rollover')

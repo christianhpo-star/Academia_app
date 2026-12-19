@@ -1479,22 +1479,63 @@
       .filter(el=>el.value&&muayDays.includes(el.dataset.effort)).map(el=>[el.dataset.effort,Number(el.value)]));
     return {availableDays:dates('availableDays'),muayDays,...(Object.keys(muayEffort).length?{muayEffort}:{})};
   }
+  function weeklyOptionsHTML(report,planned,recent,month,recovery,asOf,describe){
+    const catalog=state.exercises.filter(ex=>ex.active).map(describe).filter(ex=>ex.safe);
+    const advice=window.ForjaWeeklyPlanner.adjustmentOptions({report,planned,catalog,recent,month,recovery,asOf});
+    if(!advice.options.length){
+      const message=advice.status==='recovery'?'Revise a recuperação antes de ajustar as séries.':
+        advice.status==='no_slot'?'Sem dia livre de Muay Thai e de alertas para ajustar.':
+        'Sem troca ou redistribuição indicada para esta prévia.';
+      return '<p class="small muted" data-adjustment-status>'+message+'</p>';
+    }
+    const when=(id,d)=>'Bloco '+esc(id)+' · '+dateBR(d).slice(0,5);
+    const cards=advice.options.map(o=>{
+      const name=esc(o.target.name);
+      let text;
+      if(o.kind==='swap'){
+        text='Trocar 1 série de '+esc(o.source.name)+' por 1 de '+name+
+          '. Outro exercício mantém o grupo de origem, já trabalhado nos últimos 7 dias.';
+      }else if(o.kind==='move'){
+        text='Mover 1 das '+o.target.sets+' séries de '+name+' para '+when(o.to,o.toDate)+
+          '. Séries por treino · '+o.fromTotal+' → '+(o.fromTotal-1)+' e '+o.toTotal+' → '+(o.toTotal+1)+'.';
+      }else{
+        text='Na próxima revisão, considere '+name+'. Sem série extra sugerida.';
+      }
+      return '<div class="mt-12" data-adjustment="'+o.kind+'"><strong>'+esc(o.region)+'</strong>'+
+        '<div class="small muted">'+when(o.block,o.date)+'</div><div class="small">'+text+'</div></div>';
+    });
+    return '<section data-week-options><strong>Opções de ajuste</strong><p class="small muted">Avalie uma opção por vez. Nenhuma alteração foi aplicada.</p>'+cards.join('')+'</section>';
+  }
+
   function weeklyMusclePanel(preview,asOf,weekStart,recovery){
     const H=window.ForjaMuscleHistory;
     if(!H?.analyze||!BALANCE?.TARGETS)return '';
     const analyze=(days,strengthSessions=state.sessions)=>H.analyze({today:asOf,days,strengthSessions});
+    const recent=analyze(7),month=analyze(30);
+    const familiar=new Set(month.regions.flatMap(r=>r.exercises.map(e=>e.id)));
+    const bySide=new Set(state.sessions.flatMap(s=>s.entries.filter(e=>e&&Object.hasOwn(e,"sideSeries")).map(e=>e.id)));
+    const painful=new Set(state.sessions.filter(s=>s.day>=month.startDay&&s.day<=asOf)
+      .flatMap(s=>s.entries.filter(e=>Number(e?.pain)>0).map(e=>e.id)));
+    function describe(ex){
+      const info=ANATOMY?.describe(ex.id);
+      return {id:ex.id,name:ex.name,group:ex.group,main:info?.main||[],
+        lower:info?.body==='lower'||ex.knee,familiar:familiar.has(ex.id),
+        safe:!!info&&ex.active&&!painful.has(ex.id)&&!uniSetsAPI?.classification(ex.id)&&
+          !bySide.has(ex.id)&&!SETS.isTimed(ex.id)};
+    }
     const planned=preview.rows.map(row=>{
-      const direct=Object.create(null);
+      const direct=Object.create(null),items=[];
       for(const ex of currentExercises(row.blockId,row.date)){
         const sets=seedSets(ex).filter(s=>!s.warmup).length;
+        items.push({...describe(ex),sets});
         for(const id of ANATOMY?.describe(ex.id)?.main||[])direct[id]=(direct[id]||0)+sets;
       }
-      return {id:row.blockId,direct,review:row.muay||Boolean(row.reasons?.length)};
+      return {id:row.blockId,date:row.date,items,total:items.reduce((n,e)=>n+e.sets,0),direct,review:row.muay||Boolean(row.reasons?.length)};
     });
     const week=analyze(7,state.sessions.filter(s=>s.day>=weekStart&&s.day<=asOf));
     const previous=[21,14,7].map(n=>H.analyze({days:7,strengthSessions:state.sessions,
       today:new Date(Date.parse(asOf+'T12:00:00Z')-n*86400000).toISOString().slice(0,10)}));
-    const report=window.ForjaWeeklyPlanner.muscleReview({previous,month:analyze(30),recent:analyze(7),
+    const report=window.ForjaWeeklyPlanner.muscleReview({previous,month,recent,
       week,targets:BALANCE.TARGETS,planned,asOf,caution:recovery.rest||Number(maxKneePain())>0||
         recovery.checkin?.fatigue==='moderada'||preview.protectedDays.length>0});
     if(report.status==='insufficient_history')
@@ -1509,6 +1550,7 @@
     return `<details class="plan-library-accordion" data-muscle-review>
       <summary>Volume direto baixo ou em queda · ${rows.length}</summary>
       <p class="small muted">Grupos com pouco trabalho direto em 30 dias e nenhum em 7 dias, ou com menos séries nos últimos 7 dias que em cada uma das 3 semanas anteriores. A participação indireta conta à parte. A prévia não indica que você deva aumentar o volume.</p>
+      ${weeklyOptionsHTML(report,planned,recent,month,recovery,asOf,describe)}
       ${rows.slice(0,3).map(item).join('')}
       ${rows.length>3?'<details class="mt-12"><summary>Ver outros grupos ('+(rows.length-3)+')</summary>'+rows.slice(3).map(item).join('')+'</details>':''}
       </details>`;

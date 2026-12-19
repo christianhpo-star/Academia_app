@@ -218,6 +218,66 @@
       a.direct30-b.direct30||a.indirect7-b.indirect7);
     return result('review_muscles',{rows});
   }
-  root.ForjaWeeklyPlanner={muscleReview,recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
+  // Alternatives are independent, each conserving the weekly working-set count.
+  function adjustmentOptions({report,planned,catalog,recent,month,recovery,asOf}){
+    const finish=(reason,options=[])=>result(reason,{options});
+    if(report?.status!=='review_muscles'||!report.rows.length)return finish('no_evidence');
+    const c=recovery.checkin;
+    if(recovery.rest||c?.energy==='baixa'||['alta','moderada'].includes(c?.fatigue)||
+      Number(c?.kneePain)>0)return finish('recovery');
+    const eligible=planned.filter(b=>!b.review&&b.date>=asOf&&
+      !recovery.actual.has(b.date)&&recovery.levels[b.date]===undefined);
+    if(!eligible.length)return finish('no_slot');
+    const near=(d,e)=>Math.abs(Date.parse(d)-Date.parse(e))===86400000;
+    const fits=(ex,b)=>{
+      if(!ex.safe||!ex.main.length)return false;
+      if(ex.lower&&[shift(b.date,-1),shift(b.date,1)].some(d=>recovery.levels[d]>=1))return false;
+      return !ex.main.some(m=>recovery.trained[shift(b.date,-1)]?.includes(m)||
+        planned.some(p=>near(p.date,b.date)&&p.direct[m]>0));
+    };
+    const options=[];
+    const used=new Set();
+    const targets=report.rows.filter(r=>!r.review);
+    const missing=targets.filter(r=>!r.projected);
+    for(const r of missing){
+      const choices=catalog.filter(e=>e.main.includes(r.id)&&!used.has(e.id)&&
+        !planned.some(b=>b.items.some(x=>x.id===e.id)));
+      const pairs=eligible.flatMap(b=>choices.filter(ex=>fits(ex,b)).map(ex=>({b,ex})));
+      pairs.sort((a,b)=>Number(!!b.ex.familiar)-Number(!!a.ex.familiar)||
+        Number(b.ex.group===b.b.id)-Number(a.ex.group===a.b.id)||a.b.total-b.b.total);
+      if(!pairs.length)continue;
+      let option;
+      for(const {b,ex} of pairs){
+        const donor=b.items.find(x=>x.safe&&x.sets>=2&&x.main.length&&x.main.every(m=>
+          !ex.main.includes(m)&&!report.rows.some(row=>row.id===m)&&
+          recent.byId[m]?.directSets>=6&&month.byId[m]?.directSets>=9&&
+          b.items.some(y=>y.id!==x.id&&y.sets>0&&y.main.includes(m))));
+        if(!donor)continue;
+        option={kind:'swap',region:r.label,date:b.date,block:b.id,target:ex,source:donor};
+        break;
+      }
+      const {b,ex}=pairs[0];
+      option??={kind:'exercise',region:r.label,date:b.date,block:b.id,target:ex};
+      used.add(option.target.id);
+      options.push(option);
+    }
+    // A split only moves one existing working set from a longer day.
+    for(const r of targets.filter(x=>x.projected)){
+      for(const from of eligible){
+        const target=from.items.find(x=>x.safe&&x.sets>=2&&x.main.includes(r.id)&&!used.has(x.id));
+        if(!target)continue;
+        const to=eligible.filter(b=>b!==from&&from.total-b.total>=2&&fits(target,b)&&
+          !target.main.some(m=>b.direct[m]>0)).sort((a,b)=>a.total-b.total)[0];
+        if(!to)continue;
+        options.push({kind:'move',region:r.label,target,block:from.id,date:from.date,
+          to:to.id,toDate:to.date,fromTotal:from.total,toTotal:to.total});
+        used.add(target.id);
+        break;
+      }
+    }
+    const selected=['swap','move','exercise'].map(k=>options.find(x=>x.kind===k)).filter(Boolean);
+    return finish(selected.length?'review_options':'no_safe_change',selected);
+  }
+  root.ForjaWeeklyPlanner={adjustmentOptions,muscleReview,recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);

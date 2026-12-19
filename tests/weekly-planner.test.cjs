@@ -226,3 +226,66 @@ test('FA3.5 indirect exposure does not reset last direct date and prompts recove
   month.byId.chest.exercises[0].lastDay='2026-12-08';
   assert.equal(reviewVolume({month,recent}).rows.length,0);
 });
+
+const optionEx=(id,region,sets=3)=>({id,name:id,main:[region],sets,safe:true,group:'A'});
+function optionFixture(){
+  const source=optionEx('press','chest'),other=optionEx('fly','chest'),target=optionEx('curl','biceps');
+  return {asOf:mon,report:{status:'review_muscles',rows:[{id:'biceps',label:'Bíceps',projected:0}]},
+    planned:[{id:'A',date:tue,direct:{chest:6},total:6,items:[source,other]}],
+    recent:{byId:{chest:{directSets:6}}},month:{byId:{chest:{directSets:9}}},
+    recovery:recoveryFixture({}),catalog:[target]};
+}
+test('FA3.6 swap requires redundant direct work and preserves source',()=>{
+  const data=optionFixture(),before=JSON.stringify(data);
+  const result=P.adjustmentOptions(data);
+  assert.equal(result.autoApply,false);
+  assert.equal(result.options[0].kind,'swap');
+  assert.equal(result.options[0].target.id,'curl');
+  assert.equal(result.options[0].source.id,'press');
+  assert.equal(JSON.stringify(data),before);
+  data.recent.byId.chest.directSets=5;
+  assert.equal(P.adjustmentOptions(data).options[0].kind,'exercise');
+  data.recent.byId.chest.directSets=6;
+  data.planned[0].items.pop();
+  assert.equal(P.adjustmentOptions(data).options[0].kind,'exercise');
+});
+test('FA3.6 prefer known movement, never propose a blocked exercise',()=>{
+  const data=optionFixture();
+  data.catalog.push({...optionEx('known','biceps'),familiar:true});
+  assert.equal(P.adjustmentOptions(data).options[0].target.id,'known');
+  data.catalog.forEach(e=>e.safe=false);
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+});
+test('FA3.6 no adjustments for fatigue, pain, shared dates or incomplete evidence',()=>{
+  for(const checkin of [{kneePain:2},{fatigue:'alta'},{fatigue:'moderada'},{energy:'baixa'}]){
+    assert.deepEqual(P.adjustmentOptions({...optionFixture(),recovery:recoveryFixture({checkin})}).options,[]);
+  }
+  const data=optionFixture();
+  data.planned[0].review=true;
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+  data.planned[0].review=false;
+  data.report.status='insufficient_history';
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+});
+test('FA3.6 avoid nearby intense Muay or consecutive work for the target',()=>{
+  const data=optionFixture();
+  data.catalog[0].lower=true;
+  data.recovery=recoveryFixture({planned:{[wed]:8}});
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+  data.recovery=recoveryFixture({trained:{[mon]:['biceps']}});
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+});
+test('FA3.6 transfer one existing set only to a lighter nonconsecutive day',()=>{
+  const data=optionFixture();
+  data.report.rows=[{id:'chest',label:'Peitoral',projected:6}];
+  const to={id:'B',date:thu,items:[optionEx('curl','biceps')],total:3,direct:{biceps:3}};
+  data.planned.push(to);
+  const move=P.adjustmentOptions(data).options[0];
+  assert.deepEqual([move.kind,move.block,move.to,move.target.sets],['move','A','B',3]);
+  to.total=5;
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+  to.total=3;to.date=wed;
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+  to.date=thu;to.review=true;
+  assert.deepEqual(P.adjustmentOptions(data).options,[]);
+});
