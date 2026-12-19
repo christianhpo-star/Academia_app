@@ -139,3 +139,49 @@ test('FA3.3 upcoming week uses only pending blocks, once per block',()=>{
   assert.deepEqual(r.rows,[{date:next,blockId:'C',muay:false}]);
   assert.equal(simulate({weekStart:thu}).status,'invalid_week');
 });
+
+const recoveryFixture=extra=>P.recoveryContext({asOf:mon,...extra});
+const lower={lower:true,muscles:['quadriceps']},upper={lower:false,muscles:['chest']};
+const profiles=Object.fromEntries([mon,tue,wed,thu].map(date=>[date,{A:upper,C:lower,D:lower}]));
+test('FA3.4 optional effort validates, round trips and flags backup differences',()=>{
+  const old={availableDays:[],muayDays:[mon]};
+  const saved=n=>({[mon]:{...old,muayEffort:{[mon]:n}}});
+  assert.ok(P.validAvailability({[mon]:old}));
+  for(const n of [1,10])assert.ok(P.validAvailability(saved(n)));
+  for(const n of [0,11,3.2,'9'])assert.ok(!P.validAvailability(saved(n)));
+  assert.ok(!P.validAvailability({[mon]:{...old,muayEffort:{[tue]:8}}}));
+  assert.deepEqual(P.mergeAvailability(saved(9),saved(7)),{weeks:saved(9),conflict:true});
+});
+test('FA3.4 planned effort reserves only its day, actual overrides forecast',()=>{
+  const planned={[mon]:9};
+  const r=simulate({profiles,recovery:recoveryFixture({planned})});
+  assert.deepEqual(r.protectedDays,[mon]);
+  assert.equal(r.rows[0].blockId,'A');
+  const actual=recoveryFixture({planned,recorded:[{day:mon,intensity:4}]});
+  assert.equal(actual.levels[mon],0);
+  assert.deepEqual(simulate({recovery:actual}).protectedDays,[]);
+});
+test('FA3.4 fatigue, maximum effort and check-in protect today only',()=>{
+  for(const data of [{checkin:{energy:'baixa'}},{checkin:{fatigue:'alta'}},
+    {recorded:[{day:'2026-12-27',intensity:9},{day:mon,intensity:3}]},
+    {recorded:[{day:mon,fatigue:'alta'}]}]){
+    assert.deepEqual(simulate({recovery:recoveryFixture(data)}).protectedDays,[mon]);
+  }
+  assert.equal(recoveryFixture({recorded:[{day:'2026-12-26',intensity:10},{day:tue,intensity:10}]}).rest,false);
+});
+test('FA3.4 intense Muay prioritizes upper blocks by composition, not letters',()=>{
+  const opts={availability:{availableDays:[tue,wed],muayDays:[mon]},queue:{pending:['C','A']},profiles};
+  assert.equal(simulate({...opts,recovery:recoveryFixture({planned:{[mon]:6}})}).rows[0].blockId,'C');
+  assert.equal(simulate({...opts,recovery:recoveryFixture({planned:{[mon]:7}})}).rows[0].blockId,'A');
+  assert.equal(simulate({...opts,profiles:{[tue]:{C:upper,A:lower},[wed]:{C:upper,A:lower}},
+    recovery:recoveryFixture({recorded:[{day:mon,fatigue:'moderada'}]})}).rows[0].blockId,'C');
+});
+test('FA3.4 space repeated muscles and explain unavoidable overlap',()=>{
+  const opts={profiles,blocksByDay:{[mon]:['C','D'],[tue]:['C','D'],[wed]:['C','D']},queue:{pending:['C','D']},recovery:recoveryFixture({}),
+    availability:{availableDays:[mon,tue,wed],muayDays:[]}};
+  assert.deepEqual(simulate(opts).rows.map(r=>r.date),[mon,wed]);
+  const r=simulate({...opts,availability:{availableDays:[mon,tue],muayDays:[]}});
+  assert.ok(r.rows[1].reasons[0].includes('grupo muscular'));
+  const prior=recoveryFixture({trained:{'2026-12-27':['quadriceps']}});
+  assert.equal(simulate({...opts,queue:{pending:['C']},recovery:prior}).rows[0].date,tue);
+});

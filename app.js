@@ -1454,6 +1454,10 @@
       return `<div data-week="${start}" ${offset?'hidden':''}>
         <div class="availability-grid"><span>Dia</span><span>Musculação</span><span>Muay Thai</span>
         ${days.map((d,i)=>`<span>${labels[i]} ${dateBR(d).slice(0,5)}</span>${gym[i]}${muay[i]}`).join('')}</div>
+        ${days.map((d,i)=>`<div data-effort-row="${d}" ${w?.muayDays.includes(d)?'':'hidden'}>
+          <label for="effort-${d}">${labels[i]} · Esforço previsto no Muay Thai</label>
+          <select id="effort-${d}" data-effort="${d}"><option value="">Não informado</option>
+          ${Array.from({length:10},(_,n)=>`<option value="${n+1}" ${w?.muayEffort?.[d]===n+1?'selected':''}>${n+1}/10</option>`).join('')}</select></div>`).join('')}
         <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
     });
     return `<details id="weekly-availability" class="plan-library-accordion">
@@ -1470,22 +1474,48 @@
   }
   function readAvailability(panel){
     const dates=field=>Array.from(panel.querySelectorAll('[data-sport="'+field+'"]:checked'),el=>el.value);
-    return {availableDays:dates('availableDays'),muayDays:dates('muayDays')};
+    const muayDays=dates('muayDays');
+    const muayEffort=Object.fromEntries(Array.from(panel.querySelectorAll('[data-effort]'))
+      .filter(el=>el.value&&muayDays.includes(el.dataset.effort)).map(el=>[el.dataset.effort,Number(el.value)]));
+    return {availableDays:dates('availableDays'),muayDays,...(Object.keys(muayEffort).length?{muayEffort}:{})};
   }
   function previewAvailability(btn){
     const root=btn.closest('details'),panel=root.querySelector('[data-week]:not([hidden])');
     const output=root.querySelector('[data-week-preview]');
     const asOf=today(),weekStart=panel.dataset.week,availability=readAvailability(panel);
-    const queue=getNext(),occupied=state.sessions.filter(s=>E.sessionActivity(s).performed)
-      .map(s=>{
-        if(s.day)return s.day;
-        const d=new Date(s.timestamp);
-        return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-      });
-    const blocksByDay=Object.fromEntries(availability.availableDays.map(d=>
-      [d,DATA.rotation.filter(id=>currentExercises(id,d).length>0)]));
+    const profiles={},trained={},occupied=[];
+    const anatomy=ex=>ANATOMY?.describe(ex.id);
+    for(const session of state.sessions){
+      if(!E.sessionActivity(session).performed)continue;
+      const d=new Date(session.timestamp);
+      const date=session.day||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+      occupied.push(date);
+      for(const entry of session.entries){
+        if(!entry||entry.skipped||session.skipped?.some?.(x=>(x?.id||x)===entry.id))continue;
+        if(E.sessionActivity({entries:[entry]}).performed)
+          (trained[date]??=[]).push(...(anatomy(entry)?.main||[]));
+      }
+    }
+    const blocksByDay={};
+    for(const date of availability.availableDays){
+      profiles[date]={};
+      for(const id of DATA.rotation){
+        const exercises=currentExercises(id,date);
+        if(!exercises.length)continue;
+        const mapped=exercises.map(anatomy).filter(Boolean);
+        profiles[date][id]={lower:mapped.some(x=>x.body==='lower')||exercises.some(e=>e.knee),
+          muscles:[...new Set(mapped.flatMap(x=>x.main||[]))]};
+      }
+      blocksByDay[date]=Object.keys(profiles[date]);
+    }
+    const weeks={...state.weeklyAvailability};
+    for(const p of root.querySelectorAll('[data-week]'))weeks[p.dataset.week]=readAvailability(p);
+    const planned=Object.assign({},...Object.values(weeks).map(w=>w.muayEffort||{}));
+    const recovery=window.ForjaWeeklyPlanner.recoveryContext({asOf,planned,
+      recorded:state.muay.sessions,checkin:checkin(),trained});
+    const queue=getNext();
     const preview=window.ForjaWeeklyPlanner.suggestWeek({weekStart,asOf,availability,queue,
-      occupied,blocksByDay,hasDraft:Boolean(ui.draft)});
+      occupied,blocksByDay,recovery,profiles,hasDraft:Boolean(ui.draft)});
     const labels=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
     const messages={preserve_draft:'Retome o treino em andamento antes de simular a semana.',
       review_sides:'Revise os registros por lado antes de simular.',invalid_week:'Reabra a tela para atualizar as datas.'};
@@ -1496,11 +1526,16 @@
     if(!availability.availableDays.length)lines.push('Marque os dias de musculação para distribuir os blocos.');
     if(availability.availableDays.includes(asOf)){
       if(occupied.includes(asOf))lines.push('Hoje · treino já registrado');
-      else if(queue.rest)lines.push('Hoje · descanso sugerido');
+      else if(queue.rest||recovery.rest)lines.push('Hoje · descanso sugerido por esforço ou recuperação');
     }
-    for(const {date,blockId,muay} of preview.rows){
+    for(const date of preview.protectedDays){
+      if(date!==asOf||(!queue.rest&&!recovery.rest&&!occupied.includes(date)))
+        lines.push(dateBR(date).slice(0,5)+' · Muay Thai previsto em 9–10/10. Dia reservado na simulação.');
+    }
+    for(const {date,blockId,muay,reasons} of preview.rows){
       lines.push(labels[new Date(date+'T12:00:00Z').getUTCDay()]+' '+dateBR(date).slice(0,5)+
         ' · Bloco '+blockId+(muay?' · Muay Thai no mesmo dia':''));
+      if(reasons)lines.push('Rever · '+reasons.join(' · '));
     }
     if(preview.unplacedIds.length)lines.push('Sem data nesta semana · '+preview.unplacedIds.join(', '));
     lines.push('A simulação não altera a ficha nem a fila.');
@@ -4359,8 +4394,9 @@
     if(!root)return;
     root.querySelector('[data-week-preview]').hidden=true;
     if(el.matches('[data-choose-week]'))root.querySelectorAll('[data-week]').forEach(p=>p.hidden=p.dataset.week!==el.value);
-    if(el.matches('[data-sport]')){
+    if(el.matches('[data-sport],[data-effort]')){
       const panel=el.closest('[data-week]');
+      if(el.dataset.sport==='muayDays')panel.querySelector('[data-effort-row="'+el.value+'"]').hidden=!el.checked;
       panel.dataset.edited='true';
       panel.querySelector('p').textContent=availabilitySummary(readAvailability(panel));
     }

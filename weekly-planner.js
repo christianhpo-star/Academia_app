@@ -102,20 +102,54 @@
   function validAvailability(weeks){
     return object(weeks)&&Object.keys(weeks).length<=1040&&Object.entries(weeks).every(([start,w])=>{
       const days=weekDates(start);
-      return days[0]===start&&object(w)&&Object.keys(w).length===2&&
-        [w.availableDays,w.muayDays].every(a=>Array.isArray(a)&&a.length<=7&&unique(a)&&a.every(d=>days.includes(d)));
+      return days[0]===start&&object(w)&&Object.keys(w).every(k=>['availableDays','muayDays','muayEffort'].includes(k))&&
+        [w.availableDays,w.muayDays].every(a=>Array.isArray(a)&&a.length<=7&&unique(a)&&a.every(d=>days.includes(d)))&&
+        (w.muayEffort===undefined||object(w.muayEffort)&&Object.entries(w.muayEffort).every(([d,n])=>
+          w.muayDays.includes(d)&&Number.isInteger(n)&&n>=1&&n<=10));
     });
   }
   function mergeAvailability(local={},incoming={}){
     if(!validAvailability(local)||!validAvailability(incoming))return null;
     const weeks={...incoming,...local};
     if(!validAvailability(weeks))return null;
-    const conflict=Object.keys(local).some(k=>incoming[k]&&['availableDays','muayDays'].some(field=>
-      [...local[k][field]].sort().join()!==[...incoming[k][field]].sort().join()));
+    const conflict=Object.keys(local).some(k=>incoming[k]&&(local[k].muayDays.some(d=>local[k].muayEffort?.[d]!==incoming[k].muayEffort?.[d])||['availableDays','muayDays'].some(field=>
+      [...local[k][field]].sort().join()!==[...incoming[k][field]].sort().join())));
     return {weeks,conflict};
   }
+  // Planning preferences, not a measurement of recovery. Keep actual sessions
+  // separate from estimates; a past appointment does not imply attendance.
+  function recoveryContext({asOf,planned={},recorded=[],checkin,trained={}}){
+    const levels={},actual=new Set();
+    for(const [d,n] of Object.entries(planned)){
+      if(d>=asOf&&day(d))levels[d]=n>=9?2:n>=7?1:0;
+    }
+    for(const s of recorded){
+      if(!day(s.day)||s.day>asOf||s.day<shift(asOf,-1))continue;
+      const level=s.fatigue==='alta'||Number(s.intensity)>=9||Number(s.kneePain)>0?2:
+        s.fatigue==='moderada'||Number(s.intensity)>=7?1:0;
+      levels[s.day]=Math.max(actual.has(s.day)?levels[s.day]:0,level);
+      actual.add(s.day);
+    }
+    const rest=checkin?.energy==='baixa'||checkin?.fatigue==='alta'||
+      [...actual].some(d=>levels[d]===2);
+    return {levels,actual,trained,rest,checkin};
+  }
+  function recoveryCost(ctx,date,profile,previous,asOf){
+    if(!ctx)return [];
+    const reasons=[],yesterday=shift(date,-1);
+    const muscles=profile?.muscles||[];
+    const prior=[...(ctx.trained[yesterday]||[]),...(previous?.muscles||[])];
+    if(muscles.some(m=>prior.includes(m)))reasons.push('mesmo grupo muscular em dias seguidos');
+    if(profile?.lower){
+      if(ctx.levels[date]>=1)reasons.push('pernas e Muay Thai intenso no mesmo dia');
+      else if(ctx.levels[yesterday]>=1||ctx.levels[shift(date,1)]>=1)
+        reasons.push('pernas perto de Muay Thai intenso');
+      if(date===asOf&&ctx.checkin?.fatigue==='moderada')reasons.push('fadiga moderada hoje');
+    }
+    return reasons;
+  }
   // Simulate one pending round. Never infer a missed session from an empty date.
-  function suggestWeek({weekStart,asOf,availability,queue,hasDraft,occupied=[],blocksByDay}){
+  function suggestWeek({weekStart,asOf,availability,queue,hasDraft,occupied=[],blocksByDay,recovery,profiles={}}){
     if(!day(asOf)||![weekDates(asOf)[0],weekDates(asOf,1)[0]].includes(weekStart)||
        !validAvailability({[weekStart]:availability})||!object(queue))return result('invalid_week');
     if(hasDraft)return result('preserve_draft');
@@ -124,34 +158,38 @@
        !Array.isArray(occupied)||!object(blocksByDay))return result('invalid_week');
     const {availableDays,muayDays}=availability;
     const pending=queue.pending.slice();
+    const protectedDays=availableDays.filter(d=>d>=asOf&&(
+      (d===asOf&&(queue.rest||recovery?.rest))||recovery?.levels[d]===2));
     const dates=weekDates(weekStart).filter(d=>d>=asOf&&availableDays.includes(d)&&
-      !occupied.includes(d)&&!(d===asOf&&queue.rest));
+      !occupied.includes(d)&&!protectedDays.includes(d));
     if(queue.id&&pending.includes(queue.id)&&dates.includes(asOf))
       pending.unshift(...pending.splice(pending.indexOf(queue.id),1));
-    // At most 7 dates x 128 masks. Maximize placed blocks, then minimize
-    // shared days. Iteration order breaks ties by earlier date and queue order.
+    // Prefer more pending blocks, then fewer recovery conflicts, then
+    // fewer shared dates. Include the prior block in the memoization key.
     const memo=new Map();
-    function best(i,mask){
-      if(i===dates.length)return {rows:[],shared:0};
-      const key=i*128+mask;
+    function best(i,mask,prior){
+      if(i===dates.length)return {rows:[],shared:0,cost:0};
+      const key=[i,mask,prior].join(':');
       if(memo.has(key))return memo.get(key);
-      const date=dates[i],muay=muayDays.includes(date);
+      const date=dates[i],muay=muayDays.includes(date)||Boolean(recovery?.actual.has(date));
       let winner=null;
       for(let j=0;j<=pending.length;j++){
         const blockId=pending[j];
         if(blockId&&((mask&(1<<j))||!blocksByDay[date]?.includes(blockId)||
            (date===asOf&&queue.id&&blockId!==queue.id)))continue;
-        const tail=best(i+1,blockId?mask|(1<<j):mask);
-        const option=blockId?{rows:[{date,blockId,muay},...tail.rows],shared:tail.shared+Number(muay)}:tail;
+        const tail=best(i+1,blockId?mask|(1<<j):mask,blockId);
+        const previous=prior&&dates[i-1]===shift(date,-1)?profiles[dates[i-1]]?.[prior]:null;
+        const reasons=blockId?recoveryCost(recovery,date,profiles[date]?.[blockId],previous,asOf):[];
+        const option=blockId?{rows:[{date,blockId,muay,...(reasons.length?{reasons}:{})},...tail.rows],cost:tail.cost+reasons.length,shared:tail.shared+Number(muay)}:tail;
         if(!winner||option.rows.length>winner.rows.length||
-          (option.rows.length===winner.rows.length&&option.shared<winner.shared))winner=option;
+          (option.rows.length===winner.rows.length&&(option.cost<winner.cost||option.cost===winner.cost&&option.shared<winner.shared)))winner=option;
       }
       memo.set(key,winner);
       return winner;
     }
     const {rows}=best(0,0);
-    return result('review_week',{rows,unplacedIds:pending.filter(id=>!rows.some(r=>r.blockId===id))});
+    return result('review_week',{rows,protectedDays,unplacedIds:pending.filter(id=>!rows.some(r=>r.blockId===id))});
   }
-  root.ForjaWeeklyPlanner={suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
+  root.ForjaWeeklyPlanner={recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);

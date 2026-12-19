@@ -37,6 +37,14 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     assert 'Marque os dias' in preview.inner_text()
     other = page.locator('[data-sport="muayDays"][value="2027-01-06"]')
     other.check()
+    effort = page.locator('[data-effort="2027-01-06"]')
+    effort.select_option('9')
+    next_gym = page.locator('[data-sport="availableDays"][value="2027-01-06"]')
+    next_gym.check()
+    simulate.click()
+    assert 'Dia reservado' in preview.inner_text() and 'Bloco ' not in preview.inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    next_gym.uncheck()
     assert preview.is_hidden()
     save = page.locator('[data-action="save-availability"]')
     page.once('dialog', lambda d: d.dismiss())
@@ -46,7 +54,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     save.click()
     weeks = snap(page)['state']['weeklyAvailability']
     assert weeks == {'2026-12-28': {'availableDays':['2026-12-28'], 'muayDays':['2026-12-28']},
-                     '2027-01-04': {'availableDays':[], 'muayDays':['2027-01-06']}}
+                     '2027-01-04': {'availableDays':[], 'muayDays':['2027-01-06'], 'muayEffort':{'2027-01-06':9}}}
     page.reload(wait_until='networkidle')
     open_editor()
     assert gym.is_checked() and muay.is_checked()
@@ -61,7 +69,16 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     assert select.input_value() == '2027-01-04' and other.is_checked()
     simulate.click()
     assert '28/12' not in preview.inner_text()
+    assert effort.input_value() == '9'
+    after_rollover = snap(page)
+    next_gym.check()
+    effort.select_option('6')
+    simulate.click()
+    assert 'Bloco A' in preview.inner_text()
+    other.uncheck()
+    assert effort.is_hidden()
+    assert snap(page) == after_rollover
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('PASS FA3.2 320px + FA3.3 preview, cancel, overlap, isolation, reload, rollover')
+    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort, cancel, overlap, isolation, reload, rollover')
