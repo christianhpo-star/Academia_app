@@ -27,7 +27,7 @@ def open_app(ctx,storage=None):
         'reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js',
         'nutrition-ui.js','evolution-dashboard.js','performance-trends.js','exercise-anatomy.js',
         'muscle-history.js','muscle-body.js','muscle-map.js','training-balance.js',
-        'catalog-recommendations.js','share-summary.js','share-sticker.js','app.js']:
+        'catalog-recommendations.js','share-summary.js','share-sticker.js','unilateral-bootstrap.js','app.js']:
         page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
     return page

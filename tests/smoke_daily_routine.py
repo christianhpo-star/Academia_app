@@ -9,7 +9,7 @@ HTML=re.sub(r'<link rel="stylesheet" href="./styles.css\?v=[^"]+" />','',HTML)
 SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js',
  'catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js',
  'goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js',
- 'nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']
+ 'nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','unilateral-bootstrap.js','app.js']
 KEY='forja.academia.v1'
 
 def create_page(ctx,seed,errors):

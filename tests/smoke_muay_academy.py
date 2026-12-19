@@ -32,7 +32,7 @@ def open_app(context, storage=None):
         'nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js',
         'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js',
         'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js',
-        'share-summary.js', 'share-sticker.js', 'app.js'
+        'share-summary.js', 'share-sticker.js', 'unilateral-bootstrap.js','app.js'
     ]
     for filename in scripts:
         page.add_script_tag(path=str(ROOT / filename))
