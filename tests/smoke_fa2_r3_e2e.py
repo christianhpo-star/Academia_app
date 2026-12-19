@@ -104,41 +104,39 @@ def run():
             # FA16: Create Habitual (base) and Temporary (2026-12-30..2027-01-03) with DISTINCT composition
             page.click('#nav [data-tab="plans"]')
             page.click('[data-action="select-plan"][data-plan="B"]')
-            page.locator('#fa2-plan-library summary').click()
+            page.locator('#fa2-plan-library > summary').click()
             page.click('[data-action="fa2-save-habitual"]')
             page.wait_for_timeout(200)
             base_b_ids = [b['exerciseIds'] for b in snap(page)['state']['planLibrary']['base'] if b['id'] == 'B'][0]
+            page.click('#fa2-plan-library > summary')
+            page.click('#habitual-order > summary')
+            page.locator('#habitual-order [data-step="1"]').first.click()
+            page.click('[data-action="save-base-order"]')
+            base_b_ids = [base_b_ids[1], base_b_ids[0], *base_b_ids[2:]]
+            assert next(b['exerciseIds'] for b in snap(page)['state']['planLibrary']['base'] if b['id']=='B') == base_b_ids
             base_exercises_before = snap(page)['state']['exercises']
 
             # Configure DISTINCT temporary composition for Block B: uncheck all B defaults, check reversed/distinct subset incl. exclusive unilateral 'bulgaro' + 'supino-inclinado'
-            page.locator('#fa2-plan-library summary').click() if not page.locator('#fa2-temp-start').is_visible() else None
+            page.locator('#fa2-plan-library > summary').click() if not page.locator('#fa2-temp-start').is_visible() else None
             page.fill('#fa2-temp-start', '2026-12-30')
             page.fill('#fa2-temp-end', '2027-01-03')
             temp_target_ids = ['bulgaro', 'supino-inclinado']
-            # Inspect which checkboxes exist and set exact temp_target_ids
-            page.evaluate("""(targets) => {
-              document.querySelectorAll('[data-fa2-temp-ex]').forEach(cb => {
-                cb.checked = targets.includes(cb.dataset.fa2TempEx);
-              });
-            }""", temp_target_ids)
+            for cb in page.locator('[data-fa2-temp-ex]').all():
+                cb.set_checked(cb.get_attribute('data-fa2-temp-ex') in temp_target_ids)
+            page.click('[data-order-id="bulgaro"] [data-step="-1"]:visible')
             page.click('[data-action="fa2-save-temporary"]')
             page.wait_for_timeout(200)
 
             # Check in state that base != temporary AND UI order/checked matches
             lib16 = snap(page)['state']['planLibrary']
             actual_temp_ids = [b['exerciseIds'] for b in lib16['temporary']['blocks'] if b['id'] == 'B'][0]
-            # Order in checkboxes comes from DOM order; verify distinct from base and includes bulgaro
-            assert set(actual_temp_ids) == set(temp_target_ids) and actual_temp_ids != base_b_ids
-            # Explicitly reorder temporary blocks to prove exact order preservation (bulgaro FIRST, supino-inclinado SECOND)
-            if actual_temp_ids != temp_target_ids:
-                page.evaluate("""(ordered) => {
-                  const st = JSON.parse(localStorage.getItem('forja.academia.v1'));
-                  const lib = {...st.planLibrary, temporary: {...st.planLibrary.temporary, blocks: st.planLibrary.temporary.blocks.map(b => b.id === 'B' ? {...b, exerciseIds: ordered} : b)}};
-                  localStorage.setItem('forja.academia.v1', JSON.stringify({...st, planLibrary: lib}));
-                }""", temp_target_ids)
-                page.reload(wait_until='networkidle')
-                page.click('#nav [data-tab="plans"]')
-                page.click('[data-action="select-plan"][data-plan="B"]')
+            assert actual_temp_ids == temp_target_ids and actual_temp_ids != base_b_ids
+            page.reload(wait_until='networkidle')
+            page.click('#nav [data-tab="plans"]')
+            page.click('[data-action="select-plan"][data-plan="B"]')
+            page.locator('#fa2-plan-library > summary').click()
+            assert page.locator('[data-fa2-temp-ex]:checked').evaluate_all('(els)=>els.map(e=>e.dataset.fa2TempEx)') == temp_target_ids
+            page.locator('#fa2-plan-library > summary').click()
 
             evidence['FA16'] = {'base_B': base_b_ids, 'temporary_B': temp_target_ids}
             results['FA16'] = f'PASS (habitual={base_b_ids} vs temporária={temp_target_ids})'
@@ -282,7 +280,7 @@ def run():
             # FA25: Manual return to habitual while inside temporary window (2026-12-31)
             page2.click('#nav [data-tab="plans"]')
             page2.click('[data-action="select-plan"][data-plan="B"]')
-            page2.locator('#fa2-plan-library summary').click()
+            page2.locator('#fa2-plan-library > summary').click()
             page2.click('[data-action="fa2-clear-temporary"]')
             page2.wait_for_timeout(200)
             assert snap(page2)['state']['planLibrary']['temporary'] is None

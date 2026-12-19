@@ -241,7 +241,7 @@ def run():
 
             # FA01–FA15: Plan library persistence in real browser
             page.click('#nav [data-tab="plans"]')
-            page.locator('#fa2-plan-library summary').click()
+            page.locator('#fa2-plan-library > summary').click()
             page.click('[data-action="fa2-save-habitual"]')
             page.wait_for_timeout(200)
             assert 'planLibrary' in snap(page)['state']
@@ -254,7 +254,7 @@ def run():
             assert snap(page)['state']['planLibrary']['version'] == 1
             results['FA02'] = 'PASS (ficha habitual preservada após reload)'
 
-            page.locator('#fa2-plan-library summary').click()
+            page.locator('#fa2-plan-library > summary').click()
             page.fill('#fa2-temp-start', '2026-12-30')
             page.fill('#fa2-temp-end', '2027-01-03')
             page.click('[data-action="fa2-save-temporary"]')
@@ -299,7 +299,7 @@ def run():
               localStorage.setItem = (k, v) => { if (k === 'forja.academia.v1') throw Error('quota'); orig(k, v); };
             }""")
             if not page.locator('[data-action="fa2-clear-temporary"]').is_visible():
-                page.locator('#fa2-plan-library summary').click()
+                page.locator('#fa2-plan-library > summary').click()
             page.click('[data-action="fa2-clear-temporary"]')
             page.wait_for_timeout(200)
             page.evaluate("() => { localStorage.setItem = window.__origSet; }")

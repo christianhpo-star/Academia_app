@@ -1412,6 +1412,28 @@
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
   }
+  function orderRows(items,selected=null){
+    return items.map(e=>{
+      const name=esc(e.name),id=esc(e.id);
+      const field=selected?'<label style="flex:1;min-width:0;overflow-wrap:anywhere"><input type="checkbox" data-fa2-temp-ex="'+id+'" '+(selected.has(e.id)?'checked':'')+'> '+name+'</label>':'<span style="flex:1;min-width:0;overflow-wrap:anywhere">'+name+'</span>';
+      const move=(step,label,icon)=>'<button type="button" class="secondary small-button" style="min-width:44px;width:44px;min-height:44px" data-action="plan-move" data-step="'+step+'" aria-label="'+label+' '+name+'">'+icon+'</button>';
+      return '<div class="row-between" data-order-id="'+id+'">'+field+move(-1,'Subir','↑')+move(1,'Descer','↓')+'</div>';
+    }).join('');
+  }
+
+  function movePlanRow(btn){
+    const row=btn.closest('[data-order-id]'),list=row.parentElement;
+    const selected=r=>r.querySelector('input')?.checked!==false;
+    if(!selected(row))return notify('Selecione o exercício para mudar a ordem.');
+    const rows=Array.from(list.children).filter(selected);
+    const step=Number(btn.dataset.step),index=rows.indexOf(row)+step;
+    const target=rows[index];
+    if(!target)return notify(step<0?'Já é o primeiro exercício.':'Já é o último exercício.');
+    list.insertBefore(row,step<0?target:target.nextSibling);
+    btn.focus();
+    notify('Posição '+(index+1)+' de '+rows.length+'. Salve para confirmar.');
+  }
+
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
     const hasLib=Object.hasOwn(state,'planLibrary');
@@ -1462,14 +1484,17 @@
         const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
         const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
         const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
+        const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
+        const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
         return '<details class="plan-exercises plan-editor-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
           '<p class="small muted">Salve a composição habitual ou defina uma ficha temporária por período sem alterar histórico, séries, cargas ou o cadastro habitual.</p>'+
           '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
           (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
+          (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
           '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
           '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
           '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
-          candidates.map(e=>'<label class="u-check" style="min-height:36px"><input type="checkbox" data-fa2-temp-ex="'+esc(e.id)+'" '+(tempChecked.has(e.id)?'checked':'')+'> '+esc(e.name)+'</label>').join('')+
+          orderRows(ordered,tempChecked)+
           '</div></div>'+
           '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
       })()}
@@ -3336,6 +3361,7 @@
       }
       return;
     }
+    if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
       ui.tab='progress';ui.evolutionView='training';ui.evolutionVolumeDays=30;
       render();document.querySelector('.muscle-map-card')?.scrollIntoView({block:'start'});return;
@@ -4100,7 +4126,7 @@
       state=after.state;ui.draft=after.draft.draft;ui.draftSavedAt=after.draft.savedAt;ui.draftSaveOk=true;ui.fullExerciseOpen[id]=true;
       render();notify('Editor unilateral ativado para '+ex.name+'.');return;
     }
-    else if(action==='fa2-save-habitual'||action==='fa2-save-temporary'||action==='fa2-clear-temporary'){
+    else if(action==='save-base-order'||action==='fa2-save-habitual'||action==='fa2-save-temporary'||action==='fa2-clear-temporary'){
       if(!uniStorage||!planStoreAPI)return notify('Persistência de fichas indisponível.');
       if(ui.draft)return notify('Conclua ou descarte o treino em andamento antes de alterar a ficha.');
       const snap=ensureUniSnap();if(!snap.ok)return notify('Snapshot indisponível ('+snap.error+').');
@@ -4108,9 +4134,20 @@
       if(!activeBlocks.length)return notify('Nenhuma ficha ativa para salvar.');
       const cur=state.planLibrary||{version:1,base:activeBlocks,temporary:null};
       let nextLib;
-      if(action==='fa2-save-habitual'){
+      if(action==='save-base-order'){
+        const ids=Array.from(document.querySelectorAll('#habitual-order [data-order-id]'),r=>r.dataset.orderId);
+        const prev=cur.base.find(b=>b.id===ui.plan)?.exerciseIds;
+        if(!prev||prev.length!==ids.length||new Set(ids).size!==ids.length||ids.some(id=>!prev.includes(id)))return notify('Reabra a ficha para conferir a ordem.');
+        if(!confirm('Salvar a nova ordem do bloco '+ui.plan+' na ficha habitual?'))return;
+        nextLib={...cur,base:cur.base.map(b=>b.id===ui.plan?{...b,exerciseIds:ids}:b)};
+      }else if(action==='fa2-save-habitual'){
         if(!confirm('Salvar a composição atual dos blocos como ficha habitual?'))return;
-        nextLib={version:1,base:activeBlocks,temporary:cur.temporary||null};
+        const base=activeBlocks.map(block=>{
+          const previous=cur.base.find(b=>b.id===block.id)?.exerciseIds||[];
+          const kept=previous.filter(id=>block.exerciseIds.includes(id));
+          return {...block,exerciseIds:[...kept,...block.exerciseIds.filter(id=>!kept.includes(id))]};
+        });
+        nextLib={version:1,base,temporary:cur.temporary||null};
       }else if(action==='fa2-save-temporary'){
         const s=document.getElementById('fa2-temp-start')?.value,e=document.getElementById('fa2-temp-end')?.value;
         if(!s||!e||e<s)return notify('Informe datas de início e fim válidas para a ficha temporária.');
