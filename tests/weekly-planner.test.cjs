@@ -289,3 +289,36 @@ test('FA3.6 transfer one existing set only to a lighter nonconsecutive day',()=>
   to.date=thu;to.review=true;
   assert.deepEqual(P.adjustmentOptions(data).options,[]);
 });
+
+test('FA3.7 compare a swap and isolate by date, block and week',()=>{
+  const data=optionFixture(), o=P.adjustmentOptions(data).options[0];
+  const change=P.makeChange(o,data.planned), saved={[mon]:change};
+  assert.equal(change.before,3);
+  assert.equal(P.validChanges(saved),true);
+  assert.deepEqual(P.changeFor(saved,tue,'A'),{change,add:true,remove:true});
+  for(const d of [mon,wed,'2027-01-05'])assert.equal(P.changeFor(saved,d,'A'),null);
+  assert.equal(P.changeFor(saved,tue,'C'),null);
+  assert.equal(P.changeFor({},tue,'A'),null);
+});
+test('FA3.7 explicit donor required for an exercise and no last set removal',()=>{
+  const data=optionFixture();
+  data.recent.byId.chest.directSets=0;
+  const o=P.adjustmentOptions(data).options[0];
+  assert.equal(P.makeChange(o,data.planned),null);
+  assert.equal(P.makeChange(o,data.planned,'press').source,'press');
+  data.planned[0].items[0].sets=1;
+  assert.equal(P.makeChange(o,data.planned,'press'),null);
+});
+test('FA3.7 transfer splits dates without changing the catalog or warmups',()=>{
+  const data=optionFixture();
+  data.report.rows=[{id:'chest',label:'Peitoral',projected:6}];
+  data.planned.push({id:'B',date:thu,items:[optionEx('curl','biceps')],total:3,direct:{biceps:3}});
+  const o=P.adjustmentOptions(data).options[0], x=P.makeChange(o,data.planned), saved={[mon]:x};
+  assert.equal(P.changeFor(saved,tue,'A').add,false);
+  assert.equal(P.changeFor(saved,thu,'B').remove,false);
+  assert.equal(P.validChanges({[mon]:{...x,toDate:'2027-01-04'}}),false);
+  const sets=[{warmup:true,load:5},{load:10},{load:15}];
+  assert.deepEqual(P.changeSets(sets,'remove'),sets.slice(0,2));
+  assert.equal(P.changeSets(sets,'add').filter(s=>!s.warmup).length,1);
+  assert.equal(sets.length,3);
+});

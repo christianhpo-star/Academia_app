@@ -278,6 +278,46 @@
     const selected=['swap','move','exercise'].map(k=>options.find(x=>x.kind===k)).filter(Boolean);
     return finish(selected.length?'review_options':'no_safe_change',selected);
   }
-  root.ForjaWeeklyPlanner={adjustmentOptions,muscleReview,recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
+  // The overlay never changes the library or the exercise catalog.
+  function validChanges(changes){
+    return object(changes)&&Object.keys(changes).length<=1040&&Object.entries(changes).every(([start,x])=>{
+      const dates=weekDates(start);
+      return dates[0]===start&&object(x)&&['swap','move','exercise'].includes(x.kind)&&
+        [x.source,x.target,x.block,x.to].every(id)&&dates.includes(x.date)&&dates.includes(x.toDate)&&
+        Number.isInteger(x.before)&&x.before>=2&&x.before<=12&&
+        (x.kind==='move'?x.source===x.target&&x.block!==x.to&&x.date!==x.toDate:
+          x.source!==x.target&&x.block===x.to&&x.date===x.toDate);
+    });
+  }
+  function makeChange(option,planned,sourceId){
+    const from=planned.find(p=>p.id===option.block&&p.date===option.date);
+    const moving=option.kind==='move';
+    const to=moving?planned.find(p=>p.id===option.to&&p.date===option.toDate):from;
+    const source=from?.items.find(x=>x.id===(moving?option.target.id:option.source?.id||sourceId));
+    if(!source?.safe||!option.target.safe||from.review||!to||to.review||to.items.length>=30||
+       to.items.some(x=>x.id===option.target.id)||source.sets<2)return null;
+    const change={kind:option.kind,source:source.id,target:option.target.id,before:source.sets,
+      block:from.id,date:from.date,to:to.id,toDate:to.date};
+    return validChanges({[weekDates(from.date)[0]]:change})?change:null;
+  }
+  function changeFor(changes,date,block){
+    if(!changes||!day(date))return null;
+    const x=changes[weekDates(date)[0]];
+    if(!x)return null;
+    const remove=x.date===date&&x.block===block,add=x.toDate===date&&x.to===block;
+    return remove||add?{change:x,remove,add}:null;
+  }
+  function changeSets(sets,role){
+    if(!role)return sets;
+    const working=sets.filter(s=>!s.warmup);
+    if(role==='add'){
+      const first=working[0]||{load:'',warmup:false};
+      return [...sets.filter(s=>s.warmup),first].map(s=>({...s,reps:'',rir:''}));
+    }
+    if(working.length<2)return sets;
+    const index=sets.lastIndexOf(working.at(-1));
+    return sets.filter((_,i)=>i!==index);
+  }
+  root.ForjaWeeklyPlanner={validChanges,makeChange,changeFor,changeSets,adjustmentOptions,muscleReview,recoveryContext,suggestWeek,weekDates,validAvailability,mergeAvailability,previewTemplate,previewWeek,previewForDay};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaWeeklyPlanner;
 })(typeof globalThis!=='undefined'?globalThis:this);

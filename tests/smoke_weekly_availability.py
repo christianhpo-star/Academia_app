@@ -111,7 +111,59 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     assert 'Bloco A' in page.locator('[data-week-options]').inner_text()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert snap(page) == baseline
+    # FA3.7: use the real editor to compare, decline, accept and undo.
+    save.click()
+    clean = snap(page)
+    card = page.locator('[data-adjustment="exercise"]')
+    card.locator('[data-action="decline-weekly"]').click()
+    assert 'Recusada' in card.inner_text() and snap(page) == clean
+    def apply_choice():
+        simulate.click()
+        page.click('[data-muscle-review] > summary')
+        card.locator('select').select_option(value='pulley-aberto')
+        assert '0 → 1' in card.inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        card.locator('[data-action="accept-weekly"]').click()
+        page.wait_for_selector('[data-active-adjustment]')
+        return snap(page)['state']['weeklyAdjustments']['2027-01-04']
+    change = apply_choice()
+    assert change['date']=='2027-01-06' and change['source']=='pulley-aberto'
+    page.reload(wait_until='networkidle')
+    page.click('#nav [data-tab="plans"]')
+    page.click('[data-action="undo-weekly"]')
+    assert snap(page) == clean
+    page.click('#weekly-availability > summary')
+    change = apply_choice()
+    def start_at(day):
+        set_mock_date(page,day+'T12:00:00-03:00')
+        page.reload(wait_until='networkidle')
+        page.click('#nav [data-tab="plans"]')
+        page.click('[data-action="select-plan"][data-plan="A"]')
+        page.click('[data-action="start"][data-plan="A"]')
+        return snap(page)['draft']['draft']['entries']
+    def count_sets(entries,key):
+        return len([s for s in entries[key]['sets'] if not s.get('warmup')])
+    source,target=change['source'],change['target']
+    adjusted=start_at('2027-01-06')
+    assert count_sets(adjusted,source)==change['before']-1 and count_sets(adjusted,target)==1
+    set_mock_date(page,'2027-01-11T12:00:00-03:00')
+    page.reload(wait_until='networkidle')
+    assert snap(page)['draft']['draft']['entries']==adjusted
+    page.click('#nav [data-tab="plans"]')
+    fold=page.locator('[data-full-exercise="pulley-aberto"]')
+    if fold.get_attribute('open') is None:
+        fold.locator('> summary.t1-exercise-summary').click()
+    fold.locator('input[data-field="load"]').first.fill('30')
+    fold.locator('input[data-field="reps"]').first.fill('10')
+    page.click('[data-action="finish"]')
+    page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")')
+    saved=snap(page)['state']
+    assert len(saved['sessions'])==4 and saved['sessions'][:3]==clean['state']['sessions']
+    assert source in saved['sessions'][-1]['adjustedIds']
+    restored=start_at('2027-01-12')
+    assert count_sets(restored,source)==change['before'] and target not in restored
+    assert snap(page)['state']['exercises']==clean['state']['exercises']
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort + FA3.5 volume + FA3.6 options, cancel, overlap, isolation, reload, rollover')
+    print('PASS FA3.2 320px + FA3.3 preview + FA3.4 effort + FA3.5 volume + FA3.6 options + FA3.7 lifecycle, cancel, overlap, isolation, reload, rollover')

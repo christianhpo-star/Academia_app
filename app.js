@@ -138,6 +138,7 @@
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
       value.exercises.every(validExercise) &&
+      (!Object.hasOwn(value,'weeklyAdjustments')||window.ForjaWeeklyPlanner?.validChanges(value.weeklyAdjustments)) &&
       (!Object.hasOwn(value,'weeklyAvailability')||window.ForjaWeeklyPlanner?.validAvailability(value.weeklyAvailability)) &&
       (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
   }
@@ -516,7 +517,7 @@
     if(!Object.hasOwn(state,'planLibrary')||!planStoreAPI)return null;
     return planStoreAPI.resolveActive(state,date,false);
   };
-  const currentExercises=(id,date=today())=>{
+  const originalExercises=(id,date=today())=>{
     const resolved=resolveEffectivePlan(date);
     if(!resolved)return state.exercises.filter(x=>x.group===id && x.active);
     if(resolved.source!=='base'&&resolved.source!=='temporary')return [];
@@ -524,6 +525,16 @@
     if(!block)return [];
     return block.exerciseIds.map(exId=>exerciseFor(exId)).filter(Boolean);
   };
+  const currentExercises=(id,date=today())=>{
+    const list=originalExercises(id,date),effect=weeklyEffect(id,date);
+    return effect?.add?[...list,exerciseFor(effect.change.target)]:list;
+  };
+  function workoutSets(ex,effect){
+    const sets=seedSets(ex);
+    if(!effect)return sets;
+    return window.ForjaWeeklyPlanner.changeSets(sets,effect.remove&&ex.id===effect.change.source?'remove':
+      effect.add&&ex.id===effect.change.target?'add':null);
+  }
   const repsLabel = ex => SETS.isTimed(ex)
     ? (ex?.repPerSide?'segundos por lado':'segundos de sustentação')
     : (ex?.repPerSide?'repetições por lado':'repetições');
@@ -1479,7 +1490,79 @@
       .filter(el=>el.value&&muayDays.includes(el.dataset.effort)).map(el=>[el.dataset.effort,Number(el.value)]));
     return {availableDays:dates('availableDays'),muayDays,...(Object.keys(muayEffort).length?{muayEffort}:{})};
   }
+  let weeklyChoices=[];
+  function weeklyEffect(id,date){
+    if(!state.weeklyAdjustments)return null;
+    const effect=window.ForjaWeeklyPlanner?.changeFor(state.weeklyAdjustments,date,id);
+    if(!effect)return null;
+    const x=effect.change,source=exerciseFor(x.source),target=exerciseFor(x.target);
+    const available=state.weeklyAvailability?.[window.ForjaWeeklyPlanner.weekDates(date)[0]];
+    if(!available||[x.date,x.toDate].some(d=>!available.availableDays.includes(d)||available.muayDays.includes(d)))return null;
+    if([source,target].some(ex=>!ex?.active||SETS.isTimed(ex)||uniSetsAPI?.classification(ex.id)||E.hasSideHistory(state.sessions,ex.id)))return null;
+    const src=originalExercises(x.block,x.date),dst=originalExercises(x.to,x.toDate);
+    if(!src.includes(source)||!dst.length||dst.length>=30||dst.includes(target)||
+       seedSets(source).filter(s=>!s.warmup).length!==x.before)return null;
+    return effect;
+  }
+  function adjustmentText(x){
+    const label=id=>exerciseFor(id)?.name||id;
+    return dateBR(x.date)+' · '+x.block+' · '+label(x.source)+' '+x.before+' → '+(x.before-1)+
+      ' | '+dateBR(x.toDate)+' · '+x.to+' · '+label(x.target)+' 0 → 1';
+  }
+  function adjustmentControls(){
+    return Object.entries(state.weeklyAdjustments||{}).filter(([,x])=>x.date>=today()||x.toDate>=today()).map(([week,x])=>{
+      const active=weeklyEffect(x.block,x.date);
+      return '<section class="plan-library-accordion" data-active-adjustment><strong>'+
+        (active?'Ajuste temporário':'Ajuste suspenso · confira a ficha')+'</strong><p class="small">'+esc(adjustmentText(x))+
+        '</p><button type="button" class="secondary full" data-action="undo-weekly" data-week-key="'+week+'">Desfazer ajuste</button></section>';
+    }).join('');
+  }
+  function writeWeeklyChange(week,change){
+    if(ui.draft)return notify('O treino em andamento está protegido. Conclua-o antes de alterar a semana.');
+    const snap=ensureUniSnap();
+    if(!snap.ok||snap.draft||['weeklyAvailability','weeklyAdjustments','planLibrary','sessions','exercises'].some(k=>
+      JSON.stringify(snap.state[k])!==JSON.stringify(state[k])))return notify('Dados alterados. Reabra a ficha antes de continuar.');
+    const next={...snap.state},changes={...next.weeklyAdjustments};
+    if(change)changes[week]=change;
+    else delete changes[week];
+    if(Object.keys(changes).length)next.weeklyAdjustments=changes;
+    else delete next.weeklyAdjustments;
+    const result=uniStorage.saveOtherState(snap.raw,next);
+    if(!result.ok)return notify('Não foi possível salvar. Confira o armazenamento.');
+    const after=uniStorage.snapshot();
+    if(!after.ok||JSON.stringify(after.state.weeklyAdjustments)!==JSON.stringify(next.weeklyAdjustments))
+      return notify('Gravação não confirmada. Reabra o FORJA.');
+    state=after.state;weeklyChoices=[];render();
+    notify(change?'Ajuste salvo para as datas confirmadas.':'Ajuste desfeito. Histórico preservado.');
+  }
+  function decideWeekly(btn){
+    if(btn.dataset.action==='undo-weekly'){
+      const week=btn.dataset.weekKey;
+      if(state.weeklyAdjustments?.[week]&&confirm('Desfazer o ajuste das próximas sessões? Treinos registrados serão preservados.'))
+        writeWeeklyChange(week,null);
+      return;
+    }
+    const card=btn.closest('[data-adjustment]');
+    if(btn.dataset.action==='decline-weekly'){
+      card.replaceChildren(document.createTextNode('Recusada nesta simulação.'));return;
+    }
+    const choice=weeklyChoices[Number(card.dataset.choice)];
+    const root=btn.closest('#weekly-availability');
+    if(!choice||choice.day!==today()||root.querySelector('[data-week-preview]').hidden)
+      return notify('Simule novamente para atualizar as datas.');
+    const planner=window.ForjaWeeklyPlanner;
+    const change=planner.makeChange(choice.o,choice.planned,card.querySelector('select')?.value);
+    if(!change)return notify('Selecione uma série disponível para a troca.');
+    const week=planner.weekDates(change.date)[0];
+    if(state.weeklyAdjustments?.[week])return notify('Desfaça o ajuste anterior antes de escolher outra opção.');
+    if(root.querySelector('[data-edited]')||!state.weeklyAvailability?.[week])
+      return notify('Salve a disponibilidade antes de aplicar o ajuste.');
+    if(confirm('Séries de trabalho antes e depois\n'+adjustmentText(change)+'\nAplicar somente nas datas indicadas?'))
+      writeWeeklyChange(week,change);
+  }
   function weeklyOptionsHTML(report,planned,recent,month,recovery,asOf,describe){
+    if(planned.some(p=>state.weeklyAdjustments?.[window.ForjaWeeklyPlanner.weekDates(p.date)[0]]))
+      return '<p class="small">Esta semana já tem um ajuste. Desfaça-o para escolher outro.</p>';
     const catalog=state.exercises.filter(ex=>ex.active).map(describe).filter(ex=>ex.safe);
     const advice=window.ForjaWeeklyPlanner.adjustmentOptions({report,planned,catalog,recent,month,recovery,asOf});
     if(!advice.options.length){
@@ -1489,6 +1572,7 @@
       return '<p class="small muted" data-adjustment-status>'+message+'</p>';
     }
     const when=(id,d)=>'Bloco '+esc(id)+' · '+dateBR(d).slice(0,5);
+    weeklyChoices=[];
     const cards=advice.options.map(o=>{
       const name=esc(o.target.name);
       let text;
@@ -1501,8 +1585,17 @@
       }else{
         text='Na próxima revisão, considere '+name+'. Sem série extra sugerida.';
       }
-      return '<div class="mt-12" data-adjustment="'+o.kind+'"><strong>'+esc(o.region)+'</strong>'+
-        '<div class="small muted">'+when(o.block,o.date)+'</div><div class="small">'+text+'</div></div>';
+      const idx=weeklyChoices.push({day:asOf,o,planned})-1;
+      const source=planned.find(p=>p.id===o.block&&p.date===o.date);
+      const donors=source.items.filter(x=>x.safe&&x.sets>=2);
+      const change=window.ForjaWeeklyPlanner.makeChange(o,planned,donors[0]?.id);
+      const picker=o.kind==='exercise'&&change?'<label>Trocar uma série de<select aria-label="Exercício de origem" style="max-width:100%"><option value="">Escolher exercício</option>'+
+        donors.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+x.sets+' → '+(x.sets-1)+'</option>').join('')+'</select></label>':'';
+      const compare=o.kind==='exercise'?'Se trocar, '+name+' · 0 → 1':change?esc(adjustmentText(change)):'';
+      return '<div class="mt-12" data-choice="'+idx+'" data-adjustment="'+o.kind+'"><strong>'+esc(o.region)+'</strong>'+
+        '<div class="small muted">'+when(o.block,o.date)+'</div><div class="small">'+text+'</div>'+
+        (change?picker+'<p class="small">'+compare+'</p><button type="button" class="secondary full" data-action="accept-weekly">Aceitar e confirmar</button>':'<p class="small">Sem série disponível para troca.</p>')+
+        '<button class="button-inline" type="button" data-action="decline-weekly">Recusar</button></div>';
     });
     return '<section data-week-options><strong>Opções de ajuste</strong><p class="small muted">Avalie uma opção por vez. Nenhuma alteração foi aplicada.</p>'+cards.join('')+'</section>';
   }
@@ -1526,7 +1619,7 @@
     const planned=preview.rows.map(row=>{
       const direct=Object.create(null),items=[];
       for(const ex of currentExercises(row.blockId,row.date)){
-        const sets=seedSets(ex).filter(s=>!s.warmup).length;
+        const sets=workoutSets(ex,weeklyEffect(row.blockId,row.date)).filter(s=>!s.warmup).length;
         items.push({...describe(ex),sets});
         for(const id of ANATOMY?.describe(ex.id)?.main||[])direct[id]=(direct[id]||0)+sets;
       }
@@ -1649,7 +1742,7 @@
     const resolved=resolveEffectivePlan(today());
     const effective=currentExercises(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
-    const activeCount=hasLib?effective.length:all.filter(x=>x.active).length;
+    const activeCount=effective.length;
     const blockAbsent=hasLib&&(resolved?.source==='base'||resolved?.source==='temporary')&&!(resolved.blocks||[]).some(b=>b.id===ui.plan);
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
@@ -1667,12 +1760,13 @@
         <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span><h1>${esc(p.title)}</h1></div>
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
         ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
-        ${hasLib&&effective.length?`<p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p>`:''}
+        ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p>`:''}
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
         <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
+      ${adjustmentControls()}
       ${renderAvailability()}
       <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
         <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
@@ -1824,7 +1918,7 @@
   }
 
   function seedSets(ex) {
-    const h=history(ex.id);
+    const h=history(ex.id).filter(x=>!Array.isArray(x.session.adjustedIds)||!x.session.adjustedIds.includes(ex.id));
     if(h.length){
       const s=h[0].entry.sets;
       return s.map(item=>({load:item.load,reps:'',rir:'',warmup:!!item.warmup}));
@@ -1935,7 +2029,9 @@
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
-    planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
+    const effect=weeklyEffect(id,today());
+    if(effect)ui.draft.adjustedIds=[...new Set([effect.remove&&effect.change.source,effect.add&&effect.change.target].filter(Boolean))];
+    planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:workoutSets(ex,effect),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
     render();window.scrollTo(0,0);
   }
@@ -3280,6 +3376,7 @@
     const newSession={id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
       timestamp:now.toISOString(),day:sessionDay,entries:result,kneeNextDay:null,
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
+      ...(ui.draft.adjustedIds?{adjustedIds:ui.draft.adjustedIds}:{}),
       plannedIds:free?[]:[...ui.draft.plannedIds],skipped:free?[]:F.skippedForSave(ui.draft,result),
       energy:ui.draft.energy,notes:ui.draft.notes.trim().slice(0,1000),
       ...(cardio.entries.length?{cardio:cardio.entries}:{})};
@@ -3429,6 +3526,7 @@
     if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
     return {
       ...incoming,...current,
+      ...(incoming.weeklyAdjustments||current.weeklyAdjustments?{weeklyAdjustments:{...incoming.weeklyAdjustments,...current.weeklyAdjustments}}:{}),
       ...(incoming.weeklyAvailability||current.weeklyAvailability?{weeklyAvailability:{...incoming.weeklyAvailability,...current.weeklyAvailability}}:{}),
       version:Math.max(current.version||1,incoming.version||1),
       ...(mergedPlanLib.planLibrary!==undefined?{planLibrary:mergedPlanLib.planLibrary}:{}),
@@ -3577,6 +3675,7 @@
       }
       return;
     }
+    if(['accept-weekly','decline-weekly','undo-weekly'].includes(action))return decideWeekly(btn);
     if(action==='preview-availability')return previewAvailability(btn);
     if(action==='save-availability')return saveAvailability(btn);
     if(action==='plan-move')return movePlanRow(btn);
@@ -4471,6 +4570,7 @@
   screen.addEventListener('change',event=>{
     const el=event.target,root=el.closest('#weekly-availability');
     if(!root)return;
+    if(el.closest('[data-week-preview]'))return;
     root.querySelector('[data-week-preview]').hidden=true;
     if(el.matches('[data-choose-week]'))root.querySelectorAll('[data-week]').forEach(p=>p.hidden=p.dataset.week!==el.value);
     if(el.matches('[data-sport],[data-effort]')){
