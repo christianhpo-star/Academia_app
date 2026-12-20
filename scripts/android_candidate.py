@@ -1,4 +1,4 @@
-"""FORJA 1.0.8 RC. Isolated unsigned release or read-only signed APK check.
+"""FORJA 1.0.9 RC (HC5). Isolated unsigned release or read-only signed APK check.
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,14 +16,15 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = 'ebcc9c704e376ad17525196399152c0bbb9e0384'
+WEB = '37c9602111a54bbf2dd41d991bf7eee2dfb47146'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 9, '1.0.8'
+CODE, VERSION = 10, '1.0.9'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
-        ('STEPS','WEIGHT','BODY_FAT','BASAL_METABOLIC_RATE','SLEEP','EXERCISE')}
+        ('STEPS','WEIGHT','BODY_FAT','BASAL_METABOLIC_RATE','SLEEP','EXERCISE',
+         'HEART_RATE','ACTIVE_CALORIES_BURNED','DISTANCE','SPEED','NUTRITION')}
 NAT = 'native/android-1.0.1/'
 
 
@@ -107,23 +108,29 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>9',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.8"')
-    require(re.search(r'(?m)^\s*versionCode\s+9\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>10',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.9"')
+    require(re.search(r'(?m)^\s*versionCode\s+10\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
-    root.insert(0,ET.Element('uses-permission',{A+'name':'android.permission.health.READ_EXERCISE'}))
-    root.insert(0,ET.Element('uses-permission',{A+'name':'android.permission.POST_NOTIFICATIONS'}))
+    for p in ('android.permission.health.READ_EXERCISE','android.permission.health.READ_HEART_RATE',
+              'android.permission.health.READ_ACTIVE_CALORIES_BURNED','android.permission.health.READ_DISTANCE',
+              'android.permission.health.READ_SPEED','android.permission.health.READ_NUTRITION',
+              'android.permission.POST_NOTIFICATIONS'):
+        root.insert(0,ET.Element('uses-permission',{A+'name':p}))
     require({e.get(A+'name') for e in root.findall('uses-permission')}==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS'},'Permission drift')
     ET.ElementTree(root).write(manifest,encoding='utf-8',xml_declaration=True)
     for cls in ['ForjaNativePlugin','ForjaHealthPlugin','HealthPrivacyActivity','ForjaHealthMetricsPlugin']:
         activity.with_name(cls+'.java').write_bytes(blob(NATIVE,NAT+cls+'.java'))
-    activity.with_name('ForjaHealthSessionsPlugin.java').write_bytes(blob(HC3,'native/android-hc3/ForjaHealthSessionsPlugin.java'))
+    activity.with_name('Hc4ReadPolicy.java').write_bytes(blob(WEB,'native/android-hc4/Hc4ReadPolicy.java'))
+    activity.with_name('ForjaHealthSessionsPlugin.java').write_bytes(blob(WEB,'native/android-hc4/ForjaHealthSessionsPlugin.java'))
+    activity.with_name('Hc5PagePolicy.java').write_bytes(blob(WEB,'native/android-hc5/Hc5PagePolicy.java'))
+    activity.with_name('ForjaHealthEnrichmentPlugin.java').write_bytes(blob(WEB,'native/android-hc5/ForjaHealthEnrichmentPlugin.java'))
     activity.with_name('ForjaNotificationsPlugin.java').write_bytes(blob(WEB,'native/android-notifications/ForjaNotificationsPlugin.java'))
     source=blob(NATIVE,NAT+'MainActivity.java').decode()
     activity.write_bytes(replace(source,'super.onCreate(savedInstanceState);',
-        'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
+        'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaHealthEnrichmentPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
     recipe=json.loads(blob(NATIVE,NAT+'patches.json'))['patches']
     require(set(recipe)==OVERLAY and sum(map(len,recipe.values()))==22,'Unexpected native edits')
     payload={}
@@ -140,7 +147,9 @@ def project(out):
                     # Passos | kcal strip and hides manual input natively when Health Connect is active.
                     continue
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261220-forja108') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20261220-forja109') for v in (before,after)]
+                if name=='app.js' and 'refreshHealthWidgets' in after:
+                    after=after.replace('renderHomeWeight()','renderHomeWeight(true)')
                 src=replace(src,before,after)
             if name=='index.html':
                 src=replace(src,'  <script defer src="./forja-health-metrics.js"></script>',
@@ -174,21 +183,21 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,8,CERT,WEB)
+    release.check_identity(APP,CODE,9,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='9' versionName='1\.0\.8'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='10' versionName='1\.0\.9'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==88,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==90,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'88 assets, 18 exclusions, 6 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'90 assets, 18 exclusions, 11 health reads, SHA256',original)
 
 
 if __name__=='__main__':
