@@ -64,3 +64,22 @@ test('autoSync skips when not in unified mode',async()=>{
   assert.equal(res.status,'skipped');
   assert.equal(f.calls.length,0);
 });
+test('isStepsAutoConnected mirrors live Health Connect status',()=>{
+  assert.equal(fixture({steps:{getStatus:()=>'ok',refresh:async()=>true}}).ui.isStepsAutoConnected(),true);
+  assert.equal(fixture({steps:{getStatus:()=>'empty',refresh:async()=>true}}).ui.isStepsAutoConnected(),true);
+  assert.equal(fixture({steps:{getStatus:()=>'denied',refresh:async()=>false}}).ui.isStepsAutoConnected(),false);
+  assert.equal(fixture({steps:{getStatus:()=>'unavailable',refresh:async()=>false}}).ui.isStepsAutoConnected(),false);
+  assert.equal(fixture({steps:null}).ui.isStepsAutoConnected(),false);
+});
+test('dailyEnergySummary and renderDailyEnergy delegate cleanly and fail closed when absent',()=>{
+  const f=fixture();
+  assert.equal(f.ui.dailyEnergySummary('2026-12-14'),null);
+  assert.equal(f.ui.renderDailyEnergy('2026-12-14'),'');
+  const enriched=fixture({enrichment:{
+    diaryProjection:()=>null,historyMetrics:()=>'',renderSettings:()=>'',handleAction:()=>false,handleFile:()=>false,invalidate(){},syncFromParent:async()=>({ok:true}),isBusy:()=>false,
+    dailyEnergySummary:d=>({day:d,totalKcal:790,items:[{id:'workout:1',label:'Musculação',kcal:310,minutes:55},{id:'muay:2',label:'Muay Thai',kcal:480,minutes:52}]}),
+    renderDailyEnergy:()=>'<details class="home-energy-sessions"><summary>Gasto por sessão</summary></details>'
+  }});
+  assert.equal(enriched.ui.dailyEnergySummary('2026-12-14').totalKcal,790);
+  assert.match(enriched.ui.renderDailyEnergy('2026-12-14'),/Gasto por sessão/);
+});

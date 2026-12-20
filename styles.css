@@ -37,6 +37,29 @@ details[open] > *:not(summary){animation:forjaDisclosure 140ms ease-out}
 .btn-with-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .home-steps-title-row{display:flex;align-items:center;gap:8px}
 .hc3-source-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.home-energy-sessions{border:1px solid var(--line);background:#252323;border-radius:14px;margin:6px 0 10px;overflow:hidden}
+.home-energy-sessions>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;list-style:none;min-height:52px}
+.home-energy-sessions>summary::-webkit-details-marker{display:none}
+.home-energy-sessions summary strong{display:block;font-size:14px;line-height:1.3}
+.home-energy-sessions summary small{display:block;color:var(--muted);margin-top:2px;font-size:11px}
+.home-energy-chevron{color:var(--brand-light);font-size:16px;flex:none;transition:transform 140ms ease}
+.home-energy-sessions[open] .home-energy-chevron{transform:rotate(180deg)}
+.home-energy-body{padding:0 12px 12px}
+/* Single-row mobile-first activity strip: Steps | Active kcal burned today */
+.home-activity-strip{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:center;border:1px solid var(--line);background:#252323;border-radius:14px;margin:6px 0 8px;overflow:hidden}
+.home-strip-divider{width:1px;height:24px;background:var(--line);justify-self:center}
+.home-strip-item{appearance:none;background:transparent;border:0;color:var(--text);min-height:46px;padding:8px 10px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:750;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-strip-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-strip-item.is-muted{color:var(--muted);font-weight:600}
+.home-strip-item .fi.is-green{color:#8BD6A5}
+.home-strip-item .fi.is-amber{color:#F2C36B}
+.home-strip-item:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.home-energy-drawer{border:1px solid var(--line);background:#222121;border-radius:12px;padding:8px 12px 10px;margin:0 0 8px}
+.home-energy-drawer .mini-list{margin-top:0}
+.home-energy-drawer .mini-list li:first-child{border-top:0;padding-top:2px}
+.home-steps-manual{padding:10px 12px;margin:0 0 10px;border-radius:12px}
+.home-steps-manual .home-steps-form{margin-top:0}
+@media(max-width:355px){.home-strip-item{font-size:12px;gap:5px;padding:8px 6px}}
 /* FORJA 1.1: fila de treinos e comparacao serie a serie. */
 .queue-panel{margin:14px 0 4px;border:1px solid #53504f;border-radius:13px;background:#282524;padding:13px}
 .queue-panel strong{font-size:12px}

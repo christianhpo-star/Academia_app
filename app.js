@@ -394,7 +394,7 @@
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
-    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
+    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,homeEnergyOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
@@ -1049,11 +1049,20 @@
   // The same form and saveHomeSteps handler preserve the existing data contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
-    return '<section class="card home-steps-quick" aria-labelledby="home-steps-title">'+
-      '<div class="home-steps-quick-top"><div class="home-steps-title-row">'+fiBadge('footprints','green')+'<div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
-      '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div></div>'+
-      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
-      NUI.stepEditor(state.activitySteps,day,'home')+'</section>';
+    const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
+    const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
+    const stepsText=current?fmt(current.steps)+' passos':'— passos';
+    const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
+    const rightEl=energy
+      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Ver calorias gastas por sessão hoje">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
+      : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
+    const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
+      `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong>${esc(stepsText)}</strong></button>`+
+      `<span class="home-strip-divider" aria-hidden="true"></span>`+
+      rightEl+`</section>`;
+    const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
+    const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
+    return strip+energyDetail+manualForm;
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -3127,7 +3136,7 @@
                   `<li>${set.warmup?'Aquecimento':'Efetiva'}: ${esc(loadLabel(set.load,ex||en))} × ${set.reps} ${resultUnit(ex)}${set.rir==null?'':` · RIR ${set.rir}`}</li>`).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
             }).join('')}</ul>
-            ${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
+            ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
             ${session.skipped?.length?`<details class="history-skipped"><summary>Pulados nesta sessão · ${session.skipped.length}</summary><ul>${session.skipped.map(item=>
               `<li>${esc(exerciseFor(item.id)?.name||item.id)}<span>${item.reason==='sem-registro'?'Sem registro':esc(F.reasons[item.reason]||'Motivo não informado')}</span></li>`).join('')}</ul></details>`:''}
             ${session.notes?`<p class="small muted">Observações: ${esc(session.notes)}</p>`:''}
@@ -3884,6 +3893,7 @@
     if(action==='home-meal-open'){diary.openTodayMeal(btn.dataset.meal);return;}
     if(action==='home-meal-resume'){diary.resumeDraft();return;}
     if(action==='home-weight-open'){openProgress('weight',{weightEditor:true});return;}
+if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();return;}
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }
