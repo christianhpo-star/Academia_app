@@ -138,7 +138,13 @@
         const candidates = linkActions.includes(d.action) && sourceWindowCovered && !overlap && !['other','unknown'].includes(a.kind)
           ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && b.kind===a.kind && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
               .map(b=>({id:b.id,kind:b.kind,day:b.day})) : [];
-        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId});
+        // Expose only the display fields needed to identify this observation, under
+        // the same foreground permission checks; never put source identifiers in DOM.
+        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId,
+          start:a.start,end:a.end,startOffset:a.startOffset,endOffset:a.endOffset,
+          reason:!sourceWindowCovered?'source_window_unconfirmed':d.action,
+          bulkEligible:['suggest_link','review_match'].includes(d.action)&&d.candidateIds.length===1&&candidates.length===1&&
+            result.review.decisions.filter(other=>other.candidateIds.includes(d.candidateIds[0])).length===1});
       }
       // Reversal includes old/missing-source links and ignored observations. It
       // never reconstructs or deletes the underlying workout or external row.
@@ -179,6 +185,25 @@
         if (!result?.ok) return fail(fault?'recovery_required':'review_failed');
         const after = await connection.checkPermission();
         return after.ok ? {ok:true,status:'reviewed'} : after;
+      });
+    }
+    // Confirm mutually unique candidates as one atomic review, only after explicit
+    // inspection of dates and modalities. Ambiguous and overlapping rows remain pending.
+    async function applySuggested(anchorDay,commands,confirmed) {
+      if(confirmed!==true || !Array.isArray(commands) || !commands.length || commands.length>500 ||
+         new Set(commands.map(c=>c?.key)).size!==commands.length) return fail('confirmation_required');
+      const requested=commands.map(c=>({key:c?.key,token:c?.token,localId:c?.localId,action:'link',confirmed:true}));
+      return run(async()=>{
+        const permission=await connection.checkPermission();
+        if(!permission.ok)return permission;
+        const p=project(anchorDay);
+        if(!p.ok)return p;
+        if(!requested.every(c=>p.decisions.some(d=>d.key===c.key&&d.token===c.token&&
+          d.bulkEligible===true&&d.candidates.length===1&&d.candidates[0].id===c.localId)))return fail('stale_or_invalid_review');
+        const result=await transaction(()=>runtime.applySuggested(p.state,p.window,requested));
+        if(!result?.ok)return fail(fault?'recovery_required':'review_failed');
+        const after=await connection.checkPermission();
+        return after.ok?{ok:true,status:'reviewed',count:requested.length}:after;
       });
     }
     // HC3 has a separate optional backup. The legacy JSON and AI export keep
@@ -285,7 +310,7 @@
       });
     }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, exportHealth, restoreHealth,
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, applySuggested, exportHealth, restoreHealth,
       inspectRecovery,exportRecovery,resumeRecovery,invalidate});
   }
   // Production shell will install once per boot and inject the same host into
