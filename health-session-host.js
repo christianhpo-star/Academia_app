@@ -2,6 +2,8 @@
  * All participating consumers must use the same exclusive lock and host. */
 (function (root) {
   'use strict';
+  const Archive = root.ForjaHealthSessionArchive || (typeof require === 'function' ? require('./health-session-archive.js') : null);
+  const H = root.ForjaHealthSessions || (typeof require === 'function' ? require('./health-sessions.js') : null);
   const R = root.ForjaHealthSessionRuntime || (typeof require === 'function' ? require('./health-session-runtime.js') : null);
   const S = root.ForjaHealthSessionStore || (typeof require === 'function' ? require('./health-session-store.js') : null);
   const W = root.ForjaHealthWeeklyTraining || (typeof require === 'function' ? require('./health-weekly-training.js') : null);
@@ -89,7 +91,12 @@
       finally { writing = false; }
     }
     const newConnection = () => C.createConnection({bridge, runtime:{importBatch:(batch,granted) => transaction(() => runtime.importBatch(batch,granted))},
-      readArchive, weekly:W, now, timezone, allowed:scope});
+      readArchive, weekly:{summarize(input){
+        if(!input.archive?.review?.links?.some(l=>l.kind==='other'&&l.localKind==='martial_arts'))return W.summarize(input);
+        const window=S.civilWindow(input.anchorDay,27);
+        const projection=window.error?null:Archive.projectLocal(getState(),window,CARDIO);
+        return W.summarize({...input,projection});
+      }}, now, timezone, allowed:scope});
     let connection = newConnection();
     const invalidate = () => { epoch++; connection.invalidate(); };
     async function run(work) {
@@ -135,14 +142,15 @@
         const sourceWindowCovered = a.startOffset!==null && a.endOffset!==null &&
           [sourceDay(a.start,a.startOffset),sourceDay(a.end-1,a.endOffset)].every(day=>day>=window.fromDay && day<=window.toDay);
         const overlap = d.action==='review_link' && [...items.values()].some(b=>b.status==='live' && key(b)!==d.key && !ignored.has(key(b)) && a.start<b.end && b.start<a.end);
-        const candidates = linkActions.includes(d.action) && sourceWindowCovered && !overlap && !['other','unknown'].includes(a.kind)
-          ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && b.kind===a.kind && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
+        const manual=d.action==='review_overlap'||(d.action==='review_link'&&a.kind==='other');
+        const candidates = (manual||linkActions.includes(d.action)) && sourceWindowCovered && !overlap
+          ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && (manual?H.manualPair(a,b):b.kind===a.kind&&!['other','unknown'].includes(a.kind)) && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
               .map(b=>({id:b.id,kind:b.kind,day:b.day})) : [];
         // Expose only the display fields needed to identify this observation, under
         // the same foreground permission checks; never put source identifiers in DOM.
         decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId,
           start:a.start,end:a.end,startOffset:a.startOffset,endOffset:a.endOffset,
-          reason:!sourceWindowCovered?'source_window_unconfirmed':d.action,
+          reason:!sourceWindowCovered?'source_window_unconfirmed':manual&&candidates.length?(a.kind==='other'?'confirm_muay':'same_day'):d.action,
           bulkEligible:['suggest_link','review_match'].includes(d.action)&&d.candidateIds.length===1&&candidates.length===1&&
             result.review.decisions.filter(other=>other.candidateIds.includes(d.candidateIds[0])).length===1});
       }

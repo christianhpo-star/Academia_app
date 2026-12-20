@@ -19,3 +19,13 @@ test('HC4 shows dates/duration and navigates pending items without erasing or ex
  click('ignore',{hc3Version:v,hc3Index:'5'});await settle();assert.equal(selected.key,'private-5');
  ui.invalidate();assert.doesNotMatch(ui.renderSettings(),/sessões para revisar/);
 });
+test('Muay Thai confirmation identifies the selected local lesson and Samsung interval',async()=>{
+ let selected,prompt;
+ const d={...rows[0],kind:'other',reason:'confirm_muay',candidates:[{id:'muay:private',day:'2026-12-14',kind:'martial_arts'}]};
+ const host={sync:async()=>({ok:true}),getPending:async()=>({ok:true,decisions:[d],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),applyReview:async(day,c)=>{selected=c;return {ok:true}},invalidate(){}};
+ const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,getState:()=>({muay:{sessions:[{id:'private',duration:50,activities:[{name:'Jab <teste>'}]}]}}),render(){},notify(){},confirmAction:x=>{prompt=x;return true},saveFile(){}});
+ ui.handleAction({dataset:{cp4Action:'hc3-sync'}});await new Promise(r=>setImmediate(r));
+ const html=ui.renderSettings();assert.match(html,/Vincular Muay Thai · 50 min · Jab &lt;teste&gt;/);assert.doesNotMatch(html,/muay:private/);
+ ui.handleAction({dataset:{cp4Action:'hc3-link',hc3Version:html.match(/data-hc3-version="(\d+)"/)[1],hc3Index:'0',hc3Choice:'0'}});
+ await new Promise(r=>setImmediate(r));assert.match(prompt,/Samsung.*Muay Thai.*30 min/);assert.equal(selected.confirmMuay,true);assert.equal(selected.localId,'muay:private');
+});

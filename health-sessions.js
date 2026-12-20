@@ -64,6 +64,14 @@
     const d=new Date(t+off*60000);if(!Number.isFinite(d.getTime()))return null;
     const label=d.toISOString().slice(0,10);return day(label)?label:null;
   }
+  // A civil day alone is not evidence of a time collision. A generic Samsung
+  // record is only eligible for an individually confirmed Muay Thai pairing.
+  function manualPair(a,b){
+    if(b.start!==null||b.end!==null||sourceDay(a.start,a.startOffset)!==b.day||
+       sourceDay(a.end-1,a.endOffset)!==b.day)return false;
+    return compatible(a,b)||(a.origin==='com.sec.android.app.shealth'&&a.kind==='other'&&
+      b.kind==='martial_arts'&&b.id.startsWith('muay:'));
+  }
   function potential(a,b){
     if(complete(b))return overlap(a,b)>0;
     if(b.end!==null)return b.end>=a.start-15*60000&&b.end<=a.end+15*60000;
@@ -92,7 +100,7 @@
       let action;
       if(link){
         const b=locals.find(x=>x.id===link.localId);
-        action=b&&compatible(a,b)&&potential(a,b)&&a.kind===link.kind&&a.sourceType===link.sourceType&&a.start===link.start&&a.end===link.end&&b.kind===link.localKind&&b.day===link.localDay&&b.start===link.localStart&&b.end===link.localEnd&&!externalOverlap?'linked':'review_link';
+        action=b&&(compatible(a,b)||manualPair(a,b))&&potential(a,b)&&a.kind===link.kind&&a.sourceType===link.sourceType&&a.start===link.start&&a.end===link.end&&b.kind===link.localKind&&b.day===link.localDay&&b.start===link.localStart&&b.end===link.localEnd&&!externalOverlap?'linked':'review_link';
       }else if(externalOverlap)action='review_external_overlap';
       else if(!options.length)action='import_observation';
       else if(options.some(b=>!compatible(a,b)))action='review_overlap';
@@ -103,6 +111,6 @@
     const missingLinks=links.filter(l=>!observations.some(a=>key(a)===key(l))).map(l=>({key:key(l),localId:l.localId,action:'review_missing_source'}));
     return {decisions,missingLinks};
   }
-  const api={validItems,applyBatch,reconcile};root.ForjaHealthSessions=api;
+  const api={manualPair,validItems,applyBatch,reconcile};root.ForjaHealthSessions=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

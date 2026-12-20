@@ -20,12 +20,13 @@
     function candidateLabel(c,i){
       const state=getState(),namespace=c.id.startsWith('workout:')?'workout':'muay',id=c.id.slice(c.id.indexOf(':')+1);
       const row=(namespace==='workout'?state?.sessions:state?.muay?.sessions)?.find(x=>String(x.id)===id);
-      const title=namespace==='workout'&&row?.planId?`Treino ${row.planId}`:kinds[c.kind]||'Treino';
+      const title=namespace==='muay'?'Vincular Muay Thai'+(row?.duration>0?' · '+row.duration+' min':'')+
+        (row?.activities?.[0]?.name?' · '+String(row.activities[0].name).slice(0,50):''):namespace==='workout'&&row?.planId?`Treino ${row.planId}`:kinds[c.kind]||'Treino';
       const saved=row?.timestamp?new Date(row.timestamp):null;
       const time=saved&&Number.isFinite(saved.getTime())?' · salvo às '+saved.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
       return `${title} · ${c.day.split('-').reverse().join('/')}${time} · opção ${i+1}`;
     }
-    const reasonLabels={source_window_unconfirmed:'Fuso ou período de origem não confirmado. Nenhum vínculo automático.',review_overlap:'Há uma atividade local de tipo diferente no mesmo período.',review_external_overlap:'Há sessões externas sobrepostas. Confira as atividades na origem.',review_match:'Confira qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
+    const reasonLabels={same_day:'Confira o treino da mesma modalidade e data. O horário local não foi registrado.',confirm_muay:'O Samsung enviou uma atividade sem modalidade reconhecida pelo FORJA. Vincule somente se esta sessão foi de Muay Thai.',source_window_unconfirmed:'Fuso ou período de origem não confirmado. Nenhum vínculo automático.',review_overlap:'Há uma atividade local de tipo diferente no mesmo período.',review_external_overlap:'Há sessões externas sobrepostas. Confira as atividades na origem.',review_match:'Confira qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
     function observationLabel(d){
       if(!Number.isFinite(d.start)||!Number.isFinite(d.end))return 'Data e duração não disponíveis';
       const format=(t,offset)=>{
@@ -166,7 +167,8 @@
       if(!d||!['link','ignore','undo'].includes(action))return true;
       if(action==='link'&&!d.candidates[i]||action==='ignore'&&!d.canIgnore)return true;
       const cmd={key:d.key,token:d.token,action:action==='undo'?d.action:action,localId:action==='link'?d.candidates[i].id:undefined,confirmed:true};
-      if(!confirmAction(action==='link'?'Vincular esta sessão ao treino selecionado?':action==='ignore'?'Ignorar esta observação? Você pode reconsiderá-la.':'Desfazer esta decisão de conciliação?'))return true;
+      if(action==='link'&&d.reason==='confirm_muay')cmd.confirmMuay=true;
+      if(!confirmAction(action==='link'?(cmd.confirmMuay?'Confirmar que esta atividade do Samsung foi de Muay Thai? ':'Vincular esta sessão? ')+observationLabel(d)+' → '+candidateLabel(d.candidates[i],i):action==='ignore'?'Ignorar esta observação? Você pode reconsiderá-la.':'Desfazer esta decisão de conciliação?'))return true;
       clear();void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Revisão atualizada.');}return r;});return true;
     }
     function handleFile(input){

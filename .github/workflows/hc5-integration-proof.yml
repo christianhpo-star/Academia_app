@@ -8,6 +8,10 @@ on:
       - 'nutrition-ui.js'
       - 'muay.js'
       - 'health-session-host.js'
+      - 'health-sessions.js'
+      - 'health-session-review.js'
+      - 'health-weekly-training.js'
+      - 'tests/health-session*.test.cjs'
       - 'health-session-ui.js'
       - 'tests/health-enrichment*.test.cjs'
       - 'scripts/verify_hc5_integration.py'
@@ -30,9 +34,9 @@ jobs:
         run: |
           node --check health-enrichment-ui.js
           git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js tests/nutrition-personal-search.test.cjs || node --test tests/nutrition-personal-search.test.cjs
-          python3 tests/hc5_diary_mobile.py
-          node --test tests/health-enrichment.test.cjs tests/health-enrichment-ui.test.cjs
-          git diff --quiet "${{ github.event.before }}" HEAD -- health-session-host.js tests/health-session-host.test.cjs || node --test --test-name-pattern='HC5 enrichment context' tests/health-session-host.test.cjs
+          git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js health-enrichment*.js tests/hc5_diary_mobile.py styles.css || python3 tests/hc5_diary_mobile.py
+          git diff --quiet "${{ github.event.before }}" HEAD -- health-enrichment*.js tests/health-enrichment*.test.cjs muay.js || node --test tests/health-enrichment*.test.cjs
+          git diff --quiet "${{ github.event.before }}" HEAD -- health-session*.js health-weekly-training.js tests/health-session*.test.cjs || node --test tests/health-session*.test.cjs
       - name: Stage and compile candidate without APK
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
