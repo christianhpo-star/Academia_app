@@ -171,7 +171,8 @@
         '<p class="muscle-map-last">Último registro: '+date(row.lastDay)+' · '+row.days+' dia'+(row.days===1?'':'s')+' com participação.</p>'+
         '<ul class="muscle-map-exercises">'+row.exercises.slice(0,5).map(ex=>'<li><span>'+escape(names.get(ex.id)||ex.id)+'</span><span>'+fmt(ex.total)+'</span></li>').join('')+'</ul>'+
         (row.exercises.length>5?'<p class="muscle-map-last">E mais '+(row.exercises.length-5)+' exercícios neste período.</p>':''):
-        '<p>Nenhuma série completa classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">'+(data.sideCoveragePartial?'Há registros por lado fora da escala; consulte o resumo do mapa. ':'')+'Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+renderRegionProgress(state,data,row,names)+stairNote+muayNote+'</section>';
+        '<p>Nenhuma série completa classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">'+(data.sideCoveragePartial?'Há registros por lado fora da escala; consulte o resumo do mapa. ':'')+'Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+renderRegionProgress(state,data,row,names)+stairNote+muayNote+
+      '<div class="mt-8"><button type="button" class="button-inline muscle-map-catalog-link" data-action="muscle-open-catalog" data-muscle="'+escape(row.id)+'">Ver exercícios desta região no Catálogo ›</button></div></section>';
   }
   function insight(data,ids,title,selected){
     if(!ids.length)return '';

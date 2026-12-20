@@ -3162,3 +3162,21 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 #fa2-plan-library [data-temp-search]{min-width:0;min-height:44px;width:100%}
 #toast.training-confirmation{top:calc(6px + env(safe-area-inset-top));bottom:auto;padding:8px 12px;max-width:calc(100vw - 116px);pointer-events:none;text-align:center}
 @media(max-width:600px){body:has(#toast.training-confirmation:not([hidden])) .topbar .brandcopy{visibility:hidden}}
+
+/* BI2+BI3: Unified search bar + on-demand anatomical silhouette drawer */
+.catalog-search-row{display:flex;align-items:stretch;gap:8px}
+.catalog-search-row input[type=search]{flex:1;min-width:0}
+.catalog-body-btn{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:650}
+.catalog-body-btn[aria-expanded=true],.catalog-body-btn.is-active{border-color:var(--brand-light);background:var(--brand-tint);color:#fff}
+.catalog-active-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.catalog-filter-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border-radius:999px;border:1px solid var(--brand-light);background:var(--brand-tint);color:var(--text);font-size:12px;font-weight:650}
+.catalog-body-drawer{margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);animation:forjaDrawerIn .18s ease-out}
+.catalog-body-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.catalog-body-svg-wrap{max-width:220px;margin:0 auto}
+.catalog-body-role-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.catalog-signal-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:650;border:1px solid var(--line);background:var(--card2);color:var(--muted)}
+.catalog-signal-tag.is-primary{border-color:var(--brand-light);color:#fff;background:var(--brand-tint)}
+.catalog-signal-tag.is-history{border-color:rgba(197,245,107,.45);color:#c5f56b}
+.catalog-signal-tag.is-caution{border-color:rgba(255,168,87,.5);color:#ffb770}
+@keyframes forjaDrawerIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.catalog-body-drawer{animation:none}}
