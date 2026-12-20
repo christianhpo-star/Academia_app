@@ -267,6 +267,7 @@
       '<div class="history-content"><p class="small muted">'+esc(places[s.place]||s.place)+'</p>'+
       (s.homePlanId?'<p class="muay-home-history-label">Treino em casa · '+esc(homePlan(s.homePlanId)?.title||s.homePlanId)+'</p>':'')+
       (s.homeQuality!=null?'<p class="small muted">Qualidade técnica percebida: '+esc(s.homeQuality)+'/5 (autoavaliação)</p>':'')+
+      (showControls?root.ForjaHealthSessionUI?.get?.()?.historyMetrics?.('muay:'+s.id,s.day)||'':'')+
       '<ul class="mini-list muay-record-list">'+items.map(a=>
         '<li><span>'+esc(a.name)+'</span><small>'+esc(volumeText(a))+'</small></li>'
       ).join('')+'</ul>'+

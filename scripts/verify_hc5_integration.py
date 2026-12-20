@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 A='{http://schemas.android.com/apk/res/android}'
 EXTRA={'android.permission.health.READ_'+x for x in ('NUTRITION','HEART_RATE','ACTIVE_CALORIES_BURNED','DISTANCE','SPEED')}
 JAVA=['native/android-hc4/Hc4ReadPolicy.java','native/android-hc4/ForjaHealthSessionsPlugin.java','native/android-hc5/Hc5PagePolicy.java','native/android-hc5/ForjaHealthEnrichmentPlugin.java']
-WEB=['health-sessions.js','health-session-review.js','health-session-archive.js','health-session-store.js','health-session-runtime.js','health-weekly-training.js','health-weekly-connection.js','health-session-host.js','health-session-ui.js','health-enrichment.js','health-enrichment-ui.js']
+WEB=['muay.js','health-sessions.js','health-session-review.js','health-session-archive.js','health-session-store.js','health-session-runtime.js','health-weekly-training.js','health-weekly-connection.js','health-session-host.js','health-session-ui.js','health-enrichment.js','health-enrichment-ui.js']
 
 def run(out):
     out=out.resolve()

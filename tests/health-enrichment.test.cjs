@@ -65,3 +65,19 @@ test('distance contiguous covers the interval; elapsed pace and sample speed are
   const gap=E.workoutEnrichment(sources,locals,link,[metric('distance',[distance(event.start,T-M,5000)])],all).workouts[0];assert.equal(gap.distanceMeters,5000);assert.equal(gap.elapsedPaceSecondsPerKm,null);assert.equal(gap.distanceCoverage,'recorded_only');
   const bad=E.workoutEnrichment(sources,locals,link,[metric('distance',[distance(event.start,T,6000),distance(T-M,T,100,'d2')]),metric('speed',[speed(T,2)])],all).workouts[0];assert.equal(bad.distanceMeters,null);assert.equal(bad.speed,null);
 });
+test('group decision retains only explicitly checked rows, reverses and expires on change',()=>{
+  const a=[meal(),meal({recordId:'m2'})],l=[local(),local({id:'local-2'})],before=structuredClone({a,l});
+  const g=E.reviewMeals(a,l).groups[0];
+  const cmd={key:g.key,token:g.token,selected:[g.keys[1]],retained:[g.ids[0]],confirmed:true};
+  const v=E.chooseGroup(a,l,[],cmd);assert.equal(v.projection.external.length,1);assert.equal(v.projection.external[0].record.recordId,'m2');assert.deepEqual(v.projection.localEntries,[l[0]]);
+  assert.equal(E.reviewMeals(a.slice().reverse(),l,v.choices).external.length,1);
+  assert.equal(E.reviewMeals(a,[local({notes:'change'}),l[1]],v.choices).external.length,0);
+  for(const change of [{confirmed:false},{selected:['unknown']},{selected:[g.key,g.key]},{retained:[],selected:[]},{token:'stale'}])assert.ok(E.chooseGroup(a,l,[],{...cmd,...change}).error);
+  const reverted=E.chooseGroup(a,l,v.choices,{...cmd,selected:[],retained:g.ids});
+  assert.equal(reverted.projection.external.length,0);assert.deepEqual(reverted.projection.localEntries,l);assert.deepEqual({a,l},before);
+});
+test('external-only group allows selecting distinct items, ambiguous timezone remains pending',()=>{
+  const a=[meal(),meal({recordId:'m2'}),meal({recordId:'m3',startOffset:null})],g=E.reviewMeals(a,[]).groups[0];
+  const p=E.chooseGroup(a,[],[],{...g,selected:g.keys,retained:[],confirmed:true}).projection;
+  assert.equal(p.external.length,2);assert.equal(p.decisions.filter(d=>d.action==='review_timezone').length,1);
+});

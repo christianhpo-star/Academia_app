@@ -170,6 +170,7 @@
       clear();void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Revisão atualizada.');}return r;});return true;
     }
     function handleFile(input){
+      if(input.hasAttribute?.('data-hc5-file'))return !busy&&enrichment?.handleFile(input);
       const file=input.files?.[0];input.value='';if(!file||busy||!live())return false;
       if(file.size>5*1024*1024){notify('Cópia muito grande (limite de 5 MB).');return true;}
       if(!confirmAction('Mesclar a cópia de sessões? Registros conflitantes serão preservados.'))return true;

@@ -16,12 +16,19 @@ with tempfile.TemporaryDirectory() as folder:
       const ui=ForjaHealthEnrichmentUI.create({plugin,host:{getEnrichmentContext:async()=>null},storage:{get:k=>storage.get(k),set:(k,v)=>storage.set(k,v)},exclusive:f=>f(),allowed:()=>true,today:()=>day,getState:()=>({nutrition:a}),render(){},confirmAction:()=>true});
       window.ForjaHealthSessionUI={get:()=>ui};
       if(!(await ui.syncFromParent()).ok)throw Error('sync');
+      const initial=ui.renderSettings(),diary=ForjaNutritionUI.render({archive:a,date:day});
+      const local={id:'manual',date:'2026-12-20',mealType:'lunch',time:'12:00',items:[{id:'i',label:'Manual',quantity:1,unit:'portion',grams:null,nutrientsPer100g:{energyKcal:null,proteinG:null,carbsG:null,fatG:null},source:null}]};
+      a.entries.push(local,{...local,id:'another'});
+      if(!(await ui.syncFromParent()).ok)throw Error('group sync');
+      const group=ui.renderSettings();
+      if(!group.includes('Confirmar seleção'))throw Error('missing group');
       for(const width of [320,390,430]){
         const frame=document.createElement('iframe');frame.style.width=width+'px';frame.style.height='860px';screen.replaceChildren(frame);
         const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><meta charset="utf-8"><style>'+Array.from(document.styleSheets[0].cssRules).map(x=>x.cssText).join('')+'</style><div class="app-shell"><main id="screen"></main></div>');doc.close();
         const main=doc.querySelector('main');
-        for(const html of [ui.renderSettings(),ForjaNutritionUI.render({archive:a,date:day})]){
+        for(const html of [initial,diary,group]){
           main.innerHTML=html;main.querySelectorAll('details').forEach(x=>x.open=true);
+          if(html===group&&(main.querySelectorAll('input[data-choice="local"]:checked').length!==2||main.querySelector('input[data-choice="external"]:checked')))throw Error('unsafe selection');
           if(!main.textContent.includes('Esfiha de frango')||!main.textContent.includes('400')||main.innerHTML.includes('hidden-identity')||doc.documentElement.scrollWidth>doc.documentElement.clientWidth+1)throw Error('layout '+width);
         }
       }

@@ -8,7 +8,7 @@ const items=H.applyBatch(undefined,{status:'ok',events:[event],readAt:T+M,window
 const locals=[{id:'workout:synthetic',kind:'strength',day:'2026-12-20',start:null,end:null}],d=R.review(items,locals,R.empty()).decisions[0],review=R.change(items,locals,R.empty(),{...d,action:'link',localId:locals[0].id,confirmed:true}).next;
 const local={id:'manual',date:'2026-12-20',mealType:'lunch',time:'12:00',items:[{id:'i',label:'Manual',quantity:1,unit:'portion',grams:null,nutrientsPer100g:{energyKcal:null,proteinG:null,carbsG:null,fatG:null},source:null}]};
 const settle=()=>new Promise(r=>setImmediate(r));
-function fixture(){
+function fixture(options={}){
   const map=new Map([['legacy','unchanged']]),state={nutrition:{entries:[local]}};
   let grants={status:'available',exercise:true,nutrition:true,distance:true,speed:true},readStatus='ok',writes=0;
   const plugin={status:async()=>({...grants}),read:async opt=>{
@@ -16,7 +16,7 @@ function fixture(){
     if(opt.kind==='nutrition')return {status:'ok',items:[meal],readAt:T+2*M,windowStart:T-D,windowEnd:T+2*M};
     return {...opt,status:'ok',rows:opt.kind==='distance'?[{origin,recordId:'d1',start:event.start,end:T,meters:6000}]:[{origin,recordId:'v1',time:T-M,metersPerSecond:2}]};
   },connect:async()=>{throw Error('not requested')}};
-  const c=U.create({plugin,host:{getEnrichmentContext:async()=>({ok:true,items,locals,review})},storage:{get:k=>map.get(k)??null,set:(k,v)=>{assert.equal(k,U.KEY);writes++;map.set(k,v)}},exclusive:fn=>fn(),allowed:()=>true,today:()=>local.date,getState:()=>state,render(){},confirmAction:()=>true,now:()=>T});
+  const c=U.create({plugin,host:{getEnrichmentContext:async()=>({ok:true,items,locals,review})},storage:{get:k=>map.get(k)??null,set:(k,v)=>{assert.equal(k,U.KEY);writes++;map.set(k,v)}},exclusive:fn=>fn(),allowed:()=>true,today:()=>local.date,getState:()=>state,render(){},confirmAction:()=>true,now:()=>T,...options});
   const click=(action,more={})=>c.handleAction({dataset:{cp4Action:'hc5-'+action,...more}});
   const attrs=html=>({hc5Index:html.match(/data-hc5-index="(\d+)"/)[1],hc5Version:html.match(/data-hc5-version="(\d+)"/)[1]});
   return {c,map,state,click,attrs,deny:()=>{grants.nutrition=false;grants.distance=false;grants.speed=false},partial:()=>readStatus='partial',complete:()=>readStatus='ok',writes:()=>writes};
@@ -72,4 +72,34 @@ test('history metrics apply only to matching date and linked workout and disappe
   const f=fixture();f.click('consult');await settle();f.click('workout',f.attrs(f.c.renderSettings()));await settle();
   assert.match(f.c.historyMetrics(locals[0].id,local.date),/10:00/);
   assert.equal(f.c.historyMetrics(locals[0].id,'2026-12-19'),'');f.c.invalidate();assert.equal(f.c.historyMetrics(locals[0].id,local.date),'');
+});
+test('HC5 backup round trip, idempotent restore, conflicting version and permission denial',async()=>{
+  let raw;const f=fixture({saveFile:async(name,text)=>{raw=text;return true;}});
+  await f.c.syncFromParent();f.click('keep-external',f.attrs(f.c.renderSettings()));await settle();
+  f.click('backup');await settle();assert.equal(JSON.parse(raw).type,'forja-hc5');
+  const dest=fixture(),restore=async text=>{dest.c.handleFile({files:[{size:text.length,text:async()=>text}]});await settle();};
+  const orphan=JSON.parse(raw);orphan.archive.choices[0].key='unknown';
+  await restore(JSON.stringify(orphan));assert.equal(dest.writes(),0);assert.match(dest.c.renderSettings(),/incompatível/);
+  await restore(raw);assert.equal(dest.map.get(U.KEY),f.map.get(U.KEY));assert.equal(dest.writes(),1);
+  await restore(raw);assert.equal(dest.writes(),1);
+  await restore(raw.replace('synthetic food','changed food'));assert.equal(dest.writes(),1);assert.match(dest.c.renderSettings(),/divergente/);
+  await restore('{"type":"invalid"}');assert.equal(dest.writes(),1);
+  dest.deny();await restore(raw);assert.match(dest.c.renderSettings(),/Permissão necessária/);assert.equal(dest.map.get('legacy'),'unchanged');
+});
+test('Muay Thai history uses the exact namespace and day and preserves declared duration',()=>{
+  const m=require('../muay.js'),prev=global.ForjaHealthSessionUI;
+  try{
+    global.ForjaHealthSessionUI={get:()=>({historyMetrics:(id,day)=>id==='muay:m1'&&day===local.date?'<p>Sensor 45 min</p>':''})};
+    const s={id:'m1',day:local.date,duration:50,activities:[],kind:'aula',place:'academia'};
+    const html=m.historySection([s]);assert.match(html,/Sensor 45 min/);assert.match(html,/50 min/);
+    assert.doesNotMatch(m.historySection([{...s,id:'m2'}]),/Sensor/);
+  }finally{global.ForjaHealthSessionUI=prev;}
+});
+test('multi-match UI selects by version and indices without exposing IDs',async()=>{
+  const f=fixture();f.state.nutrition.entries.push({...local,id:'second-private'});
+  await f.c.syncFromParent();const html=f.c.renderSettings();
+  assert.match(html,/Confirmar seleção/);assert.doesNotMatch(html,/second-private/);
+  f.c.handleAction({dataset:{cp4Action:'hc5-group',...f.attrs(html)},closest:()=>({querySelectorAll:()=>[{dataset:{choice:'external'},value:'0'}]})});
+  await settle();const p=f.c.diaryProjection(f.state.nutrition.entries);
+  assert.equal(p.external.length,1);assert.equal(p.localEntries.length,0);assert.equal(f.state.nutrition.entries.length,2);
 });

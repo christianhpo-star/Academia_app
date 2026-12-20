@@ -38,7 +38,7 @@
   // Separate observation projection: never force meal totals into a serving or a
   // 100g nutrient snapshot, invent a food, or mutate the user's diary.
   function reviewMeals(items,entries,choices=[]){
-    if(!unique(items,key,validMeal,10000)||!N||!unique(entries,x=>x.id,N.validEntry,10000)||!unique(choices,x=>x.key,x=>obj(x)&&typeof x.key==='string'&&typeof x.token==='string'&&['local','external'].includes(x.keep),10000))return error('invalid_review_state');
+    if(!unique(items,key,validMeal,10000)||!N||!unique(entries,x=>x.id,N.validEntry,10000)||!unique(choices,x=>x.key,x=>obj(x)&&typeof x.key==='string'&&typeof x.token==='string'&&(['local','external'].includes(x.keep)||x.keep==='group'&&Array.isArray(x.selected)&&Array.isArray(x.retained)),10000))return error('invalid_review_state');
     const candidates=new Map(),days=new Map();
     for(const x of items){
       const day=dayAt(x.start,x.startOffset),endDay=dayAt(x.end-1,x.endOffset);
@@ -47,22 +47,59 @@
       const rows=day&&day===endDay?entries.filter(e=>e.date===day&&(e.mealType===x.mealType||e.mealType==='other'||x.mealType==='other'||(e.time&&Math.abs(minuteValue(e.time)-minuteValue(time))<=60))):[];
       candidates.set(key(x),rows);
     }
-    const byChoice=new Map(choices.map(x=>[x.key,x]));
-    const decisions=items.map(x=>{
-      const k=key(x),day=days.get(k),rows=candidates.get(k);
-      // A second external record might be a distinct food or a duplicated meal.
-      // Do not add it blindly: user must resolve overlapping external observations.
-      const externalConflict=items.some(y=>key(y)!==k&&days.get(key(y))===day&&day!==null&&(x.mealType===y.mealType||x.mealType==='other'||y.mealType==='other'||x.start<y.end&&y.start<x.end||candidates.get(key(y)).some(e=>rows.some(b=>b.id===e.id))));
-      const token=JSON.stringify([canonicalMeal(x),rows.slice().sort((a,b)=>a.id.localeCompare(b.id)),externalConflict]);
-      const c=byChoice.get(k);
-      let action=!day?'review_timezone':externalConflict?'review_external':rows.length?'review_conflict':'import_observation';
-      // Only one local candidate may be suppressed, and only by a fresh explicit choice.
-      if(action==='review_conflict'&&rows.length===1&&c?.token===token)action=c.keep==='external'?'prefer_external':'prefer_local';
-      return {key:k,day,action,localIds:rows.map(e=>e.id),token};
-    });
-    const external=decisions.filter(d=>['import_observation','prefer_external'].includes(d.action)).map(d=>({day:d.day,record:canonicalMeal(items.find(x=>key(x)===d.key))}));
-    const excluded=new Set(decisions.filter(d=>d.action==='prefer_external').flatMap(d=>d.localIds));
-    return {decisions,external:clone(external),localEntries:clone(entries.filter(e=>!excluded.has(e.id))),coverage:'unknown'};
+    const byChoice=new Map(choices.map(x=>[x.key,x])),byDay=new Map(),byKey=new Map(items.map(x=>[key(x),x]));
+    const groups=[],decisions=[],excluded=new Set(),external=[];
+    for(const x of items){
+      const day=days.get(key(x));
+      if(!day){decisions.push({key:key(x),day:null,action:'review_timezone',localIds:[],token:''});continue;}
+      if(!byDay.has(day))byDay.set(day,[]);
+      byDay.get(day).push(x);
+    }
+    for(const [day,bucket] of byDay){
+      // Partition by connected overlap, including two observations sharing a manual entry.
+      const remaining=new Set(bucket);
+      while(remaining.size){
+        const group=[remaining.values().next().value];remaining.delete(group[0]);
+        const locals=new Map();
+        for(const x of group){
+          for(const e of candidates.get(key(x)))locals.set(e.id,e);
+          for(const y of remaining){
+            if(x.mealType===y.mealType||x.mealType==='other'||y.mealType==='other'||x.start<y.end&&y.start<x.end||candidates.get(key(y)).some(e=>locals.has(e.id))){
+              remaining.delete(y);group.push(y);
+            }
+          }
+        }
+        const keys=group.map(key).sort(),ids=[...locals.keys()].sort(),leader=keys[0];
+        const multiple=keys.length>1||ids.length>1;
+        const ordered=ids.map(id=>locals.get(id));
+        const token=JSON.stringify(multiple?[keys.map(k=>canonicalMeal(byKey.get(k))),ordered]:[canonicalMeal(group[0]),ordered,false]);
+        const c=byChoice.get(leader),fresh=c?.token===token;
+        const resolved=multiple&&fresh&&c.keep==='group'&&validSelection(c,keys,ids);
+        if(multiple)groups.push({key:leader,keys,ids,day,token,resolved,selected:resolved?c.selected:[],retained:resolved?c.retained:ids});
+        if(resolved)for(const id of ids)if(!c.retained.includes(id))excluded.add(id);
+        for(const k of keys){
+          let action=ids.length?'review_conflict':'import_observation';
+          if(multiple)action=resolved?(c.selected.includes(k)?'group_included':'group_excluded'):'review_external';
+          else if(ids.length&&fresh&&['external','local'].includes(c.keep))action=c.keep==='external'?'prefer_external':'prefer_local';
+          if(action==='prefer_external')excluded.add(ids[0]);
+          if(['import_observation','prefer_external','group_included'].includes(action))external.push({day,record:canonicalMeal(byKey.get(k))});
+          decisions.push({key:k,day,action,localIds:ids,token,groupKey:multiple?leader:null});
+        }
+      }
+    }
+    return {decisions,groups,external:clone(external),localEntries:clone(entries.filter(e=>!excluded.has(e.id))),coverage:'unknown'};
+  }
+  function validSelection(c,keys,ids){
+    const subset=(values,all)=>Array.isArray(values)&&new Set(values).size===values.length&&values.every(v=>all.includes(v));
+    return subset(c.selected,keys)&&subset(c.retained,ids)&&(c.selected.length>0||c.retained.length===ids.length);
+  }
+  function chooseGroup(items,entries,choices,command){
+    const r=reviewMeals(items,entries,choices);if(r.error)return r;
+    const g=r.groups.find(x=>x.key===command?.key);
+    if(!g||command.confirmed!==true||command.token!==g.token||!validSelection(command,g.keys,g.ids))return error('stale_or_ambiguous_review');
+    const next=choices.filter(c=>!g.keys.includes(c.key));
+    next.push({keep:'group',key:g.key,token:g.token,selected:[...command.selected],retained:[...command.retained]});
+    return {choices:next,projection:reviewMeals(items,entries,next)};
   }
   function chooseMeal(items,entries,choices,command){
     if(command?.confirmed!==true||!['local','external'].includes(command.keep))return error('confirmation_required');
@@ -119,7 +156,7 @@
     }
     return {status:'observed',workouts};
   }
-  const api=Object.freeze({stageMeals,reviewMeals,chooseMeal,workoutEnrichment});
+  const api=Object.freeze({stageMeals,reviewMeals,chooseMeal,chooseGroup,workoutEnrichment});
   root.ForjaHealthEnrichment=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
