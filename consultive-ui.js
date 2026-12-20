@@ -86,7 +86,7 @@
     const ev = rx && rx.evidence;
 
     return `<details class="plan-exercises cp4-assistant plan-library-accordion" id="cp4-assistant" ${uiState.open ? 'open' : ''}>
-      <summary data-cp4-action="toggle-open"><span class="fi-label"><span class="fi-badge" aria-hidden="true"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span>Assistente de treino</span></span></summary>
+      <summary data-cp4-action="toggle-open"><span class="fi-label"><span class="fi-badge" aria-hidden="true"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span>Assistente</span></span><small>Consultivo</small></summary>
       <div class="cp4-body"><small>Assistente consultivo (CP3/CP4) · Preserva a ficha atual.</small>
         ${hcParts.length ? `<p class="small muted" data-cp4-health>Health Connect: ${esc(hcParts.join(' · '))}.</p>` : ''}
         <div class="cp4-grid">

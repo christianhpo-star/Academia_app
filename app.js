@@ -1061,7 +1061,7 @@
       ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Ver calorias gastas por sessão hoje">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
       : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
     const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
-      `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong>${esc(stepsText)}</strong></button>`+
+      `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong class="home-steps-total">${esc(stepsText)}</strong></button>`+
       `<span class="home-strip-divider" aria-hidden="true"></span>`+
       rightEl+`</section>`;
     const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>{
@@ -1107,7 +1107,7 @@
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
-    const sub=observed?fmt(latest.weight)+' kg'+(compact?'':' · '+dateBR(latest.date)+(synced?' · Health Connect':'')):(compact?'Registrar':'Sem pesagem registrada');
+    const sub=observed?fmt(latest.weight)+' kg'+(synced?' · Health Connect':compact?'':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
     return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
       '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
       (compact?'':'<span class="home-task-chevron" aria-hidden="true">›</span>')+'</button>';
@@ -1565,7 +1565,19 @@
       const column=(field,name)=>days.map((d,i)=>
         `<label><input type="checkbox" data-sport="${field}" value="${d}" aria-label="${name}, ${labels[i]} ${dateBR(d)}" ${w?.[field].includes(d)?'checked':''}></label>`);
       const gym=column('availableDays','Musculação'),muay=column('muayDays','Muay Thai');
+      const gymCount=w?.availableDays?.length||0;
+      const splitHint=gymCount>=5?`Com ${gymCount} dias/sem, ABCD ou ABCDE encaixam bem.`
+        :gymCount===4?'Com 4 dias/sem, ABCD ou Upper/Lower (2×) encaixam bem.'
+        :gymCount===3?'Com 3 dias/sem, ABC ou Full Body costumam render melhor.'
+        :gymCount>0?`Com ${gymCount} ${gymCount===1?'dia':'dias'}/sem, Full Body ajuda a manter a frequência.`:'';
       return `<div data-week="${start}" ${offset?'hidden':''}>
+        <div class="availability-presets" role="group" aria-label="Atalhos de rotina habitual">
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="all">Todos os dias</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="weekdays">Seg–Sex</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="mwf">Seg / Qua / Sex</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="tts">Ter / Qui / Sáb</button>
+        </div>
+        ${splitHint?`<p class="small muted availability-hint" aria-live="polite">${esc(splitHint)}</p>`:''}
         <div class="availability-grid"><span>Dia</span><span>Musculação</span><span>Muay Thai</span>
         ${days.map((d,i)=>`<span>${labels[i]} ${dateBR(d).slice(0,5)}</span>${gym[i]}${muay[i]}`).join('')}</div>
         ${days.map((d,i)=>`<div data-effort-row="${d}" ${w?.muayDays.includes(d)?'':'hidden'}>
@@ -1575,7 +1587,8 @@
         <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
     });
     return `<details id="weekly-availability" class="plan-library-accordion">
-      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Disponibilidade semanal</span></span></summary>
+      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Agenda</span></span><small>${Object.keys(weeks).length?'Configurada':'Definir'}</small></summary>
+      <p class="small muted mb-8">Defina seu padrão uma vez e ajuste só em feriados ou mudanças de rotina.</p>
       <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
         const dates=planner.weekDates(date,i);
         return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
@@ -1870,43 +1883,45 @@
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span aria-hidden="true">›</span></button></section>
       ${adjustmentControls()}
-      ${renderAvailability()}
-      <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
-        <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
-        <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
-          <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
-          <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
-            <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
-            ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
-            <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
-          <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
-        </article>`).join('')}</div>
-        <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
-      </details>
-      ${(()=>{
-        const lib=state.planLibrary;
-        const temp=lib?.temporary;
-        const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
-        const statusLabel=draftCheck?.status==='preserve_draft'?'Treino em andamento preservado':resolved?.source==='temporary'?'Temporária ('+esc(temp.start)+' a '+esc(temp.end)+')':lib?'Habitual':'Padrão local';
-        const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
-        const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
-        const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
-        const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
-        const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Fichas habitual e temporária</span></span><small>'+statusLabel+'</small></summary>'+
-          '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
-          '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
-          (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
-          (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
-          '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
-          '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
-          '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
-          '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
-          orderRows(ordered,tempChecked)+
-          '</div></div>'+
-          '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
-      })()}
-      ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}`;
+      <div class="plans-tools-grid" aria-label="Ferramentas de treino">
+        ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
+        <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
+          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+planHints.size+' rev.':''}</small></summary>
+          <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
+            <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
+            <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
+              <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
+              ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
+              <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
+            <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
+          </article>`).join('')}</div>
+          <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
+        </details>
+        ${renderAvailability()}
+        ${(()=>{
+          const lib=state.planLibrary;
+          const temp=lib?.temporary;
+          const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
+          const statusLabel=draftCheck?.status==='preserve_draft'?'Rascunho':resolved?.source==='temporary'?'Temporária':lib?'Habitual':'Padrão';
+          const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
+          const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
+          const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
+          const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
+          const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
+          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Fichas</span></span><small>'+statusLabel+'</small></summary>'+
+            '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
+            '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
+            (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
+            (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
+            '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
+            '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
+            '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
+            '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
+            orderRows(ordered,tempChecked)+
+            '</div></div>'+
+            '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
+        })()}
+      </div>`;
   }
 
 
@@ -3784,6 +3799,22 @@
     if(['accept-weekly','decline-weekly','undo-weekly'].includes(action))return decideWeekly(btn);
     if(action==='preview-availability')return previewAvailability(btn);
     if(action==='save-availability')return saveAvailability(btn);
+if(action==='avail-preset'){
+  const root=btn.closest('#weekly-availability');
+  const panel=root?.querySelector('[data-week]:not([hidden])');
+  if(!panel)return;
+  const preset=btn.dataset.preset;
+  const idxMap={all:[0,1,2,3,4,5,6],weekdays:[0,1,2,3,4],mwf:[0,2,4],tts:[1,3,5]};
+  const keep=new Set(idxMap[preset]||[]);
+  const boxes=Array.from(panel.querySelectorAll('input[data-sport="availableDays"]'));
+  boxes.forEach((box,i)=>{box.checked=keep.has(i);});
+  panel.dataset.edited='1';
+  const hint=panel.querySelector('.availability-hint');
+  const n=keep.size;
+  if(hint)hint.textContent=n>=5?`Com ${n} dias/sem, ABCD ou ABCDE encaixam bem.`:n===4?'Com 4 dias/sem, ABCD ou Upper/Lower (2×) encaixam bem.':'Com 3 dias/sem, ABC ou Full Body costumam render melhor.';
+  notify('Atalho aplicado. Toque em "Salvar disponibilidade" para confirmar.');
+  return;
+}
     if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
       ui.tab='progress';ui.evolutionView='training';ui.evolutionVolumeDays=30;
