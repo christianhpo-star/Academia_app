@@ -12,7 +12,7 @@ function fixture(overrides={}){
   return {ui,calls,click:()=>ui.handleAction({dataset:{cp4Action:'hc3-sync'}}),setDay:v=>day=v};
 }
 test('unifies independent authorized reads, reports partial and preserves review',async()=>{
-  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar agora/);
+  const f=fixture();assert.match(f.ui.renderSettings(),/Atualizar agora/);
   f.click();f.click();await settle();
   assert.deepEqual(f.calls,[['steps',{interactive:false,force:true}],['metrics',{interactive:false,force:true}],['sessions',true]]);
   const html=f.ui.renderSettings();
@@ -47,4 +47,39 @@ test('absent metric adapter preserves existing sessions-only flow',async()=>{
 test('successful sessions report does not claim complete coverage',async()=>{
   const f=fixture({host:{sync:async()=>({ok:true,received:0}),getPending:async()=>({ok:true,decisions:[],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}}});
   f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/0 sessões recebidas. Cobertura integral não confirmada/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
+});
+test('autoSync runs once, respects cooldown, and supports force refresh',async()=>{
+  const f=fixture();
+  await f.ui.autoSync();await settle();
+  assert.equal(f.calls.length,3);
+  const skipped=await f.ui.autoSync();
+  assert.equal(skipped.status,'recent');
+  assert.equal(f.calls.length,3);
+  await f.ui.autoSync(true);await settle();
+  assert.equal(f.calls.length,6);
+});
+test('autoSync skips when not in unified mode',async()=>{
+  const f=fixture({metrics:null});
+  const res=await f.ui.autoSync();
+  assert.equal(res.status,'skipped');
+  assert.equal(f.calls.length,0);
+});
+test('isStepsAutoConnected mirrors live Health Connect status',()=>{
+  assert.equal(fixture({steps:{getStatus:()=>'ok',refresh:async()=>true}}).ui.isStepsAutoConnected(),true);
+  assert.equal(fixture({steps:{getStatus:()=>'empty',refresh:async()=>true}}).ui.isStepsAutoConnected(),true);
+  assert.equal(fixture({steps:{getStatus:()=>'denied',refresh:async()=>false}}).ui.isStepsAutoConnected(),false);
+  assert.equal(fixture({steps:{getStatus:()=>'unavailable',refresh:async()=>false}}).ui.isStepsAutoConnected(),false);
+  assert.equal(fixture({steps:null}).ui.isStepsAutoConnected(),false);
+});
+test('dailyEnergySummary and renderDailyEnergy delegate cleanly and fail closed when absent',()=>{
+  const f=fixture();
+  assert.equal(f.ui.dailyEnergySummary('2026-12-14'),null);
+  assert.equal(f.ui.renderDailyEnergy('2026-12-14'),'');
+  const enriched=fixture({enrichment:{
+    diaryProjection:()=>null,historyMetrics:()=>'',renderSettings:()=>'',handleAction:()=>false,handleFile:()=>false,invalidate(){},syncFromParent:async()=>({ok:true}),isBusy:()=>false,
+    dailyEnergySummary:d=>({day:d,totalKcal:790,items:[{id:'workout:1',label:'Musculação',kcal:310,minutes:55},{id:'muay:2',label:'Muay Thai',kcal:480,minutes:52}]}),
+    renderDailyEnergy:()=>'<details class="home-energy-sessions"><summary>Gasto por sessão</summary></details>'
+  }});
+  assert.equal(enriched.ui.dailyEnergySummary('2026-12-14').totalKcal,790);
+  assert.match(enriched.ui.renderDailyEnergy('2026-12-14'),/Gasto por sessão/);
 });

@@ -28,6 +28,32 @@
   const SEARCH = window.ForjaExerciseSearch;
   const SHARE = window.ForjaShareSummary;
   const STICKER = window.ForjaShareSticker;
+  // Curated Lucide (ISC License) inline stroke icons — offline-safe, matches FORJA nav grammar.
+  const FI_PATHS = Object.freeze({
+    footprints:'<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>',
+    heartPulse:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+    utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    scale:'<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+    dumbbell:'<path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
+    flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    sliders:'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+    shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+    upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
+  });
+  const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
+  const fiBadge=(name,tone='')=>`<span class="fi-badge${tone?' is-'+tone:''}" aria-hidden="true">${fi(name)}</span>`;
   const CSESSION = window.ForjaCatalogSession;
   const EVO = window.ForjaEvolutionDashboard;
   const NCAT = window.ForjaNutritionCatalog;
@@ -372,7 +398,7 @@
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
-    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
+    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,homeEnergyOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
@@ -797,9 +823,10 @@
   let shareRenderVersion=0;
   // Disclosure state is transient UI state, not a new storage contract.
   const settingsOpened=new Map();
-  function settingsFold(id,title,content,initial=false){
+  function settingsFold(id,title,content,initial=false,icon='',tone=''){
     const open=settingsOpened.has(id)?settingsOpened.get(id):initial;
-    return `<details class="settings-fold card" data-settings-fold="${id}" ${open?'open':''}><summary>${title}</summary><div class="settings-fold-body">${content}</div></details>`;
+    const label=icon?`<span class="settings-fold-label">${fiBadge(icon,tone)}<span>${title}</span></span>`:title;
+    return `<details class="settings-fold card" data-settings-fold="${id}" ${open?'open':''}><summary>${label}</summary><div class="settings-fold-body">${content}</div></details>`;
   }
   function openSettingsSection(selector){
     const node=document.querySelector(selector);
@@ -898,8 +925,8 @@
     const report=REM.assess(state,today());
     const current=state.reminderPrefs?.enabled!==false;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
-      '<div class="row-between"><div><h2 class="section-title">Lembretes opcionais</h2>'+
-      '<p class="small muted">Sugestões discretas de revisar dados. Sem notificações automáticas e sem bloquear treinos.</p></div>'+
+      '<div class="row-between"><div>'+
+      '<p class="small muted mb-0">Sugestões discretas de revisar dados. Sem bloquear treinos.</p></div>'+
       '<span class="reminder-pref-state">'+(current?'Ativados':'Desativados')+'</span></div>'+
       '<button type="button" class="secondary full mt-12" data-action="reminder-toggle">'+
       (current?'Desativar lembretes de revisão':'Ativar lembretes de revisão')+'</button>'+
@@ -1026,11 +1053,24 @@
   // The same form and saveHomeSteps handler preserve the existing data contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
-    return '<section class="card home-steps-quick" aria-labelledby="home-steps-title">'+
-      '<div class="home-steps-quick-top"><div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
-      '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
-      '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
-      NUI.stepEditor(state.activitySteps,day,'home')+'</section>';
+    const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
+    const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
+    const stepsText=current?fmt(current.steps)+' passos':'— passos';
+    const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
+    const rightEl=energy
+      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Ver calorias gastas por sessão hoje">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
+      : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
+    const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
+      `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong class="home-steps-total">${esc(stepsText)}</strong></button>`+
+      `<span class="home-strip-divider" aria-hidden="true"></span>`+
+      rightEl+`</section>`;
+    const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>{
+      const icName=/Muay/i.test(it.label)?'flame':/Cardio/i.test(it.label)?'activity':'dumbbell';
+      const tone=/Muay/i.test(it.label)?'is-amber':/Cardio/i.test(it.label)?'is-blue':'is-green';
+      return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
+    }).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
+    const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
+    return strip+energyDetail+manualForm;
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -1058,59 +1098,61 @@
     const target=(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+(protein==null?'':' · '+(proteinQuality.estimated||proteinQuality.unknown?'≈ ':'')+fmt(protein)+' g proteína');
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-      '<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
+      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
       (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
-      '</span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
+      '</span></span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
   }
-  function renderHomeWeight(){
+  function renderHomeWeight(compact=false){
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
-    return '<button type="button" class="home-muay-link home-weight-link" data-action="home-weight-open" aria-label="Registrar pesagem">'+
-      '<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date)+(synced?' · Health Connect':''):'Sem pesagem registrada')+'</small></span>'+
-      '<span class="home-task-chevron" aria-hidden="true">›</span></button>';
+    const sub=observed?fmt(latest.weight)+' kg'+(synced?' · Health Connect':compact?'':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
+    return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
+      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
+      (compact?'':'<span class="home-task-chevron" aria-hidden="true">›</span>')+'</button>';
   }
   function renderHome() {
     const next=getNext(),plan=next.id?planFor(next.id):null,display=nextDisplay(next);
     const pending=dueKnee(),check=checkin();
-    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcialmente informado'):check?'Parcialmente informado':'Não informado';
+    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcial'):check?'Parcial':'Informar';
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
-      <section class="home-primary card" aria-labelledby="home-primary-title">
-        <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
-          ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
-        <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2>
-        ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
-        ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
-        ${ui.draft?`<button class="primary full home-main-action" data-action="resume">Continuar treino</button>`:
-          plan?`<button class="primary full home-main-action" data-action="start" data-plan="${next.id}">Iniciar treino ${next.id}</button>`:
-          `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
-        <div class="home-secondary-actions">
-          <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
-          <button class="button-inline" data-action="open-muay">${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</button>
-          <button class="button-inline" data-action="free-start">Treino livre</button>
-          ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
-        </div>
-      </section>
-      ${pending.length?`<div class="callout warn home-pending"><div><strong>Joelho: avaliação pendente</strong>
-        <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div>
-        <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
-      <details class="home-recovery" ${ui.homeRecoveryOpen?'open':''}>
-        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span>
-          <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
-        <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
-      </details>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
         ${homeStepsCard()}
         ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
-        ${renderHomeWeight()}
+        <div class="home-pair-row">
+          ${renderHomeWeight(true)}
+          <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
+            <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
+            <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
+          </details>
+        </div>
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
       </section>
+      <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
+        <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
+          <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
+          ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
+        ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
+        ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
+        ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
+          plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('dumbbell')}<span>Iniciar treino ${next.id}</span></button>`:
+          `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
+        <div class="home-secondary-actions home-activity-chips">
+          <button class="button-inline home-chip-btn" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('layers','fi-sm')}<span>Outro bloco</span></button>
+          <button class="button-inline home-chip-btn" data-action="open-muay">${fi('flame','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
+          <button class="button-inline home-chip-btn" data-action="free-start">${fi('sliders','fi-sm')}<span>Treino livre</span></button>
+        </div>
+        ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
+      </section>
+      ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('alert','amber')}<div><strong>Joelho: avaliação pendente</strong>
+        <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div></div>
+        <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
@@ -1196,9 +1238,9 @@
     if(sessionCatalog)return ''; // The contextual catalog already has its own return action.
     const strength=!inCatalog&&!muayMode,muay=!inCatalog&&muayMode;
     return '<div class="training-destinations training-destinations-three" role="group" aria-label="Áreas de Treinos">'+
-      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(strength?' selected':'')+'" aria-pressed="'+strength+'">Musculação</button>'+
-      '<button type="button" data-action="mode-muay" class="training-destination'+(muay?' selected':'')+'" aria-pressed="'+muay+'">Muay Thai</button>'+
-      '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">Catálogo</button>'+
+      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination btn-with-icon'+(strength?' selected':'')+'" aria-pressed="'+strength+'">'+fi('dumbbell','fi-sm')+'<span>Musculação</span></button>'+
+      '<button type="button" data-action="mode-muay" class="training-destination btn-with-icon'+(muay?' selected':'')+'" aria-pressed="'+muay+'">'+fi('flame','fi-sm')+'<span>Muay Thai</span></button>'+
+      '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination btn-with-icon'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">'+fi('search','fi-sm')+'<span>Catálogo</span></button>'+
       '</div>'+
       (inCatalog&&pending?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
         '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'" data-to="plans">Voltar ao treino</button></div>':'');
@@ -1523,7 +1565,19 @@
       const column=(field,name)=>days.map((d,i)=>
         `<label><input type="checkbox" data-sport="${field}" value="${d}" aria-label="${name}, ${labels[i]} ${dateBR(d)}" ${w?.[field].includes(d)?'checked':''}></label>`);
       const gym=column('availableDays','Musculação'),muay=column('muayDays','Muay Thai');
+      const gymCount=w?.availableDays?.length||0;
+      const splitHint=gymCount>=5?`Com ${gymCount} dias/sem, ABCD ou ABCDE encaixam bem.`
+        :gymCount===4?'Com 4 dias/sem, ABCD ou Upper/Lower (2×) encaixam bem.'
+        :gymCount===3?'Com 3 dias/sem, ABC ou Full Body costumam render melhor.'
+        :gymCount>0?`Com ${gymCount} ${gymCount===1?'dia':'dias'}/sem, Full Body ajuda a manter a frequência.`:'';
       return `<div data-week="${start}" ${offset?'hidden':''}>
+        <div class="availability-presets" role="group" aria-label="Atalhos de rotina habitual">
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="all">Todos os dias</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="weekdays">Seg–Sex</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="mwf">Seg / Qua / Sex</button>
+          <button type="button" class="secondary small-button" data-action="avail-preset" data-preset="tts">Ter / Qui / Sáb</button>
+        </div>
+        ${splitHint?`<p class="small muted availability-hint" aria-live="polite">${esc(splitHint)}</p>`:''}
         <div class="availability-grid"><span>Dia</span><span>Musculação</span><span>Muay Thai</span>
         ${days.map((d,i)=>`<span>${labels[i]} ${dateBR(d).slice(0,5)}</span>${gym[i]}${muay[i]}`).join('')}</div>
         ${days.map((d,i)=>`<div data-effort-row="${d}" ${w?.muayDays.includes(d)?'':'hidden'}>
@@ -1533,7 +1587,8 @@
         <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
     });
     return `<details id="weekly-availability" class="plan-library-accordion">
-      <summary>Disponibilidade semanal</summary>
+      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Agenda</span></span><small>${Object.keys(weeks).length?'Configurada':'Definir'}</small></summary>
+      <p class="small muted mb-8">Defina seu padrão uma vez e ajuste só em feriados ou mudanças de rotina.</p>
       <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
         const dates=planner.weekDates(date,i);
         return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
@@ -1809,7 +1864,7 @@
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
     return `${resumeBanner()}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
-        <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
+        <details class="workout-queue-compact"><summary><span class="workout-plan-status fi-label">${fi('calendar','fi-sm')}<span><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
@@ -1822,49 +1877,51 @@
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
         ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
-        <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
+        <button class="primary full btn-with-icon" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>${fi('dumbbell')}<span>Iniciar treino ${p.id}</span></button>
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
-        <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
+        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span aria-hidden="true">›</span></button></section>
       ${adjustmentControls()}
-      ${renderAvailability()}
-      <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
-        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
-        <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
-          <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
-          <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
-            <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
-            ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
-            <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
-          <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
-        </article>`).join('')}</div>
-        <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
-      </details>
-      ${(()=>{
-        const lib=state.planLibrary;
-        const temp=lib?.temporary;
-        const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
-        const statusLabel=draftCheck?.status==='preserve_draft'?'Treino em andamento preservado':resolved?.source==='temporary'?'Temporária ('+esc(temp.start)+' a '+esc(temp.end)+')':lib?'Habitual':'Padrão local';
-        const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
-        const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
-        const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
-        const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
-        const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
-          '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
-          '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
-          (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
-          (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
-          '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
-          '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
-          '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
-          '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
-          orderRows(ordered,tempChecked)+
-          '</div></div>'+
-          '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
-      })()}
-      ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}`;
+      <div class="plans-tools-grid" aria-label="Ferramentas de treino">
+        ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
+        <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
+          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+planHints.size+' rev.':''}</small></summary>
+          <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
+            <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
+            <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
+              <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
+              ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
+              <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
+            <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
+          </article>`).join('')}</div>
+          <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
+        </details>
+        ${renderAvailability()}
+        ${(()=>{
+          const lib=state.planLibrary;
+          const temp=lib?.temporary;
+          const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
+          const statusLabel=draftCheck?.status==='preserve_draft'?'Rascunho':resolved?.source==='temporary'?'Temporária':lib?'Habitual':'Padrão';
+          const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
+          const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
+          const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
+          const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
+          const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
+          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Fichas</span></span><small>'+statusLabel+'</small></summary>'+
+            '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
+            '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
+            (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
+            (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
+            '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
+            '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
+            '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
+            '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
+            orderRows(ordered,tempChecked)+
+            '</div></div>'+
+            '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
+        })()}
+      </div>`;
   }
 
 
@@ -3104,7 +3161,7 @@
                   `<li>${set.warmup?'Aquecimento':'Efetiva'}: ${esc(loadLabel(set.load,ex||en))} × ${set.reps} ${resultUnit(ex)}${set.rir==null?'':` · RIR ${set.rir}`}</li>`).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
             }).join('')}</ul>
-            ${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
+            ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
             ${session.skipped?.length?`<details class="history-skipped"><summary>Pulados nesta sessão · ${session.skipped.length}</summary><ul>${session.skipped.map(item=>
               `<li>${esc(exerciseFor(item.id)?.name||item.id)}<span>${item.reason==='sem-registro'?'Sem registro':esc(F.reasons[item.reason]||'Motivo não informado')}</span></li>`).join('')}</ul></details>`:''}
             ${session.notes?`<p class="small muted">Observações: ${esc(session.notes)}</p>`:''}
@@ -3177,8 +3234,8 @@
   }
   function renderSettings() {
     return `${headline('Preferências','Seus ajustes.','Dados no próprio aparelho. Sem login, mensalidade ou envio para servidores.')}
-      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences())}
-      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings())}
+      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences(),false,'bell','amber')}
+      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings(),false,'clock','blue')}
       ${settingsFold('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
@@ -3186,16 +3243,16 @@
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
-      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`)}
+      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
       ${settingsFold('health','Conexões de saúde',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}
-      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}`)}
+      <button class="secondary full mt-12 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Importar histórico do Samsung Health (JSON)</span></button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}`,false,'heartPulse','green')}
       ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
-      <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true)}
+      <button class="primary full mt-12 btn-with-icon" data-action="export-ai">${fi('download','fi-sm')}<span>Exportar todos os dados para IA (JSON)</span></button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary btn-with-icon" data-action="export-json">${fi('download','fi-sm')}<span>Baixar backup JSON</span></button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary btn-with-icon" data-action="import-json">${fi('upload','fi-sm')}<span>Importar ou mesclar backup</span></button></div>
+        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true,'database','blue')}
       ${window.ForjaEvidence?.renderLibrary()||''}
       ${settingsFold('about','Sobre as sugestões e segurança',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
-      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`)}
+      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
       <p class="small muted">FORJA · MVP 1.0 · Funciona offline depois do primeiro acesso seguro (HTTPS). Código aberto e armazenamento local.</p>`;
   }
   function collectDraft(event) {
@@ -3742,6 +3799,22 @@
     if(['accept-weekly','decline-weekly','undo-weekly'].includes(action))return decideWeekly(btn);
     if(action==='preview-availability')return previewAvailability(btn);
     if(action==='save-availability')return saveAvailability(btn);
+if(action==='avail-preset'){
+  const root=btn.closest('#weekly-availability');
+  const panel=root?.querySelector('[data-week]:not([hidden])');
+  if(!panel)return;
+  const preset=btn.dataset.preset;
+  const idxMap={all:[0,1,2,3,4,5,6],weekdays:[0,1,2,3,4],mwf:[0,2,4],tts:[1,3,5]};
+  const keep=new Set(idxMap[preset]||[]);
+  const boxes=Array.from(panel.querySelectorAll('input[data-sport="availableDays"]'));
+  boxes.forEach((box,i)=>{box.checked=keep.has(i);});
+  panel.dataset.edited='1';
+  const hint=panel.querySelector('.availability-hint');
+  const n=keep.size;
+  if(hint)hint.textContent=n>=5?`Com ${n} dias/sem, ABCD ou ABCDE encaixam bem.`:n===4?'Com 4 dias/sem, ABCD ou Upper/Lower (2×) encaixam bem.':'Com 3 dias/sem, ABC ou Full Body costumam render melhor.';
+  notify('Atalho aplicado. Toque em "Salvar disponibilidade" para confirmar.');
+  return;
+}
     if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
       ui.tab='progress';ui.evolutionView='training';ui.evolutionVolumeDays=30;
@@ -3861,6 +3934,7 @@
     if(action==='home-meal-open'){diary.openTodayMeal(btn.dataset.meal);return;}
     if(action==='home-meal-resume'){diary.resumeDraft();return;}
     if(action==='home-weight-open'){openProgress('weight',{weightEditor:true});return;}
+if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();return;}
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }
@@ -4879,8 +4953,9 @@
     if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
     syncNativeReminders();
+    void window.ForjaHealthSessionUI?.get()?.autoSync?.();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();});
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();void window.ForjaHealthSessionUI?.get()?.autoSync?.();});
   screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
