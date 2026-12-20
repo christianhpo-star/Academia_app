@@ -3317,3 +3317,21 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .availability-hint{margin:4px 0 8px}
 .weekly-fold>summary{cursor:pointer;list-style:none;min-height:44px}
 .weekly-fold>summary::-webkit-details-marker{display:none}
+/* Clean Saúde e atividade hub inside Ajustes */
+.hc-hub-card{padding:14px;margin-bottom:10px}
+.hc-hub-head{align-items:center;margin-bottom:8px}
+.hc-auto-pill{white-space:nowrap;font-size:10px}
+.hc-hub-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hc-hub-actions>button{width:100%;min-height:44px}
+.hc-status-line{margin:8px 0 0;color:var(--muted)}
+.hc-enrichment-group{display:grid;gap:8px;margin-top:10px}
+.hc-subfold{border:1px solid var(--line);border-radius:12px;background:#262424;margin-top:8px;overflow:hidden}
+.hc-enrichment-group>.hc-subfold{margin-top:0}
+.hc-subfold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:8px 12px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
+.hc-subfold>summary::-webkit-details-marker{display:none}
+.hc-subfold>summary>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.hc-subfold>summary::after{content:'⌄';color:var(--lime);font-size:15px;flex:none;transition:transform 140ms ease}
+.hc-subfold[open]>summary::after{transform:rotate(180deg)}
+.hc-subfold-body{padding:0 12px 12px}
+.hc-perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hc-perm-grid>button,.hc-perm-row>button{width:100%;min-height:44px;font-size:12px}

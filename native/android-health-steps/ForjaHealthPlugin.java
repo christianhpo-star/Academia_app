@@ -71,7 +71,7 @@ public class ForjaHealthPlugin extends Plugin {
         if (!available()) { reply(call,"unavailable");return; }
         if (!permitted()) { reply(call,"denied");return; }
         if (!reading.compareAndSet(false,true)) { reply(call,"error");return; }
-        readDaily(call, true);
+        readDaily(call, false);
     }
     @RequiresApi(34)
     private void readDaily(PluginCall call, boolean samsungOnly) {

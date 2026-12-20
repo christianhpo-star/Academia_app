@@ -3,7 +3,7 @@
 (function(root){
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const kinds={strength:'Musculação',martial_arts:'Artes marciais',running:'Corrida',walking:'Caminhada',cycling:'Ciclismo',swimming:'Natação',cardio:'Cardio',other:'Outra atividade',unknown:'Atividade'};
+  const kinds={strength:'Musculação',martial_arts:'Artes marciais (Muay Thai)',running:'Corrida',walking:'Caminhada',cycling:'Ciclismo',swimming:'Natação',cardio:'Cardio',other:'Outra atividade',unknown:'Atividade'};
   const messages={partial:'Leitura incompleta. Sessões anteriormente salvas preservadas.',denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Conclua a edição e volte às conexões de saúde.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
   function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null,steps=null,metrics=null,enrichment=null}){
     if(!host||![today,allowed,render,notify,confirmAction,saveFile].every(f=>typeof f==='function'))throw Error('health_ui_dependencies');
@@ -59,7 +59,7 @@
       const time=saved&&Number.isFinite(saved.getTime())?' · salvo às '+saved.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
       return `${title} · ${c.day.split('-').reverse().join('/')}${time} · opção ${i+1}`;
     }
-    const reasonLabels={same_day:'Confira o treino da mesma modalidade e data. O horário local não foi registrado.',confirm_muay:'O Samsung enviou uma atividade sem modalidade reconhecida pelo FORJA. Vincule somente se esta sessão foi de Muay Thai.',source_window_unconfirmed:'Fuso ou período de origem não confirmado. Nenhum vínculo automático.',review_overlap:'Há uma atividade local de tipo diferente no mesmo período.',review_external_overlap:'Há sessões externas sobrepostas. Confira as atividades na origem.',review_match:'Confira qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
+    const reasonLabels={same_day:'Mesma data e modalidade. Confira antes de vincular.',confirm_muay:'Atividade de artes marciais do Samsung. Confirme para vincular à sua aula de Muay Thai.',source_window_unconfirmed:'Fuso de origem não confirmado. Revise antes de vincular.',review_overlap:'Outra modalidade registrada no mesmo período.',review_external_overlap:'Sessões sobrepostas na origem.',review_match:'Escolha qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
     function observationLabel(d){
       if(!Number.isFinite(d.start)||!Number.isFinite(d.end))return 'Data e duração não disponíveis';
       const format=(t,offset)=>{
@@ -87,7 +87,7 @@
     }
     function renderWeekly(detail=false){
       const w=privateSnapshot()?.weekly;if(!w||!['recorded','unknown','not_synced','zero_recorded'].includes(w.status))return '';
-      const labels={strength:'Musculação',martial_arts:'Artes marciais',cardio:'Cardio',other:'Outras atividades',overlap:'Sobreposição entre modalidades'};
+      const labels={strength:'Musculação',martial_arts:'Artes marciais (Muay Thai)',cardio:'Cardio',other:'Outras atividades',overlap:'Sobreposição entre modalidades'};
       const names=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
       const max=Math.max(1,...(w.days||[]).map(d=>d.elapsedMs??0));
       const rows=(w.days||[]).map((d,i)=>{const known=Number.isFinite(d.elapsedMs);return `<div style="min-width:0;text-align:center"><div style="height:42px;display:flex;align-items:end;justify-content:center"><span style="display:block;width:60%;height:${known?Math.max(2,Math.round(40*d.elapsedMs/max)):2}px;background:${known?'var(--brand)':'var(--line)'};border-radius:4px" aria-hidden="true"></span></div><small>${names[i]}</small><span class="tiny muted" style="display:block" aria-label="${esc(names[i]+': '+(known?duration(d.elapsedMs):d.status==='future'?'dia futuro':'sem dado confirmado'))}">${known?Math.floor(d.elapsedMs/60000)+'m':d.status==='future'?'·':'—'}</span></div>`;}).join('');
@@ -120,11 +120,12 @@
     }
     function renderSettings(){
       const s=privateSnapshot();
-      const tools=`<details ${recoveryState?'open':''}><summary style="min-height:44px" class="fi-label">${ic('shield','fi-sm')}Permissões, backup e recuperação</summary>`+
-        `<details><summary style="min-height:44px">Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details>`+
-        `<details><summary style="min-height:44px">Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>`+
-        `${recoveryMarkup()}</details>`;
-      return `<section class="card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><h3 class="section-title fi-label">${unified?ic('heartPulse'):ic('dumbbell')}${unified?'Saúde e atividade':'Sessões de treino'}</h3><p class="small muted">${unified?'Sincronização automática ativa ao abrir e voltar para o app.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p>${hubSummaryMarkup(s)}<div class="cp4-actions"> ${button('sync',unified?'Atualizar agora':'Sincronizar sessões','',true,'refresh')}${button('review',s?.decisions?.length?'Revisar treinos':'Ver sessões salvas','',false,'link')}</div><p class="small" role="status" ${busy?'data-sync-active="true"':''} ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Sincronizando…':status)}</p>${reportMarkup()}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
+      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary>${ic('shield','fi-sm')}<span>Permissões, backup e recuperação</span></summary><div class="hc-subfold-body">`+
+        `<div class="hc-perm-row">${button('connect','Permissão de sessões','',false)}</div>`+
+        `<details class="hc-subfold mt-8"><summary>Cópia de sessões (opcional)</summary><div class="hc-subfold-body"><p class="tiny muted mb-8">Arquivo separado do backup habitual.</p><div class="hc-hub-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></div></details>`+
+        `${recoveryMarkup()}</div></details>`;
+      const badge=unified?'<span class="pill green hc-auto-pill">Auto-sync ativo</span>':'';
+      return `<section class="card hc-hub-card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><div class="row-between hc-hub-head"><h3 class="section-title fi-label">${unified?ic('heartPulse'):ic('dumbbell')}${unified?'Saúde e atividade':'Sessões de treino'}</h3>${badge}</div>${unified?'':'<p class="small muted mt-8">Health Connect · duração registrada, sem alterar séries ou metas.</p>'}${hubSummaryMarkup(s)}<div class="hc-hub-actions mt-12">${button('sync',unified?'Atualizar agora':'Sincronizar sessões','',true,'refresh')}${button('review',s?.decisions?.length?`Revisar (${s.decisions.length})`:'Ver sessões','',false,'link')}</div>${busy||status?`<p class="small hc-status-line" role="status" ${busy?'data-sync-active="true"':''} ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Sincronizando…':status)}</p>`:''}${reportMarkup()}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
