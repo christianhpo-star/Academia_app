@@ -380,14 +380,15 @@
   }
   // Search is exhaustive within the local catalogue; history changes the order,
   // never the set of catalogue matches. Include matching manual/legacy foods too.
+  const foodSearchKey=value=>normalizedLabel(value).trim().replace(/esfirra/g,'esfiha').replace(/hamburger/g,'hamburguer').replace(/\s+/g,' ');
   function rankFoodSearch(found,recent,query){
-    const term=normalizedLabel(query).trim();
+    const term=foodSearchKey(query);
     if(!term)return found.map(food=>({food,history:null}));
     const byId=new Map(found.map(food=>[food.id,food]));
     const seen=new Set(),rows=[];
     for(const history of recent){
       const food=byId.get(history.i.foodId)||null;
-      if(!food&&!normalizedLabel(history.i.label).includes(term))continue;
+      if(!food&&!foodSearchKey(history.i.label).includes(term))continue;
       if(food){if(seen.has(food.id))continue;seen.add(food.id);}
       rows.push({food,history});
     }
@@ -395,6 +396,35 @@
       if(!seen.has(food.id)){rows.push({food,history:null});seen.add(food.id);}
     }
     return rows;
+  }
+  // Search all saved personal foods, not only entries before the chosen meal date.
+  // Reuse actual snapshots/portions; never supply invented nutrition for a missing food.
+  function personalFoodChoices(archive,query,recent=[]){
+    const term=foodSearchKey(query);
+    if(!term)return [];
+    const seen=new Set(recent.map(row=>row.i.foodId).filter(Boolean));
+    return (archive.foods||[]).filter(f=>N.validFood(f)&&!seen.has(f.id)&&foodSearchKey(f.name).includes(term)).map(food=>{
+      let item=null;
+      const favorite=(archive.mealTemplates||[]).find(f=>f.items.some(i=>i.foodId===food.id));
+      if(favorite){
+        let next=0;const saved=CAT.fromFavorite(favorite,'2026-01-01',archive,p=>p+'-preview-'+(++next));
+        item=saved?.items.find(i=>i.foodId===food.id)||null;
+      }
+      if(!item&&!favorite&&!food.estimate&&!food.nutrientsPerServing){
+        const liquid=!!food.nutrientsPerMl;
+        item={id:'personal-preview',foodId:food.id,label:food.name,quantity:100,unit:liquid?'ml':'g',grams:null,
+          nutrientsPer100g:clone(food.nutrientsPer100g),...(liquid?{nutrientsPerMl:clone(food.nutrientsPerMl)}:{}),source:clone(food.source)};
+      }
+      if(item&&!N.validEntry({id:'personal-preview',date:'2026-01-01',mealType:'other',items:[item]}))item=null;
+      return {food,item};
+    });
+  }
+  function mealFoodSearch(archive,day,mealType,query){
+    const alternate=foodSearchKey(query),found=[...new Map([...CAT.search(query),...CAT.search(alternate),...CAT.search(alternate.replace(/esfiha/g,'esfirra'))].map(f=>[f.id,f])).values()];
+    const ids=new Set(found.map(f=>f.id));
+    const entries=(archive.entries||[]).map(e=>({...e,items:e.items.filter(i=>ids.has(i.foodId)||foodSearchKey(i.label).includes(alternate))}));
+    const recent=recentFoodChoices(entries,day,mealType);
+    return {ranked:rankFoodSearch(found,recent,query),personal:personalFoodChoices(archive,query,recent)};
   }
   // Optional retrospective suggestions. Only real past diary snapshots qualify.
   // Same weekday/weekend is preferred when >=2 distinct dates are available.
@@ -723,8 +753,9 @@
       if(picked||sharedPicked){target.innerHTML='';return;}
       if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[],selectedPlan())||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
       if(searching){
-        const found=CAT.search(search),ranked=rankFoodSearch(found,recent,search);
-        prefix='<h3 class="nd-results-heading" role="status">'+ranked.length+' '+(ranked.length===1?'resultado':'resultados')+'</h3>';
+        const {ranked,personal}=mealFoodSearch(archive(),today(),draft.entry.mealType,search);
+        const total=ranked.length+personal.length;
+        prefix='<h3 class="nd-results-heading" role="status">'+total+' '+(total===1?'resultado':'resultados')+'</h3>';
         // One result per catalogue food. Its usual portion and alternate measure
         // are separate actions in the same row, with no nested buttons.
         rows=ranked.map(({food,history})=>{
@@ -733,6 +764,7 @@
           return '<div class="nd-search-ranked">'+recentButton(history,true,food)+
             button('pick','Outra medida',`data-id="${esc(food.id)}" aria-label="${esc('Escolher outra medida de '+food.name)}"`,'secondary nd-search-measure')+'</div>';
         });
+        rows.push(...personal.map(({food,item})=>item?button('personal',foodVisual(food)+'<span class="nd-result-copy"><strong>'+esc(food.name)+'</strong><small>Personalizado · '+esc(fmt(item.quantity)+' '+units[item.unit])+' · quantidade editável</small></span><span class="nd-recent-add" aria-hidden="true">+</span>',`data-id="${esc(food.id)}"`,'nd-result nd-food-result'):'<div class="nd-result"><strong>'+esc(food.name)+'</strong><small>Personalizado · sem porção compatível. Consulte o registro original.</small></div>'));
       }else if(mode==='favorites')rows=archive().mealTemplates.map(f=>button('use-favorite',foodVisual({label:f.name})+'<span class="nd-result-copy"><strong>'+esc(f.name)+'</strong><small>'+f.items.length+' alimentos · revisar quantidades</small></span>',`data-id="${esc(f.id)}"`,'nd-result nd-food-result'));
       else if(mode==='portions'){
         rows=CAT.SHARED_PRESETS.map(preset=>button('pick-shared',foodVisual({label:preset.name})+'<span class="nd-result-copy"><strong>'+esc(preset.name)+'</strong><small>Montar e dividir · composição aproximada, pesos editáveis</small></span>',`data-id="${esc(preset.id)}"`,'nd-result nd-food-result'));
@@ -1167,6 +1199,10 @@
         if(invalid)return error('Revise as outras quantidades antes de retirar este alimento.');
         row?.remove();draft.entry.items.splice(index,1);saveDraft();mealBody();const focusTarget=draft.entry.items.length?dialog.querySelector('.nd-selected-heading h3'):dialog.querySelector('#nd-dialog-title');focusTarget?.focus({preventScroll:true});
       }
+      if(a==='personal'){
+        const chosen=mealFoodSearch(archive(),today(),draft.entry.mealType,search).personal.find(r=>r.food.id===b.dataset.id);
+        if(chosen?.item)addItems([{...clone(chosen.item),id:id('item')}]);else error('Alimento sem porção compatível.');
+      }
       if(a==='recent'){const item=archive().entries.find(e=>e.id===b.dataset.entry)?.items.find(i=>i.id===b.dataset.id);if(item)addItems([{...clone(item),id:id('item')}]);}
       if(a==='use-favorite'){const f=archive().mealTemplates.find(f=>f.id===b.dataset.id),e=f&&CAT.fromFavorite(f,draft.entry.date,archive(),id);if(e)addItems(e.items);else error('Favorito incompatível.');}
       if(a==='discard'&&confirm('Descartar este rascunho? O registro original não será alterado.')){if(transact(a=>{delete a.draft;})){close(true);refresh();}else error('Não foi possível descartar.');}
@@ -1339,5 +1375,5 @@
       [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
         '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
   }
-  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
