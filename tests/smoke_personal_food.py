@@ -41,6 +41,18 @@ with sync_playwright() as p:
             assert page.locator('.nd-dialog').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             first.tap()
             assert page.evaluate('check()')=={'ids':['custom-'+str(n) for n in range(i+1)],'preserved':True}
+        search=page.locator('#nd-search')
+        search.fill('Esfirra especial XYZ')
+        shortcut=page.locator('[data-nd="manual-search"]')
+        shortcut.tap()
+        label=page.locator('#nd-manual [name="label"]')
+        assert label.input_value()=='Esfirra especial XYZ'
+        quantity=page.locator('#nd-manual [name="quantity"]')
+        quantity.fill('3')
+        search.fill('Outro produto XYZ')
+        shortcut.tap()
+        assert label.input_value()=='Esfirra especial XYZ' and quantity.input_value()=='3'
+        assert page.evaluate('check().preserved && check().ids.length===3')
         assert not errors,errors
         print('PASS personal food search and draft',width)
         page.close()

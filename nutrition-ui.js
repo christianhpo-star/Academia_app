@@ -815,6 +815,7 @@
         'Nenhum item encontrado. Confira o nome ou adicione manualmente.';
       const resultHTML=(searching||all?rows:rows.slice(0,6)).join('');
       target.innerHTML=prefix+(resultHTML||'<p class="small muted">'+empty+'</p>');
+      if(searching&&!rows.length)target.innerHTML+=button('manual-search',draft.pending?'Continuar preenchendo o rótulo':'Adicionar pelo nome digitado');
       if(!searching&&!all&&rows.length>6)target.innerHTML+=button('all','Ver mais alimentos');
     }
     function portion(){
@@ -1197,6 +1198,17 @@
       if(e.target.tagName==='SELECT'||e.target.type==='date')input(e);
     }
     function modalClick(event){const b=event.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd;
+      if(a==='manual-search'){
+        const form=dialog.querySelector('#nd-manual'),label=form.elements.namedItem('label');
+        form.closest('details').open=true;
+        if(!draft.pending&&!label.value&&search.trim().length<=label.maxLength){
+          label.value=search.trim();
+          label.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        const field=label.value&&!draft.pending?.quantity?form.elements.namedItem('quantity'):label;
+        field.focus({preventScroll:true});field.scrollIntoView({block:'center'});
+        return;
+      }
       if(a==='close')return close();
       if(a==='plan-file'){dialog.querySelector('#nd-local-plan-file')?.click();return;}
       if(a==='plan-cancel'){clearPlanPreview();error('');dialog.querySelector('[data-nd="plan-file"]')?.focus();return;}
