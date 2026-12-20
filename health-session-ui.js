@@ -13,15 +13,30 @@
     const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
     const live=()=>allowed()===true;
-    const clear=()=>{snapshot=null;version++;page=0;};
+    let filter='Todas',kind='',date='',later=new Set();
+    const clear=(reset=true)=>{snapshot=null;version++;if(reset){page=0;filter='Todas';kind=date='';later.clear();}};
+    const dayOf=d=>Number.isInteger(d.startOffset)&&Number.isFinite(d.start)?new Date(d.start+d.startOffset*60000).toISOString().slice(0,10):'';
+    const filtered=s=>s.decisions.filter(d=>(!kind||kind===d.kind)&&(!date||date===dayOf(d))&&
+      (filter==='Todas'||(filter==='Sugestões'?d.bulkEligible:filter==='Sem vínculo'?!d.candidates.length:later.has(d.key))));
+    function filters(s,data){
+      const control=(action,title,value)=>button(action,title,'data-hc3-version="'+data+'" aria-pressed="'+!!value+'"',!!value);
+      return '<div class="cp4-actions" role="group" aria-label="Filtrar sessões">'+
+        ['Todas','Sugestões','Sem vínculo','Depois'].map((x,i)=>control('filter-'+i,x,x===filter)).join('')+
+        '</div>'+picker('kind','Modalidade',kind,['',...new Set(s.decisions.map(d=>d.kind))],x=>kinds[x])+
+        picker('day','Data',date,['',...new Set(s.decisions.map(dayOf).filter(Boolean).sort().reverse())],x=>x.split('-').reverse().join('/'));
+      function picker(action,label,current,options,format){
+        return '<details><summary style="min-height:44px">'+label+' · '+esc(current?format(current):'Todas')+'</summary><div class="cp4-actions">'+
+          options.map((x,i)=>control(action+'-'+i,x?format(x):'Todas',current===x)).join('')+'</div></details>';
+      }
+    }
     function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());
       if(root.document?.querySelector?.('[data-hc5-diary]'))render();}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false)=>`<button type="button" class="${primary?'primary':'secondary'} small-button" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${esc(label)}</button>`;
     function candidateLabel(c,i){
-      const state=getState(),namespace=c.id.startsWith('workout:')?'workout':'muay',id=c.id.slice(c.id.indexOf(':')+1);
+      const state=getState(),namespace=c.id.startsWith('muay:')?'muay':'workout',id=c.id.slice(c.id.indexOf(':')+1);
       const row=(namespace==='workout'?state?.sessions:state?.muay?.sessions)?.find(x=>String(x.id)===id);
-      const title=namespace==='muay'?'Vincular Muay Thai'+(row?.duration>0?' · '+row.duration+' min':'')+
+      const title=c.id.startsWith('cardio:')?'Cardio do treino '+(row?.planId||'')+' · '+(row?.cardio||[]).map(x=>x.type+' '+x.minutes+' min').join(', '):namespace==='muay'?'Vincular Muay Thai'+(row?.duration>0?' · '+row.duration+' min':'')+
         (row?.activities?.[0]?.name?' · '+String(row.activities[0].name).slice(0,50):''):namespace==='workout'&&row?.planId?`Treino ${row.planId}`:kinds[c.kind]||'Treino';
       const saved=row?.timestamp?new Date(row.timestamp):null;
       const time=saved&&Number.isFinite(saved.getTime())?' · salvo às '+saved.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
@@ -37,16 +52,16 @@
       const zone=Number.isInteger(d.startOffset)&&Number.isInteger(d.endOffset)?'horário registrado':'horário do aparelho; fuso de origem desconhecido';
       return `${format(d.start,d.startOffset)} – ${format(d.end,d.endOffset)} · ${duration(d.end-d.start)} · ${zone}`;
     }
-    const suggested=s=>s.decisions.filter(d=>d.bulkEligible===true&&d.candidates.length===1);
+    const suggested=s=>filtered(s).filter(d=>!later.has(d.key)&&d.bulkEligible===true&&d.candidates.length===1);
     function reviewMarkup(s){
       if(!s)return '';
-      const data=version, size=5, count=s.decisions.length, pages=Math.max(1,Math.ceil(count/size));
-      const start=Math.min(page,pages-1)*size, safe=suggested(s);
-      const rows=s.decisions.slice(start,start+size).map((d,n)=>{
-        const index=start+n, attrs=`data-hc3-version="${data}" data-hc3-index="${index}"`;
-        return `<div class="callout cp4-hc3-card"><strong>${esc(kinds[d.kind]||'Atividade')}</strong><p class="small">${esc(observationLabel(d))}</p><p class="small muted">${esc(reasonLabels[d.reason||d.action]||'Confira a sessão antes de decidir.')}</p><div class="cp4-actions">${d.candidates.map((c,i)=>button('link',candidateLabel(c,i),`${attrs} data-hc3-choice="${i}"`,true)).join('')}${d.canIgnore?button('ignore','Ignorar',attrs):''}</div>${!d.candidates.length?'<p class="tiny muted">Sem vínculo seguro. Você pode manter esta sessão pendente.</p>':''}</div>`;
+      const data=version, size=5, list=filtered(s), count=list.length, pages=Math.max(1,Math.ceil(count/size));
+      page=Math.min(page,pages-1); const start=page*size, safe=suggested(s);
+      const rows=list.slice(start,start+size).map((d,n)=>{
+        const index=s.decisions.indexOf(d), attrs=`data-hc3-version="${data}" data-hc3-index="${index}"`;
+        return `<div class="callout cp4-hc3-card"><strong>${esc(kinds[d.kind]||'Atividade')}</strong><p class="small">${esc(observationLabel(d))}</p><p class="small muted">${esc(reasonLabels[d.reason||d.action]||'Confira a sessão antes de decidir.')}</p><div class="cp4-actions">${d.candidates.map((c,i)=>button('link',candidateLabel(c,i),`${attrs} data-hc3-choice="${i}"`,true)).join('')}${button('later',later.has(d.key)?'Retomar revisão':'Revisar depois',attrs)}${d.canIgnore?button('ignore','Ignorar',attrs):''}</div>${!d.candidates.length?'<p class="tiny muted">Sem vínculo seguro. Você pode manter esta sessão pendente.</p>':''}</div>`;
       }).join('');
-      return `<div data-hc3-private aria-label="Conciliação Health Connect">${count?`<h4>${count} ${count===1?'sessão':'sessões'} para revisar</h4>${safe.length>1&&typeof host.applySuggested==='function'? `<details><summary>Revisar ${safe.length} vínculos sugeridos</summary><p class="small muted">Confira cada par. A data e modalidade não comprovam que se trata do mesmo treino.</p><ul class="mini-list">${safe.map(d=>`<li><span>${esc(observationLabel(d))} → ${esc(candidateLabel(d.candidates[0],0))}</span></li>`).join('')}</ul>${button('bulk-link',`Confirmar ${safe.length} vínculos`,`data-hc3-version="${data}"`,true)}</details>`:''}${rows}<div class="cp4-actions">${start>0?button('previous','Anteriores',`data-hc3-version="${data}"`):''}<span class="small" role="status">${start+1}–${Math.min(start+size,count)} de ${count}</span>${start+size<count?button('next','Próximas',`data-hc3-version="${data}"`):''}</div>`:'<p class="small muted">Sem sessões pendentes de conciliação.</p>'}${s.undo.length?`<details><summary>Revisões salvas (${s.undo.length})</summary>${s.undo.map((d,i)=>`<div class="cp4-alt-row"><span>${esc(kinds[d.kind]||'Atividade')} · ${esc(d.day||'Data não disponível')}</span>${button('undo',d.action==='unlink'?'Desvincular':'Reconsiderar',`data-hc3-version="${data}" data-hc3-choice="${i}"`)}</div>`).join('')}</details>`:''}</div>`;
+      return `<div data-hc3-private aria-label="Conciliação Health Connect">${s.decisions.length?filters(s,data):''}${count?`<h4>${count} ${count===1?'sessão':'sessões'} para revisar</h4>${safe.length>1&&typeof host.applySuggested==='function'? `<details><summary>Revisar ${safe.length} vínculos sugeridos</summary><p class="small muted">Confira cada par. A data e modalidade não comprovam que se trata do mesmo treino.</p><ul class="mini-list">${safe.map((d,i)=>`<li><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" style="width:auto" data-hc3-pair="${i}" checked><span>${esc(observationLabel(d))} → ${esc(candidateLabel(d.candidates[0],0))}</span></label></li>`).join('')}</ul>${button('bulk-link','Vincular selecionados',`data-hc3-version="${data}"`,true)}</details>`:''}${rows}<div class="cp4-actions">${start>0?button('previous','Anteriores',`data-hc3-version="${data}"`):''}<span class="small" role="status">${start+1}–${Math.min(start+size,count)} de ${count}</span>${start+size<count?button('next','Próximas',`data-hc3-version="${data}"`):''}</div>`:s.decisions.length?'<p role="status">Nenhuma sessão neste filtro.</p>':'<p class="small muted">Sem sessões pendentes de conciliação.</p>'}${s.undo.length?`<details><summary>Revisões salvas (${s.undo.length})</summary>${s.undo.map((d,i)=>`<div class="cp4-alt-row"><span>${esc(kinds[d.kind]||'Atividade')} · ${esc(d.day||'Data não disponível')}</span>${button('undo',d.action==='unlink'?'Desvincular':'Reconsiderar',`data-hc3-version="${data}" data-hc3-choice="${i}"`)}</div>`).join('')}</details>`:''}</div>`;
     }
     function duration(ms){
       if(!Number.isFinite(ms)||ms<0)return 'Sem duração registrada';
@@ -67,7 +82,7 @@
     }
     function reportMarkup(){
       if(!syncReport||!live()||syncReport.day!==today())return '';
-      return '<ul class="mini-list" data-hc3-private aria-label="Resultado por fonte">'+Object.entries(sources).map(([key,label])=>'<li><span>'+esc(label)+'</span><strong>'+esc(outcomes[syncReport.results[key]]||outcomes.not_updated)+'</strong></li>').join('')+'</ul>';
+      return '<details data-hc3-private><summary>Resultado por fonte</summary><ul class="mini-list" data-hc3-private aria-label="Resultado por fonte">'+Object.entries(sources).map(([key,label])=>'<li><span>'+esc(label)+'</span><strong>'+esc(outcomes[syncReport.results[key]]||outcomes.not_updated)+'</strong></li>') .join('')+'</ul></details>';
     }
     function renderSettings(){
       return `<section class="card" aria-label="${unified?'Health Connect':'Sessões de treino'}"><h3 class="section-title">${unified?'Health Connect':'Sessões de treino'}</h3><p class="small muted">${unified?'Atualize as leituras já autorizadas.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p><div class="cp4-actions"> ${button('sync',unified?'Sincronizar saúde':'Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||privateSnapshot()?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}${enrichment?.renderSettings(unified)||''}</section>`;
@@ -82,7 +97,7 @@
       if(token!==epoch||!live()||day!==today())return false;
       const w=await host.getWeekly(day);
       if(token!==epoch||!live()||day!==today())return false;
-      clear();
+      clear(false);
       if(w.ok&&(p.ok||p.status==='local_review_required')){
         snapshot={day,decisions:p.decisions||[],undo:p.undo||[],weekly:w.summary,homeOpen};
         if(!p.ok)status='Tempo registrado disponível. Revise o histórico local antes de conciliar.';
@@ -145,7 +160,7 @@
       if(busy||enrichment?.isBusy())return true;
       if(!live()){notify(messages.blocked);return true;}
       const action=name.slice(4),s=privateSnapshot();
-      if(['link','bulk-link','ignore','undo','restore','sync'].includes(action))enrichment?.invalidate();
+      if(action==='sync')enrichment?.invalidate();
       if(action==='recovery-check'){void run(action,async t=>{const result=await host.inspectRecovery();if(result.ok&&t===epoch&&live())recoveryState=result.status;return result;});return true;}
       if(action==='recovery-export'){if(confirmAction('Salvar cópia local de recuperação? O arquivo contém dados de saúde.'))void run(action,async t=>{const r=await host.exportRecovery(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-recuperacao-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de recuperação salva e conferida.');return null;});return true;}
       if(action==='recovery-resume'){if(recoveryState==='valid_interrupted'&&confirmAction('Preservar uma cópia local e retomar? O arquivo atual não será substituído.'))void run(action,async t=>{const r=await host.resumeRecovery(true);if(r.ok&&t===epoch&&live()){recoveryState='healthy';status='Sessões desbloqueadas. Consulte ou sincronize novamente.';}return r;});return true;}
@@ -155,14 +170,29 @@
       if(action==='review'){clear();void run(action,async t=>{await refresh(t,true);return null;});return true;}
       if(action==='export'){if(confirmAction('Salvar uma cópia local contendo suas sessões de saúde?'))void run(action,async t=>{const r=await host.exportHealth(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de sessões salva e conferida.');return null;});return true;}
       if(!s||String(version)!==btn.dataset.hc3Version)return true;
+      if(action.startsWith('filter-')||action.startsWith('kind-')||action.startsWith('day-')||action==='later'){
+        const choice=Number(action.split('-')[1]);
+        if(action.startsWith('kind-'))kind=['',...new Set(s.decisions.map(d=>d.kind))][choice]||'';
+        else if(action.startsWith('day-'))date=['',...new Set(s.decisions.map(dayOf).filter(Boolean).sort().reverse())][choice]||'';
+        else if(action==='later'){
+          const d=s.decisions[Number(btn.dataset.hc3Index)];if(!d)return true;
+          if(later.has(d.key))later.delete(d.key);else later.add(d.key);
+          notify('Filtro Depois atualizado para esta consulta.');
+        }else filter=['Todas','Sugestões','Sem vínculo','Depois'][Number(action.slice(7))]||'Todas';
+        if(action!=='later')page=0;
+        version++;render();return true;
+      }
       if(action==='previous'||action==='next'){
-        page=Math.max(0,Math.min(Math.ceil(s.decisions.length/5)-1,page+(action==='next'?1:-1)));version++;render();return true;
+        page=Math.max(0,Math.min(Math.ceil(filtered(s).length/5)-1,page+(action==='next'?1:-1)));version++;render();return true;
       }
       if(action==='bulk-link'&&typeof host.applySuggested==='function'){
-        const rows=suggested(s);
-        if(rows.length<2||!confirmAction(`Vincular ${rows.length} pares revisados? As outras sessões continuam pendentes.`))return true;
+        const boxes=btn.closest?.('details')?.querySelectorAll('[data-hc3-pair]');
+        if(!boxes)return true;
+        const rows=suggested(s).filter((_,i)=>boxes[i]?.checked);
+        if(!rows.length){notify('Selecione pelo menos um vínculo.');return true;}
+        if(!confirmAction(`Vincular ${rows.length} pares revisados? As outras sessões continuam pendentes.`))return true;
         const commands=rows.map(d=>({key:d.key,token:d.token,localId:d.candidates[0].id}));
-        clear();void run(action,async t=>{const r=await host.applySuggested(today(),commands,true);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Correspondências vinculadas.');}return r;});return true;
+        enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applySuggested(today(),commands,true);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Correspondências vinculadas.');}return r;});return true;
       }
       const i=Number(btn.dataset.hc3Choice),index=Number(btn.dataset.hc3Index??0),d=action==='undo'?s.undo[i]:s.decisions[index];
       if(!d||!['link','ignore','undo'].includes(action))return true;
@@ -170,14 +200,14 @@
       const cmd={key:d.key,token:d.token,action:action==='undo'?d.action:action,localId:action==='link'?d.candidates[i].id:undefined,confirmed:true};
       if(action==='link'&&d.reason==='confirm_muay')cmd.confirmMuay=true;
       if(!confirmAction(action==='link'?(cmd.confirmMuay?'Confirmar que esta atividade do Samsung foi de Muay Thai? ':'Vincular esta sessão? ')+observationLabel(d)+' → '+candidateLabel(d.candidates[i],i):action==='ignore'?'Ignorar esta observação? Você pode reconsiderá-la.':'Desfazer esta decisão de conciliação?'))return true;
-      clear();void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Revisão atualizada.');}return r;});return true;
+      enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Revisão atualizada.');}return r;});return true;
     }
     function handleFile(input){
       if(input.hasAttribute?.('data-hc5-file'))return !busy&&enrichment?.handleFile(input);
       const file=input.files?.[0];input.value='';if(!file||busy||!live())return false;
       if(file.size>5*1024*1024){notify('Cópia muito grande (limite de 5 MB).');return true;}
       if(!confirmAction('Mesclar a cópia de sessões? Registros conflitantes serão preservados.'))return true;
-      clear();void run('restore',async t=>{let payload;try{payload=JSON.parse(await file.text());}catch(_){return {ok:false,status:'invalid_backup'};}
+      enrichment?.invalidate();clear();void run('restore',async t=>{let payload;try{payload=JSON.parse(await file.text());}catch(_){return {ok:false,status:'invalid_backup'};}
         if(t!==epoch||!live())return {ok:false,status:'interrupted'};const r=await host.restoreHealth(payload,true);if(r.ok&&t===epoch&&live())await refresh(t);return r;});return true;
     }
     return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate});

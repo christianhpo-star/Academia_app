@@ -8,6 +8,7 @@ on:
       - 'nutrition-ui.js'
       - 'muay.js'
       - 'health-session-host.js'
+      - 'health-session-archive.js'
       - 'health-sessions.js'
       - 'health-session-review.js'
       - 'health-weekly-training.js'
@@ -36,7 +37,7 @@ jobs:
           git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js tests/nutrition-personal-search.test.cjs || node --test tests/nutrition-personal-search.test.cjs
           git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js health-enrichment*.js tests/hc5_diary_mobile.py styles.css || python3 tests/hc5_diary_mobile.py
           git diff --quiet "${{ github.event.before }}" HEAD -- health-enrichment*.js tests/health-enrichment*.test.cjs muay.js || node --test tests/health-enrichment*.test.cjs
-          git diff --quiet "${{ github.event.before }}" HEAD -- health-session*.js health-weekly-training.js tests/health-session*.test.cjs || node --test tests/health-session*.test.cjs
+          git diff --quiet "${{ github.event.before }}" HEAD -- health-session*.js health-weekly-training.js tests/health-session*.test.cjs || node --test tests/health-session*.test.cjs tests/health-unified-sync.test.cjs
       - name: Stage and compile candidate without APK
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"

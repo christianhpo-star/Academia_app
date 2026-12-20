@@ -29,3 +29,12 @@ test('Muay Thai confirmation identifies the selected local lesson and Samsung in
  ui.handleAction({dataset:{cp4Action:'hc3-link',hc3Version:html.match(/data-hc3-version="(\d+)"/)[1],hc3Index:'0',hc3Choice:'0'}});
  await new Promise(r=>setImmediate(r));assert.match(prompt,/Samsung.*Muay Thai.*30 min/);assert.equal(selected.confirmMuay,true);assert.equal(selected.localId,'muay:private');
 });
+test('second page survives review and cancellation leaves enrichment intact',async()=>{
+ let invalidations=0,confirm=false,list=rows.slice();
+ const host={sync:async()=>({ok:true}),getPending:async()=>({ok:true,decisions:list,undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),applyReview:async(day,c)=>{list=list.filter(x=>x.key!==c.key);return {ok:true}}};
+ const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,render(){},notify(){},confirmAction:()=>confirm,saveFile(){},enrichment:{isBusy:()=>false,invalidate(){invalidations++},renderSettings:()=>''}});
+ const click=async action=>{ui.handleAction({dataset:{cp4Action:'hc3-'+action,hc3Index:'5',hc3Version:ui.renderSettings().match(/data-hc3-version="(\d+)"/)?.[1]}});await new Promise(r=>setImmediate(r))};
+ await click('sync');await click('next');await click('ignore');assert.equal(invalidations,1);
+ confirm=true;await click('ignore');assert.match(ui.renderSettings(),/6–10 de 47/);
+ await click('later');await click('filter-3');assert.match(ui.renderSettings(),/1 sessão para revisar/);assert.equal(list.length,47);
+});

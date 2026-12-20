@@ -275,3 +275,15 @@ test('Muay Thai rejects foreign fallback, unknown offset, overlapping sources an
     assert.ok(p.decisions.length);assert.ok(p.decisions.every(d=>!d.candidates.length));untouched(f);
   }
 });
+test('attached cardio is addressed separately and cannot consume the strength link',async()=>{
+ const f=fixture();f.getState().sessions[1].cardio=[{type:'esteira',minutes:10}];
+ const before=JSON.stringify(f.getState());
+ f.batch.events.push(event({kind:'cardio',sourceType:'running',recordId:'treadmill',start:NOW-25*MIN,end:NOW-15*MIN,modifiedAt:NOW}));
+ await f.host.sync(true);
+ for(const [kind,id] of [['cardio','cardio:target'],['strength','workout:target']]){
+  const d=(await f.host.getPending(ANCHOR)).decisions.find(x=>x.kind===kind);
+  assert.deepEqual(d.candidates.map(x=>x.id),[id]);
+  assert.equal((await f.host.applyReview(ANCHOR,{...d,action:'link',confirmed:true,localId:id})).status,'reviewed');
+ }
+ assert.equal(f.archive().review.links.length,2);assert.equal(JSON.stringify(f.getState()),before);untouched(f);
+});

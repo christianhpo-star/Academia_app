@@ -266,6 +266,9 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     return {localEntries:p.localEntries,external:p.external.map(({day,record:r})=>({date:day,mealType:r.mealType,name:r.name,nutrients:r.nutrients})),pending:p.decisions.filter(d=>d.action.startsWith('review_')).length};
   }
   function historyMetrics(id,day){
+    return metricCard(id,day)+(id.startsWith('workout:')?metricCard('cardio:'+id.slice(8),day):'');
+  }
+  function metricCard(id,day){
     if(!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return '';
     const x=snapshot.workouts.find(w=>w.local.id===id&&w.local.day===day);
     if(!x)return '';
@@ -275,7 +278,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(grants.distance&&q?.distanceMeters!=null)parts.push(fmt(q.distanceMeters/1000)+' km registrados');
     if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)parts.push('Ritmo decorrido '+pace(q.elapsedPaceSecondsPerKm),fmt(q.elapsedSpeedKmh)+' km/h no intervalo');
     if(grants.speed&&q?.speed)parts.push(fmt(q.speed.meanSampleKmh)+' km/h nas amostras');
-    return '<section data-hc3-private class="callout"><strong>Samsung Health</strong><p class="small">'+esc(parts.join(' · '))+'</p></section>';
+    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px">'+parts.map(v=>'<div class="callout small" style="overflow-wrap:anywhere">'+esc(v)+'</div>').join('')+'</div></section>';
   }
   return Object.freeze({diaryProjection,historyMetrics,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{return await syncNutrition(epoch,today());}finally{busy=false;}},isBusy:()=>busy});
 }

@@ -46,6 +46,11 @@
         if(!Array.isArray(s.activities)||!s.activities.length){issues.push({kind:namespace,reason:'invalid_martial_arts'});return;}
         if(typeof s.duration==='number'&&Number.isFinite(s.duration)&&s.duration>0)reportedMinutes=s.duration;
       }
+      // An existing cardio segment may be reconciled separately from the sets.
+      // This address is derived at read time and never written to the workout.
+      if(associatedCardioMinutes&&('cardio:'+s.id).length<=200){
+        locals.push({id:'cardio:'+s.id,kind:'cardio',day:s.day,start:null,end:null});
+      }
       locals.push({id,kind,day:s.day,start:null,end:null});
       reported.push({id,kind,reportedMinutes,associatedCardioMinutes,semantics:'declared_not_interval'});
     }
