@@ -72,7 +72,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==83 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==85 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
