@@ -10,7 +10,7 @@
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0;
     const live=()=>allowed()===true;
     const clear=()=>{snapshot=null;version++;page=0;};
-    function invalidate(){epoch++;clear();recoveryState=null;host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
+    function invalidate(){epoch++;clear();status='';recoveryState=null;host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false)=>`<button type="button" class="${primary?'primary':'secondary'} small-button" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${esc(label)}</button>`;
     function candidateLabel(c,i){
@@ -60,7 +60,7 @@
       return `<details ${recoveryState?'open':''}><summary>Recuperação de sessões</summary><p class="small muted">Use somente se a sincronização ficar bloqueada. O histórico de treino não é alterado.</p>${button('recovery-check','Verificar arquivo')}${recoveryState?`<p class="small" role="status">${esc(label[recoveryState]||'Confira a conexão.')}</p>${button('recovery-export','Salvar cópia de recuperação')}${recoveryState==='valid_interrupted'?button('recovery-resume','Preservar e retomar','',true):''}`:''}</details>`;
     }
     function renderSettings(){
-      return `<section class="card" aria-label="Sessões de treino"><h3 class="section-title">Sessões de treino</h3><p class="small muted">Health Connect · duração registrada, sem alterar séries ou metas.</p><div class="cp4-actions"> ${button('sync','Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status">${esc(busy?'Consultando…':status)}</p>${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}</section>`;
+      return `<section class="card" aria-label="Sessões de treino"><h3 class="section-title">Sessões de treino</h3><p class="small muted">Health Connect · duração registrada, sem alterar séries ou metas.</p><div class="cp4-actions"> ${button('sync','Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" data-hc3-private>${esc(busy?'Consultando…':status)}</p>${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
