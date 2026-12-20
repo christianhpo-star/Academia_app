@@ -180,3 +180,21 @@ jobs:
             screenshots/balance-*.png
           if-no-files-found: warn
           retention-days: 3
+
+  android-candidate:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 112
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify unsigned Android candidate without installation or upload
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 scripts/android_candidate.py --out "$RUNNER_TEMP/forja-candidate"
