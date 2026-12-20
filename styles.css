@@ -72,6 +72,40 @@ details[open] > *:not(summary){animation:forjaDisclosure 140ms ease-out}
 .home-primary.home-primary-compact .home-secondary-actions .button-inline{min-height:40px;font-size:12px}
 .home-primary.home-primary-compact .home-reason>summary{min-height:36px;padding:4px 0}
 .home-task-section{margin-top:4px}
+/* Side-by-side Peso | Recuperação pair row */
+.home-pair-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px;align-items:stretch}
+.home-pair-row .home-weight-link.home-pair-tile{margin:0;min-height:58px;padding:8px 10px;border-radius:14px}
+.home-pair-row .home-recovery.home-recovery-tile{margin:0;border-radius:14px;background:#252323;border-color:var(--line)}
+.home-pair-row .home-recovery.home-recovery-tile>summary{min-height:58px;padding:8px 10px;gap:6px}
+.home-pair-row .home-recovery.home-recovery-tile[open]{grid-column:1 / -1}
+.home-pair-row .fi-badge{width:28px;height:28px;border-radius:9px}
+.home-pair-row .fi{width:15px;height:15px}
+.home-pair-row strong{font-size:13px;line-height:1.2}
+.home-pair-row small{font-size:11px;line-height:1.25;margin-top:2px}
+/* Elegant activity chips inside Treino sugerido */
+.home-activity-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.home-chip-btn{justify-content:center;background:#2c2a2a;border:1px solid var(--line);border-radius:11px;min-height:40px;padding:6px 4px;color:var(--text);font-size:11.5px;font-weight:700;white-space:nowrap}
+.home-chip-btn:active{background:#363333}
+.home-reason-compact{margin-top:6px;text-align:center}
+.home-reason-compact>summary{justify-content:center;display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:11.5px}
+.home-energy-row .fi.is-amber{color:#F2C36B}
+.home-energy-row .fi.is-green{color:#8BD6A5}
+.home-energy-row .fi.is-blue{color:#9BD0FF}
+.home-energy-min{color:var(--muted);font-weight:500}
+/* Treinos tab polish: icons & compact rhythm */
+.training-destinations-three .training-destination{gap:5px;padding:8px 6px}
+.free-entry-btn{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px}
+.free-entry-btn small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.plan-editor-accordion>summary,.plan-library-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px}
+.plan-editor-accordion>summary .fi-badge,.plan-library-accordion>summary .fi-badge{width:28px;height:28px;border-radius:9px}
+.workout-queue-compact .workout-plan-status{display:inline-flex;align-items:center;gap:8px}
+.workout-queue-compact .workout-plan-status>span{display:grid;line-height:1.15}
+@media(max-width:355px){
+  .home-pair-row .home-row-head{gap:7px}
+  .home-chip-btn{font-size:10.5px;gap:3px;padding:6px 2px}
+  .training-destinations-three .training-destination{font-size:10.5px;gap:3px;padding:8px 3px}
+  .training-destinations-three .training-destination .fi-sm{width:13px;height:13px}
+}
 /* FORJA 1.1: fila de treinos e comparacao serie a serie. */
 .queue-panel{margin:14px 0 4px;border:1px solid #53504f;border-radius:13px;background:#282524;padding:13px}
 .queue-panel strong{font-size:12px}

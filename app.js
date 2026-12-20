@@ -46,7 +46,11 @@
     database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
     shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
     download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
-    upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
+    upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
   });
   const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
   const fiBadge=(name,tone='')=>`<span class="fi-badge${tone?' is-'+tone:''}" aria-hidden="true">${fi(name)}</span>`;
@@ -1060,7 +1064,11 @@
       `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong>${esc(stepsText)}</strong></button>`+
       `<span class="home-strip-divider" aria-hidden="true"></span>`+
       rightEl+`</section>`;
-    const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
+    const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>{
+      const icName=/Muay/i.test(it.label)?'flame':/Cardio/i.test(it.label)?'activity':'dumbbell';
+      const tone=/Muay/i.test(it.label)?'is-amber':/Cardio/i.test(it.label)?'is-blue':'is-green';
+      return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
+    }).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
     const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
     return strip+energyDetail+manualForm;
   }
@@ -1095,18 +1103,19 @@
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span></span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
   }
-  function renderHomeWeight(){
+  function renderHomeWeight(compact=false){
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
-    return '<button type="button" class="home-muay-link home-weight-link" data-action="home-weight-open" aria-label="Registrar pesagem">'+
-      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date)+(synced?' · Health Connect':''):'Sem pesagem registrada')+'</small></span></span>'+
-      '<span class="home-task-chevron" aria-hidden="true">›</span></button>';
+    const sub=observed?fmt(latest.weight)+' kg'+(compact?'':' · '+dateBR(latest.date)+(synced?' · Health Connect':'')):(compact?'Registrar':'Sem pesagem registrada');
+    return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
+      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
+      (compact?'':'<span class="home-task-chevron" aria-hidden="true">›</span>')+'</button>';
   }
   function renderHome() {
     const next=getNext(),plan=next.id?planFor(next.id):null,display=nextDisplay(next);
     const pending=dueKnee(),check=checkin();
-    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcialmente informado'):check?'Parcialmente informado':'Não informado';
+    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcial'):check?'Parcial':'Informar';
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-task-section" aria-labelledby="home-daily-records">
@@ -1115,7 +1124,13 @@
         ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
-        ${renderHomeWeight()}
+        <div class="home-pair-row">
+          ${renderHomeWeight(true)}
+          <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
+            <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
+            <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
+          </details>
+        </div>
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
       </section>
@@ -1128,21 +1143,16 @@
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
           plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('dumbbell')}<span>Iniciar treino ${next.id}</span></button>`:
           `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
-        <div class="home-secondary-actions">
-          <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('layers','fi-sm')}<span>Outro bloco</span></button>
-          <button class="button-inline" data-action="open-muay">${fi('flame','fi-sm')}<span>${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</span></button>
-          <button class="button-inline" data-action="free-start">${fi('sliders','fi-sm')}<span>Treino livre</span></button>
-          ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
+        <div class="home-secondary-actions home-activity-chips">
+          <button class="button-inline home-chip-btn" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('layers','fi-sm')}<span>Outro bloco</span></button>
+          <button class="button-inline home-chip-btn" data-action="open-muay">${fi('flame','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
+          <button class="button-inline home-chip-btn" data-action="free-start">${fi('sliders','fi-sm')}<span>Treino livre</span></button>
         </div>
+        ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
       </section>
       ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('alert','amber')}<div><strong>Joelho: avaliação pendente</strong>
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div></div>
         <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
-      <details class="home-recovery" ${ui.homeRecoveryOpen?'open':''}>
-        <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span>
-          <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
-        <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
-      </details>
       ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
@@ -1228,9 +1238,9 @@
     if(sessionCatalog)return ''; // The contextual catalog already has its own return action.
     const strength=!inCatalog&&!muayMode,muay=!inCatalog&&muayMode;
     return '<div class="training-destinations training-destinations-three" role="group" aria-label="Áreas de Treinos">'+
-      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(strength?' selected':'')+'" aria-pressed="'+strength+'">Musculação</button>'+
-      '<button type="button" data-action="mode-muay" class="training-destination'+(muay?' selected':'')+'" aria-pressed="'+muay+'">Muay Thai</button>'+
-      '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">Catálogo</button>'+
+      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination btn-with-icon'+(strength?' selected':'')+'" aria-pressed="'+strength+'">'+fi('dumbbell','fi-sm')+'<span>Musculação</span></button>'+
+      '<button type="button" data-action="mode-muay" class="training-destination btn-with-icon'+(muay?' selected':'')+'" aria-pressed="'+muay+'">'+fi('flame','fi-sm')+'<span>Muay Thai</span></button>'+
+      '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination btn-with-icon'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">'+fi('search','fi-sm')+'<span>Catálogo</span></button>'+
       '</div>'+
       (inCatalog&&pending?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
         '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'" data-to="plans">Voltar ao treino</button></div>':'');
@@ -1565,7 +1575,7 @@
         <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
     });
     return `<details id="weekly-availability" class="plan-library-accordion">
-      <summary>Disponibilidade semanal</summary>
+      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Disponibilidade semanal</span></span></summary>
       <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
         const dates=planner.weekDates(date,i);
         return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
@@ -1841,7 +1851,7 @@
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
     return `${resumeBanner()}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
-        <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
+        <details class="workout-queue-compact"><summary><span class="workout-plan-status fi-label">${fi('calendar','fi-sm')}<span><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
@@ -1854,15 +1864,15 @@
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
         ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
-        <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
+        <button class="primary full btn-with-icon" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>${fi('dumbbell')}<span>Iniciar treino ${p.id}</span></button>
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
-        <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
+        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span aria-hidden="true">›</span></button></section>
       ${adjustmentControls()}
       ${renderAvailability()}
       <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
-        <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
+        <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
           <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
           <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
@@ -1883,7 +1893,7 @@
         const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
         const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
         const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
+        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Fichas habitual e temporária</span></span><small>'+statusLabel+'</small></summary>'+
           '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
           '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
           (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
