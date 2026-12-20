@@ -19,13 +19,6 @@ details[open] > *:not(summary){animation:forjaDisclosure 140ms ease-out}
 .home-steps-total{margin:4px 0 6px}
 .home-recovery{margin-bottom:10px}
 .home-nutrition-link{margin-bottom:10px}
-@media(max-width:355px){
-  .home-primary .home-secondary-actions{gap:2px 8px}
-  .home-primary .home-secondary-actions .button-inline{font-size:11px;gap:4px;white-space:nowrap}
-  .home-primary .home-secondary-actions .fi-sm{width:13px;height:13px}
-  .home-steps-title-row .fi-badge{width:26px;height:26px;border-radius:8px}
-  .home-steps-title-row .fi{width:14px;height:14px}
-}
 /* Lucide (ISC License) inline stroke icon system — same 24x24 grammar as nav icons */
 .fi{width:17px;height:17px;flex:none;display:inline-block;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .fi-sm{width:14px;height:14px}
@@ -3219,3 +3212,18 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .catalog-signal-tag.is-caution{border-color:rgba(255,168,87,.5);color:#ffb770}
 @keyframes forjaDrawerIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.catalog-body-drawer{animation:none}}
+/* Compact Home priority on narrow mobile viewports (<=355px) */
+@media(max-width:355px){
+  .topbar{height:62px}
+  #screen{padding-top:10px}
+  .home-day-heading{margin-bottom:6px}
+  .home-primary{padding:12px 13px}
+  .home-primary h2{margin:8px 0 4px}
+  .home-main-action{margin-top:10px;min-height:46px}
+  .home-primary .home-secondary-actions{gap:2px 8px;margin-top:6px}
+  .home-primary .home-secondary-actions .button-inline{font-size:11px;gap:4px;white-space:nowrap}
+  .home-primary .home-secondary-actions .fi-sm{width:13px;height:13px}
+  .home-recovery>summary{min-height:52px;padding:8px 10px}
+  .home-steps-title-row .fi-badge{width:26px;height:26px;border-radius:8px}
+  .home-steps-title-row .fi{width:14px;height:14px}
+}
