@@ -1,4 +1,4 @@
-"""FORJA 1.0.10 RC (HC5 + Samsung Health steps origin filter).
+"""FORJA 1.0.11 RC (HC5 + redesigned Saúde e atividade hub + Muay Thai mapping).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '37c9602111a54bbf2dd41d991bf7eee2dfb47146'
+WEB = '352d145d080d4e685976487c36e3c6f65a00d098'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 11, '1.0.10'
+CODE, VERSION = 12, '1.0.11'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -108,9 +108,9 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>11',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.10"')
-    require(re.search(r'(?m)^\s*versionCode\s+11\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>12',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.11"')
+    require(re.search(r'(?m)^\s*versionCode\s+12\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
@@ -184,9 +184,9 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,10,CERT,WEB)
+    release.check_identity(APP,CODE,11,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='11' versionName='1\.0\.10'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='12' versionName='1\.0\.11'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
