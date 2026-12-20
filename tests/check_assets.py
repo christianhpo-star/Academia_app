@@ -41,7 +41,7 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261220-forja105'
+release = '20261220-forja106'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js', 'unilateral-storage.js', 'unilateral-editor.js', 'unilateral-workout-ui.js', 'weekly-planner.js', 'plan-store.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
@@ -50,7 +50,7 @@ for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
     assert expected in worker, f'missing asset version in offline worker: {asset}'
-assert f'forja-shell-v96-{release}' in worker, 'offline cache not version-bumped'
+assert f'forja-shell-v97-{release}' in worker, 'offline cache not version-bumped'
 assert f"./sw.js?v={release}" in app, 'worker registration not versioned'
 assert "updateViaCache:'none'" in app, 'worker updates may use stale HTTP cache'
 assert 'plan-block-selector' in app, 'published JavaScript has legacy workout picker'
