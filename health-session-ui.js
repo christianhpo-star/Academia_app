@@ -84,8 +84,30 @@
       if(!syncReport||!live()||syncReport.day!==today())return '';
       return '<details data-hc3-private><summary>Resultado por fonte</summary><ul class="mini-list" data-hc3-private aria-label="Resultado por fonte">'+Object.entries(sources).map(([key,label])=>'<li><span>'+esc(label)+'</span><strong>'+esc(outcomes[syncReport.results[key]]||outcomes.not_updated)+'</strong></li>') .join('')+'</ul></details>';
     }
+    function hubSummaryMarkup(s){
+      if(!unified)return '';
+      const r=(syncReport&&live()&&syncReport.day===today())?syncReport.results:{};
+      const label=k=>outcomes[r[k]]||'Aguardando leitura';
+      const pending=s?.decisions?.length||0;
+      const weightText=r.weight&&r.weight!==r.bodyFat?label('weight'):r.bodyFat?label('bodyFat'):label('weight');
+      const items=[
+        ['Treinos',pending?pending+(pending===1?' para revisar':' para revisar'):label('sessions')],
+        ...(enrichment?[['Alimentação',label('nutrition')]]:[]),
+        ['Passos',label('steps')],
+        ['Peso e medidas',weightText],
+        ['Sono',label('sleep')]
+      ];
+      return '<div class="callout" data-hc3-private aria-label="Resumo de saúde e atividade"><ul class="mini-list">'+
+        items.map(([name,state])=>'<li><span>'+esc(name)+'</span><strong>'+esc(state)+'</strong></li>').join('')+
+        '</ul></div>';
+    }
     function renderSettings(){
-      return `<section class="card" aria-label="${unified?'Health Connect':'Sessões de treino'}"><h3 class="section-title">${unified?'Health Connect':'Sessões de treino'}</h3><p class="small muted">${unified?'Atualize as leituras já autorizadas.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p><div class="cp4-actions"> ${button('sync',unified?'Sincronizar saúde':'Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||privateSnapshot()?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}${enrichment?.renderSettings(unified)||''}</section>`;
+      const s=privateSnapshot();
+      const tools=`<details><summary style="min-height:44px">Permissões, backup e recuperação</summary>`+
+        `<details><summary style="min-height:44px">Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details>`+
+        `<details><summary style="min-height:44px">Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>`+
+        `${recoveryMarkup()}</details>`;
+      return `<section class="card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><h3 class="section-title">${unified?'Saúde e atividade':'Sessões de treino'}</h3><p class="small muted">${unified?'Samsung Health · conectado pelo Health Connect.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p>${hubSummaryMarkup(s)}<div class="cp4-actions"> ${button('sync',unified?'Sincronizar agora':'Sincronizar sessões','',true)}${button('review',s?.decisions?.length?'Revisar treinos':'Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';

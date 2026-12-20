@@ -12,7 +12,7 @@ function fixture(overrides={}){
   return {ui,calls,click:()=>ui.handleAction({dataset:{cp4Action:'hc3-sync'}}),setDay:v=>day=v};
 }
 test('unifies independent authorized reads, reports partial and preserves review',async()=>{
-  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar saúde/);
+  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar agora/);
   f.click();f.click();await settle();
   assert.deepEqual(f.calls,[['steps',{interactive:false,force:true}],['metrics',{interactive:false,force:true}],['sessions',true]]);
   const html=f.ui.renderSettings();
@@ -27,7 +27,7 @@ test('unifies independent authorized reads, reports partial and preserves review
 });
 test('busy or skipped bridges cannot turn old successful states into fresh success',async()=>{
   const f=fixture({steps:{getStatus:()=> 'ok',refresh:async()=>false},metrics:{getStates:()=>({weight:'ok',bodyFat:'empty',basal:'conflict',sleep:'ok'}),refresh:async()=>false}});
-  f.click();await settle();assert.equal((f.ui.renderSettings().match(/Atualização não confirmada/g)||[]).length,5);
+  f.click();await settle();assert.equal((f.ui.renderSettings().match(/Atualização não confirmada/g)||[]).length,8);
 });
 test('a thrown steps bridge does not prevent other independent reads',async()=>{
   const f=fixture({steps:{getStatus:()=> 'checking',refresh:async()=>{throw Error('synthetic failure')}}});

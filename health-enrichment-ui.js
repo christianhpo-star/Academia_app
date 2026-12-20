@@ -272,13 +272,13 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return '';
     const x=snapshot.workouts.find(w=>w.local.id===id&&w.local.day===day);
     if(!x)return '';
-    const q=x.saved?.summary,parts=[fmt((x.source.end-x.source.start)/60000)+' min'];
-    if(grants.heartRate&&q?.heartRate)parts.push('FC média das amostras '+fmt(q.heartRate.meanSampleBpm)+' bpm', 'Máxima '+fmt(q.heartRate.maxBpm)+' bpm');
-    if(grants.activeCalories&&q?.activeCaloriesKcal!=null)parts.push(fmt(q.activeCaloriesKcal)+' kcal ativas');
-    if(grants.distance&&q?.distanceMeters!=null)parts.push(fmt(q.distanceMeters/1000)+' km registrados');
-    if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)parts.push('Ritmo decorrido '+pace(q.elapsedPaceSecondsPerKm),fmt(q.elapsedSpeedKmh)+' km/h no intervalo');
-    if(grants.speed&&q?.speed)parts.push(fmt(q.speed.meanSampleKmh)+' km/h nas amostras');
-    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px">'+parts.map(v=>'<div class="callout small" style="overflow-wrap:anywhere">'+esc(v)+'</div>').join('')+'</div></section>';
+    const q=x.saved?.summary,tiles=[[fmt((x.source.end-x.source.start)/60000)+' min','Duração']];
+    if(grants.activeCalories&&q?.activeCaloriesKcal!=null)tiles.push([fmt(q.activeCaloriesKcal)+' kcal','Calorias ativas']);
+    if(grants.heartRate&&q?.heartRate)tiles.push([fmt(q.heartRate.meanSampleBpm)+' bpm','FC média'],[fmt(q.heartRate.maxBpm)+' bpm','FC máxima']);
+    if(grants.distance&&q?.distanceMeters!=null)tiles.push([fmt(q.distanceMeters/1000)+' km','Distância']);
+    if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)tiles.push([pace(q.elapsedPaceSecondsPerKm),'Ritmo decorrido'],[fmt(q.elapsedSpeedKmh)+' km/h','Velocidade no intervalo']);
+    if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
+    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
   return Object.freeze({diaryProjection,historyMetrics,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{return await syncNutrition(epoch,today());}finally{busy=false;}},isBusy:()=>busy});
 }
