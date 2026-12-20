@@ -1,0 +1,25 @@
+/* Scoped editor for the existing T1 and free-workout cards. */
+.u-editor{min-width:0;color:var(--text)}
+.u-editor .u-header p{margin:6px 0 10px;color:var(--muted);font-size:12px}
+.u-editor .u-series{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.u-editor .u-series button{display:grid;justify-items:center;gap:2px;min-height:48px;padding:5px 3px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--text);min-width:0}
+.u-editor .u-series button[aria-pressed=true]{border-color:var(--brand-light);background:var(--brand-tint)}
+.u-editor .u-series small,.u-editor .u-tag{font-size:11px;color:var(--muted)}
+.u-editor .u-line,.u-editor .u-actions,.u-editor .u-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.u-editor .u-title{margin:8px 0 4px}.u-editor .u-title h3{margin:0;font-size:15px}
+.u-editor .u-side{border:1px solid var(--line);border-radius:12px;padding:9px;margin:6px 0;background:var(--card)}
+.u-editor .u-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:5px;margin:9px 0 0}
+.u-editor .u-fields label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0;overflow-wrap:anywhere}
+.u-editor .u-fields input{width:100%;min-width:0;min-height:44px;font-size:16px;padding:6px 3px;text-align:center;background:var(--forja-surface-input);color:var(--text);border:1px solid var(--forja-border-input);border-radius:8px}
+.u-editor .u-check{display:flex;align-items:center;gap:7px;min-height:44px;font-size:12px;color:var(--muted)}
+.u-editor .u-check input{width:18px;height:18px;accent-color:var(--brand-light)}
+.u-editor .u-primary,.u-editor .u-secondary,.u-editor .u-quiet{min-height:44px;white-space:normal;line-height:1.25;border-radius:9px;padding:7px 9px;font-size:12px;font-weight:700;max-width:100%}
+.u-editor .u-primary{flex:1;background:var(--brand);color:var(--text);border:1px solid var(--brand-light)}
+.u-editor .u-secondary{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.u-editor .u-quiet{background:transparent;color:var(--brand-light);border:1px solid transparent}
+.u-editor .u-values{margin:7px 0;font-size:14px;font-weight:650}
+.u-editor .u-status{margin:6px 0;font-size:12px;color:var(--muted);min-height:18px}
+.u-editor .u-error{color:var(--orange)}.u-editor .u-unsaved{border-color:var(--orange)}
+.u-editor .u-footer{border-top:1px solid var(--line);padding-top:6px;justify-content:flex-start}
+.u-editor .u-copy{width:100%;text-align:left}.u-editor [hidden]{display:none!important}
+.u-editor button:focus-visible,.u-editor input:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}

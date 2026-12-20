@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 2,
+  "source": {
+    "type": "synthetic-test",
+    "description": "Documento fictício de regressão, não é prescrição."
+  },
+  "meals": {
+    "breakfast": [
+      {
+        "id": "fixture-shake",
+        "label": "Bebida de teste",
+        "page": null,
+        "groups": [
+          {
+            "label": "Líquido",
+            "choices": [
+              {
+                "name": "Bebida A",
+                "qty": 180,
+                "unit": "ml"
+              }
+            ]
+          },
+          {
+            "label": "Proteína",
+            "choices": [
+              {
+                "name": "Proteína de referência",
+                "qty": 25,
+                "unit": "g",
+                "foodId": "growth:official:isolate-natural"
+              }
+            ]
+          },
+          {
+            "label": "Complemento",
+            "choices": [
+              {
+                "name": "Aveia de teste",
+                "qty": 15,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "label": "Alternativas de teste",
+            "choices": [
+              {
+                "name": "Alternativa 01",
+                "qty": 65,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 02",
+                "qty": 66,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 03",
+                "qty": 67,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 04",
+                "qty": 68,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 05",
+                "qty": 69,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 06",
+                "qty": 70,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 07",
+                "qty": 71,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 08",
+                "qty": 72,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 09",
+                "qty": 73,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 10",
+                "qty": 74,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 11",
+                "qty": 75,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 12",
+                "qty": 76,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 13",
+                "qty": 77,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 14",
+                "qty": 78,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 15",
+                "qty": 79,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 16",
+                "qty": 80,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 17",
+                "qty": 81,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 18",
+                "qty": 82,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 19",
+                "qty": 83,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 20",
+                "qty": 84,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 21",
+                "qty": 85,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 22",
+                "qty": 86,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 23",
+                "qty": 87,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 24",
+                "qty": 88,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 25",
+                "qty": 89,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 26",
+                "qty": 90,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 27",
+                "qty": 91,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 28",
+                "qty": 92,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 29",
+                "qty": 93,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 30",
+                "qty": 94,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 31",
+                "qty": 95,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 32",
+                "qty": 96,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 33",
+                "qty": 97,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 34",
+                "qty": 98,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 35",
+                "qty": 99,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 36",
+                "qty": 100,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 37",
+                "qty": 101,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 38",
+                "qty": 102,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 39",
+                "qty": 103,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 40",
+                "qty": 104,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 41",
+                "qty": 105,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 42",
+                "qty": 106,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 43",
+                "qty": 107,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 44",
+                "qty": 108,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 45",
+                "qty": 109,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 46",
+                "qty": 110,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 47",
+                "qty": 111,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 48",
+                "qty": 112,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 49",
+                "qty": 113,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 50",
+                "qty": 114,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 51",
+                "qty": 115,
+                "unit": "g"
+              },
+              {
+                "name": "Alternativa 52",
+                "qty": 116,
+                "unit": "g"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Exemplo sintético para teste, não orientação alimentar."
+        ]
+      },
+      {
+        "id": "fixture-units",
+        "label": "Unidades de teste",
+        "page": null,
+        "groups": [
+          {
+            "label": "Item A",
+            "choices": [
+              {
+                "name": "Unidade A",
+                "qty": 1,
+                "unit": "unit"
+              }
+            ]
+          },
+          {
+            "label": "Item B",
+            "choices": [
+              {
+                "name": "Unidade B",
+                "qty": 2,
+                "unit": "unit"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Exemplo sintético para teste, não orientação alimentar."
+        ]
+      }
+    ],
+    "lunch": [
+      {
+        "id": "fixture-lunch",
+        "label": "Almoço de teste",
+        "page": null,
+        "groups": [
+          {
+            "label": "Item",
+            "choices": [
+              {
+                "name": "Item de teste",
+                "qty": 110,
+                "unit": "g"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Exemplo sintético para teste, não orientação alimentar."
+        ]
+      }
+    ],
+    "dinner": [
+      {
+        "id": "fixture-plate",
+        "label": "Quantidade a revisar",
+        "page": null,
+        "groups": [
+          {
+            "label": "Porção A",
+            "choices": [
+              {
+                "name": "Item A",
+                "qty": null,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "label": "Porção B",
+            "choices": [
+              {
+                "name": "Item B",
+                "qty": null,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "label": "Unidades",
+            "choices": [
+              {
+                "name": "Item C",
+                "qty": null,
+                "unit": "unit"
+              }
+            ]
+          },
+          {
+            "label": "Porção D",
+            "choices": [
+              {
+                "name": "Item D",
+                "qty": null,
+                "unit": "g"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Exemplo sintético para teste, não orientação alimentar."
+        ]
+      },
+      {
+        "id": "fixture-wrap",
+        "label": "Escolhas exclusivas",
+        "page": null,
+        "groups": [
+          {
+            "label": "Base",
+            "choices": [
+              {
+                "name": "Base A",
+                "qty": 60,
+                "unit": "g"
+              },
+              {
+                "name": "Base B",
+                "qty": 45,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "label": "Recheio",
+            "choices": [
+              {
+                "name": "Recheio A",
+                "qty": 90,
+                "unit": "g"
+              },
+              {
+                "name": "Recheio B",
+                "qty": 75,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "label": "Complemento",
+            "optional": true,
+            "choices": [
+              {
+                "name": "Complemento A",
+                "qty": 20,
+                "unit": "g"
+              },
+              {
+                "name": "Sem complemento",
+                "qty": 0,
+                "unit": "g"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Exemplo sintético para teste, não orientação alimentar."
+        ]
+      }
+    ]
+  },
+  "notes": [
+    "Apenas para testes automatizados."
+  ]
+}

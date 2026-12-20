@@ -87,8 +87,11 @@
       '<text x="351" y="'+(y(reference)-7)+'" font-size="10" text-anchor="end" fill="#C0D1E0">'+esc(fmt(reference))+' kg</text>':'';
     const labels=[periodInfo.from,moveDate(periodInfo.from,Math.floor((periodInfo.days-1)/2)),periodInfo.endDay].map((day,index)=>'<text x="'+x(day)+
       '" y="216" font-size="10" fill="#B0C0D0" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+stamp(day)+'</text>').join('');
-    const dots=coords.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="'+(p.r.initial?'#9DAFC0':'#142334')+'" stroke-width="1.6" fill="'+(p.r.initial?'#142334':'#C5F56B')+'"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>').join('');
-    return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Linha de '+period.length+' pontos no período, '+periodInfo.count+' pesagens reais, última pesagem no período '+fmt(periodInfo.last?.weight)+' quilos, objetivo '+fmt(reference)+' quilos">'+
+    const dots=coords.map(p=>{
+      const dot='<circle cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="'+(p.r.initial?'#9DAFC0':'#142334')+'" stroke-width="1.6" fill="'+(p.r.initial?'#142334':'#C5F56B')+'"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>';
+      return p.r.initial?dot:'<g role="button" tabindex="0" class="body-history-point" data-action="body-explore-history" data-date="'+p.r.date+'" aria-label="Ver corpo em '+stamp(p.r.date)+', '+fmt(p.r.weight)+' kg"><circle cx="'+p.x+'" cy="'+p.y+'" r="12" fill="transparent"/>'+dot+'</g>';
+    }).join('');
+    return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="group" aria-label="Linha de '+period.length+' pontos no período, '+periodInfo.count+' pesagens reais, última pesagem no período '+fmt(periodInfo.last?.weight)+' quilos, objetivo '+fmt(reference)+' quilos">'+
       ticks+goal+(path?'<path d="'+path+'" fill="none" stroke="#C5F56B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+
       dots+labels+'</svg></div>';
   }
@@ -102,8 +105,8 @@
     return {field,all,latest:all.at(-1)||null,previous:all.length>1?all[all.length-2]:null};
   }
   function measureSVG(model,periodInfo){
-    const series=periodInfo.series;
-    if(!series.length)return '<p class="evo-empty">Sem medidas de '+esc(model.field.label.toLowerCase())+'. Registre uma aferição para acompanhar sua evolução.</p>';
+    const series=periodInfo.series,unit=model.field.unit||'cm';
+    if(!series.length)return '<p class="evo-empty">Sem registros comparáveis de '+esc(model.field.label.toLowerCase())+' neste período.</p>';
     const vals=series.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals);
     const spread=Math.max(4,max-min+2),bottom=(max+min-spread)/2;
     const y=v=>Number((187-(v-bottom)/spread*148).toFixed(2));
@@ -114,9 +117,9 @@
     const path=series.length>1?'<polyline fill="none" stroke="#C5F56B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+
       coordinates.map(p=>p.join(',')).join(' ')+'"/>':'';
     const dots=coordinates.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#C5F56B" stroke="#182636" stroke-width="2"><title>'+
-      stamp(series[i].date)+' · '+fmt(series[i].value)+' cm</title></circle>').join('');
+      stamp(series[i].date)+' · '+fmt(series[i].value)+' '+esc(unit)+'</title></circle>').join('');
     return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Evolução de '+esc(model.field.label)+
-      '. '+series.length+' registros. Última medida: '+fmt(periodInfo.last?.value)+' centímetros.">'+axes+path+dots+
+      '. '+series.length+' registros. Último valor: '+fmt(periodInfo.last?.value)+' '+esc(unit)+'.">'+axes+path+dots+
       '<text x="43" y="215" font-size="10" fill="#B0C0D0">'+stamp(periodInfo.from)+'</text>'+
       '<text x="348" y="215" font-size="10" text-anchor="end" fill="#B0C0D0">'+stamp(periodInfo.endDay)+'</text></svg></div>';
   }
@@ -205,41 +208,133 @@
         '" aria-controls="evo-panel-'+v+'" data-action="evo-view" data-view="'+v+'" class="'+(v===view?'is-selected':'')+'">'+
         label+'</button>').join('')+'</div></header>';
   }
-  function renderWeight(state,day,limit,opts={}){
-    const model=weightModel(state,day,limit),chartMode=opts.chartMode==='measures'?'measures':'weight';
-    const metric=measuresModel(state,day,opts.measureKey||measureDefault);
-    const days=periodDays(opts.bodyDays??30);
-    const period=chartMode==='weight'?bodyPeriod(model.all,day,days,'weight'):bodyPeriod(metric.all,day,days,'value');
-    const line=chartMode==='weight'?weightSVG(model,period):measureSVG(metric,period);
-    const chartTitle=chartMode==='weight'?'Histórico de peso':metric.field.label;
-    return '<section id="evo-panel-weight" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-weight">'+
 
-      '<section class="evo-section evo-body-chart" aria-labelledby="evo-weight-heading">'+
-      '<div class="evo-card-heading"><div><h2 id="evo-weight-heading">Evolução corporal</h2><p>'+esc(chartTitle)+'</p></div>'+
-      '<div class="evo-chart-selector" role="group" aria-label="Tipo do gráfico">'+
-      ['weight','measures'].map(v=>'<button type="button" data-action="evo-chart-mode" data-mode="'+v+
-        '" aria-pressed="'+(v===chartMode)+'" class="'+(v===chartMode?'is-selected':'')+'">'+(v==='weight'?'Peso':'Medidas')+'</button>').join('')+
-      '</div></div>'+
-      (chartMode==='measures'?'<div class="evo-measure-picker"><label for="evo-measure-field">Região corporal</label>'+
-        '<select id="evo-measure-field" aria-label="Selecionar medida corporal">'+BODY.FIELDS.map(f=>
-        '<option value="'+esc(f.id)+'" '+(f.id===metric.field.id?'selected':'')+'>'+esc(f.label)+'</option>').join('')+
-        '</select></div>':'')+
-      periodButtons('body',days)+
-      renderBodyComparison(period,chartMode==='weight'?'weight':'value',chartMode==='weight'?'kg':'cm',
-        chartMode==='weight'?model.latest:metric.latest,model.initial,model.desired)+
-      line+
-      (chartMode==='measures'?'<button type="button" class="evo-cta evo-body-register" data-action="body-open" title="Ver mapa corporal e histórico">Registrar medidas</button>'+
-        '<p class="evo-footnote">Aferições em condições diferentes não comprovam alteração de gordura.</p>':
-        '<button type="button" class="evo-cta evo-body-register" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
-        '<p class="evo-footnote">Linha pontilhada: meta desejada. Referências iniciais não entram na variação. Oscilações diárias são normais; peso não identifica isoladamente mudanças de gordura ou músculo.</p>')+
-      '</section>'+
-      (chartMode==='weight'?'<details class="evo-history-fold"><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
+  // Read-only map; reuse the canonical archive, graph, and editors.
+  function renderBodyExplorer(state,day,options={}){
+    if(!BODY?.overview||!root.ForjaMuscleBody?.measurementFigure)return '';
+    const mode=['measures','composition','compare'].includes(options.mode)?options.mode:'measures';
+    const view=options.view==='back'?'back':'front';
+    const compareKind=options.compareKind==='composition'?'composition':'measures';
+    const isComposition=mode==='composition'||(mode==='compare'&&compareKind==='composition');
+    const dates=BODY.evaluationDates(state,day),historical=dates.includes(options.date)&&options.date!==day;
+    const selectedDay=historical?options.date:day;
+    const model=BODY.overview(state,selectedDay,options.days??30);
+    const simOpen=!!options.simOpen&&!historical&&mode!=='compare',sim=simOpen?(options.simulation||{}):{};
+    const compSimulation=simOpen&&isComposition?{bodyFatPercent:model.metrics.bodyFatPercent?.value??25,skeletalMuscleKg:model.metrics.skeletalMuscleKg?.value??35,...sim}:null;
+    const visual=isComposition?BODY.compositionVisual(model,compSimulation):null;
+    const shape=BODY.silhouette(state,selectedDay,options.days??30,sim);
+    if(historical&&(!model.height?.date||model.height.date>selectedDay))model.height=null;
+    const chosen=model.measures.find(r=>r.id===options.selected)||model.measures.find(r=>r.latest)||model.measures[0];
+    const compChosen=model.composition.find(r=>r.id===options.compSelected)||model.composition.find(r=>r.latest)||model.composition[0];
+    const dateText=d=>d&&N.dateOk(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+    const sourceText=r=>r?[dateText(r.date),r.source].filter(Boolean).join(' · '):'Sem registro';
+    const number=(v,unit)=>v==null?'—':fmt(v)+' '+unit;
+    const signed=(v,unit)=>v==null?'—':(v>0?'+':'')+fmt(v)+' '+unit;
+    // Keep provenance visible, but avoid wrapping the date and source into a
+    // tall metadata block on phones. The accessible name retains full details.
+    const compactSource=r=>r?.source==='Galaxy Watch · manual'?'Watch manual':r?.source==='Health Connect'?'Health Connect':r?.source==='Histórico importado'?'Importado':r?.source||'';
+    const kpi=(label,r,unit)=>'<div><span>'+label+'</span><strong>'+number(r?.value,unit)+'</strong><small aria-label="'+esc(sourceText(r))+'" title="'+esc(sourceText(r))+'">'+(r?(r.date?'<span class="body-kpi-date">'+esc(dateText(r.date))+'</span>':'')+'<span class="body-kpi-source">'+esc(compactSource(r))+'</span>':'Sem registro')+'</small></div>';
+    const controls=(action,items,active,key,label)=>'<div class="body-explore-controls" role="group" aria-label="'+label+'">'+items.map(([id,name])=>'<button type="button" data-action="'+action+'" data-'+key+'="'+id+'" aria-pressed="'+(active===id)+'">'+name+'</button>').join('')+'</div>';
+    const modeControls=controls('body-explore-mode',[['measures','Medidas'],['composition','Composição'],['compare','Comparar']],mode,'mode','Visualização corporal');
+    const viewControls=controls('body-explore-view',[['front','Frente'],['back','Costas']],view,'view','Vista anatômica');
+    const draw=(markers=[],callouts=false,globalCallouts=[])=>'<div class="body-explore-anatomy">'+root.ForjaMuscleBody.measurementFigure({view,markers,callouts,globalCallouts,shape:shape.changed?shape.now:null,composition:visual,baseline:mode==='compare'&&!isComposition&&shape.comparable?shape.before:null})+(model.height&&!isComposition?'<div class="body-explore-height" aria-label="Altura informada: '+number(model.height.value,'cm')+'"><span>'+number(model.height.value,'cm')+'</span></div>':'')+'</div>';
+    const byId=new Map(model.measures.map(r=>[r.id,r]));
+    const rightSide=['neck','armRight','forearmRight','hip','thighRight','calfRight'];
+    const leftSide=['chest','armLeft','abdomen','forearmLeft','thighLeft','calfLeft'];
+    const groups=view==='front'?[rightSide,leftSide]:[leftSide,rightSide];
+    const short={neck:'Pescoço',chest:'Peitoral',armRight:'Braço D',armLeft:'Braço E',forearmRight:'Antebraço D',forearmLeft:'Antebraço E',abdomen:'Abdômen',hip:'Quadril',thighRight:'Coxa D',thighLeft:'Coxa E',calfRight:'Panturrilha D',calfLeft:'Panturrilha E'};
+    const slots=groups.flatMap((ids,i)=>ids.map((id,j)=>({id,side:i?'right':'left',labelY:48+j*93})));
+    const pin=slot=>{
+      const {id,side,labelY}=slot,r=byId.get(id),value=mode==='compare'?signed(r.delta,'cm'):number(r.latest&&Number.isFinite(sim[id])?sim[id]:r.latest?.value,'cm');
+      return '<button type="button" class="body-explore-pin body-float-'+side+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+id+'" aria-pressed="'+(id===chosen.id)+'" aria-label="'+esc(r.label+': '+(value==='—'?'sem dados comparáveis':value))+'"><span>'+esc(short[id])+'</span><strong>'+value+'</strong></button>';
+    };
+    const markers=slots.map(slot=>({...BODY.anchor(slot.id,view),side:slot.side,labelY:slot.labelY,selected:slot.id===chosen.id,known:mode==='compare'?byId.get(slot.id).delta!=null:!!byId.get(slot.id).latest}));
+    // Single contextual history and graph. Composition lines use only the
+    // current indicator's comparable source/method, not a mixture of origins.
+    const indicatorHistory=(field,rows,historyHTML)=>{
+      const period=bodyPeriod(rows,selectedDay,model.period,'value');
+      return '<details class="body-indicator-history" data-body-disclosure="history"><summary>Histórico e gráfico</summary>'+
+        (mode==='compare'?'':controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período do indicador'))+
+        measureSVG({field},period)+historyHTML+'</details>';
+    };
+    const measureDetail='<section class="body-explore-detail" aria-live="polite" aria-labelledby="body-explore-field-heading">'+
+      '<div class="row-between"><h3 id="body-explore-field-heading">'+esc(chosen.label)+'</h3><strong>'+number(chosen.latest?.value,'cm')+'</strong></div>'+
+      '<p class="small muted">'+(chosen.latest?'Aferição manual · '+dateText(chosen.latest.date):'Ainda sem aferição desta região.')+'</p>'+
+      (mode==='compare'?'<p class="body-explore-delta">Variação em '+model.period+' dias: <strong>'+signed(chosen.delta,'cm')+'</strong>'+(chosen.delta!=null?' · '+dateText(chosen.first.date)+' a '+dateText(chosen.last.date):' · são necessárias duas aferições no período')+'</p>':'')+
+      indicatorHistory({...chosen,unit:'cm'},chosen.history,chosen.history.slice(0,5).map(r=>'<div class="row-between"><span>'+dateText(r.date)+'</span><strong>'+number(r.value,'cm')+'</strong></div>').join(''))+
+      '<div class="body-explore-actions"><button type="button" class="primary" data-action="body-explore-edit" data-field="'+chosen.id+'">Registrar medida</button>'+
+      (chosen.latest?'<button type="button" class="button-inline" data-action="body-explore-edit" data-field="'+chosen.id+'" data-date="'+esc(chosen.latest.date)+'">Editar aferição</button>':'')+
+      '</div></section>';
+    // Simulation uses only the user's existing reference values; edits here
+    // are ephemeral and explicitly distinguished from the actual data above.
+    const slider=(id,label,record,unit)=>{
+      if(!record)return '';
+      const value=Number.isFinite(sim[id])?sim[id]:record.value,lo=Math.max(id==='weight'?30:.1,Math.floor(record.value*.8*10)/10),hi=Math.min(id==='weight'?350:300,Math.ceil(record.value*1.2*10)/10);
+      return '<label class="body-sim-slider"><span>'+esc(label)+' <output data-body-sim-output="'+id+'">'+number(value,unit)+'</output></span><input type="range" data-body-sim-field="'+id+'" aria-label="Simular '+esc(label)+'" min="'+lo+'" max="'+hi+'" step="0.1" value="'+value+'"></label>';
+    };
+    const simulationControls=mode==='measures'&&!historical&&(model.weight||chosen.latest)?'<div class="body-sim-controls">'+
+      '<button type="button" class="button-inline" data-action="body-explore-sim" aria-pressed="'+simOpen+'">'+(simOpen?'Encerrar simulação':'Simular mudanças')+'</button>'+
+      (simOpen?'<p class="small muted">Simulação ilustrativa · não altera registros, metas ou composição medida.</p>'+slider('weight','Peso',model.weight,'kg')+slider(chosen.id,chosen.label,chosen.latest,'cm')+'<button type="button" class="button-inline" data-action="body-explore-sim-reset">Restaurar valores registrados</button>':'')+'</div>':'';
+    const compareControls=mode==='compare'?'<div class="body-compare-toolbar">'+viewControls+controls('body-explore-kind',[['measures','Medidas'],['composition','Composição']],compareKind,'kind','O que comparar')+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'</div>':'';
+    const measures=
+      '<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw(markers,true)+slots.map(pin).join('')+'</div>'+simulationControls+
+      '<p class="tiny muted">Silhueta ilustrativa'+(shape.changed?' · variação relativa à primeira aferição de cada medida':' · sem variação visual registrada')+'.'+(mode==='compare'&&shape.comparable?' Tracejado: referência por medida no período.':'')+'</p></div>'+measureDetail+'</div>';
+    // Composition shares the anatomical stage and interaction with Medidas.
+    // Its connectors attach to the body as a whole, not a regional deposit.
+    const compSlots=model.composition.map((r,i)=>({r,side:i<3?'left':'right',labelY:100+(i%3)*170}));
+    const compMarkers=compSlots.map(({r,side,labelY})=>({side,labelY,selected:r.id===compChosen.id,known:mode==='compare'?r.delta!=null:!!r.latest}));
+    const compPins=compSlots.map(({r,side,labelY})=>{
+      const compactUnit=r.unit==='kcal/dia'?'kcal':r.unit,deltaUnit=r.deltaUnit==='kcal/dia'?'kcal':r.deltaUnit;
+      const value=compSimulation?(Object.hasOwn(compSimulation,r.id)?compSimulation[r.id]:null):r.latest?.value;
+      const text=mode==='compare'?signed(r.delta,deltaUnit):number(value,compactUnit);
+      return '<button type="button" class="body-explore-pin body-float-'+side+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+r.id+'" aria-pressed="'+(r.id===compChosen.id)+'" aria-label="'+esc(r.label+': '+(mode==='compare'?signed(r.delta,r.deltaUnit):number(value,r.unit)))+'"><span>'+esc(r.short)+'</span><strong>'+text+'</strong></button>';
+    }).join('');
+    const p=model.partition,c=compChosen,latest=c.latest;
+    const matchingPartition=p&&latest&&['bodyFatPercent','fatMassKg','leanMassKg'].includes(c.id)&&p.date===latest.date&&p.source===latest.source&&(p.origin||null)===(latest.origin||null);
+    const partition=matchingPartition&&mode!=='compare'?'<details class="body-explore-partition" data-body-disclosure="partition"><summary>Distribuição da massa desta leitura</summary><p class="small muted">'+esc(sourceText(p))+' · '+number(p.weight,'kg')+'</p>'+
+      '<div class="body-explore-massbar" role="img" aria-label="'+esc('Gordura '+number(p.fat,'kg')+'; massa livre de gordura '+number(p.lean,'kg'))+'"><span style="width:'+Math.max(0,Math.min(100,p.percent))+'%"></span></div>'+
+      '<div class="body-explore-masskey"><span>Gordura <strong>'+number(p.fat,'kg')+'</strong></span><span>Massa livre de gordura <strong>'+number(p.lean,'kg')+'</strong></span></div>'+
+      '<p class="tiny muted">Massa livre de gordura calculada por diferença'+(p.derivedFat?'; gordura calculada a partir de peso e percentual da mesma leitura':'')+'.</p></details>':'';
+    const compDetail='<section class="body-explore-detail" aria-live="polite" aria-labelledby="body-explore-field-heading">'+
+      '<div class="row-between"><h3 id="body-explore-field-heading">'+(compSimulation?'Registro · ':'')+esc(c.label)+'</h3><strong>'+number(latest?.value,c.unit)+'</strong></div>'+
+      '<p class="small muted">'+esc(sourceText(latest))+(latest?' · '+esc(latest.method)+(latest.origin?' · '+esc(latest.origin):''):'')+'</p>'+
+      (c.alternatives.length?'<p class="small muted">'+c.alternatives.map(r=>'Outra leitura na data: '+number(r.value,c.unit)+' · '+esc(r.source)+(r.origin?' · '+esc(r.origin):'')).join('<br>')+'</p>':'')+
+      (mode==='compare'?'<p class="body-explore-delta">Variação em '+model.period+' dias: <strong>'+signed(c.delta,c.deltaUnit)+'</strong>'+(c.delta!=null?' · '+dateText(c.first.date)+' ('+number(c.first.value,c.unit)+') → '+dateText(c.last.date)+' ('+number(c.last.value,c.unit)+')':' · são necessárias duas leituras comparáveis no período')+'</p>':'')+
+      indicatorHistory(c,c.comparableHistory,c.history.slice(0,12).map(r=>'<div class="body-comp-history-row"><span>'+dateText(r.date)+'<small>'+esc(r.source)+' · '+esc(r.method)+(r.origin?' · '+esc(r.origin):'')+'</small></span><strong>'+number(r.value,c.unit)+'</strong></div>').join(''))+partition+
+      '<div class="body-explore-actions"><button type="button" class="primary" data-action="body-explore-bio" data-field="'+c.id+'">Registrar leitura manual</button>'+
+      (latest?.source==='Galaxy Watch · manual'?'<button type="button" class="button-inline" data-action="body-explore-bio" data-field="'+c.id+'" data-date="'+esc(latest.date)+'">Editar leitura</button>':'')+'</div></section>';
+    const compSlider=(id,label,unit,min,max)=>{
+      const value=compSimulation[id];
+      return '<label class="body-sim-slider"><span>'+label+' <output>'+number(value,unit)+'</output></span><input type="range" data-body-sim-field="'+id+'" aria-label="Simular '+label+'" min="'+Math.min(min,value)+'" max="'+Math.max(max,value)+'" step="0.1" value="'+value+'"></label>';
+    };
+    const compositionSim=mode==='composition'&&!historical?'<div class="body-sim-controls"><button type="button" class="button-inline" data-action="body-explore-sim" aria-pressed="'+simOpen+'">'+(simOpen?'Encerrar simulação':'Simular composição')+'</button>'+(simOpen?'<p class="small muted">Exemplo ilustrativo, sem gravação. Outros indicadores não são simulados.</p>'+compSlider('bodyFatPercent','Gordura corporal','%',5,50)+compSlider('skeletalMuscleKg','Músculo esquelético','kg',15,60)+'<button type="button" class="button-inline" data-action="body-explore-sim-reset">Restaurar referências</button>':'')+'</div>':'';
+    const visualDates=!compSimulation&&isComposition?'<p class="tiny muted body-tissue-dates">Gordura: '+esc(sourceText(model.metrics.bodyFatPercent))+' · Músculo: '+esc(sourceText(model.metrics.skeletalMuscleKg))+(visual.fat.date&&visual.muscle.date&&visual.fat.date!==visual.muscle.date?' · leituras em datas distintas':'')+'</p>':'';
+    const pair=mode==='compare'&&isComposition?BODY.compositionPair(state,selectedDay,model.period):null;
+    const comparisonFigure=(item,label)=>'<figure class="body-pair-figure"><figcaption><strong>'+label+'</strong><span>'+dateText(item.date)+'</span></figcaption>'+root.ForjaMuscleBody.measurementFigure({view,composition:item.visual})+'<div class="body-pair-values"><span>Gordura <strong>'+number(item.visual.fat.value,'%')+'</strong></span><span>Músculo <strong>'+number(item.visual.muscle.value,'kg')+'</strong></span></div></figure>';
+    const visualCompare=mode==='compare'&&isComposition?'<details class="body-visual-compare" data-body-disclosure="pair"><summary>Comparar silhuetas</summary>'+(pair?'<p class="tiny muted">Duas leituras manuais completas no período, na mesma escala ilustrativa. As datas podem diferir das do indicador selecionado.</p><div class="body-pair-grid">'+comparisonFigure(pair.first,'Anterior')+comparisonFigure(pair.last,'Recente')+'</div>':'<p class="small muted">São necessárias duas leituras manuais completas de gordura e músculo no período. Não combinamos avaliações de datas diferentes.</p>')+'</details>':'';
+    const composition='<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map body-composition-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw([],true,compMarkers)+compPins+'</div>'+compositionSim+
+      '<div class="body-tissue-key"><span><i></i> Músculo</span><span><i></i> Gordura</span></div>'+visualDates+'<p class="tiny muted">Forma ilustrativa em escala fixa; não representa distribuição anatômica medida. '+(visual?.fat.level===null?'Gordura sem leitura. ':'')+(visual?.muscle.level===null?'Músculo sem leitura. ':'')+'Indicadores do corpo inteiro. A bioimpedância é uma estimativa; músculos e água não são parcelas adicionais da massa livre de gordura.</p>'+visualCompare+'</div>'+compDetail+'</div>';
+    return '<section class="evo-section body-explorer" id="body-explorer" aria-labelledby="body-explorer-heading">'+
+      '<div class="body-explore-heading"><h2 id="body-explorer-heading">Meu corpo</h2>'+
+      (dates.length?'<div class="body-explore-date"><label for="body-explore-date">Avaliação</label><select id="body-explore-date" data-body-history><option value=""'+(!historical?' selected':'')+'>Atual</option>'+dates.filter(d=>d!==day).map(d=>'<option value="'+esc(d)+'"'+(historical&&d===selectedDay?' selected':'')+'>'+dateText(d)+'</option>').join('')+'</select></div>':'<small class="muted">Dados locais</small>')+'</div>'+
+      (historical?'<p class="tiny muted body-explore-history-note">Histórico · últimos registros até a avaliação selecionada.</p>':'')+
+      '<div class="body-explore-kpis">'+'<div class="body-weight-kpi"><button type="button" data-action="body-explore-weight" aria-controls="evo-weight-history" aria-label="Ver histórico de peso">'+kpi('Peso',model.weight,'kg')+'</button></div>'+kpi('Altura',model.height,'cm')+(isComposition?'':kpi('Gordura',model.metrics.bodyFatPercent,'%'))+'</div>'+
+      '<div class="body-explore-toolbar">'+modeControls+(mode==='compare'?'':viewControls)+'</div>'+compareControls+(isComposition?composition:measures)+'</section>';
+  }
+
+  function renderWeight(state,day,limit,opts={}){
+    const model=weightModel(state,day,limit),days=periodDays(opts.bodyDays??30);
+    const period=bodyPeriod(model.all,day,days,'weight');
+    return '<section id="evo-panel-weight" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-weight">'+
+      (opts.bodyExplorerHTML||'')+
+      '<details class="evo-section evo-body-chart" id="evo-weight-history" '+(opts.weightOpen?'open':'')+'><summary id="evo-weight-heading">Histórico de peso</summary>'+
+      periodButtons('body',days)+renderBodyComparison(period,'weight','kg',model.latest,model.initial,model.desired)+weightSVG(model,period)+
+      '<button type="button" class="evo-cta evo-body-register" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
+      '<p class="evo-footnote">Toque em uma pesagem para ver o corpo naquela data. Linha pontilhada: meta desejada. Referências iniciais não entram na variação. Oscilações diárias são normais; peso não identifica isoladamente mudanças de gordura ou músculo.</p>'+
+      '<details class="evo-history-fold" '+(opts.weightListOpen?'open':'')+'><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
       '<div class="evo-history-list">'+(model.history.length?model.history.map(row=>
-        '<div class="evo-history-row"><strong>'+fmt(row.weight)+' kg</strong><span>'+
-        new Date(toUTC(row.date)).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+
-        (row.initial?' · referência':'')+'</span></div>').join(''):'<p class="evo-empty">Ainda não há pesagens.</p>')+'</div>'+
-      (model.all.length>model.history.length?'<button class="evo-more-button" type="button" data-action="evo-weight-more">Ver mais pesagens ('+
-        (model.all.length-model.history.length)+')</button>':'')+'</details>'+(opts.bodyToolsHTML||''):'')+'</section>';
+        '<div class="evo-history-row"><strong>'+fmt(row.weight)+' kg</strong><span>'+new Date(toUTC(row.date)).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+(row.initial?' · referência':'')+'</span></div>').join(''):'<p class="evo-empty">Ainda não há pesagens.</p>')+'</div>'+
+      (model.all.length>model.history.length?'<button class="evo-more-button" type="button" data-action="evo-weight-more">Ver mais pesagens ('+(model.all.length-model.history.length)+')</button>':'')+'</details></details>'+(opts.bodyToolsHTML||'')+'</section>';
   }
   function indexedEntries(nutrition){
     const map=new Map();
@@ -391,7 +486,7 @@
       '<button type="button" class="evo-link" data-action="nutrition-open">Registrar ou revisar refeições <span aria-hidden="true">›</span></button>'+
       '</section>';
   }
-  const api={moveDate,periodDays,weightModel,bodyPeriod,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderNutrition,renderTreadmill};
+  const api={moveDate,periodDays,weightModel,bodyPeriod,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderBodyExplorer,renderNutrition,renderTreadmill};
   root.ForjaEvolutionDashboard=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

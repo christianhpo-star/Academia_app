@@ -19,7 +19,7 @@ def open_app(ctx, storage=None):
       }})
     }""",storage or {})
     page.add_style_tag(path=str(ROOT/'styles.css'))
-    for js in ['data.js','training-sets.js','engine.js','muay-visuals.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']:
+    for js in ['data.js','training-sets.js','engine.js','muay-visuals.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','unilateral-bootstrap.js','app.js']:
         page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
     return page
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     errors=[]
     page=open_app(ctx)
     page.on('pageerror',lambda err:errors.append(str(err)))
-    page.get_by_role('button',name='Registrar Muay Thai').click()
+    page.get_by_role('button',name='Muay Thai',exact=True).click()
     page.get_by_role('button',name='Treino em casa').click()
     assert page.locator('.muay-readiness').count()==1
     page.get_by_role('button',name='+ 50 chutes por perna').click()

@@ -32,7 +32,7 @@ def open_app(context, storage=None):
         'nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js',
         'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js',
         'muscle-map.js', 'training-balance.js', 'catalog-recommendations.js',
-        'share-summary.js', 'share-sticker.js', 'app.js'
+        'share-summary.js', 'share-sticker.js', 'unilateral-bootstrap.js','app.js'
     ]
     for filename in scripts:
         page.add_script_tag(path=str(ROOT / filename))
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 
-    page.get_by_role('button', name='Registrar Muay Thai').click()
+    page.get_by_role('button', name='Muay Thai',exact=True).click()
     page.get_by_role('button', name='Aula na academia').click()
     assert page.locator('.muay-academy-modes button').count() == 3
     assert page.locator('[data-action="muay-quick-mode"][data-value="exhaustion"]').get_attribute('aria-pressed') == 'true'

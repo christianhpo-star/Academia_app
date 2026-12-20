@@ -1,4 +1,4 @@
-(function () {
+(async function bootApp() {
   'use strict';
   const DATA = window.AcademiaData;
   const E = window.AcademiaEngine;
@@ -25,6 +25,7 @@
   const BALANCE = window.ForjaTrainingBalance;
   const CRECO = window.ForjaCatalogRecommendations;
   const MUSCLE_BODY = window.ForjaMuscleBody;
+  const SEARCH = window.ForjaExerciseSearch;
   const SHARE = window.ForjaShareSummary;
   const STICKER = window.ForjaShareSticker;
   const CSESSION = window.ForjaCatalogSession;
@@ -65,16 +66,18 @@
   const copy = obj => JSON.parse(JSON.stringify(obj));
   function initial() {
     const nutrition=NUTRITION.archive();
-    window.ForjaNutritionGoals.useUserTarget(nutrition.settings,today());
+    // No personal energy target is assigned to a fresh installation.
+    nutrition.settings.targets=[];
     return {
       version: 1,
       referenceDefaultsVersion: 1,
       abdomenDefaultsVersion: 1,
       plankDefaultsVersion: 1,
       upperBalanceDefaultsVersion: 1,
-      settings: { startWeight: 88.3, targetWeight: 82, goalDate: '2027-01-14', fatigue: 'normal', kneePain: '' },
-      weights: [{ id:'initial-2026-10-30', date:'2026-10-30', weight:88.3, initial:true }],
-      sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
+      // A new installation has no measured weight, reference weight or deadline.
+      settings: { startWeight: null, targetWeight: null, goalDate: null, fatigue: 'normal', kneePain: '' },
+      weights: [],
+      sessions: [], exercises: copy(DATA.exercises), muay: M.archive(), bodyMeasurements:[],bioimpedance:[],activitySteps:[],healthMonthly:[],healthWeightReports:[],healthReadings:[],reminderPrefs:{enabled:true,items:{}},dailyRoutine:ROUTINE.defaults(),recoveryHistory:[], nutrition,
     };
   }
   function load() {
@@ -85,7 +88,6 @@
       if (!validState(parsed)) throw new Error('Backup incompatível');
       const upgradedMuay = M.ensureArchive(parsed);
       const upgradedNutrition = NUTRITION.ensureArchive(parsed);
-      const upgradedProfessionalTarget = window.ForjaNutritionGoals.useUserTarget(parsed.nutrition.settings,today());
       if (!M.validArchive(parsed.muay)) throw new Error('Dados Muay Thai incompatíveis');
       const upgradedRecovery = !Array.isArray(parsed.recoveryHistory);
       if(upgradedRecovery)parsed.recoveryHistory=[];
@@ -97,7 +99,7 @@
       const upgradedAbdomen = DATA.ensureAbdomen(parsed);
       const upgradedPlank = DATA.ensurePlank(parsed);
       const upgradedUpperBalance = DATA.ensureUpperBalance(parsed);
-      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedProfessionalTarget || upgradedRecovery) {
+      if (upgradedMuay || upgradedNutrition || upgradedReferences || upgradedAbdomen || upgradedPlank || upgradedUpperBalance || upgradedRecovery) {
         preserveValidatedSnapshot(raw);
         try { localStorage.setItem(KEY, JSON.stringify(parsed)); }
         catch (err) { console.warn('Não foi possível persistir as referências iniciais.', err); }
@@ -125,18 +127,21 @@
       Number(x.high)<=(SETS.isTimed(x)?300:50)&&Number(x.step)>0;
   }
   function validState(value) {
-    return value && value.version === 1 && value.settings &&
+    return Boolean(value && (value.version === 1 || value.version === 2) && value.settings &&
       Number.isFinite(Number(value.settings.startWeight)) &&
       Number.isFinite(Number(value.settings.targetWeight)) &&
-      /^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '') &&
+      (value.settings.goalDate===null||/^\d{4}-\d{2}-\d{2}$/.test(value.settings.goalDate || '')) &&
       Array.isArray(value.weights) && value.weights.length <= 10000 &&
       value.weights.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && Number(x.weight)>0 && Number(x.weight)<500) &&
-      BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
+      BODY.validRecords(value.bodyMeasurements) && BODY.validBioRecords(value.bioimpedance) && ACT.validSteps(value.activitySteps) && HEALTH.validMonthlyList(value.healthMonthly) && HEALTH.validWeightReports(value.healthWeightReports) && HEALTH.validMetrics(value.healthReadings) && HEALTH.validConnectedWeights(value.weights) && REM.validPrefs(value.reminderPrefs) && ROUTINE.valid(value.dailyRoutine) && NUTRITION.validArchive(value.nutrition) &&
       (value.recoveryHistory===undefined || (Array.isArray(value.recoveryHistory)&&value.recoveryHistory.length<=1095&&value.recoveryHistory.every(r=>r&&typeof r.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)&&['boa','normal','baixa'].includes(r.energy)&&['normal','moderada','alta'].includes(r.fatigue)))) &&
       Array.isArray(value.sessions) && value.sessions.length <= 30000 &&
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
-      value.exercises.every(validExercise);
+      value.exercises.every(validExercise) &&
+      (!Object.hasOwn(value,'weeklyAdjustments')||window.ForjaWeeklyPlanner?.validChanges(value.weeklyAdjustments)) &&
+      (!Object.hasOwn(value,'weeklyAvailability')||window.ForjaWeeklyPlanner?.validAvailability(value.weeklyAvailability)) &&
+      (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
   }
   // Atualiza somente exercícios que ainda conservam a configuração original.
   // Histórico real, exercícios personalizados e rascunhos em andamento são preservados.
@@ -150,46 +155,200 @@
     for (const [id, old] of Object.entries(previous)) {
       const current = value.exercises.find(ex => ex.id === id);
       const template = DATA.exercises.find(ex => ex.id === id);
-      if (!current || !template || !Array.isArray(template.example)) continue;
+      if (!current || !template) continue;
       const unchanged = current.name === old.name &&
         Number(current.sets) === old.sets && current.unit === old.unit;
       if (!unchanged) continue;
       current.name = template.name;
       current.sets = template.sets;
       current.unit = template.unit;
-      if (!Array.isArray(current.example) || current.example.length === 0)
-        current.example = copy(template.example);
+      // Existing archived reference loads remain local; never seed personal loads.
     }
     value.referenceDefaultsVersion = 1;
     return true;
   }
+  // Shared draft shape validation for local recovery and portable backup.
+  function decodeDraft(record,exercises) {
+    const draft = record?.draft;
+    F.ensureDraft(draft);
+    const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
+    if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
+        new Set(staged.map(ex=>ex.id)).size!==staged.length||
+        (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
+      throw new Error('Edição inválida');
+    if ((record.version !== 1 && record.version !== 2) || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
+        !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
+        !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
+          [...exercises,...staged].some(ex => ex.id === key) && (Object.hasOwn(en, 'sideSeries')
+            ? Boolean(window.ForjaUnilateralEntry?.inspect(en, 'draft').ok)
+            : (Array.isArray(en.sets) && en.sets.length > 0 && en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))))
+      throw new Error('Rascunho inválido');
+    return {version:record.version,draft,savedAt:record.savedAt};
+  }
   function loadDraft(exercises) {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      const record = JSON.parse(raw);
-      const draft = record?.draft;
-      F.ensureDraft(draft);
-      const staged=FREE.isHistoryEdit(draft)?draft.editExercises:[];
-      if(!Array.isArray(staged)||staged.length>30||staged.some(ex=>!validExercise(ex)||ex.active!==false)||
-          new Set(staged.map(ex=>ex.id)).size!==staged.length||
-          (FREE.isHistoryEdit(draft)&&typeof draft.editOriginal!=='string'))
-        throw new Error('Edição inválida');
-      if (record.version !== 1 || !draft || !(DATA.rotation.includes(draft.planId) || FREE.isFree(draft)) ||
-          !draft.entries || typeof draft.entries !== 'object' || Array.isArray(draft.entries) ||
-          !Object.entries(draft.entries).every(([key, en]) => en && en.id === key &&
-            [...exercises,...staged].some(ex => ex.id === key) && Array.isArray(en.sets) && en.sets.length > 0 &&
-            en.sets.length <= 12 && en.sets.every(set => set && typeof set === 'object')))
-        throw new Error('Rascunho inválido');
-      return {draft, savedAt:record.savedAt};
-    } catch (err) {
-      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.', err);
+      const raw=localStorage.getItem(DRAFT_KEY);
+      return raw?decodeDraft(JSON.parse(raw),exercises):null;
+    }catch(err){
+      console.warn('Rascunho não pôde ser recuperado; o histórico salvo foi preservado.',err);
       return null;
     }
   }
+  // Validate an isolated record before writing either storage key.
+  function portableDraft(record,archive){
+    if(!record||typeof record!=='object'||Array.isArray(record)||(record.version!==1&&record.version!==2)||
+       typeof record.savedAt!=='string'||record.savedAt.length>40||!Number.isFinite(Date.parse(record.savedAt))||
+       JSON.stringify(record).length>524288)throw Error('Rascunho de backup incompatível.');
+    const decoded=decodeDraft(copy(record),archive.exercises),d=decoded.draft;
+    if(Object.keys(d.entries).length>30||d.plannedIds.length>200||d.addedIds.length>30||d.skipped.length>200||
+       (d.day!==undefined&&!FREE.validDay(d.day))||
+       (d.notes!==undefined&&(typeof d.notes!=='string'||d.notes.length>10000)))
+      throw Error('Rascunho de backup incompatível.');
+    const known=new Set([...archive.exercises,...(FREE.isHistoryEdit(d)?d.editExercises:[])].map(e=>e.id));
+    if([...d.plannedIds,...d.addedIds].some(id=>typeof id!=='string'||!known.has(id))||
+       d.skipped.some(row=>!row||!known.has(row.id)))
+      throw Error('Rascunho referencia exercícios ausentes.');
+    if(FREE.isHistoryEdit(d)){
+      const original=archive.sessions.find(s=>s.id===d.editingId);
+      if(!original||JSON.stringify(original)!==d.editOriginal)
+        throw Error('Rascunho de edição sem registro original correspondente.');
+    }
+    return decoded;
+  }
+  // No multi-key transaction in localStorage. Save history first, never replace
+  // an existing draft, and report a failed second write for safe retry.
+  function restorePortableDraft(record){
+    if(!record)return '';
+    let raw;
+    try{raw=localStorage.getItem(DRAFT_KEY);}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    if(ui.draft||raw!==null)
+      return ' Rascunho deste aparelho mantido. Guarde o backup para recuperar o outro, se necessário.';
+    let checked;
+    try{checked=portableDraft(record,state);}
+    catch(_){return ' Rascunho não restaurado por conflito com os registros locais. Guarde o backup.';}
+    try{localStorage.setItem(DRAFT_KEY,JSON.stringify(checked));}
+    catch(_){return ' Histórico salvo, mas o rascunho não foi gravado. Guarde o backup e tente importar novamente.';}
+    resetRestTimer();
+    ui.draft=checked.draft;ui.draftSavedAt=checked.savedAt;ui.draftSaveOk=true;ui.recovered=true;
+    ui.plan=DATA.rotation.includes(ui.draft.planId)?ui.draft.planId:'A';
+    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};
+    ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.freeAll=FREE.isHistoryEdit(ui.draft);
+    ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
+    return ' Rascunho de musculação restaurado. Continue pela tela inicial.';
+  }
+  let toastTimeout;
+  // U1 preflight runs before migrations, draft recovery or event writers.
+  // This shell still writes v1 only; never open v2 data in legacy mode.
+  const bootAPI=window.ForjaUnilateralBootstrap;
+  const uniStorageAPI=window.ForjaUnilateralStorage;
+  const uniUIAPI=window.ForjaUnilateralWorkoutUI;
+  let uniLease=null, uniStorage=null, uniWorkoutUI=null;
+  // Only an acquired lock permits a v2 writer. Legacy preflight still
+  // protects v1 on hosts without Web Locks.
+  const leaseRes=navigator.locks && bootAPI?.acquireExclusive
+    ? await bootAPI.acquireExclusive(navigator.locks) : {ok:true,lease:null};
+  if(!leaseRes?.ok){
+    const raw=localStorage.getItem(KEY)||localStorage.getItem(DRAFT_KEY)?{state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')}:null;
+    const recovery=raw?bootAPI?.recoveryEnvelope(raw):null;
+    const busy=leaseRes?.error==='exclusive_busy';
+    const main=document.getElementById('screen');
+    main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>'+(busy?'Outra janela do FORJA está ativa.':'Seus dados precisam ser recuperados.')+'</h1><p>'+(busy?'Feche a outra aba ou janela antes de editar para evitar conflitos de gravação.':'Não foi possível obter a trava exclusiva de gravação.')+'</p>'+
+      (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
+    document.getElementById('nav')?.setAttribute('inert','');
+    document.querySelector('.top-settings')?.setAttribute('disabled','');
+    main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
+    return;
+  }
+  uniLease=leaseRes.lease;
+  const planStoreAPI=window.ForjaPlanStore;
+  const uniSetsAPI=window.ForjaUnilateralSets;
+  if(uniStorageAPI && uniLease?.owns()){
+    uniStorage=uniStorageAPI.create({
+      storage:{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k)},
+      ownsExclusive:()=>Boolean(uniLease?.owns()),
+      validateState:s=>validState(s),
+      validateDraft:(d,s)=>{try{decodeDraft(d,s.exercises);return true;}catch(_){return false;}},
+      validateSession:(s)=>Boolean(s&&typeof s.timestamp==='string'&&typeof s.planId==='string'&&Array.isArray(s.entries)),
+      mergeOther:(cur,inc)=>mergeImportedHistory(cur,inc)
+    });
+  }
+  if(uniUIAPI&&uniStorage){
+    uniWorkoutUI=uniUIAPI.create({
+      gateway:uniStorage.gateway,
+      onChange:(id,next)=>{if(ui.draft?.entries?.[id]){ui.draft.entries[id]=next;ui.draftSavedAt=new Date().toISOString();ui.draftSaveOk=true;}},
+      onReview:()=>render()
+    });
+  }
+  // When exclusive Web Lock + uniStorage are active, route v2/journal through uniStorage
+  // recovery & snapshot; otherwise keep legacy preflight closed to v2/journal.
+  let v2BootSnap=null;
+  if(uniStorage){
+    let snap=uniStorage.snapshot();
+    if(!snap.ok && snap.error==='state_required'){
+      let boot;
+      try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
+      if(!boot?.ok){
+        const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
+        const main=document.getElementById('screen');
+        main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>Não foi possível validar o rascunho local.</p>'+
+          (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
+        document.getElementById('nav')?.setAttribute('inert','');
+        document.querySelector('.top-settings')?.setAttribute('disabled','');
+        main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+        return;
+      }
+    }else if(snap.ok){
+      v2BootSnap=snap;
+    }else if(snap.error==='recovery_required'){
+      const rec=uniStorage.inspectRecovery();
+      const raw={state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')};
+      const recovery=bootAPI?.recoveryEnvelope(raw);
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Recuperação transacional"><h1>Há uma gravação pendente.</h1><p>Uma gravação anterior foi interrompida antes de finalizar. Seus registros continuam protegidos.</p>'+
+        (recovery?'<button type="button" class="secondary full mb-8" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+
+        (rec.ok&&rec.phase!=='conflict'?'<button type="button" class="primary full mb-8" data-action="journal-complete" style="min-height:44px">Concluir gravação pendente</button>':'')+
+        (rec.ok&&rec.phase==='before'?'<button type="button" class="secondary full" data-action="journal-cancel" style="min-height:44px">Cancelar transação não iniciada</button>':'')+
+        '</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+      main.querySelector('[data-action="journal-complete"]')?.addEventListener('click',()=>{if(confirm('Concluir a gravação interrompida usando a transação salva?')&&uniStorage.recover(rec.receipt,'complete',true).ok)window.location.reload();});
+      main.querySelector('[data-action="journal-cancel"]')?.addEventListener('click',()=>{if(confirm('Cancelar a transação que ainda não alterou o histórico?')&&uniStorage.recover(rec.receipt,'cancel',true).ok)window.location.reload();});
+      return;
+    }else{
+      const raw={state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')};
+      const recovery=bootAPI?.recoveryEnvelope(raw);
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>Não foi possível validar os arquivos locais ('+esc(snap.error)+').</p>'+
+        (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8'));
+      return;
+    }
+  }else{
+    let boot;
+    try{boot=bootAPI?.inspectLegacy({storage:localStorage,initial,validState,decodeDraft});}catch(_){}
+    if(!boot?.ok){
+      const recovery=bootAPI?.recoveryEnvelope(boot?.raw);
+      const message=boot?.error==='transaction_pending'?'Há uma gravação interrompida. Preserve a cópia para recuperação.':
+        boot?.error==='version_or_side_data'?'Os registros exigem uma versão compatível do FORJA.':
+        boot?.error==='invalid_draft'?'O rascunho não pôde ser validado. Seus arquivos não serão substituídos.':
+        'Não foi possível validar os arquivos locais.';
+      const main=document.getElementById('screen');
+      main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>Seus dados precisam ser recuperados.</h1><p>'+esc(message)+'</p><p class="small muted">Não limpe os dados nem desinstale o aplicativo.</p>'+
+        (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button><p class="tiny muted">Contém histórico, rascunho e transação disponíveis. Não é um backup para importação direta.</p>':'<p>Não foi possível obter uma cópia completa dos arquivos.</p>')+'</section>';
+      document.getElementById('nav')?.setAttribute('inert','');
+      document.querySelector('.top-settings')?.setAttribute('disabled','');
+      main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
+      return;
+    }
+  }
   let restInterval=null;
-  let state = load();
-  const recoveredDraft = loadDraft(state.exercises);
+  let state = (v2BootSnap && v2BootSnap.state.version === 2) ? v2BootSnap.state : load();
+  const recoveredDraft = (v2BootSnap && v2BootSnap.draft?.version === 2) ? v2BootSnap.draft : loadDraft(state.exercises);
   // Return directly to the in-progress Muay form after closing the browser.
   // Prefer a separately recovered strength draft when both exist.
   let muayMode = !recoveredDraft && Boolean(state.muay.draft);
@@ -203,6 +362,7 @@
     strengthGroup: null, strengthExercise: null,
     catalogContext:'browse',catalogSourceId:null,
     catalogGroup:'all',catalogStyle:'all',catalogSearch:'',catalogLimit:12,
+    catalogMuscle:null,catalogMuscleOpen:false,catalogMuscleView:'front',catalogMuscleRole:'all',
     catalogDetailId:null,catalogConfirmId:null,catalogScrollY:0,
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
@@ -212,27 +372,28 @@
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
     calendarMonth: today().slice(0,7), calendarDay: today(),
-    bodyOpen:false,bodyView:'current',bodyEditDate:null,bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
+    bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
     evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
-    evolutionChartMode:'weight',evolutionMeasureKey:'abdomen',evolutionVolumeDays:30,evolutionTrainingOpen:false,
-    evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,
+    evolutionWeightOpen:false,evolutionWeightListOpen:false,bodyExploreDisclosures:{},evolutionVolumeDays:30,evolutionTrainingOpen:false,
+    evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,evolutionMuscleSideOpen:false,
   };
-  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,
-    commitSteps(next){
-      if(!ACT.validSteps(next))return false;
-      const old=state.activitySteps;state.activitySteps=next;
-      if(!save()){state.activitySteps=old;return false;}return true;
-    },
+  function commitActivitySteps(next){
+    if(!ACT.validSteps(next))return false;
+    const old=state.activitySteps;state.activitySteps=next;
+    if(!save()){state.activitySteps=old;return false;}return true;
+  }
+  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
+    commitSteps:commitActivitySteps,
+    weightEditor:()=>weightForm('nutrition'),commitWeight,
     commit(next){
       if(!NUTRITION.validArchive(next)){notify('Dados incompatíveis; revise os campos e limites.');return false;}
       const previous=state.nutrition;state.nutrition=next;
       if(!save()){state.nutrition=previous;return false;}return true;
     }
   });
-  let toastTimeout;
   function draftStatusText() {
     if (!ui.draftSaveOk) return 'Salvamento automático indisponível: não feche a página.';
     const date = ui.draftSavedAt ? new Date(ui.draftSavedAt) : null;
@@ -247,9 +408,43 @@
       el.classList.toggle('save-error', !ui.draftSaveOk);
     }
   }
+  function ensureUniSnap(){
+    if(!uniStorage)return {ok:false,error:'exclusive_required'};
+    let snap=uniStorage.snapshot();
+    if(!snap.ok&&snap.error==='state_required'&&localStorage.getItem(KEY)===null){
+      const empty=initial();
+      const expected={state:null,draft:localStorage.getItem(DRAFT_KEY)};
+      const res=uniStorage.initialize(expected,{...state,sessions:[],muay:{...state.muay,sessions:[]},weights:empty.weights});
+      if(res.ok)snap=uniStorage.snapshot();
+    }
+    return snap;
+  }
   function persistDraft() {
     if (!ui.draft) return false;
     const savedAt = new Date().toISOString();
+    const hasSide=Object.values(ui.draft.entries||{}).some(hasSideSeries);
+    if(hasSide||state.version===2){
+      if(!uniStorage){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      let snap=ensureUniSnap();
+      if(!snap.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      if(snap.state.version===2&&snap.draft?.version===1){
+        if(!confirm('Adotar rascunho anterior para o novo formato com suporte unilateral?'))return false;
+        const adopted=uniStorage.adoptLegacyDraft(snap.raw,true);
+        if(!adopted.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+        snap=uniStorage.snapshot();
+        if(!snap.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      }
+      const rec={version:hasSide||snap.state.version===2?2:1,savedAt,draft:ui.draft};
+      let res;
+      if(snap.draft){
+        res=snap.state.version===1&&hasSide?uniStorage.begin(snap.raw,rec,true):uniStorage.updateDraft(snap.raw,rec,false);
+      }else{
+        res=hasSide?uniStorage.begin(snap.raw,rec,true):uniStorage.startDraft(snap.raw,rec);
+      }
+      if(!res.ok){ui.draftSaveOk=false;updateDraftIndicator();return false;}
+      state=uniStorage.snapshot().state;
+      ui.draftSavedAt=savedAt;ui.draftSaveOk=true;ui.recovered=false;updateDraftIndicator();return true;
+    }
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({version:1, savedAt, draft:ui.draft}));
       ui.draftSavedAt = savedAt;
@@ -264,20 +459,39 @@
       return false;
     }
   }
-  function clearDraft() {
+  function clearDraft(confirmed=false) {
     resetRestTimer();
-    try { localStorage.removeItem(DRAFT_KEY); }
-    catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
+    if(state.version===2&&uniStorage){
+      const snap=uniStorage.snapshot();
+      if(snap.ok&&snap.draft){
+        if(confirmed!==true)return false;
+        const res=uniStorage.discardDraft(snap.raw,true);
+        if(!res.ok)return false;
+      }
+    }else{
+      try { localStorage.removeItem(DRAFT_KEY); }
+      catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
+    }
     ui.draft = null;
     ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
+    return true;
   }
   function save() {
     if (loadFailure) {
       notify('Dados antigos protegidos. Exporte a cópia original antes de tentar recuperar.');
       return false;
+    }
+    if(state.version===2){
+      if(!uniStorage){notify('Trava exclusiva necessária para gravar registros v2.');return false;}
+      const snap=uniStorage.snapshot();
+      if(!snap.ok)return false;
+      const res=uniStorage.saveOtherState(snap.raw,{...state,version:2});
+      if(!res.ok){notify('Não foi possível salvar com segurança ('+res.error+').');return false;}
+      state=uniStorage.snapshot().state;
+      return true;
     }
     try {
       const previous = localStorage.getItem(KEY);
@@ -291,17 +505,39 @@
     }
     catch (err) { notify('Armazenamento indisponível. Exporte um backup antes de sair.'); return false; }
   }
-  function notify(message) {
+  function notify(message,trainingConfirmation=false) {
     const el = document.getElementById('toast');
+    el.classList.toggle('training-confirmation',trainingConfirmation===true);
     el.textContent = message; el.hidden = false;
-    clearTimeout(toastTimeout); toastTimeout = setTimeout(()=>{el.hidden=true;},4800);
+    clearTimeout(toastTimeout); toastTimeout = setTimeout(()=>{el.hidden=true;},trainingConfirmation===true?2200:4800);
   }
   const planFor = id => id===FREE.PLAN_ID?
     {id:FREE.PLAN_ID,title:'Treino livre',subtitle:'Exercícios avulsos, sem alterar a sequência A/B/C/D.',type:'free'}:
     DATA.plans.find(p => p.id === id) || DATA.plans[0];
   const exerciseFor = id => state.exercises.find(x => x.id === id);
   const editExerciseFor=id=>exerciseFor(id)||(FREE.isHistoryEdit(ui.draft)?ui.draft.editExercises?.find(ex=>ex.id===id):null);
-  const currentExercises = id => state.exercises.filter(x=>x.group===id && x.active);
+  const resolveEffectivePlan=(date=today())=>{
+    if(!Object.hasOwn(state,'planLibrary')||!planStoreAPI)return null;
+    return planStoreAPI.resolveActive(state,date,false);
+  };
+  const originalExercises=(id,date=today())=>{
+    const resolved=resolveEffectivePlan(date);
+    if(!resolved)return state.exercises.filter(x=>x.group===id && x.active);
+    if(resolved.source!=='base'&&resolved.source!=='temporary')return [];
+    const block=(resolved.blocks||[]).find(b=>b.id===id);
+    if(!block)return [];
+    return block.exerciseIds.map(exId=>exerciseFor(exId)).filter(Boolean);
+  };
+  const currentExercises=(id,date=today())=>{
+    const list=originalExercises(id,date),effect=weeklyEffect(id,date);
+    return effect?.add?[...list,exerciseFor(effect.change.target)]:list;
+  };
+  function workoutSets(ex,effect){
+    const sets=seedSets(ex);
+    if(!effect)return sets;
+    return window.ForjaWeeklyPlanner.changeSets(sets,effect.remove&&ex.id===effect.change.source?'remove':
+      effect.add&&ex.id===effect.change.target?'add':null);
+  }
   const repsLabel = ex => SETS.isTimed(ex)
     ? (ex?.repPerSide?'segundos por lado':'segundos de sustentação')
     : (ex?.repPerSide?'repetições por lado':'repetições');
@@ -309,6 +545,38 @@
   const loadLabel = (load, ex) => SETS.allowsZero(ex)
     ? Number(load)===0 ? 'Peso do corpo' : '+'+fmt(load)+' kg adicionais'
     : fmt(load)+' '+(ex?.unit||'kg');
+  // Keep the legacy scalar editor separate from the side-aware history reader.
+  const hasSideSeries=en=>!!en&&Object.hasOwn(en,'sideSeries');
+  function entryHasConfirmedWork(en,session){
+    if(!hasSideSeries(en))return E.workSets(en).length>0;
+    const skipped=(Array.isArray(session?.skipped)?session.skipped:[]).some(x=>(typeof x==='string'?x:x?.id)===en.id);
+    if(en.skipped===true||en.status==='skipped'||skipped||session?.entries?.filter(e=>e?.id===en.id).length>1)return false;
+    const q=window.ForjaUnilateralEntry?.counts(en,'saved');
+    return !!q?.ok&&q.logicalWorkSlots>0;
+  }
+  function renderSavedSideEntry(en,ex,session){
+    const skipped=new Set((Array.isArray(session?.skipped)?session.skipped:[]).map(x=>typeof x==='string'?x:x?.id));
+    const conflict=en.skipped===true||en.status==='skipped'||skipped.has(en.id)||session.entries.filter(e=>e?.id===en.id).length!==1;
+    const q=!conflict&&window.ForjaUnilateralEntry?.inspect(en,'saved');
+    const name=esc(ex?.name||en.id);
+    if(!q?.ok||q.mode!=='side')return '<li><div class="history-exercise"><strong>'+name+'</strong><p class="small muted" role="status">Registro por lado requer revisão. Valores originais preservados.</p></div></li>';
+    const c=q.context,stats=q.side;
+    const labels=c.sideMeaning==='direction'?['Direção esquerda','Direção direita']:c.sideMeaning==='alternating'?['Referência esquerda','Referência direita']:['Esquerdo','Direito'];
+    const describe=s=>{
+      if(s.status==='pending')return 'Não registrado';
+      if(s.status==='skipped')return 'Pulado';
+      const load=SETS.allowsZero(en)?(s.load===0?'Peso do corpo':'+'+fmt(s.load)+' '+c.unit+' adicionais'):fmt(s.load)+' '+c.unit;
+      return (s.warmup?'Aquecimento · ':'')+load+' × '+s.result+(c.resultKind==='seconds'?' s':' rep.')+(s.rir===null?'':' · RIR '+s.rir);
+    };
+    return '<li><div class="history-exercise" data-side-history><strong>'+name+'</strong><br><span>'+stats.completePairs+' pares completos · '+stats.partialPairs+' parciais</span>'+
+      (en.pain!=null?'<p class="small muted">Joelho: '+esc(en.pain)+'/5+</p>':'')+
+      '<details class="history-details"><summary>Ver séries por lado</summary><ol>'+en.sideSeries.map(r=>'<li><div><strong>'+labels[0]+':</strong> '+esc(describe(r.left))+'</div><div><strong>'+labels[1]+':</strong> '+esc(describe(r.right))+'</div></li>').join('')+'</ol></details></div></li>';
+  }
+  function nextDisplay(next){
+    if(next.sideReviewRequired)return {step:'REVISÃO PENDENTE',badge:'Revisar histórico',title:'Confira seus registros',summary:'A sugestão automática está pausada.',action:'history',actionLabel:'Ver histórico'};
+    if(next.rest)return {step:'RECUPERAÇÃO SUGERIDA',badge:'Descanso',title:'Recuperar antes de treinar',summary:'Seus blocos continuam pendentes.',action:'plans',actionLabel:'Ver meus treinos'};
+    return {step:'TREINO SUGERIDO',badge:'Bloco '+next.id,title:null,summary:'',action:'plans',actionLabel:'Ver meus treinos'};
+  }
   const history = id => E.historyOf(state.sessions,id);
   const checkin=()=>FOCUS.todayCheckin(state.settings,today());
   const recoverySettings=()=>{
@@ -324,6 +592,9 @@
   function reviewWarning(draft) {
     const review=FOCUS.review(draft?.entries);
     const issues=[];
+    if(review.invalidSideEntries)issues.push('Registro por lado requer revisão.');
+    if(review.unconfirmedSides)issues.push(review.unconfirmedSides+' lado(s) com valores ainda não confirmados.');
+    if(review.partialSideSlots)issues.push(review.partialSideSlots+' série(s) por lado parcial(is), sem execução bilateral presumida.');
     if(review.partialSets)issues.push(review.partialSets+' série(s) com repetições, mas sem carga válida; revise antes de salvar');
     if(review.missingRir)issues.push(review.missingRir+' série(s) sem RIR; serão salvas, mas reduzem a precisão das recomendações');
     if(review.skipped)issues.push(review.skipped+' exercício(s) ainda sem execução: serão marcados como pulados');
@@ -331,10 +602,8 @@
   }
   function renderRecoveryCheckin() {
     const c=checkin(),energy=c?.energy||'';
-    return `<section class="card recovery-checkin" aria-labelledby="recovery-checkin-heading">
-      <div class="row-between"><h2 id="recovery-checkin-heading" class="section-title">Como você está hoje?</h2>
-        <span class="pill">${c?'Registrado hoje':'Ainda não registrado'}</span></div>
-      <p class="small muted">Check-in de hoje, não herdado de outro dia. Ajuda a decidir entre treino e recuperação; você pode deixar campos sem informar.</p>
+    return `<section class="recovery-checkin" aria-label="Condição de hoje">
+      <p class="small muted">Informe apenas o que souber sobre sua recuperação de hoje.</p>
       <div class="recovery-energy" role="group" aria-label="Energia de hoje">
         ${[['boa','Bem recuperado'],['normal','Energia normal'],['baixa','Pouca energia']].map(([value,label])=>`
           <button type="button" class="secondary ${energy===value?'selected':''}" data-action="recovery-energy" data-value="${value}" aria-pressed="${energy===value}">${label}</button>`).join('')}
@@ -349,6 +618,7 @@
   }
   const getNext = () => {
     const suggested=E.nextWorkout(state.sessions,recoverySettings().fatigue,maxKneePain(),DATA.rotation);
+    if(suggested.sideReviewRequired)return suggested;
     const muay=M.readiness(state.muay.sessions,today(),recoverySettings());
     const current=checkin();
     if(current && (current.energy==='baixa'||current.fatigue==='alta'))
@@ -370,7 +640,7 @@
   const latestSessions = () => [...state.sessions].sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
   function dueKnee() {
     return latestSessions().filter(s => s.kneeNextDay == null &&
-      s.entries.some(en=>exerciseFor(en.id)?.knee && E.workSets(en).length) &&
+      s.entries.some(en=>exerciseFor(en.id)?.knee && entryHasConfirmedWork(en,s)) &&
       dayGap(s.day,today()) >= 1 && Date.now()-new Date(s.timestamp).getTime()>=86400000);
   }
   const tag = (name, className='') => `<span class="pill ${className}">${esc(name)}</span>`;
@@ -522,8 +792,21 @@
     </section>` : ''}`;
   }
   let shareRenderVersion=0;
+  // Disclosure state is transient UI state, not a new storage contract.
+  const settingsOpened=new Map();
+  function settingsFold(id,title,content,initial=false){
+    const open=settingsOpened.has(id)?settingsOpened.get(id):initial;
+    return `<details class="settings-fold card" data-settings-fold="${id}" ${open?'open':''}><summary>${title}</summary><div class="settings-fold-body">${content}</div></details>`;
+  }
+  function openSettingsSection(selector){
+    const node=document.querySelector(selector);
+    const fold=node?.closest('details[data-settings-fold]');if(fold)fold.open=true;
+    node?.scrollIntoView({block:'start'});
+  }
   function render() {
     const main = document.getElementById('screen');
+    const previousWorkoutScroll=main.querySelector('.t1-session-scroll')?.scrollTop||0;
+    main.querySelectorAll('details[data-settings-fold]').forEach(node=>settingsOpened.set(node.dataset.settingsFold,node.open));
     if (loadFailure) {
       main.innerHTML = '<section class="card" role="alert" aria-label="Proteção de histórico">'+
         '<h1>Seus dados precisam ser recuperados.</h1>'+
@@ -532,14 +815,24 @@
         '<p class="small muted">Após guardar o arquivo, procure o suporte para uma recuperação segura. Não desinstale ou limpe o armazenamento local.</p></section>';
       return;
     }
+    if(uniWorkoutUI&&!uniWorkoutUI.release()){notify('Confirme ou descarte a edição pendente antes de sair do cartão.');return;}
     const trainingArea=ui.tab==='plans'||ui.tab==='catalog';
     const content=ui.tab === 'plans' && muayMode ? renderMuay() : ui.editor ? renderEditor() : ui.draft && ui.tab === 'plans' ? (FREE.isEditor(ui.draft)?renderFreeWorkout():renderTraining()) :
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    // Keep the planned workout's action bar outside its scroll region. Native
+    // dialogs, delegated actions and draft fields retain their existing owner.
+    const controls=main.querySelector(':scope > .t1-training-controls');
+    if(controls){
+      const scroll=document.createElement('div');scroll.className='t1-session-scroll';
+      while(main.firstChild!==controls)scroll.appendChild(main.firstChild);
+      main.prepend(scroll);scroll.scrollTop=previousWorkoutScroll;
+    }
     if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
+    if(uniWorkoutUI)main.querySelectorAll('[data-uni-host]').forEach(host=>uniWorkoutUI.attach(host,host.dataset.uniHost,host.dataset.uniName||host.dataset.uniHost));
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
@@ -551,16 +844,18 @@
   function headline(kicker,title,desc='') {
     return `<p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1>${desc?`<p class="lead">${esc(desc)}</p>`:''}`;
   }
-  function weightForm() {
+  function weightForm(context='evolution') {
     const progress = E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    return `<form id="weight-form" class="card">
-      <div class="row-between"><h2 class="section-title">Registrar pesagem</h2>${tag('kg','green')}</div>
-      <div class="field-row mt-12"><div class="field"><label for="new-weight">Peso atual</label><input id="new-weight" name="weight" type="number" inputmode="decimal" min="30" max="350" step="0.1" value="${esc(progress.current)}" required /></div>
-      <div class="field"><label for="weight-date">Data</label><input id="weight-date" name="date" type="date" value="${today()}" required /></div></div>
-      <button class="primary full mt-12" type="submit">Salvar peso</button>
-    </form>`;
+    const nutrition=context==='nutrition',prefix=nutrition?'nd-':'';
+    const formId=nutrition?'nd-weight-form':'weight-form';
+    return '<form id="'+formId+'" class="card">'+
+      '<div class="row-between"><h2 class="section-title">Registrar pesagem</h2>'+tag('kg','green')+'</div>'+
+      '<div class="field-row mt-12"><div class="field"><label for="'+prefix+'new-weight">Peso atual</label><input id="'+prefix+'new-weight" name="weight" type="number" inputmode="decimal" min="30" max="350" step="0.1" value="'+esc(progress.current)+'" required /></div>'+
+      '<div class="field"><label for="'+prefix+'weight-date">Data</label><input id="'+prefix+'weight-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required /></div></div>'+
+      '<button class="primary full mt-12" type="submit">Salvar peso</button></form>';
   }
   function renderQueue(queue) {
+    if(queue.sideReviewRequired)return '<section class="queue-panel" aria-label="Treinos pendentes da rodada"><p class="small muted" role="status">Revise os registros por lado antes de seguir a sugestão automática.</p><button type="button" class="button-inline" data-action="history-review">Ver histórico</button></section>';
     return `<section class="queue-panel" aria-label="Treinos pendentes da rodada">
       <div class="row-between"><strong>Rodada ${queue.completedRounds + 1}</strong><span class="tiny muted">${queue.completed.length} de ${DATA.rotation.length} blocos concluídos</span></div>
       <div class="queue-chips">${DATA.rotation.map(id => {
@@ -690,7 +985,7 @@
     const action=btn.dataset.action;
     if(action==='routine-hide'){ui.routineHidden=true;render();return;}
     if(action==='routine-show'){ui.routineHidden=false;render();return;}
-    if(action==='routine-manage'){ui.tab='settings';render();document.getElementById('routine-settings')?.scrollIntoView({block:'start'});return;}
+    if(action==='routine-manage'){ui.tab='settings';render();openSettingsSection('#routine-settings');return;}
     if(action==='routine-enable'){
       const result=ROUTINE.setEnabled(state.dailyRoutine,ROUTINE.normalize(state.dailyRoutine).enabled===false);
       if(result.error)return notify(result.error);
@@ -714,22 +1009,18 @@
       '<div class="home-steps-quick-top"><div><h2 class="section-title" id="home-steps-title">Passos</h2>'+
       '<p class="home-steps-total">'+(current?fmt(current.steps)+' passos':'Sem registro hoje')+'</p></div>'+
       '<button type="button" class="button-inline home-steps-trend" data-action="progress-open-training" data-section="progress-steps-title">Ver evolução <span aria-hidden="true">›</span></button></div>'+
-      '<form id="home-steps-form" class="home-steps-form">'+
-      '<div class="field home-steps-count"><label for="home-step-count" class="home-step-label">Número de passos</label>'+
-      '<input id="home-step-count" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Nº de passos (ex.: 8500)" required></div>'+
-      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
-      '<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+
-      '<div class="field"><label for="home-step-date">Data do registro</label><input id="home-step-date" name="date" type="date" max="'+day+'" value="'+day+'" required></div>'+
-      '</details></form></section>';
+      NUI.stepEditor(state.activitySteps,day,'home')+'</section>';
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
-    if(date>today())return notify('Não é possível registrar uma data futura.');
-    const out=ACT.upsertSteps(state.activitySteps||[],date,count);
+    const old=(state.activitySteps||[]).find(row=>row.date===date);
+    if(old?.source==='health-connect'&&!confirm('Substituir o registro do Health Connect por um total manual nesta data?'))return;
+    const out=NUI.stepResult(state.activitySteps,date,count,today());
     if(out.error)return notify(out.error);
-    const before=state.activitySteps;state.activitySteps=out.items;
-    if(!save()){state.activitySteps=before;return notify('Não foi possível salvar os passos. O histórico foi preservado.');}
-    render();notify('Passos registrados para '+dateBR(date)+'.');
+    if(!commitActivitySteps(out.items))return notify('Não foi possível salvar os passos. O histórico foi preservado.');
+    const inProgress=ui.tab==='progress',scroll=window.scrollY;
+    render();if(inProgress){document.querySelector('#progress-steps-editor')?.setAttribute('open','');window.scrollTo(0,scroll);}
+    notify('Passos registrados para '+dateBR(date)+'.');
   }
   // Home reads the same recorded subtotal and accepted target as the diary.
   // Unknown energy is never represented as zero or as a complete day's intake.
@@ -742,7 +1033,8 @@
     const kcal=totals.totals.energyKcal,quality=totals.counts.energyKcal;
     const approximate=quality.estimated>0||quality.unknown>0;
     const value=totals.mealsRecorded?(kcal==null?'Calorias não informadas':(approximate?'≈ ':'')+fmt(kcal)+' kcal registradas'):'Sem registros hoje';
-    const target=goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada';
+    const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
+    const target=(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+(protein==null?'':' · '+(proteinQuality.estimated||proteinQuality.unknown?'≈ ':'')+fmt(protein)+' g proteína');
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
       '<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
@@ -750,23 +1042,33 @@
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
   }
+  function renderHomeWeight(){
+    const latest=PLANNER.latestWeight(state,today());
+    const observed=latest&&!latest.reference;
+    const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
+    return '<button type="button" class="home-muay-link home-weight-link" data-action="home-weight-open" aria-label="Registrar pesagem">'+
+      '<span><strong>Peso</strong><small class="home-weight-current">'+(observed?fmt(latest.weight)+' kg · '+dateBR(latest.date)+(synced?' · Health Connect':''):'Sem pesagem registrada')+'</small></span>'+
+      '<span class="home-task-chevron" aria-hidden="true">›</span></button>';
+  }
   function renderHome() {
-    const next=getNext(),plan=next.id?planFor(next.id):null;
+    const next=getNext(),plan=next.id?planFor(next.id):null,display=nextDisplay(next);
     const pending=dueKnee(),check=checkin();
-    const checkLabel=check ? (check.energy==='baixa'?'Pouca energia':check.energy==='boa'?'Bem recuperado':'Energia normal') : 'Não informado';
+    const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcialmente informado'):check?'Parcialmente informado':'Não informado';
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-primary card" aria-labelledby="home-primary-title">
-        <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':next.rest?'RECUPERAÇÃO SUGERIDA':'TREINO SUGERIDO'}</span>
-          ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):next.rest?'Descanso':`Bloco ${next.id}`,ui.draft||!next.rest?'green':'amber')}</div>
-        <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):'Recuperar antes de treinar'}</h2>
-        ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':'Seus blocos continuam pendentes.'}</p>`:''}
+        <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
+          ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
+        <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2>
+        ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action" data-action="resume">Continuar treino</button>`:
           plan?`<button class="primary full home-main-action" data-action="start" data-plan="${next.id}">Iniciar treino ${next.id}</button>`:
-          `<button class="secondary full home-main-action" data-action="navigate" data-to="plans">Ver meus treinos</button>`}
+          `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
         <div class="home-secondary-actions">
           <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
+          <button class="button-inline" data-action="open-muay">${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</button>
+          <button class="button-inline" data-action="free-start">Treino livre</button>
           ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p></details>`:''}
         </div>
       </section>
@@ -774,24 +1076,21 @@
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div>
         <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       <details class="home-recovery" ${ui.homeRecoveryOpen?'open':''}>
-        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small></span>
+        <summary><span><strong>Recuperação de hoje</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span>
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
-        ${renderHomeNutrition()}
         ${homeStepsCard()}
+        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
+        ${renderHomeNutrition()}
+        ${NUI.homeMealActions(state.nutrition)}
+        ${renderHomeWeight()}
         ${diary.homeClosing()}
         ${renderDailyRoutine()}
       </section>
-      <section class="home-task-section" aria-labelledby="home-other-training">
-        <h2 id="home-other-training" class="home-task-heading">Outros treinos</h2>
-        <div class="home-minimal-links" role="group" aria-label="Outros treinos">
-          <button class="home-muay-link" data-action="open-muay"><span>${state.muay.draft?'Continuar Muay Thai':'Registrar Muay Thai'}</span><span aria-hidden="true">›</span></button>
-          <button class="home-muay-link" data-action="free-start"><span>Registrar treino livre</span><span aria-hidden="true">›</span></button>
-        </div>
-      </section>
+      ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
@@ -871,14 +1170,17 @@
   // The catalog remains an independent, read-only view even while a session
   // draft exists. Switching destinations changes UI only, never local storage.
   function renderTrainingDestinations(){
-    const inCatalog=ui.tab==='catalog';
+    const inCatalog=ui.tab==='catalog',sessionCatalog=inCatalog&&catalogContext()!=='browse';
     const pending=Boolean(ui.draft||state.muay.draft);
-    return '<div class="training-destinations" role="group" aria-label="Áreas de Treinos">'+
-      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(!inCatalog?' selected':'')+'" aria-pressed="'+!inCatalog+'">Minhas fichas</button>'+
+    if(sessionCatalog)return ''; // The contextual catalog already has its own return action.
+    const strength=!inCatalog&&!muayMode,muay=!inCatalog&&muayMode;
+    return '<div class="training-destinations training-destinations-three" role="group" aria-label="Áreas de Treinos">'+
+      '<button type="button" data-action="training-destination" data-to="plans" class="training-destination'+(strength?' selected':'')+'" aria-pressed="'+strength+'">Musculação</button>'+
+      '<button type="button" data-action="mode-muay" class="training-destination'+(muay?' selected':'')+'" aria-pressed="'+muay+'">Muay Thai</button>'+
       '<button type="button" data-action="training-destination" data-to="catalog" class="training-destination'+(inCatalog?' selected':'')+'" aria-pressed="'+inCatalog+'">Catálogo</button>'+
       '</div>'+
-      (inCatalog&&pending&&catalogContext()==='browse'?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
-        '<button type="button" class="button-inline" data-action="training-destination" data-to="plans">Voltar ao treino</button></div>':'');
+      (inCatalog&&pending?'<div class="training-draft-notice" role="status"><span>Treino em andamento preservado.</span>'+
+        '<button type="button" class="button-inline" data-action="'+(ui.draft?'resume':'open-muay')+'" data-to="plans">Voltar ao treino</button></div>':'');
   }
   // Text aliases are discoverability aids; neither search nor viewing alters a workout.
   function catalogSearchText(ex) {
@@ -988,11 +1290,8 @@
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
       action+'</section></section>';
   }
-  function renderCatalog() {
+  function prepareCatalogViewModel(){
     const context=catalogContext(),inSession=context!=='browse';
-    // The exact same list and details serve browsing and in-session selection.
-    const selected=ui.catalogDetailId && F.options(state.exercises,null).find(ex=>ex.id===ui.catalogDetailId);
-    if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
     const all=F.options(state.exercises,inSession?ui.draft:null);
     const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
     const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
@@ -1008,17 +1307,78 @@
     const adviceContext=catalogAdviceContext();
     const actual=adviceContext.workload||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const recommendations=CRECO?.ranked?.(shown,adviceContext)||new Map();
-    shown.sort((a,b)=>{
-      const aa=recommendations.get(a.id),bb=recommendations.get(b.id);
-      return (aa?0:1)-(bb?0:1)||((aa?.rank??999)-(bb?.rank??999))||a.name.localeCompare(b.name,'pt-BR');
-    });
-    const term=ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
-    const count=shown.filter(ex=>catalogSearchText(ex).includes(term)).length;
-    let shownSoFar=0;
+    // Connect FA3 / balance signals only when history is sufficient (never invent deficit/fatigue).
+    const underworkedRegions=adviceContext.ready?[...(adviceContext.byRegion?.keys()||[])]:[];
+    const cautionRegions=adviceContext.ready
+      ? [...new Set([
+          ...Object.entries(adviceContext.workload?.byRegion||{}).filter(([,w])=>w&&(w.today>0||w.yesterday>0)).map(([r])=>r),
+          ...((adviceContext.recovery?.lowerCaution||adviceContext.caution)?['quadriceps','hamstrings','glutes','calves']:[])
+        ])]
+      : [];
+    const searchResults=SEARCH
+      ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations,underworkedRegions,cautionRegions})
+      : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[],regionMatch:null}));
+    return {context,inSession,known,adviceContext,actual,recommendations,searchResults};
+  }
+  function renderCatalogCardsHtml(searchResults,known,recommendations,limit){
+    return searchResults.map((row,idx)=>{
+      const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
+      const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
+      const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
+      const signals=(row.signals||[]).filter(s=>!(recommended&&s.kind==='recommended')).slice(0,3)
+        .map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
+      return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=limit?'hidden':''}>
+        <h3>${esc(ex.name)}</h3>
+        <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
+        <div class="catalog-browser-header">
+          <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
+          <div class="catalog-badges">${signals}
+            ${recommended?'<span class="catalog-recommended-tag" aria-label="Recomendado para revisar '+esc(recommended.region)+'">Recomendado</span>':''}
+            ${variant?.difficulty==='easy'?'<span class="catalog-easy-tag">Mais simples</span>':''}
+            <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
+          </div>
+        </div>
+        <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
+      </article>`;
+    }).join('');
+  }
+  function renderCatalogActiveFiltersHtml(){
+    const parts=[];
+    if(ui.catalogMuscle)parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-muscle">Região: '+esc(SEARCH?.regionLabel(ui.catalogMuscle)||ui.catalogMuscle)+' <span aria-hidden="true">✕</span></button>');
+    if(ui.catalogSearch.trim())parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-search">Busca: '+esc(ui.catalogSearch.trim())+' <span aria-hidden="true">✕</span></button>');
+    return parts.join('');
+  }
+  function renderCatalog() {
+    const context=catalogContext(),inSession=context!=='browse';
+    // The exact same list and details serve browsing and in-session selection.
+    const selected=ui.catalogDetailId && F.options(state.exercises,null).find(ex=>ex.id===ui.catalogDetailId);
+    if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
+    const {known,adviceContext,actual,recommendations,searchResults}=prepareCatalogViewModel();
+    const count=searchResults.length;
+    const bodyBtnIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M8 9.5h8l2 5-2 .8-1.2-3v8.7h-2.1v-5h-1.4v5H9.2v-8.7l-1.2 3-2-.8 2-5z"/></svg>';
+    const bodyDrawer=ui.catalogMuscleOpen&&MUSCLE_BODY
+      ? '<section class="catalog-body-drawer" aria-label="Selecionar região muscular na silhueta">'+
+        '<div class="catalog-body-drawer-head"><strong>Toque na região muscular</strong>'+
+        '<div class="btnrow"><button type="button" class="secondary small-button" data-action="catalog-body-view" data-view="front" aria-pressed="'+(ui.catalogMuscleView==='front')+'">Frente</button>'+
+        '<button type="button" class="secondary small-button" data-action="catalog-body-view" data-view="back" aria-pressed="'+(ui.catalogMuscleView==='back')+'">Costas</button>'+
+        (ui.catalogMuscle?'<button type="button" class="button-inline" data-action="catalog-clear-muscle">Limpar</button>':'')+'</div></div>'+
+        '<div class="catalog-body-svg-wrap">'+MUSCLE_BODY.figure({view:ui.catalogMuscleView,selected:ui.catalogMuscle})+'</div>'+
+        (ui.catalogMuscle?'<div class="catalog-body-role-tabs" role="group" aria-label="Papel do músculo">'+
+          [['all','Todos'],['primary','Músculo principal'],['secondary','Secundário']].map(([r,lbl])=>
+            '<button type="button" class="catalog-style-chip'+(ui.catalogMuscleRole===r?' selected':'')+'" data-action="catalog-muscle-role" data-role="'+r+'" aria-pressed="'+(ui.catalogMuscleRole===r)+'">'+lbl+'</button>').join('')+
+          '</div>':'')+
+        '</section>':'';
+    const activeHtml=renderCatalogActiveFiltersHtml();
+    const activeFilters='<div class="catalog-active-filters" id="catalog-active-filters" aria-label="Filtros ativos"'+(activeHtml?'':' hidden')+'>'+activeHtml+'</div>';
     return `${renderCatalogContext()}<h1 class="page-title catalog-compact-title">${inSession?'Escolha um exercício':'Catálogo'}</h1>
       <search class="catalog-browser-tools" aria-label="Pesquisar e filtrar exercícios">
-        <label for="catalog-search">Buscar exercício ou equipamento</label>
-        <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: supino, polia, halter..." autocomplete="off" aria-controls="catalog-browser-results" />
+        <label for="catalog-search">Buscar exercício, músculo ou equipamento</label>
+        <div class="catalog-search-row">
+          <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: ombro, graviton, parte de trás da coxa..." autocomplete="off" aria-controls="catalog-browser-results" />
+          ${MUSCLE_BODY?'<button type="button" class="catalog-body-btn'+(ui.catalogMuscle?' is-active':'')+'" data-action="catalog-body-toggle" aria-expanded="'+ui.catalogMuscleOpen+'" aria-label="Filtrar por silhueta corporal" title="Silhueta muscular">'+bodyBtnIcon+'<span>Corpo</span></button>':''}
+        </div>
+        ${activeFilters}
+        ${bodyDrawer}
       </search>
       <div class="catalog-group-tabs" role="group" aria-label="Filtrar por bloco ou região muscular">
         ${[['all','Todos'],['S','Ombro e trapézio'],['A','Costas'],['B','Peito'],['C','Quadríceps'],['D','Posteriores']].map(([group,label])=>
@@ -1045,45 +1405,24 @@
         <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
       </div>
       <div class="catalog-browser-results" id="catalog-browser-results">
-        ${shown.map(ex=>{
-          const existing=known.get(ex.id);
-          const status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
-          const recommended=recommendations.get(ex.id);
-          const variant=CRECO?.variant?.(ex);
-          const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
-          const searchable=catalogSearchText(ex);
-          const matches=searchable.includes(term);
-          if(matches)shownSoFar++;
-          return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item
-                   data-search="${esc(searchable)}" ${matches&&shownSoFar<=ui.catalogLimit?'':'hidden'}>
-            <h3>${esc(ex.name)}</h3>
-            <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
-            <div class="catalog-browser-header">
-              <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
-              <div class="catalog-badges">
-                ${recommended?'<span class="catalog-recommended-tag" aria-label="Recomendado para revisar '+esc(recommended.region)+'">Recomendado</span>':''}
-                ${variant?.difficulty==='easy'?'<span class="catalog-easy-tag">Mais simples</span>':''}
-                <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
-              </div>
-            </div>
-            <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
-          </article>`;
-        }).join('')}
+        ${renderCatalogCardsHtml(searchResults,known,recommendations,ui.catalogLimit)}
       </div>
       <button type="button" class="secondary full catalog-more" data-action="catalog-more" ${count>ui.catalogLimit?'':'hidden'}>Ver mais exercícios</button>
-      <p class="catalog-empty-state" id="catalog-empty-state" ${count?'hidden':''}>Nenhum exercício encontrado. Experimente outro nome ou grupo.</p>
+      <p class="catalog-empty-state" id="catalog-empty-state" ${count?'hidden':''}>Nenhum exercício encontrado. Experimente outro nome, sinônimo ou região corporal.</p>
       <p class="tiny muted catalog-browser-tip">${inSession?'Abrir detalhes não muda a sessão; somente confirmar uma escolha modifica o rascunho.':'Ver detalhes não altera seus registros. Para incluir ou ativar um exercício, confirme na página do movimento.'}</p>`;
   }
   function filterCatalogDOM(){
-    const term=ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
-    let matches=0,visible=0;
-    document.querySelectorAll('[data-catalog-item]').forEach(item=>{
-      const match=item.dataset.search.includes(term);
-      if(match)matches++;
-      const show=match&&matches<=ui.catalogLimit;
-      item.hidden=!show;
-      if(show)visible++;
-    });
+    const list=document.getElementById('catalog-browser-results');
+    if(!list)return;
+    const {known,recommendations,searchResults}=prepareCatalogViewModel();
+    const matches=searchResults.length,visible=Math.min(matches,ui.catalogLimit);
+    list.innerHTML=renderCatalogCardsHtml(searchResults,known,recommendations,ui.catalogLimit);
+    const filtersBox=document.getElementById('catalog-active-filters');
+    if(filtersBox){
+      const html=renderCatalogActiveFiltersHtml();
+      filtersBox.innerHTML=html;
+      filtersBox.hidden=!html;
+    }
     const output=document.getElementById('catalog-count');
     if(output)output.textContent='Exibindo '+visible+' de '+matches+' encontrados';
     const more=document.querySelector('[data-action="catalog-more"]');
@@ -1120,22 +1459,336 @@
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
   }
   function renderMuay() {
-    return '<div class="tabs muay-mode-tabs"><button class="tab-chip" data-action="mode-strength">Musculação</button><button class="tab-chip selected" aria-current="page">Muay Thai</button></div>' +
-      M.renderPage(state.muay,today(),recoverySettings())+
+    return M.renderPage(state.muay,today(),recoverySettings())+
       (!state.muay.draft?'<section class="card free-after-muay"><h2 class="section-title">Fez exercícios depois do Muay?</h2>'+
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
   }
+  function orderRows(items,selected=null){
+    return items.map(e=>{
+      const name=esc(e.name),id=esc(e.id);
+      const field=selected?'<label style="flex:1;min-width:0;overflow-wrap:anywhere"><input type="checkbox" data-fa2-temp-ex="'+id+'" '+(selected.has(e.id)?'checked':'')+'> '+name+'</label>':'<span style="flex:1;min-width:0;overflow-wrap:anywhere">'+name+'</span>';
+      const move=(step,label,icon)=>'<button type="button" class="secondary small-button" style="min-width:44px;width:44px;min-height:44px" data-action="plan-move" data-step="'+step+'" aria-label="'+label+' '+name+'">'+icon+'</button>';
+      return '<div class="row-between" data-order-id="'+id+'">'+field+move(-1,'Subir','↑')+move(1,'Descer','↓')+'</div>';
+    }).join('');
+  }
+
+  function movePlanRow(btn){
+    const row=btn.closest('[data-order-id]'),list=row.parentElement;
+    const selected=r=>r.querySelector('input')?.checked!==false;
+    if(!selected(row))return notify('Selecione o exercício para mudar a ordem.');
+    const rows=Array.from(list.children).filter(selected);
+    const step=Number(btn.dataset.step),index=rows.indexOf(row)+step;
+    const target=rows[index];
+    if(!target)return notify(step<0?'Já é o primeiro exercício.':'Já é o último exercício.');
+    list.insertBefore(row,step<0?target:target.nextSibling);
+    btn.focus();
+    notify('Posição '+(index+1)+' de '+rows.length+'. Salve para confirmar.');
+  }
+
+  function availabilitySummary(w){
+    if(!w)return 'Definir dias';
+    const both=w.availableDays.filter(d=>w.muayDays.includes(d)).length;
+    return 'Musculação '+w.availableDays.length+' · Muay Thai '+w.muayDays.length+
+      (both?' · '+both+(both===1?' dia em comum':' dias em comum'):'');
+  }
+  function renderAvailability(){
+    const planner=window.ForjaWeeklyPlanner;
+    if(!planner?.weekDates)return '';
+    const date=today(),weeks=state.weeklyAvailability||{};
+    const labels=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+    const panels=[0,1].map(offset=>{
+      const days=planner.weekDates(date,offset),start=days[0],w=weeks[start];
+      const column=(field,name)=>days.map((d,i)=>
+        `<label><input type="checkbox" data-sport="${field}" value="${d}" aria-label="${name}, ${labels[i]} ${dateBR(d)}" ${w?.[field].includes(d)?'checked':''}></label>`);
+      const gym=column('availableDays','Musculação'),muay=column('muayDays','Muay Thai');
+      return `<div data-week="${start}" ${offset?'hidden':''}>
+        <div class="availability-grid"><span>Dia</span><span>Musculação</span><span>Muay Thai</span>
+        ${days.map((d,i)=>`<span>${labels[i]} ${dateBR(d).slice(0,5)}</span>${gym[i]}${muay[i]}`).join('')}</div>
+        ${days.map((d,i)=>`<div data-effort-row="${d}" ${w?.muayDays.includes(d)?'':'hidden'}>
+          <label for="effort-${d}">${labels[i]} · Esforço previsto no Muay Thai</label>
+          <select id="effort-${d}" data-effort="${d}"><option value="">Não informado</option>
+          ${Array.from({length:10},(_,n)=>`<option value="${n+1}" ${w?.muayEffort?.[d]===n+1?'selected':''}>${n+1}/10</option>`).join('')}</select></div>`).join('')}
+        <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
+    });
+    return `<details id="weekly-availability" class="plan-library-accordion">
+      <summary>Disponibilidade semanal</summary>
+      <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
+        const dates=planner.weekDates(date,i);
+        return `<option value="${dates[0]}">${i?'Próxima semana':'Esta semana'} · ${dateBR(dates[0]).slice(0,5)} a ${dateBR(dates[6]).slice(0,5)}</option>`;
+      }).join('')}</select>
+      ${panels.join('')}
+      <p class="small muted">Você pode marcar as duas modalidades no mesmo dia.</p>
+      <button type="button" class="secondary full" data-action="save-availability">Salvar disponibilidade</button>
+      <button type="button" class="secondary full mt-8" data-action="preview-availability">Simular distribuição</button>
+      <div class="small mt-12" style="white-space:pre-line;line-height:1.65" data-week-preview aria-live="polite" hidden></div></details>`;
+  }
+  function readAvailability(panel){
+    const dates=field=>Array.from(panel.querySelectorAll('[data-sport="'+field+'"]:checked'),el=>el.value);
+    const muayDays=dates('muayDays');
+    const muayEffort=Object.fromEntries(Array.from(panel.querySelectorAll('[data-effort]'))
+      .filter(el=>el.value&&muayDays.includes(el.dataset.effort)).map(el=>[el.dataset.effort,Number(el.value)]));
+    return {availableDays:dates('availableDays'),muayDays,...(Object.keys(muayEffort).length?{muayEffort}:{})};
+  }
+  let weeklyChoices=[];
+  function weeklyEffect(id,date){
+    if(!state.weeklyAdjustments)return null;
+    const effect=window.ForjaWeeklyPlanner?.changeFor(state.weeklyAdjustments,date,id);
+    if(!effect)return null;
+    const x=effect.change,source=exerciseFor(x.source),target=exerciseFor(x.target);
+    const available=state.weeklyAvailability?.[window.ForjaWeeklyPlanner.weekDates(date)[0]];
+    if(!available||[x.date,x.toDate].some(d=>!available.availableDays.includes(d)||available.muayDays.includes(d)))return null;
+    if([source,target].some(ex=>!ex?.active||SETS.isTimed(ex)||uniSetsAPI?.classification(ex.id)||E.hasSideHistory(state.sessions,ex.id)))return null;
+    const src=originalExercises(x.block,x.date),dst=originalExercises(x.to,x.toDate);
+    if(!src.includes(source)||!dst.length||dst.length>=30||dst.includes(target)||
+       seedSets(source).filter(s=>!s.warmup).length!==x.before)return null;
+    return effect;
+  }
+  function adjustmentText(x){
+    const label=id=>exerciseFor(id)?.name||id;
+    return dateBR(x.date)+' · '+x.block+' · '+label(x.source)+' '+x.before+' → '+(x.before-1)+
+      ' | '+dateBR(x.toDate)+' · '+x.to+' · '+label(x.target)+' 0 → 1';
+  }
+  function adjustmentControls(){
+    return Object.entries(state.weeklyAdjustments||{}).filter(([,x])=>x.date>=today()||x.toDate>=today()).map(([week,x])=>{
+      const active=weeklyEffect(x.block,x.date);
+      return '<section class="plan-library-accordion" data-active-adjustment><strong>'+
+        (active?'Ajuste temporário':'Ajuste suspenso · confira a ficha')+'</strong><p class="small">'+esc(adjustmentText(x))+
+        '</p><button type="button" class="secondary full" data-action="undo-weekly" data-week-key="'+week+'">Desfazer ajuste</button></section>';
+    }).join('');
+  }
+  function writeWeeklyChange(week,change){
+    if(ui.draft)return notify('O treino em andamento está protegido. Conclua-o antes de alterar a semana.');
+    const snap=ensureUniSnap();
+    if(!snap.ok||snap.draft||['weeklyAvailability','weeklyAdjustments','planLibrary','sessions','exercises'].some(k=>
+      JSON.stringify(snap.state[k])!==JSON.stringify(state[k])))return notify('Dados alterados. Reabra a ficha antes de continuar.');
+    const next={...snap.state},changes={...next.weeklyAdjustments};
+    if(change)changes[week]=change;
+    else delete changes[week];
+    if(Object.keys(changes).length)next.weeklyAdjustments=changes;
+    else delete next.weeklyAdjustments;
+    const result=uniStorage.saveOtherState(snap.raw,next);
+    if(!result.ok)return notify('Não foi possível salvar. Confira o armazenamento.');
+    const after=uniStorage.snapshot();
+    if(!after.ok||JSON.stringify(after.state.weeklyAdjustments)!==JSON.stringify(next.weeklyAdjustments))
+      return notify('Gravação não confirmada. Reabra o FORJA.');
+    state=after.state;weeklyChoices=[];render();
+    notify(change?'Ajuste salvo':'Ajuste desfeito',true);
+  }
+  function decideWeekly(btn){
+    if(btn.dataset.action==='undo-weekly'){
+      const week=btn.dataset.weekKey;
+      if(state.weeklyAdjustments?.[week]&&confirm('Desfazer o ajuste das próximas sessões? Treinos registrados serão preservados.'))
+        writeWeeklyChange(week,null);
+      return;
+    }
+    const card=btn.closest('[data-adjustment]');
+    if(btn.dataset.action==='decline-weekly'){
+      card.replaceChildren(document.createTextNode('Recusada nesta simulação.'));return;
+    }
+    const choice=weeklyChoices[Number(card.dataset.choice)];
+    const root=btn.closest('#weekly-availability');
+    if(!choice||choice.day!==today()||root.querySelector('[data-week-preview]').hidden)
+      return notify('Simule novamente para atualizar as datas.');
+    const planner=window.ForjaWeeklyPlanner;
+    const change=planner.makeChange(choice.o,choice.planned,card.querySelector('select')?.value);
+    if(!change)return notify('Selecione uma série disponível para a troca.');
+    const week=planner.weekDates(change.date)[0];
+    if(state.weeklyAdjustments?.[week])return notify('Desfaça o ajuste anterior antes de escolher outra opção.');
+    if(root.querySelector('[data-edited]')||!state.weeklyAvailability?.[week])
+      return notify('Salve a disponibilidade antes de aplicar o ajuste.');
+    if(confirm('Séries de trabalho antes e depois\n'+adjustmentText(change)+'\nAplicar somente nas datas indicadas?'))
+      writeWeeklyChange(week,change);
+  }
+  function weeklyOptionsHTML(report,planned,recent,month,recovery,asOf,describe){
+    if(planned.some(p=>state.weeklyAdjustments?.[window.ForjaWeeklyPlanner.weekDates(p.date)[0]]))
+      return '<p class="small">Esta semana já tem um ajuste. Desfaça-o para escolher outro.</p>';
+    const catalog=state.exercises.filter(ex=>ex.active).map(describe).filter(ex=>ex.safe);
+    const advice=window.ForjaWeeklyPlanner.adjustmentOptions({report,planned,catalog,recent,month,recovery,asOf});
+    if(!advice.options.length){
+      const message=advice.status==='recovery'?'Revise a recuperação antes de ajustar as séries.':
+        advice.status==='no_slot'?'Sem dia livre de Muay Thai e de alertas para ajustar.':
+        'Sem troca ou redistribuição indicada para esta prévia.';
+      return '<p class="small muted" data-adjustment-status>'+message+'</p>';
+    }
+    const when=(id,d)=>'Bloco '+esc(id)+' · '+dateBR(d).slice(0,5);
+    weeklyChoices=[];
+    const cards=advice.options.map(o=>{
+      const name=esc(o.target.name);
+      let text;
+      if(o.kind==='swap'){
+        text='Trocar 1 série de '+esc(o.source.name)+' por 1 de '+name+
+          '. Outro exercício mantém o grupo de origem, já trabalhado nos últimos 7 dias.';
+      }else if(o.kind==='move'){
+        text='Mover 1 das '+o.target.sets+' séries de '+name+' para '+when(o.to,o.toDate)+
+          '. Séries por treino · '+o.fromTotal+' → '+(o.fromTotal-1)+' e '+o.toTotal+' → '+(o.toTotal+1)+'.';
+      }else{
+        text='Na próxima revisão, considere '+name+'. Sem série extra sugerida.';
+      }
+      const idx=weeklyChoices.push({day:asOf,o,planned})-1;
+      const source=planned.find(p=>p.id===o.block&&p.date===o.date);
+      const donors=source.items.filter(x=>x.safe&&x.sets>=2);
+      const change=window.ForjaWeeklyPlanner.makeChange(o,planned,donors[0]?.id);
+      const picker=o.kind==='exercise'&&change?'<label>Trocar uma série de<select aria-label="Exercício de origem" style="max-width:100%"><option value="">Escolher exercício</option>'+
+        donors.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+x.sets+' → '+(x.sets-1)+'</option>').join('')+'</select></label>':'';
+      const compare=o.kind==='exercise'?'Se trocar, '+name+' · 0 → 1':change?esc(adjustmentText(change)):'';
+      return '<div class="mt-12" data-choice="'+idx+'" data-adjustment="'+o.kind+'"><strong>'+esc(o.region)+'</strong>'+
+        '<div class="small muted">'+when(o.block,o.date)+'</div><div class="small">'+text+'</div>'+
+        (change?picker+'<p class="small">'+compare+'</p><button type="button" class="secondary full" data-action="accept-weekly">Aceitar e confirmar</button>':'<p class="small">Sem série disponível para troca.</p>')+
+        '<button class="button-inline" type="button" data-action="decline-weekly">Recusar</button></div>';
+    });
+    return '<section data-week-options><strong>Opções de ajuste</strong><p class="small muted">Avalie uma opção por vez. Nenhuma alteração foi aplicada.</p>'+cards.join('')+'</section>';
+  }
+
+  function weeklyMusclePanel(preview,asOf,weekStart,recovery){
+    const H=window.ForjaMuscleHistory;
+    if(!H?.analyze||!BALANCE?.TARGETS)return '';
+    const analyze=(days,strengthSessions=state.sessions)=>H.analyze({today:asOf,days,strengthSessions});
+    const recent=analyze(7),month=analyze(30);
+    const familiar=new Set(month.regions.flatMap(r=>r.exercises.map(e=>e.id)));
+    const bySide=new Set(state.sessions.flatMap(s=>s.entries.filter(e=>e&&Object.hasOwn(e,"sideSeries")).map(e=>e.id)));
+    const painful=new Set(state.sessions.filter(s=>s.day>=month.startDay&&s.day<=asOf)
+      .flatMap(s=>s.entries.filter(e=>Number(e?.pain)>0).map(e=>e.id)));
+    function describe(ex){
+      const info=ANATOMY?.describe(ex.id);
+      return {id:ex.id,name:ex.name,group:ex.group,main:info?.main||[],
+        lower:info?.body==='lower'||ex.knee,familiar:familiar.has(ex.id),
+        safe:!!info&&ex.active&&!painful.has(ex.id)&&!uniSetsAPI?.classification(ex.id)&&
+          !bySide.has(ex.id)&&!SETS.isTimed(ex.id)};
+    }
+    const planned=preview.rows.map(row=>{
+      const direct=Object.create(null),items=[];
+      for(const ex of currentExercises(row.blockId,row.date)){
+        const sets=workoutSets(ex,weeklyEffect(row.blockId,row.date)).filter(s=>!s.warmup).length;
+        items.push({...describe(ex),sets});
+        for(const id of ANATOMY?.describe(ex.id)?.main||[])direct[id]=(direct[id]||0)+sets;
+      }
+      return {id:row.blockId,date:row.date,items,total:items.reduce((n,e)=>n+e.sets,0),direct,review:row.muay||Boolean(row.reasons?.length)};
+    });
+    const week=analyze(7,state.sessions.filter(s=>s.day>=weekStart&&s.day<=asOf));
+    const previous=[21,14,7].map(n=>H.analyze({days:7,strengthSessions:state.sessions,
+      today:new Date(Date.parse(asOf+'T12:00:00Z')-n*86400000).toISOString().slice(0,10)}));
+    const report=window.ForjaWeeklyPlanner.muscleReview({previous,month,recent,
+      week,targets:BALANCE.TARGETS,planned,asOf,caution:recovery.rest||Number(maxKneePain())>0||
+        recovery.checkin?.fatigue==='moderada'||preview.protectedDays.length>0});
+    if(report.status==='insufficient_history')
+      return '<p class="small muted" data-muscle-status>Histórico insuficiente para comparar grupos. São necessárias 3 sessões em 30 dias, cobertura de pelo menos 80% e séries por lado completas.</p>';
+    if(!report.rows.length)return '<p class="small muted" data-muscle-status>Nenhum grupo sinalizado pelos critérios de baixo volume direto.</p>';
+    const item=r=>`<div class="mt-12" data-volume-region="${esc(r.id)}"><strong>${esc(r.label)}</strong>
+      <div class="small muted">7 dias · ${r.direct7} diretas e ${r.indirect7} indiretas<br>30 dias · ${r.direct30} diretas</div>
+      ${r.trend?'<div class="small">Diretas por semana · '+r.trend.concat(r.direct7).join(' → ')+'</div>':''}
+      <div class="small">${weekStart<=asOf?'Semana · '+r.weekDirect+' diretas feitas · ':''}${r.projected?r.projected+' previstas em '+esc(r.blocks.join(', ')):'Sem séries diretas previstas'}</div>
+      ${r.review?'<small>Rever recuperação antes de ajustar.</small>':''}</div>`;
+    const rows=report.rows;
+    return `<details class="plan-library-accordion" data-muscle-review>
+      <summary>Volume direto baixo ou em queda · ${rows.length}</summary>
+      <p class="small muted">Grupos com pouco trabalho direto em 30 dias e nenhum em 7 dias, ou com menos séries nos últimos 7 dias que em cada uma das 3 semanas anteriores. A participação indireta conta à parte. A prévia não indica que você deva aumentar o volume.</p>
+      ${weeklyOptionsHTML(report,planned,recent,month,recovery,asOf,describe)}
+      ${rows.slice(0,3).map(item).join('')}
+      ${rows.length>3?'<details class="mt-12"><summary>Ver outros grupos ('+(rows.length-3)+')</summary>'+rows.slice(3).map(item).join('')+'</details>':''}
+      </details>`;
+  }
+
+  function previewAvailability(btn){
+    const root=btn.closest('details'),panel=root.querySelector('[data-week]:not([hidden])');
+    const output=root.querySelector('[data-week-preview]');
+    const asOf=today(),weekStart=panel.dataset.week,availability=readAvailability(panel);
+    const profiles={},trained={},occupied=[];
+    const anatomy=ex=>ANATOMY?.describe(ex.id);
+    for(const session of state.sessions){
+      if(!E.sessionActivity(session).performed)continue;
+      const d=new Date(session.timestamp);
+      const date=session.day||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+      occupied.push(date);
+      for(const entry of session.entries){
+        if(!entry||entry.skipped||session.skipped?.some?.(x=>(x?.id||x)===entry.id))continue;
+        if(E.sessionActivity({entries:[entry]}).performed)
+          (trained[date]??=[]).push(...(anatomy(entry)?.main||[]));
+      }
+    }
+    const blocksByDay={};
+    for(const date of availability.availableDays){
+      profiles[date]={};
+      for(const id of DATA.rotation){
+        const exercises=currentExercises(id,date);
+        if(!exercises.length)continue;
+        const mapped=exercises.map(anatomy).filter(Boolean);
+        profiles[date][id]={lower:mapped.some(x=>x.body==='lower')||exercises.some(e=>e.knee),
+          muscles:[...new Set(mapped.flatMap(x=>x.main||[]))]};
+      }
+      blocksByDay[date]=Object.keys(profiles[date]);
+    }
+    const weeks={...state.weeklyAvailability};
+    for(const p of root.querySelectorAll('[data-week]'))weeks[p.dataset.week]=readAvailability(p);
+    const planned=Object.assign({},...Object.values(weeks).map(w=>w.muayEffort||{}));
+    const recovery=window.ForjaWeeklyPlanner.recoveryContext({asOf,planned,
+      recorded:state.muay.sessions,checkin:checkin(),trained});
+    const queue=getNext();
+    const preview=window.ForjaWeeklyPlanner.suggestWeek({weekStart,asOf,availability,queue,
+      occupied,blocksByDay,recovery,profiles,hasDraft:Boolean(ui.draft)});
+    const labels=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    const messages={preserve_draft:'Retome o treino em andamento antes de simular a semana.',
+      review_sides:'Revise os registros por lado antes de simular.',invalid_week:'Reabra a tela para atualizar as datas.'};
+    output.hidden=false;
+    if(preview.status!=='review_week'){output.textContent=messages[preview.status];return;}
+    const lines=['Prévia da rodada atual · '+dateBR(weekStart)];
+    if(weekStart>asOf)lines.push('Simulação independente com os blocos pendentes de hoje.');
+    if(!availability.availableDays.length)lines.push('Marque os dias de musculação para distribuir os blocos.');
+    if(availability.availableDays.includes(asOf)){
+      if(occupied.includes(asOf))lines.push('Hoje · treino já registrado');
+      else if(queue.rest||recovery.rest)lines.push('Hoje · descanso sugerido por esforço ou recuperação');
+    }
+    for(const date of preview.protectedDays){
+      if(date!==asOf||(!queue.rest&&!recovery.rest&&!occupied.includes(date)))
+        lines.push(dateBR(date).slice(0,5)+' · Muay Thai previsto em 9–10/10. Dia reservado na simulação.');
+    }
+    for(const {date,blockId,muay,reasons} of preview.rows){
+      lines.push(labels[new Date(date+'T12:00:00Z').getUTCDay()]+' '+dateBR(date).slice(0,5)+
+        ' · Bloco '+blockId+(muay?' · Muay Thai no mesmo dia':''));
+      if(reasons)lines.push('Rever · '+reasons.join(' · '));
+    }
+    if(preview.unplacedIds.length)lines.push('Sem data nesta semana · '+preview.unplacedIds.join(', '));
+    lines.push('A simulação não altera a ficha nem a fila.');
+    output.textContent=lines.join('\n');
+    const panelHTML=weeklyMusclePanel(preview,asOf,weekStart,recovery);
+    if(panelHTML)output.insertAdjacentHTML('beforeend','<div style="white-space:normal">'+panelHTML+'</div>');
+    output.scrollIntoView({block:'nearest'});
+  }
+
+  function saveAvailability(btn){
+    const panels=Array.from(btn.closest('details').querySelectorAll('[data-week]'));
+    const changed=panels.filter(p=>p.dataset.edited||(!p.hidden&&!state.weeklyAvailability?.[p.dataset.week]));
+    if(!changed.length)return notify('Disponibilidade já salva',true);
+    const updates=Object.fromEntries(changed.map(p=>[p.dataset.week,readAvailability(p)]));
+    const weeks={...state.weeklyAvailability,...updates};
+    if(!window.ForjaWeeklyPlanner.validAvailability(weeks))return notify('Confira os dias selecionados.');
+    if(!confirm(changed.map(p=>dateBR(p.dataset.week)+' · '+availabilitySummary(updates[p.dataset.week])).join('\n')+'\nSalvar disponibilidade?'))return;
+    const snap=ensureUniSnap();
+    if(!snap.ok||JSON.stringify(snap.state.weeklyAvailability)!==JSON.stringify(state.weeklyAvailability))
+      return notify('Não foi possível confirmar os dados. Reabra o FORJA.');
+    const result=uniStorage.saveOtherState(snap.raw,{...snap.state,weeklyAvailability:weeks});
+    if(!result.ok)return notify('Não foi possível salvar a disponibilidade. Tente novamente.');
+    const after=uniStorage.snapshot();
+    if(!after.ok||JSON.stringify(after.state.weeklyAvailability)!==JSON.stringify(weeks))
+      return notify('Gravação não confirmada. Reabra o FORJA.');
+    state.weeklyAvailability=after.state.weeklyAvailability;
+    changed.forEach(p=>{delete p.dataset.edited;p.querySelector('p').textContent=availabilitySummary(weeks[p.dataset.week]);});
+    notify('Disponibilidade salva',true);
+  }
+
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
+    const hasLib=Object.hasOwn(state,'planLibrary');
+    const resolved=resolveEffectivePlan(today());
+    const effective=currentExercises(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
-    const activeCount=all.filter(x=>x.active).length;
+    const activeCount=effective.length;
+    const blockAbsent=hasLib&&(resolved?.source==='base'||resolved?.source==='temporary')&&!(resolved.blocks||[]).some(b=>b.id===ui.plan);
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
-    const isNext=next.pending[0]===ui.plan;
-    return `<div class="tabs muay-mode-tabs"><button class="tab-chip selected" aria-current="page">Musculação</button><button class="tab-chip" data-action="mode-muay">Muay Thai</button></div>
-      ${resumeBanner()}
+    const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
+    return `${resumeBanner()}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
-        <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>RODADA ${next.completedRounds+1}</span><strong>${next.completed.length}/${DATA.rotation.length} feitos</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
+        <details class="workout-queue-compact"><summary><span class="workout-plan-status"><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
@@ -1144,13 +1797,17 @@
           <span class="plan-choice-code">BLOCO ${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
       }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
-        <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}</span><h1>${esc(p.title)}</h1></div>
+        <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span><h1>${esc(p.title)}</h1></div>
         <span class="plan-exercises-count">${activeCount} ativos</span></div>
-        ${all.some(ex=>ex.active&&ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${all.filter(ex=>ex.active&&ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
-        <button class="primary full" data-action="start" data-plan="${p.id}">Iniciar treino ${p.id}</button>
+        ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
+        ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
+        <button class="primary full" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>Iniciar treino ${p.id}</button>
+        ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
         <button type="button" class="secondary full" data-action="free-start"><span><strong>+ Registrar treino livre</strong><small>Sem iniciar A/B/C/D</small></span><span aria-hidden="true">›</span></button></section>
+      ${adjustmentControls()}
+      ${renderAvailability()}
       <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
         <summary><span>Editar ficha</span><small>${activeCount} ativos · ${all.length} exercícios${planHints.size?' · '+planHints.size+' a revisar':''}</small></summary>
         <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
@@ -1162,14 +1819,40 @@
           <div class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></div>
         </article>`).join('')}</div>
         <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
-      </details>`;
+      </details>
+      ${(()=>{
+        const lib=state.planLibrary;
+        const temp=lib?.temporary;
+        const draftCheck=planStoreAPI?.resolveActive(state,today(),Boolean(ui.draft));
+        const statusLabel=draftCheck?.status==='preserve_draft'?'Treino em andamento preservado':resolved?.source==='temporary'?'Temporária ('+esc(temp.start)+' a '+esc(temp.end)+')':lib?'Habitual':'Padrão local';
+        const tempBlock=temp?.blocks?.find(b=>b.id===ui.plan);
+        const tempChecked=new Set(tempBlock?tempBlock.exerciseIds:effective.map(e=>e.id));
+        const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
+        const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
+        const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
+        return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span>Fichas habitual e temporária</span><small>'+statusLabel+'</small></summary>'+
+          '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
+          '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
+          (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
+          (habitual.length?'<details class="mt-8" id="habitual-order"><summary>Ordenar habitual · '+esc(ui.plan)+'</summary><div>'+orderRows(habitual)+'</div><button type="button" class="secondary small-button" data-action="save-base-order">Salvar ordem habitual</button></details>':'')+
+          '<div class="field mt-12"><label for="fa2-temp-start">Início da ficha temporária</label><input id="fa2-temp-start" type="date" value="'+esc(temp?.start||today())+'"></div>'+
+          '<div class="field mt-8"><label for="fa2-temp-end">Fim da ficha temporária (inclusivo)</label><input id="fa2-temp-end" type="date" value="'+esc(temp?.end||today())+'"></div>'+
+          '<div class="field mt-12"><span>Exercícios temporários do bloco '+esc(ui.plan)+'</span><div class="plan-exercises-list mt-8">'+
+          '<input type="search" aria-label="Filtrar exercícios temporários" placeholder="Buscar exercício" data-temp-search>'+
+          orderRows(ordered,tempChecked)+
+          '</div></div>'+
+          '<button type="button" class="secondary small-button mt-8" data-action="fa2-save-temporary">Salvar ficha temporária</button></details>';
+      })()}
+      ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}`;
   }
 
 
   function renderFreeOptions(){
-    const available=FREE.options([...state.exercises,...(ui.draft?.editExercises||[])],ui.draft,ui.freeSearch,ui.freeAll);
     const typed=ui.freeSearch.trim();
-    return available.length?available.map(ex=>{
+    const pool=typed&&SEARCH
+      ? SEARCH.search({exercises:F.options([...state.exercises,...(ui.draft?.editExercises||[])],FREE.isHistoryEdit(ui.draft)?{...ui.draft,skipped:[]}:ui.draft),query:typed,state}).slice(0,25).map(r=>r.exercise)
+      : FREE.options([...state.exercises,...(ui.draft?.editExercises||[])],ui.draft,ui.freeSearch,ui.freeAll);
+    return pool.length?pool.map(ex=>{
       const core=ex.complement==='abdomen'||/abdom|core|obl[ií]qu|dead.bug/i.test(
         [ex.name,ex.muscle,...(ex.aliases||[])].join(' '));
       return '<button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
@@ -1203,6 +1886,7 @@
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
           'Informe a carga utilizada; sem carga e repetições, a série não será considerada executada.')+
           (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>'+
+        (hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
         '<div class="free-set-table" role="group" aria-label="Séries de '+esc(ex.name)+'">'+
         '<div class="free-set-labels"><span>Série</span><span>Carga '+(SETS.allowsZero(ex)?'extra':'')+' ('+esc(ex.unit||'kg')+')</span>'+
         '<span>'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+
@@ -1217,14 +1901,15 @@
           '" step="1" inputmode="numeric" placeholder="'+(SETS.isTimed(ex)?'Seg':'Reps')+'" value="'+esc(set.reps)+'">'+
           '<input aria-label="Série '+(index+1)+', RIR de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="rir" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.rir)+'">'+
-          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+'</div>').join('')+'</div>'+
+          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+'</div>').join('')+'</div>')+
         (ex.knee?'<div class="field mt-12"><label for="free-knee-'+esc(ex.id)+'">Dor no joelho durante este exercício (0–5+)</label>'+
           '<select id="free-knee-'+esc(ex.id)+'" data-ex-pain="'+esc(ex.id)+'">'+
           painOptions(en.pain)+'</select></div>':'')+
-        '<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
+        (hasSideSeries(en)?'':'<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
           (en.sets.length>=12?'disabled':'')+'>+ Série</button>'+
         '<button type="button" class="button-inline" data-action="remove-set" data-ex="'+esc(ex.id)+'" '+
-          (en.sets.length<=1?'disabled':'')+'>− Última série</button></div></section>';
+          (en.sets.length<=1?'disabled':'')+'>− Última série</button>'+
+        (uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!editing?'<button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>')+'</section>';
     }).join('');
     return '<div class="free-workout'+(editing?' history-edit-workout':'')+'" aria-label="'+(editing?'Editar treino registrado':'Registro de treino livre')+'">'+
       (editing?headline('Histórico','Editar treino','Corrija somente este registro. A ficha de exercícios não será alterada.'):
@@ -1276,13 +1961,13 @@
   }
 
   function seedSets(ex) {
-    const h=history(ex.id);
+    const h=history(ex.id).filter(x=>!Array.isArray(x.session.adjustedIds)||!x.session.adjustedIds.includes(ex.id));
     if(h.length){
       const s=h[0].entry.sets;
       return s.map(item=>({load:item.load,reps:'',rir:'',warmup:!!item.warmup}));
     }
-    if(ex.example) return copy(ex.example);
-    return Array.from({length:ex.sets},()=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:false}));
+    if(ex.example&&!E.hasSideHistory(state.sessions,ex.id)) return copy(ex.example);
+    return Array.from({length:ex.sets},(_,i)=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:ex.warmupFirst===true&&i===0}));
   }
   function showHistoryRecord(id){
     ui.tab='history';ui.editor=null;ui.historyFilter='all';muayMode=false;
@@ -1296,6 +1981,7 @@
     if(state.sessions.filter(row=>row.id===id).length!==1)return notify('Não foi possível identificar um registro único. O histórico permanece intacto.');
     const original=state.sessions.find(row=>row.id===id);
     if(!original)return notify('Registro original não encontrado.');
+    if(original.entries.some(hasSideSeries))return notify('A edição por lado depende do novo salvamento. Registro original preservado.');
     if(ui.draft){
       if(ui.draft.editingId===id){
         ui.tab='plans';ui.editor=null;muayMode=false;render();window.scrollTo(0,0);return;
@@ -1318,6 +2004,13 @@
     if(!original)return notify('Registro não encontrado.');
     if(ui.draft?.editingId===id)return notify('Cancele a edição deste treino antes de excluí-lo.');
     if(!confirm('Excluir permanentemente '+planFor(original.planId).title+' de '+dateBR(original.day)+'? As estatísticas serão recalculadas.'))return;
+    if(state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para excluir em arquivos v2.');
+      const snap=uniStorage.snapshot();
+      if(!snap.ok||!uniStorage.deleteSession(snap.raw,id,true).ok)return notify('Não foi possível excluir. O registro original permanece intacto.');
+      state=uniStorage.snapshot().state;
+      render();notify('Treino excluído. Histórico e evolução atualizados.');return;
+    }
     const previous=state.sessions;
     state.sessions=previous.filter(row=>row.id!==id);
     if(!save()){state.sessions=previous;return notify('Não foi possível excluir. O registro original permanece intacto.');}
@@ -1330,7 +2023,7 @@
         muayMode=false;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;
       }
       if(!confirm('Existe uma ficha em andamento. Descartar esse rascunho e começar um treino livre?'))return;
-      clearDraft();
+      if(!clearDraft(true))return notify('Não foi possível descartar o rascunho atual.');
     }
     const linked=origin==='muay'?FREE.linkedMuay(state.muay.sessions,today()):null;
     const draft=FREE.create({day:today(),afterMuayId:linked?.id||null});
@@ -1367,15 +2060,21 @@
   }
   function startWorkout(id) {
     if (!DATA.rotation.includes(id)) return;
+    const planned = currentExercises(id);
+    if (Object.hasOwn(state, 'planLibrary') && !planned.length) {
+      return notify('Este bloco não faz parte da ficha vigente para hoje.');
+    }
     if (ui.draft && !confirm('Existe um treino em andamento. Descartar esse rascunho e começar outro?')) return;
-    if (ui.draft) clearDraft();
+    if (ui.draft && !clearDraft(true)) return notify('Não foi possível descartar o rascunho atual.');
     ui.plan=id;
     ui.tab='plans';ui.editor=null;
     resetRestTimer();
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
-    currentExercises(id).forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:seedSets(ex),pain:''};ui.draft.plannedIds.push(ex.id);});
+    const effect=weeklyEffect(id,today());
+    if(effect)ui.draft.adjustedIds=[...new Set([effect.remove&&effect.change.source,effect.add&&effect.change.target].filter(Boolean))];
+    planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:workoutSets(ex,effect),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
     render();window.scrollTo(0,0);
   }
@@ -1447,13 +2146,16 @@
     ui.focusedExercise=selected;
     const ids=Object.keys(entries);
     const focusIndex=Math.max(0,ids.indexOf(selected));
-    return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span></div></header>
+    return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1></div></header>
       <section class="workout-focus-bar card ${ui.focusedMode?'focus-compact-toolbar':''}" aria-label="Modo de visualização e andamento">
-        <div class="row-between focus-mode-row"><div><strong>${ui.focusedMode&&selected?`Exercício ${focusIndex+1} de ${ids.length}`:'Progresso da sessão'}</strong></div>
+        <div class="row-between focus-mode-row">${ui.focusedMode && selected ? `
+          <details class="focus-exercise-list"><summary><strong>Exercício ${focusIndex+1} de ${ids.length}</strong><span class="sr-only">Escolher exercício da ficha</span></summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
+            ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
+          </div></details>` : '<div><strong>Progresso da sessão</strong></div>'}
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
-        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}</p>
+        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}${focus.partialSideSlots?' · '+focus.partialSideSlots+' parcial(is) por lado':''}</p>
         ${ui.focusedMode ? `<div class="focus-step">
           ${selected?`<div class="focus-navigation" role="group" aria-label="Navegar entre exercícios">
             <button type="button" class="secondary small-button" data-action="focus-prev" ${focusIndex===0?'disabled':''}>Anterior</button>
@@ -1462,10 +2164,7 @@
           <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>
         </div>` : ''}
         ${ui.focusedMode&&selected?renderRestTimer():''}
-        ${ui.focusedMode && selected ? `
-          <details class="focus-exercise-list"><summary>Exercícios da ficha (${ids.length})</summary><div class="focus-exercise-pills" aria-label="Escolher exercício da sessão">
-            ${ids.map((id,i)=>`<button type="button" class="focus-exercise-pill ${selected===id?'selected':''}" data-action="focus-select" data-ex="${esc(id)}" aria-pressed="${selected===id}"><span>${i+1}. ${esc(exerciseFor(id)?.name||id)}</span><small data-focus-status="${esc(id)}">${focusStatus(focus.byExercise[id])}</small></button>`).join('')}
-          </div></details>` : ''}
+
       </section>
       <section class="session-exercises" aria-labelledby="session-exercises-title">
         <div class="session-exercises-header ${ui.focusedMode?'focused-section-heading':'full-exercises-header'}"><h2 id="session-exercises-title">${ui.focusedMode?'Exercício atual':'Exercícios da sessão'}</h2>${ui.focusedMode?'':'<button type="button" class="button-inline full-expand-control" data-action="full-expand" aria-pressed="'+ui.fullWorkoutExpanded+'">'+(ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos')+'</button>'}</div>
@@ -1489,7 +2188,9 @@
         <div class="field mt-12"><label for="session-energy">Como foi a sessão?</label>
       <select id="session-energy" data-draft-meta="energy"><option value="leve" ${ui.draft.energy==='leve'?'selected':''}>Leve / sobrou energia</option><option value="normal" ${ui.draft.energy==='normal'?'selected':''}>Normal / esforço esperado</option><option value="intenso" ${ui.draft.energy==='intenso'?'selected':''}>Intensa / muita fadiga</option></select></div>
       <div class="field mt-12"><label for="session-notes">Observações (opcional)</label><textarea id="session-notes" data-draft-meta="notes" placeholder="Ex.: sono, dor, execução, Muay Thai no mesmo dia">${esc(ui.draft.notes)}</textarea></div></details>
-      <div class="training-controls"><div class="btnrow"><button class="${ui.focusedMode?'secondary':'primary'}" style="flex:2" data-action="finish">Salvar treino</button><button class="ghost" style="flex:1" data-action="cancel">Cancelar</button></div></div>`;
+      <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
+        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Salvar treino</button>
+        <details class="t1-session-menu"><summary aria-label="Mais opções da sessão">Mais opções</summary><button type="button" class="ghost" data-action="cancel">Cancelar</button></details></div></div>`;
   }
   function balanceReport(draft=ui.draft){
     return BALANCE?.evaluate?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
@@ -1703,7 +2404,7 @@
   function setComparisonText(previous, current, ex, previousDate) {
     const recorded=previous && previous.load !== '' && previous.load != null &&
       previous.reps !== '' && previous.reps != null && Number(previous.reps)>0;
-    if(!recorded) return '<span class="set-history-empty">Sem registro anterior desta série.</span>';
+    if(!recorded) return '<span class="set-history-empty">Sem referência escalar comparável desta série.</span>';
     const hasCurrent=SETS.performed(current,ex);
     const delta=hasCurrent ? (SETS.isTimed(ex)?{
       kind:Number(current.reps)>Number(previous.reps)?'good':'neutral',
@@ -1732,7 +2433,7 @@
     const previous=history(exId)[0];
     cell.innerHTML=cell.classList.contains('focused-set-reference')?compactSetReference(previous?.entry.sets[index],ex,previous?.session.day):setComparisonText(previous?.entry.sets[index],en.sets[index],ex,previous?.session.day);
   }
-  function focusStatus(stat){return stat?.finished?'Concluído':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
+  function focusStatus(stat){return stat?.invalidSide?'Revisar registro':stat?.finished?'Concluído':stat?.partialSideSlots?'Parcial · '+stat.partialSideSlots+' por lado':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
   function focusedSetSummary(set,ex){
     if(!SETS.performed(set,ex))return 'Pendente';
     return loadLabel(set.load,ex)+' · '+set.reps+' '+resultUnit(ex)+(set.rir==null||set.rir===''?'':' · RIR '+set.rir);
@@ -1746,31 +2447,45 @@
     if(!SETS.performed(previous,ex))return '';
     return '<div class="focused-reference-line"><span>Referência · '+esc(date?dateBR(date):'Última sessão')+'</span><strong>'+esc(loadLabel(previous.load,ex))+' · '+esc(previous.reps)+' '+esc(resultUnit(ex))+(previous.rir==null||previous.rir===''?'':' · RIR '+esc(previous.rir))+'</strong></div>';
   }
+  // Single field renderer for both session views; the free-workout editor is unchanged.
+  function renderSeriesField(en,ex,index,field,focused=false){
+    const set=en.sets[index],attrs=' data-ex="'+esc(ex.id)+'" data-index="'+index+'" data-field="'+field+'"';
+    const timed=SETS.isTimed(ex),load=field==='load';
+    const label=load?(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')':field==='rir'?'RIR (opcional)':timed?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
+    const name=' aria-label="'+esc('Série '+(index+1)+', '+label+' em '+ex.name)+'"';
+    if(field==='rir'){
+      const opts=['',...Array.from({length:11},(_,i)=>String(i))];
+      // Keep a malformed recovered value visible and reviewable, never silently clear it.
+      const current=String(set.rir??'');if(!opts.includes(current))opts.push(current);
+      return '<select'+attrs+name+' title="Repetições em reserva (opcional)">'+opts.map(n=>'<option value="'+esc(n)+'" '+(current===n?'selected':'')+'>'+(n===''?(focused?'Não informado':'—'):esc(n))+'</option>').join('')+'</select>';
+    }
+    return '<input type="number" min="'+(load?0:timed?5:1)+'" max="'+(load?1500:timed?300:100)+'" step="'+(load?'any':'1')+'" inputmode="'+(load?'decimal':'numeric')+'" placeholder="—"'+attrs+name+' value="'+esc(set[field])+'">';
+  }
   function renderFocusedSets(en,ex,previous){
+    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
     const firstPending=en.sets.findIndex(row=>!SETS.performed(row,ex));
     let active=ui.focusedSetByExercise[en.id];
     if(!Number.isInteger(active)||active>=en.sets.length)active=firstPending;
     ui.focusedSetByExercise[en.id]=active;
     const loadTitle=(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')';
     const countTitle=SETS.isTimed(ex)?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
-    const opts=['',...Array.from({length:11},(_,i)=>String(i))];
     return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
       return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
       '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day)+'</div>'+
-      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span><input type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—"'+attrs+' data-field="load" value="'+esc(set.load)+'"><small>Carga real (ajuste a referência)</small></label>'+
-      '<label class="focused-number-field"><span>'+esc(countTitle)+'</span><input type="number" min="'+(SETS.isTimed(ex)?'5':'1')+'" max="'+(SETS.isTimed(ex)?'300':'100')+'" step="1" inputmode="numeric" placeholder="—"'+attrs+' data-field="reps" value="'+esc(set.reps)+'"><small>'+ (SETS.isTimed(ex)?'Segundos reais':'Repetições reais')+'</small></label></div>'+
+      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
+      '<label class="focused-number-field"><span>'+esc(countTitle)+'</span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
-      '<label class="focused-rir-field"><span>RIR (opcional)</span><small>Quantas repetições ainda conseguiria fazer?</small><select'+attrs+' data-field="rir">'+opts.map(n=>'<option value="'+n+'" '+(String(set.rir??'')===n?'selected':'')+'>'+(n===''?'Não informado':n)+'</option>').join('')+'</select></label>'+
+      '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
       '<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
     }).join('')+'</div>';
   }
   function refreshWorkoutProgress(){
     const progress=FOCUS.summary(ui.draft?.entries);
     const status=document.querySelector('.focus-progress-label');
-    if(status)status.textContent=progress.completed+' de '+progress.total+' exercícios concluídos · '+progress.effectiveSets+(progress.effectiveSets===1?' série efetiva registrada':' séries efetivas registradas');
+    if(status)status.textContent=progress.completed+' de '+progress.total+' exercícios concluídos · '+progress.effectiveSets+(progress.effectiveSets===1?' série efetiva registrada':' séries efetivas registradas')+(progress.partialSideSlots?' · '+progress.partialSideSlots+' parcial(is) por lado':'');
     const bar=document.querySelector('.focus-progress');
     if(bar){bar.setAttribute('aria-label',progress.completed+' de '+progress.total+' exercícios concluídos');bar.querySelector('span').style.width=(progress.total?Math.round(progress.completed/progress.total*100):0)+'%';}
     document.querySelectorAll('[data-focus-status]').forEach(node=>{node.textContent=focusStatus(progress.byExercise[node.dataset.focusStatus]);});
@@ -1779,6 +2494,11 @@
   }
   function refreshFocusedSet(exId,index){
     const en=ui.draft?.entries[exId],ex=exerciseFor(exId),set=en?.sets[index];if(!set||!ex)return;
+    const performed=SETS.performed(set,ex);
+    const compact=[...document.querySelectorAll('[data-t1-set-status]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
+    if(compact){compact.classList.toggle('is-performed',performed);compact.querySelector('[data-t1-set-mark]').textContent=performed?'✓':'·';compact.setAttribute('aria-label','Série '+(index+1)+(performed?' preenchida':' pendente'));}
+    const compactWarning=[...document.querySelectorAll('[data-t1-set-warning]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
+    if(compactWarning){const msg=focusedSetWarning(set,en,ex);compactWarning.hidden=!msg;compactWarning.textContent=msg;}
     const panel=[...document.querySelectorAll('.focused-series')].find(node=>node.dataset.exerciseId===exId&&Number(node.dataset.focusedSet)===index);if(!panel)return;
     panel.classList.toggle('is-performed',SETS.performed(set,ex));
     panel.querySelector('[data-series-result]').textContent=focusedSetSummary(set,ex);
@@ -1790,7 +2510,22 @@
   function renderFullExercise(en,index,total,stat){
     const ex=exerciseFor(en.id);
     const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
-    return '<details class="full-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary><span class="full-exercise-order">'+(index+1)+'</span><span class="full-exercise-name"><strong>'+esc(ex?.name||en.id)+'</strong><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small></span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
+    const thumb=ANATOMY?.thumbnail(en.id,ui.anatomyViews[en.id])||'';
+    return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
+  }
+  function renderCompactSets(en,ex,previous){
+    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
+    const rows=previous?.entry.sets||[],validRef=rows.some(row=>SETS.performed(row,ex));
+    return '<div class="t1-compact-sets">'+(!validRef?'<p class="set-history-empty">'+(E.hasSideHistory(state.sessions,ex.id)?'Consulte o histórico por lado.':'Sem registro anterior deste exercício.')+'</p>':'')+
+      '<div class="set-grid t1-set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">'+(SETS.allowsZero(ex)?'Extra':'Carga')+'<br>('+esc(ex.unit)+')</div><div class="caption">'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+'</div><div class="caption" title="Repetições em reserva (opcional)">RIR</div>'+
+      en.sets.map((set,i)=>{
+        const attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"',done=SETS.performed(set,ex),warning=focusedSetWarning(set,en,ex);
+        return '<div class="cell-label t1-set-status'+(done?' is-performed':'')+'" data-t1-set-status'+attrs+' aria-label="Série '+(i+1)+(done?' preenchida':' pendente')+'">'+(i+1)+'<span aria-hidden="true" data-t1-set-mark>'+(done?'✓':'·')+'</span></div>'+
+          '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
+          ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
+          (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day)+'</div>':'')+
+          '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>';
+      }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
   }
   function renderExercise(en,index=0,total=1) {
     const ex=exerciseFor(en.id), reco=E.recommend(ex,state.sessions), previousSession=history(ex.id)[0], previousEntry=previousSession?.entry, hasData=!!previousEntry;
@@ -1800,43 +2535,31 @@
     // Required pain input stays outside optional tools in both views.
     const kneeField=ex.knee?`<div class="field mt-12"><label for="pain-${esc(ex.id)}">Dor no joelho durante o exercício (0–5+)</label><select id="pain-${esc(ex.id)}" data-ex-pain="${esc(ex.id)}" required>${painOptions(en.pain)}</select><span class="field-help">Informe 0 quando não sentiu dor. Este registro é necessário para salvar uma série efetiva deste exercício.</span></div>`:'';
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
-      <div class="workout-exercise-heading"><span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>
+      <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
-        <p class="workout-exercise-target">${en.sets.length} séries nesta sessão · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
+        <p class="workout-exercise-target">${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries nesta sessão')} · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
         ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
-      ${!ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
+      ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
-      ${ui.focusedMode?'':`<p class="small muted">${SETS.isTimed(ex)?'Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.':'Toque no RIR para registrar o esforço. As repetições só contam quando você informar o que realmente fez.'}</p>`}
+      ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
       ${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
-      <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode||reco.level==='protect')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
+      <details class="recommend ${cls} focused-recommend" ${(cls||reco.level==='increase')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
-      ${!ui.focusedMode&&!hasData&&ex.example?'<p class="small muted">Modelo do seu supino: 20 → 22,5 → 25 → 25 kg por halter. Não é histórico registrado.</p>':''}
-      ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):`<div class="set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">${SETS.allowsZero(ex)?'Extra':'Carga'}<br>(${esc(ex.unit)})</div><div class="caption">${SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps')}</div><div class="caption">RIR</div>
-      ${en.sets.map((set,i)=>`<div class="cell-label">${i+1}</div><button class="button-inline set-type ${set.warmup?'warmup':'work'}" data-action="toggle-warmup" data-ex="${esc(ex.id)}" data-index="${i}" title="Alternar entre aquecimento e série efetiva">${set.warmup?'Aquec.':'Efetiva'}</button>
-      <input aria-label="Série ${i+1}, carga ${SETS.allowsZero(ex)?'adicional ':''}${esc(ex.unit)} em ${esc(ex.name)}" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="load" value="${esc(set.load)}" />
-      <input aria-label="Série ${i+1}, ${repsLabel(ex)} em ${esc(ex.name)}" type="number" min="${SETS.isTimed(ex)?'5':'0'}" max="${SETS.isTimed(ex)?'300':'100'}" step="1" inputmode="numeric" placeholder="${SETS.isTimed(ex)?'Seg':'—'}" data-ex="${esc(ex.id)}" data-index="${i}" data-field="reps" value="${esc(set.reps)}" />
-      <input aria-label="Série ${i+1}, repetições em reserva em ${esc(ex.name)}" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" data-ex="${esc(ex.id)}" data-index="${i}" data-field="rir" value="${esc(set.rir)}" />
-      <div class="set-history" data-ex="${esc(ex.id)}" data-index="${i}">${setComparisonText(previousEntry?.sets[i],set,ex,previousSession?.session.day)}</div>
-      <div class="quick-set-row">
-        <div class="quick-rir" role="group" aria-label="RIR rápido da série ${i+1} de ${esc(ex.name)}">
-          ${[0,1,2,3].map(n=>`<button type="button" class="secondary ${String(set.rir)===String(n)?'selected':''}" data-action="quick-rir" data-ex="${esc(ex.id)}" data-index="${i}" data-rir="${n}" aria-pressed="${String(set.rir)===String(n)}">RIR ${n}</button>`).join('')}
-        </div>
-        <button type="button" class="secondary quick-set-confirm ${FOCUS.performed(set,ex.id)?'is-done':''}" data-action="quick-set-confirm" data-ex="${esc(ex.id)}" data-index="${i}">${FOCUS.performed(set,ex.id)?'Série registrada ✓':'Conferir série'}</button>
-      </div>`).join('')}</div>`}
-      ${ui.focusedMode?kneeField:''}
-      ${ui.focusedMode?`<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="${esc(ex.id)}" ${en.sets.length>=12?'disabled':''}>+ Série</button></div>`:''}
-      ${ui.focusedMode?(ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id])||''):''}
-      ${ui.focusedMode?`<details class="focus-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>`:''}
+      ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
+      ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
+      ${kneeField}
+      <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
+      <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
       <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
       <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
-      <div class="card-footer">${ui.focusedMode?'':`<button class="button-inline" data-action="add-set" data-ex="${esc(ex.id)}">+ Série</button>`}<button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
-      ${ui.focusedMode?'</details>':kneeField}
+      <div class="card-footer"><button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
+      </details></div>
     </section>`;
   }
   function renderGoalPlannerSummary(result){
@@ -1866,22 +2589,26 @@
   }
   function progressStepsPanel(){
     const days=ui.progressStepDays;
-    const map=new Map((state.activitySteps||[]).map(row=>[row.date,row.steps]));
-    const points=Array.from({length:days},(_,i)=>{const date=dayAtOffset(i+1-days);return {date,steps:map.get(date)};});
+    const map=new Map((state.activitySteps||[]).map(row=>[row.date,row]));
+    const points=Array.from({length:days},(_,i)=>{const date=dayAtOffset(i+1-days),row=map.get(date);return {date,steps:row?.steps,partial:row?.source==='health-connect'&&(!row.closedWindow||date===today())};});
     const known=points.filter(row=>row.steps!==undefined),maximum=Math.max(1,...known.map(row=>row.steps));
-    const average=known.length?Math.round(known.reduce((sum,row)=>sum+row.steps,0)/known.length):null;
+    const closed=known.filter(row=>!row.partial);
+    const average=closed.length?Math.round(closed.reduce((sum,row)=>sum+row.steps,0)/closed.length):null;
     return '<section class="card progress-steps-card" aria-labelledby="progress-steps-title">'+
       '<div class="row-between"><h2 class="section-title" id="progress-steps-title">Movimento diário</h2><span class="pill">'+known.length+'/'+days+' dias</span></div>'+
-      '<p class="small muted">Média dos dias informados: <strong>'+(average==null?'—':fmt(average)+' passos')+'</strong>. O gráfico não preenche dias ausentes com zero.</p>'+
+      '<p class="small muted">Média dos dias informados (sem intervalos parciais): <strong>'+(average==null?'—':fmt(average)+' passos')+'</strong>. O gráfico não preenche dias ausentes com zero.</p>'+
       '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+' dias</button>').join('')+'</div>'+
       '<div class="progress-steps-scroll"><div class="progress-steps-bars" style="--steps-count:'+days+'" role="group" aria-label="Passos registrados por dia">'+points.map((row,i)=>{
         const logged=row.steps!==undefined,ratio=logged?Math.max(2,Math.round(row.steps/maximum*100)):0;
-        const speech=dateBR(row.date)+(logged?' · '+fmt(row.steps)+' passos':' · sem registro');
+        const speech=dateBR(row.date)+(logged?' · '+fmt(row.steps)+' passos'+(row.partial?' (parcial)':''):' · sem registro');
         return '<div class="progress-steps-day'+(logged?' known':' missing')+'" role="img" aria-label="'+speech+'" title="'+speech+'">'+
           (logged?'<span class="progress-steps-bar" style="height:'+ratio+'%"></span>':'<span class="progress-steps-unknown" aria-hidden="true">–</span>')+
           '<small>'+(days===28?(i%4===0?row.date.slice(8):''):row.date.slice(8))+'</small></div>';
       }).join('')+'</div></div>'+
-      '<p class="tiny muted">As barras mostram passos, não calorias gastas. O Samsung Health continua com lançamento manual.</p></section>';
+      '<details id="progress-steps-editor" class="progress-steps-editor"><summary>Registrar ou corrigir passos</summary>'+
+        NUI.stepEditor(state.activitySteps,today(),'home')+
+        '<div class="nd-step-history mt-12">'+NUI.stepHistory(state.activitySteps,28)+'</div></details>'+
+      '<p class="tiny muted">Passos registrados, não calorias gastas. Registros mensais importados não viram dias individuais.</p></section>';
   }
   function progressMeasuresPanel(){
     const rows=BODY.recent(state.bodyMeasurements||[]).filter(row=>Number.isFinite(row.values?.abdomen)).reverse();
@@ -1914,12 +2641,13 @@
   function renderProgressLegacy() {
     const goalPlan=PLANNER.plan(state,today());
     const p=E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    const days=dayGap(today(),state.settings.goalDate);
-    const pace=days>0 && p.remaining>0 ? (p.remaining/days*7) : 0;
+    const days=PLANNER.dateOK(state.settings.goalDate)?dayGap(today(),state.settings.goalDate):null;
     const all=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
     const items=all.slice(-12), ys=items.map(x=>Number(x.weight));
-    const min=Math.min(...ys,Number(state.settings.targetWeight))-1;
-    const max=Math.max(...ys,Number(state.settings.startWeight))+1;
+    const reference=[state.settings.startWeight,state.settings.targetWeight].filter(v=>v!=null&&Number(v)>0).map(Number);
+    const range=ys.concat(reference);
+    const min=range.length?Math.min(...range)-1:0;
+    const max=range.length?Math.max(...range)+1:1;
     const x=i=>items.length===1?160:24+i*(272/(items.length-1));
     const y=val=>122-((val-min)/Math.max(.1,max-min))*100;
     const points=items.map((it,i)=>`${x(i)},${y(it.weight)}`).join(' ');
@@ -1930,12 +2658,11 @@
         <span><strong>Medidas corporais</strong><small>${bm?'Última aferição: '+dateBR(bm.date)+' · '+Object.keys(bm.values).length+' regiões':'Circunferências por região e histórico'}</small></span>
         <span aria-hidden="true">›</span>
       </button>
-      <div class="kpi-row"><div class="kpi"><strong>${fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${fmt(Number(p.current)-Number(state.settings.startWeight))}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
+      <div class="kpi-row"><div class="kpi"><strong>${p.current==null?'—':fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${p.lost==null?'—':fmt(-p.lost)}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
       <div class="card"><div class="row-between"><h2 class="section-title">Histórico de peso</h2>${tag(`${items.length} registro(s)`,'green')}</div>
-      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. Atual ${fmt(p.current)} quilos, meta ${fmt(state.settings.targetWeight)} quilos.">
+      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. ${p.current==null?'Sem pesagem':('Atual '+fmt(p.current)+' quilos')}. ${state.settings.targetWeight==null?'Sem meta de peso':('Meta '+fmt(state.settings.targetWeight)+' quilos')}.">
       <line x1="18" y1="122" x2="305" y2="122" stroke="#526477" stroke-width="1" />
-      <line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" />
-      <text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>
+      ${state.settings.targetWeight==null?'':`<line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" /><text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>`}
       ${items.length>1?`<polyline points="${points}" fill="none" stroke="#80beff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
       ${items.map((it,i)=>`<circle cx="${x(i)}" cy="${y(it.weight)}" r="4" fill="#80beff" stroke="#152231" stroke-width="2"/>`).join('')}
       ${items.length?`<text x="24" y="148" fill="#a7b7c7" font-size="10">${dateBR(items[0].date)}</text><text x="299" y="148" fill="#a7b7c7" font-size="10" text-anchor="end">${dateBR(items[items.length-1].date)}</text>`:''}
@@ -1985,7 +2712,7 @@
       content=EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
-        renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
+        (window.ForjaHealthSessionUI?.get()?.renderWeekly(true)||'')+renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
         renderPerformanceTrends()+
         '<details class="evo-training-tools" '+(ui.evolutionTrainingOpen?'open':'')+'>'+
         '<summary>Constância e volume <span aria-hidden="true">⌄</span></summary>'+
@@ -1996,8 +2723,9 @@
         '<div class="evo-more-content">'+renderGoalPlannerSummary(PLANNER.plan(state,day))+'</div></details>'+
         '<details id="evo-weight-editor" class="evo-editor-fold"><summary>Registrar ou corrigir pesagem</summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
-        chartMode:ui.evolutionChartMode,measureKey:ui.evolutionMeasureKey,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
-      });
+        weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
+        bodyExplorerHTML:renderBodyExplorer(),
+      })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
       EVO.renderHeader(state,day,ui.evolutionView)+
@@ -2005,7 +2733,7 @@
   }
   function muscleMapOptions(){
     return {days:ui.evolutionVolumeDays,view:ui.evolutionMuscleView,selected:ui.evolutionMuscleSelected,
-      listOpen:ui.evolutionMuscleListOpen,methodOpen:ui.evolutionMuscleMethodOpen};
+      listOpen:ui.evolutionMuscleListOpen,methodOpen:ui.evolutionMuscleMethodOpen,sideOpen:ui.evolutionMuscleSideOpen};
   }
   function renderMuscleMap(){
     // Preserve a readable overview if a new presentation asset is unavailable.
@@ -2023,7 +2751,8 @@
     const scroll=window.scrollY;
     // Native details.toggle is queued: read the actual open state before a
     // synchronous selection rebuild, so the replacement focus target is visible.
-    ui.evolutionMuscleListOpen=Boolean(content.querySelector('.muscle-map-breakdown')?.open);
+    ui.evolutionMuscleListOpen=Boolean(content.querySelector('.muscle-map-breakdown:not(.muscle-map-side-records)')?.open);
+    ui.evolutionMuscleSideOpen=Boolean(content.querySelector('.muscle-map-side-records')?.open);
     ui.evolutionMuscleMethodOpen=Boolean(content.querySelector('.muscle-map-method')?.open);
     card.dataset.muscleDays=String(ui.evolutionVolumeDays);
     card.dataset.muscleView=ui.evolutionMuscleView;
@@ -2071,6 +2800,7 @@
   function openProgress(view='weight',options={}){
     if(!['weight','training','nutrition'].includes(view))return;
     ui.tab='progress';ui.editor=null;ui.bodyOpen=false;ui.evolutionView=view;
+    if(view!=='weight'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     render();
     if(options.weightEditor){
       const editor=document.getElementById('evo-weight-editor');
@@ -2084,30 +2814,29 @@
       document.getElementById('evo-tab-'+view)?.focus({preventScroll:true});
     }else window.scrollTo(0,0);
   }
-  function bodyFigure(current){
-    const values=current?.values||{};
-    // Responsive, original vector silhouette; values are DOM labels, not baked into an image.
-    const labels=BODY.FIELDS.filter(f=>values[f.id]!==undefined).map(f=>{
-      return '<span class="body-measure-pin" style="--pin-x:'+f.x+'%;--pin-y:'+f.y+'%" title="'+
-        esc(f.label)+'" aria-label="'+esc(f.label)+': '+esc(BODY.fmt(values[f.id]))+'">'+
-        esc(BODY.fmt(values[f.id]))+'</span>';
-    }).join('');
-    return '<div class="body-figure" role="group" aria-label="Mapa ilustrativo das circunferências corporais">'+
-     '<svg viewBox="0 0 260 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Silhueta corporal humana, vista de frente">'+
-     '<defs><linearGradient id="forja-body-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93a8b7"/><stop offset=".52" stop-color="#556f83"/><stop offset="1" stop-color="#293f53"/></linearGradient></defs>'+
-     '<g fill="url(#forja-body-gradient)" stroke="#b0c3c9" stroke-opacity=".25" stroke-width="1.2">'+
-     '<ellipse cx="130" cy="43" rx="26" ry="34"/>'+
-     '<path d="M119 71L116 84 102 89 88 100 92 159 107 208 151 208 169 159 173 100 156 89 144 84 142 71Z"/>'+
-     '<path d="M97 94Q75 93 69 112L48 190 38 249Q35 262 44 266 53 264 56 252L77 193 96 139Z"/>'+
-     '<path d="M163 94Q185 93 191 112L212 190 222 249Q225 262 216 266 207 264 204 252L183 193 164 139Z"/>'+
-     '<path d="M107 205L104 240 95 313 95 360 91 404 86 429Q83 441 102 441L111 432 122 355 128 287 130 255 131 287 138 355 149 432 158 441Q177 441 174 429L169 404 165 360 165 313 156 240 152 205Z"/>'+
-     '</g><g stroke="#d6e4e7" stroke-opacity=".18" fill="none" stroke-width="2">'+
-     '<path d="M130 104V174M111 133Q130 144 148 133M105 185Q130 191 155 185M130 215V245"/>'+
-     '</g></svg>'+labels+'</div>';
+  function renderBodyExplorer(){
+    const html=EVO.renderBodyExplorer(state,today(),{mode:ui.bodyExploreMode,view:ui.bodyExploreView,selected:ui.bodyExploreSelected,compSelected:ui.bodyExploreCompSelected,compareKind:ui.bodyExploreCompareKind,days:ui.evolutionPeriods.body,date:ui.bodyExploreDate,simOpen:ui.bodyExploreSimOpen,simulation:ui.bodyExploreSimulation});
+    return html.replace(/data-body-disclosure="(history|partition|pair)"/g,(tag,key)=>tag+(ui.bodyExploreDisclosures[key]?' open':''));
+  }
+  function refreshBodyExplorer(selector){
+    const panel=document.getElementById('body-explorer');
+    if(!panel)return;
+    const scroll=window.scrollY,active=document.activeElement;
+    const focused=panel.contains(active)?active:null;
+    panel.querySelectorAll('[data-body-disclosure]').forEach(d=>{ui.bodyExploreDisclosures[d.dataset.bodyDisclosure]=d.open;});
+    const disclosure=focused?.closest('[data-body-disclosure]')?.dataset.bodyDisclosure;
+    const action=focused?.dataset?.action,field=focused?.dataset?.field,mode=focused?.dataset?.mode,view=focused?.dataset?.view;
+    panel.outerHTML=renderBodyExplorer();
+    const next=document.getElementById('body-explorer');
+    window.scrollTo(0,scroll);
+    const target=selector?next.querySelector(selector):action?Array.from(next.querySelectorAll('[data-action]')).find(n=>n.dataset.action===action&&n.dataset.field===field&&n.dataset.mode===mode&&n.dataset.view===view):focused?.matches('summary')&&disclosure?Array.from(next.querySelectorAll('[data-body-disclosure]>summary')).find(n=>n.parentElement.dataset.bodyDisclosure===disclosure):null;
+    target?.focus({preventScroll:true});
+    if(selector==='#body-explore-date'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      next.querySelector('.body-anatomy-svg')?.animate([{opacity:.55},{opacity:1}],{duration:180,easing:'ease-out'});
   }
   function renderBodyMeasures(){
     const records=BODY.recent(state.bodyMeasurements||[]);
-    const current=records[0]||null, history=ui.bodyView==='history';
+    const history=ui.bodyView==='history';
     const edit=BODY.findDay(records,ui.bodyEditDate||today());
     const formDay=ui.bodyEditDate||today();
     return '<div class="body-page">'+
@@ -2129,9 +2858,6 @@
         }).join('')+'</div>':'<div class="empty">Nenhuma aferição salva até o momento.</div>')+
         '<p class="small muted">As diferenças mostram apenas variação de circunferência, não uma estimativa de gordura ou massa muscular.</p>'
       :
-      '<section class="body-figure-card"><div class="row-between"><strong>Vista frontal</strong><span class="pill">'+(current?dateBR(current.date):'Sem aferição')+'</span></div>'+
-       bodyFigure(current)+
-       '<p class="tiny muted body-side-note">Direita e esquerda correspondem aos lados da pessoa representada. Silhueta ilustrativa, sem proporções clínicas.</p></section>'+
        '<form class="card body-form" id="body-measures-form">'+
        '<div class="row-between"><h2 class="section-title">'+(ui.bodyEditDate?'Editar aferição':'Registrar aferição')+'</h2><span class="pill">cm</span></div>'+
        '<div class="field mt-12"><label for="body-date">Data da medição</label><input id="body-date" name="date" type="date" value="'+esc(formDay)+'" required /></div>'+
@@ -2145,16 +2871,12 @@
   }
   function renderBioSection(){
     const readings=BODY.recentBio(state.bioimpedance||[]);
-    const recent=readings[0];
     const day=ui.bioEditDate||today();
     const editing=readings.find(row=>row.date===day)||null;
-    const latest=recent?'<div class="bio-latest"><strong>Última leitura · '+dateBR(recent.date)+'</strong><div class="bio-values">'+
-      BODY.BIO_FIELDS.filter(f=>recent.values[f.id]!=null).map(f=>'<div><span>'+esc(f.label)+'</span><strong>'+fmt(recent.values[f.id])+' '+esc(f.unit)+'</strong></div>').join('')+'</div></div>':
-      '<p class="small muted">Nenhuma leitura registrada ainda.</p>';
     const fields=BODY.BIO_FIELDS.map(f=>'<div class="field"><label for="bio-'+esc(f.id)+'">'+esc(f.label)+' ('+esc(f.unit)+')</label>'+
       '<input id="bio-'+esc(f.id)+'" name="'+esc(f.id)+'" type="number" inputmode="decimal" min="'+f.min+'" max="'+f.max+'" step="any" placeholder="Opcional" value="'+esc(editing?.values?.[f.id]??'')+'"></div>').join('');
     return '<details class="card bio-panel" '+(ui.bioOpen?'open':'')+'><summary>Bioimpedância · Galaxy Watch ('+readings.length+')</summary>'+
-      '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+latest+
+      '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+
       '<form id="bio-form"><div class="field"><label for="bio-date">Data da leitura</label><input id="bio-date" name="date" type="date" max="'+today()+'" value="'+esc(day)+'" required></div>'+
       '<div class="bio-field-grid">'+fields+'</div><button class="primary full mt-16" type="submit">Salvar leitura do relógio</button></form>'+
       (readings.length?'<details class="bio-history mt-12"><summary>Ver leituras anteriores</summary>'+readings.slice(0,12).map(r=>
@@ -2320,11 +3042,8 @@
     const combinedLabel=sessions.some(CARDIO.isStandalone)?'Musculação e cardio':'Musculação';
     const filters=[['all','Todos',sessions.length+muaySessions.length],['strength',combinedLabel,sessions.length],['muay','Muay Thai',muaySessions.length]];
     const calendar=CAL.render({strengthSessions:state.sessions,muaySessions:state.muay.sessions,month:ui.calendarMonth,selectedDay:ui.calendarDay,today:today(),plans:DATA.plans,exercises:state.exercises});
-    return `${headline('Sessões e calendário','Seu histórico.')}
-      ${recentMuay&&!freeForMuay?'<section class="card free-after-muay"><strong>Fez abdominais ou outros exercícios depois do Muay?</strong>'+
-        '<p class="small muted">Registre um treino livre sem marcar sua ficha principal como concluída.</p>'+
-        '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':''}
-      ${sessions.length?'<section class="history-share-quick"><div><strong>Sua última conquista</strong><p class="small muted">Transforme o treino salvo em uma figurinha para sua foto no Instagram.</p></div><button type="button" class="secondary" data-action="share-open" data-id="'+esc(sessions[0].id)+'">Compartilhar conquista</button></section>':''}
+    return `${headline('Sessões e calendário','Histórico de treinos.')}
+      ${recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
       <div class="history-filters" role="group" aria-label="Filtrar sessões por modalidade">
         ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
       </div>
@@ -2335,12 +3054,13 @@
       ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
       ${shown.length?shown.map(session=>{
         const cardio=CARDIO.summarize(session.cardio);
-        const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&E.workSets(en).length)&&session.kneeNextDay==null;
+        const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&entryHasConfirmedWork(en,session))&&session.kneeNextDay==null;
         const canAssess=Date.now()-new Date(session.timestamp).getTime()>=86400000;
         const kneePrompt=needsDay&&canAssess;
         const count=session.entries.length;
         const cardioOnly=CARDIO.isStandalone(session);
-        return `<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
+        const latest=session.id===sessions[0]?.id;
+        return `${latest?'<div class="history-record-wrap">':''}<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
           <summary class="history-summary">
             <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
               <strong>${esc(planFor(session.planId).title)}</strong>
@@ -2349,12 +3069,14 @@
           </summary>
           <div class="history-content">
             <div class="history-record-actions" role="group" aria-label="Ações deste treino">
-              <button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>
-              <button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>
+              ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
+              ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
               <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
             </div>
             <ul class="mini-list">${session.entries.map(en=>{
-              const ex=exerciseFor(en.id),top=E.topSet(en);
+              const ex=exerciseFor(en.id);
+              if(hasSideSeries(en))return renderSavedSideEntry(en,ex,session);
+              const top=E.topSet(en);
               return `<li><div class="history-exercise"><strong>${esc(ex?.name||en.id)}</strong><br>
                 <span>${E.workSets(en).length} séries efetivas${en.pain!=null?' · joelho '+en.pain+'/5+':''}</span>
                 <details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>
@@ -2371,7 +3093,7 @@
                 <div style="display:flex;align-items:end"><button class="secondary full" data-action="save-knee" data-id="${esc(session.id)}">Salvar</button></div></div></div>`:
               `<p class="small muted mt-12">Amanhã, informe como ficou o joelho antes de progredir cargas de pernas.</p>`):
               session.kneeNextDay!=null?`<p class="small muted mt-12">Joelho no dia seguinte: ${session.kneeNextDay}/5+</p>`:''}
-          </div></details>`;
+          </div></details>${latest?'<div class="history-share-quick"><button type="button" class="button-inline history-share-action" data-action="share-open" data-id="'+esc(session.id)+'" aria-label="Compartilhar conquista desta sessão">Compartilhar conquista</button></div></div>':''}`;
       }).join(''):`<div class="empty">Nenhum treino de musculação registrado ainda.</div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
@@ -2427,32 +3149,32 @@
       const previous=state;
       state=result.next;
       if(!validState(state)||!save()){state=previous;throw new Error('Falha de armazenamento. Histórico anterior preservado.');}
-      ui.tab='settings';render();
+      ui.tab='settings';render();openSettingsSection('[data-settings-fold="health"]');
       notify('Histórico Samsung Health importado. '+summary);
     }catch(err){notify('Importação não concluída: '+err.message);}
     finally{const input=document.getElementById('import-health-file');if(input)input.value='';}
   }
   function renderSettings() {
     return `${headline('Preferências','Seus ajustes.','Dados no próprio aparelho. Sem login, mensalidade ou envio para servidores.')}
-      <button class="secondary full mb-8" data-action="nutrition-goals">Perfil e metas de alimentação · altura e idade</button>
-      ${renderReminderPreferences()}
-      ${renderDailyRoutineSettings()}
-      <form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
+      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences())}
+      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings())}
+      ${settingsFold('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
-      <p class="small muted">Peso atual: <strong>${fmt(PLANNER.latestWeight(state,today())?.weight||state.settings.startWeight)} kg</strong>, calculado pela última pesagem. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
-      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.startWeight}" required /></div>
-      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${state.settings.targetWeight}" required /></div></div>
-      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${state.settings.goalDate}" required /></div><p class="small muted">Prazo desejado, não garantia de resultado. Nenhuma mudança de calorias é aplicada automaticamente.</p>
+      <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
+      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
+      <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
+      <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
-      <section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}</section>
-      <section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
-      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importe um arquivo de transcrição dos seus registros. Os totais mensais ficam separados dos dias observados. Importação local, sem substituir treinos, refeições ou pesagens existentes.</p>
+      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`)}
+      ${settingsFold('health','Conexões de saúde',`<section class="card"><h2 class="section-title">Samsung Health · histórico importado</h2>${renderHealthSummary()}
+      <button class="secondary full mt-12" data-action="import-health">Importar histórico do Samsung Health (JSON)</button><p class="small muted">Importação local. Registros existentes têm prioridade; totais mensais permanecem separados dos dias observados.</p></section>${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}`)}
+      ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
       <button class="primary full mt-12" data-action="export-ai">Exportar todos os dados para IA (JSON)</button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary" data-action="export-json">Baixar backup JSON</button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary" data-action="import-json">Importar ou mesclar backup</button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Exporte seu histórico atual antes de qualquer migração.</p></section>
+        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true)}
       ${window.ForjaEvidence?.renderLibrary()||''}
-      <section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      ${settingsFold('about','Sobre as sugestões e segurança',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
-      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>
+      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`)}
       <p class="small muted">FORJA · MVP 1.0 · Funciona offline depois do primeiro acesso seguro (HTTPS). Código aberto e armazenamento local.</p>`;
   }
   function collectDraft(event) {
@@ -2474,6 +3196,7 @@
       const row=ui.draft.entries[el.dataset.ex]?.sets[Number(el.dataset.index)];
       if(row) {
         row[el.dataset.field]=el.value;
+        if(!FREE.isEditor(ui.draft)&&ui.draft.entries[el.dataset.ex])ui.focusedExercise=el.dataset.ex;
         persistDraft();
         refreshReview();
         updateSetComparison(el.dataset.ex, Number(el.dataset.index));
@@ -2496,16 +3219,21 @@
       }
     }
   }
-  function setWeight(form) {
+  // Shared persistence transaction; the calling surface owns rendering and feedback.
+  function commitWeight(form) {
     const data=new FormData(form), n=E.cleanNumber(data.get('weight')), day=String(data.get('date'));
     if(n===null || n<30 || n>350 || !PLANNER.dateOK(day) || day>today())
-      return notify('Informe um peso válido e data não futura.');
+      return {error:'Informe um peso válido e data não futura.'};
     // A single logged weight drives evolution, goal planning and the nutrition
     // calculation profile. Start and target weights stay unchanged.
     const previousWeights=copy(state.weights);
     const previousProfile=state.nutrition?.settings?.profile?copy(state.nutrition.settings.profile):null;
     const existing=state.weights.find(w=>w.date===day);
-    if(existing) {existing.weight=n;existing.initial=false;}
+    if(existing) {
+      if(existing.source==='health-connect'&&!confirm('Substituir a pesagem sincronizada desta data por uma pesagem manual?'))return {error:'Pesagem anterior preservada.'};
+      existing.weight=n;existing.initial=false;
+      if(existing.source==='health-connect'){existing.source='manual';delete existing.origin;delete existing.recordId;delete existing.measuredAt;delete existing.syncedAt;}
+    }
     else state.weights.push({id:`weight-${Date.now()}`,date:day,weight:n});
     const latest=PLANNER.latestWeight(state,today());
     if(latest&&!latest.reference&&state.nutrition?.settings?.profile)
@@ -2513,17 +3241,74 @@
     if(!save()){
       state.weights=previousWeights;
       if(previousProfile)state.nutrition.settings.profile=previousProfile;
-      return notify('Não foi possível salvar a pesagem. O histórico anterior foi preservado.');
+      return {error:'Não foi possível salvar a pesagem. O histórico anterior foi preservado.'};
     }
+    return {latest};
+  }
+  // Commit only the fields owned by this read; never rebuild training/nutrition
+  // archives or update an accepted calorie target.
+  function commitHealthMetricBatch(batch){
+    if(loadFailure)return {error:'Histórico protegido.'};
+    const result=HEALTH.applyMetricBatch(state,batch,today());
+    if(result.error)return result;
+    const previous={weights:state.weights,healthReadings:state.healthReadings,profile:state.nutrition?.settings?.profile};
+    const changedWeight=JSON.stringify(previous.weights)!==JSON.stringify(result.weights);
+    const changedReadings=JSON.stringify(previous.healthReadings||[])!==JSON.stringify(result.healthReadings);
+    if(!changedWeight&&!changedReadings)return result;
+    state.weights=result.weights;state.healthReadings=result.healthReadings;
+    const latest=PLANNER.latestWeight(state,today());
+    if(changedWeight&&latest&&!latest.reference&&previous.profile)
+      state.nutrition.settings.profile={...previous.profile,weightKg:latest.weight};
+    if(!validState(state)||!save()){
+      state.weights=previous.weights;
+      if(previous.healthReadings===undefined)delete state.healthReadings;else state.healthReadings=previous.healthReadings;
+      if(previous.profile)state.nutrition.settings.profile=previous.profile;
+      return {error:'Não foi possível salvar as leituras. O histórico foi preservado.'};
+    }
+    // The native bridge calls this after a successful import; refresh only the
+    // read-only explorer, never the weight or measurement editor in progress.
+    if(!ui.bodyExploreDate&&!ui.bodyExploreSimOpen&&document.getElementById('body-explorer')&&!document.activeElement?.matches('#body-explore-date'))refreshBodyExplorer();
+    return result;
+  }
+  const sleepDuration=minutes=>Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'min';
+  function sleepLabel(row){
+    const summary=HEALTH.sleepSummary(row);
+    if(!summary)return 'Sem registro';
+    return summary.sleepMinutes===null?sleepDuration(summary.sessionMinutes)+' de sessão (estágios incompletos)':sleepDuration(summary.sleepMinutes)+' de sono';
+  }
+  function renderSleepContext(){
+    const last=HEALTH.metricHistory(state,'sleep',today())[0];
+    return last?'<small class="health-sleep-context">Sono · '+dateBR(last.date)+' · '+esc(sleepLabel(last))+'</small>':'';
+  }
+  const metricLabels={bodyFat:'Gordura corporal',basal:'Metabolismo basal informado',sleep:'Sono · sessão principal'};
+  function renderHealthReadings(){
+    const groups=['bodyFat','basal','sleep'].map(kind=>[kind,HEALTH.metricHistory(state,kind,today())]);
+    if(!groups.some(([,rows])=>rows.length)&&!window.ForjaHealthMetrics)return '';
+    const measure=r=>r.kind==='sleep'?sleepLabel(r):fmt(r.value)+(r.kind==='bodyFat'?' %':' kcal/dia');
+    return '<section class="card health-readings-card" aria-labelledby="health-readings-title"><h2 class="section-title" id="health-readings-title">Composição corporal e sono</h2>'+
+      '<p class="small muted">Leituras independentes do Health Connect. Não completamos campos ausentes da bioimpedância nem alteramos metas ou treino com base apenas no sono.</p>'+
+      groups.map(([kind,rows])=>{
+        const last=rows[0],s=kind==='sleep'&&last?HEALTH.sleepSummary(last):null;
+        const stageParts=s&&s.hasStages?[['Leve',s.lightMinutes],['Profundo',s.deepMinutes],['REM',s.remMinutes],['Acordado',s.awakeMinutes],['Sem classificação',s.unstagedMinutes]].filter(([,minutes])=>minutes>0):[];
+        const stages=stageParts.length?'<p class="small">'+stageParts.map(([name,minutes])=>name+': '+minutes+' min').join(' · ')+'</p>':'';
+        return '<details class="health-reading-group"><summary><span>'+esc(metricLabels[kind])+'</span><strong>'+(last?esc(measure(last)):'Sem leitura')+'</strong></summary>'+
+          (last?'<p class="small muted">'+dateBR(last.date)+' · '+esc(last.origin)+'</p>'+stages+
+            '<div class="health-reading-history">'+rows.slice(0,28).map(row=>'<div class="row-between"><span>'+dateBR(row.date)+'</span><strong>'+esc(measure(row))+'</strong></div>').join('')+'</div>':'<p class="small muted">Não há dados disponíveis deste tipo.</p>')+'</details>';
+      }).join('')+'</section>';
+  }
+  function setWeight(form){
+    const result=commitWeight(form);if(result.error)return notify(result.error);
     render();notify('Peso atual atualizado na evolução, objetivo e perfil nutricional. A meta alimentar permanece igual.');
   }
   function setGoal(form) {
-    const data=new FormData(form), start=E.cleanNumber(data.get('startWeight')),goal=E.cleanNumber(data.get('targetWeight'));
-    const deadline=String(data.get('goalDate')),mode=String(data.get('goalMode')||'weight');
-    if(start===null||goal===null||start<30||start>350||goal<30||goal>350||!PLANNER.dateOK(deadline)||!(mode in PLANNER.MODES))
+    const data=new FormData(form),rawStart=String(data.get('startWeight')??'').trim(),rawGoal=String(data.get('targetWeight')??'').trim();
+    const start=E.cleanNumber(rawStart),goal=E.cleanNumber(rawGoal);
+    const deadline=String(data.get('goalDate')||'')||null,mode=String(data.get('goalMode')||'weight');
+    const validOptional=(raw,n)=>raw===''?n===null:n!==null&&n>=30&&n<=350;
+    if(!validOptional(rawStart,start)||!validOptional(rawGoal,goal)||(deadline!==null&&!PLANNER.dateOK(deadline))||!Object.hasOwn(PLANNER.MODES,mode))
       return notify('Confira pesos, modalidade e data-alvo.');
-    if(mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
-    if(mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='fat_loss'&&goal>=start)return notify('Para perda de gordura, escolha um peso-alvo menor ou use recomposição.');
+    if(start!==null&&goal!==null&&mode==='muscle_gain'&&goal<=start)return notify('Para ganho de massa, escolha um peso-alvo maior ou use recomposição.');
     const old=copy(state.settings);
     Object.assign(state.settings,{startWeight:start,targetWeight:goal,goalDate:deadline,goalMode:mode});
     if(!save()){state.settings=old;return notify('Não foi possível salvar. Sua meta anterior permanece.');}
@@ -2558,6 +3343,21 @@
     notify(message);
   }
   function finishWorkout() {
+    const hasSide=Object.values(ui.draft?.entries||{}).some(hasSideSeries);
+    let sideReview=null, discardConfirmed=false;
+    if(hasSide){
+      if(!uniStorage||!uniWorkoutUI)return notify('O salvamento por lado requer a trava exclusiva ativa.');
+      if(uniWorkoutUI.hasUnsavedInput())return notify('Confirme ou limpe os valores ainda em edição no editor unilateral antes de finalizar.');
+      sideReview=uniWorkoutUI.review(false);
+      if(!sideReview.ok){
+        if(['review_pending_values','pending_values','unconfirmed_values'].includes(sideReview.error)){
+          if(!confirm('Há valores pendentes sem confirmação em um exercício por lado. Deseja descartar os valores não confirmados e salvar somente os lados confirmados?'))return;
+          discardConfirmed=true;
+          sideReview=uniWorkoutUI.review(true);
+        }
+        if(!sideReview.ok)return notify('Confira os exercícios unilaterais antes de finalizar ('+sideReview.error+').');
+      }
+    }
     const cardio=CARDIO.parse(ui.draft?.cardio);
     if(!cardio.ok){
       if(ui.focusedMode&&!FREE.isEditor(ui.draft))openFocusedCardio();
@@ -2573,6 +3373,11 @@
     for (const raw of Object.values(ui.draft.entries)) {
       const ex=editExerciseFor(raw.id), sets=[];
       if(!ex)return notify('Um exercício foi retirado do catálogo. Reabra o registro antes de salvar.');
+      if(hasSideSeries(raw)){
+        const fin=sideReview?.entries?.find(e=>e.id===raw.id);
+        if(fin)result.push(fin);
+        continue;
+      }
       const originalEntry=editing?original.entries.find(row=>row.id===raw.id):null;
       if(originalEntry&&JSON.stringify(originalEntry)===JSON.stringify(raw)){result.push(copy(originalEntry));continue;}
       for (const row of raw.sets) {
@@ -2611,18 +3416,34 @@
     }
     const now=new Date();
     const linked=free?state.muay.sessions.find(row=>row.id===ui.draft.afterMuayId&&row.day===sessionDay):null;
-    state.sessions.push({id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
+    const newSession={id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
       timestamp:now.toISOString(),day:sessionDay,entries:result,kneeNextDay:null,
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
+      ...(ui.draft.adjustedIds?{adjustedIds:ui.draft.adjustedIds}:{}),
       plannedIds:free?[]:[...ui.draft.plannedIds],skipped:free?[]:F.skippedForSave(ui.draft,result),
       energy:ui.draft.energy,notes:ui.draft.notes.trim().slice(0,1000),
-      ...(cardio.entries.length?{cardio:cardio.entries}:{})});
-    if (!save()) {
-      state.sessions.pop();
-      return notify('Não foi possível salvar o histórico. O rascunho foi mantido; não feche esta página.');
+      ...(cardio.entries.length?{cardio:cardio.entries}:{})};
+    if(hasSide||state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para finalizar treino v2.');
+      const snap=ensureUniSnap();
+      if(!snap.ok)return notify('Não foi possível validar o rascunho para finalização ('+snap.error+').');
+      const prep=uniStorageAPI.prepareEntries(snap.draft,snap.state,discardConfirmed);
+      if(!prep.ok)return prep.exerciseId?showWorkoutIssue(prep.exerciseId,'Confira os registros e a dor no joelho ('+prep.error+').'):notify('Confira o treino antes de finalizar ('+prep.error+').');
+      const canonicalSession={...newSession,entries:prep.entries,skipped:free?[]:F.skippedForSave(ui.draft,prep.entries)};
+      const fin=uniStorage.finish(snap.raw,canonicalSession,discardConfirmed);
+      if(!fin.ok)return notify('Não foi possível salvar o histórico ('+fin.error+'). O rascunho foi mantido.');
+      state=uniStorage.snapshot().state;
+      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
+    }else{
+      state.sessions.push(newSession);
+      if (!save()) {
+        state.sessions.pop();
+        return notify('Não foi possível salvar o histórico. O rascunho foi mantido; não feche esta página.');
+      }
+      clearDraft(true);
     }
     const discomfort=result.some(en=>en.pain!==null && en.pain>0);
-    clearDraft();ui.tab='history';ui.historyFilter='all';render();window.scrollTo(0,0);
+    ui.tab='history';ui.historyFilter='all';render();window.scrollTo(0,0);
     const skippedCount=state.sessions[state.sessions.length-1].skipped.filter(item=>item.reason==='sem-registro').length;
     notify(discomfort?'Treino salvo. Como houve desconforto no joelho, não aumente a carga.':
       free?(result.length?'Treino livre salvo. Fichas A/B/C/D inalteradas.':
@@ -2636,13 +3457,42 @@
     if(Date.now()-new Date(session.timestamp).getTime()<86400000) return notify('Registre a resposta do joelho após pelo menos 24 horas.');
     const sel=document.querySelector(`[data-after-day="${id}"]`);
     if(!sel||sel.value==='') return notify('Selecione a dor observada no dia seguinte, inclusive 0.');
+    if(state.version===2){
+      if(!uniStorage)return notify('Trava exclusiva necessária para atualizar v2.');
+      const snap=uniStorage.snapshot();
+      if(!snap.ok||!uniStorage.setKneeNextDay(snap.raw,id,Number(sel.value),Date.now(),true).ok)return notify('Não foi possível salvar a resposta do joelho.');
+      state=uniStorage.snapshot().state;render();notify('Resposta do joelho salva no histórico.');return;
+    }
     session.kneeNextDay=Number(sel.value);save();render();notify('Resposta do joelho salva no histórico.');
   }
   function download(name,content,type) {
     const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportJSON() {download(`forja-backup-${today()}.json`,JSON.stringify(state,null,2),'application/json;charset=utf-8');notify('Backup exportado. Guarde em local seguro.');}
+  function exportJSON() {
+    // Export a copy so a legacy plan is included without mutating this device.
+    let snapshot;let planIncluded=true,draftIncluded=true;
+    if(state.version===2&&uniStorage){
+      const b=uniStorage.backup();
+      snapshot=b.ok?copy(b.archive):copy(state);
+    }else{
+      snapshot=copy(state);
+      try{
+        const raw=localStorage.getItem(DRAFT_KEY);
+        const record=ui.draft?{version:1,savedAt:ui.draftSaveOk&&ui.draftSavedAt?ui.draftSavedAt:new Date().toISOString(),draft:ui.draft}:raw?JSON.parse(raw):null;
+        if(record)snapshot.strengthDraft=portableDraft(record,snapshot);
+      }catch(_){draftIncluded=false;}
+    }
+    try{
+      const raw=window.ForjaMealPresets.documentForArchive(snapshot.nutrition);
+      if(raw!==null)snapshot.nutrition.localMealPlan=raw;
+    }catch(_){planIncluded=false;}
+    download(`forja-backup-${today()}.json`,JSON.stringify(snapshot,null,2),'application/json;charset=utf-8');
+    notify((planIncluded&&draftIncluded?'Backup exportado.':'Histórico exportado com ressalvas.')+
+      (planIncluded?'':' O plano não pôde ser incluído; preserve o arquivo original.')+
+      (draftIncluded?'':' Rascunho de musculação não incluído; preserve o treino no aparelho de origem.')+
+      ' Guarde em local seguro.');
+  }
   function exportForAI(){
     // Generate a single analysis file on-device. FORJA never uploads this data.
     let strengthDraft=null;
@@ -2660,6 +3510,7 @@
         'Passos diários informados manualmente são contagens observadas de dias específicos; dias sem registro não equivalem a zero.',
         'healthMonthly contém somatórios mensais do Samsung Health, que não equivalem a séries de dados diários e não devem alimentar médias de passos de dias não observados.',
         'healthWeightReports conserva o IMC relatado pelo Samsung Health como indicador calculado, distinto de medidas de gordura corporal.',
+        'healthReadings conserva gordura corporal, taxa metabólica basal e a sessão principal de sono por data, com origem e instante de aferição separados. Ausência de estágios não significa zero sono; não usar sono isoladamente para prescrever treino.',
         'Meses parciais (complete:false) não podem ser comparados diretamente a meses completos sem ressalvas.',
         'state.dailyRoutine contém somente confirmações manuais opcionais de medicamento/suplemento; ausência não indica dose esquecida, não demonstra efeito no desempenho e não fundamenta conclusões clínicas.',
         'Sugestões de fator de atividade são heurísticas categóricas, não PAL medido e não somam calorias de exercícios.',
@@ -2671,6 +3522,10 @@
         watchBioimpedance:(state.bioimpedance||[]).length,stepDays:(state.activitySteps||[]).length,healthMonths:(state.healthMonthly||[]).length,reportedWeightDays:(state.healthWeightReports||[]).length,meals:(state.nutrition?.entries||[]).length},
       state:copy(state),strengthDraft,
     };
+    // The complete imported prescription is not part of the legacy analysis
+    // export. Only explicit backup/plan export includes the original document.
+    delete payload.state.nutrition.localMealPlan;
+    payload.interpretation.push('O documento integral do plano alimentar local foi excluído desta exportação de análise; o backup JSON inclui esse documento.');
     download('forja-todos-dados-para-ia-'+today()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
     notify('Exportação gerada no aparelho. Confira a pasta Downloads e proteja o arquivo.');
   }
@@ -2679,9 +3534,22 @@
     return `"${safe.replace(/"/g,'""')}"`;
   };
   function exportCSV() {
-    const rows=[['Data','Treino','Exercício','Série','Aquecimento','Carga (unidade indicada)','Unidade','Quantidade','Medida','RIR','Dor no joelho durante','Dor no dia seguinte']];
-    latestSessions().forEach(s=>s.entries.forEach(en=>en.sets.forEach((set,i)=>rows.push([
-      s.day,s.planId,exerciseFor(en.id)?.name||en.id,i+1,set.warmup?'sim':'não',set.load,exerciseFor(en.id)?.unit||'kg',set.reps,SETS.isTimed(en)?'segundos':'repetições',set.rir??'',en.pain??'',s.kneeNextDay??'']))));
+    const rows=[['Data','Treino','Exercício','Série','Lado','Aquecimento','Carga (unidade indicada)','Unidade','Quantidade','Medida','RIR','Dor no joelho durante','Dor no dia seguinte']];
+    latestSessions().forEach(s=>s.entries.forEach(en=>{
+      const ex=exerciseFor(en.id),name=ex?.name||en.id,unit=ex?.unit||'kg',measure=SETS.isTimed(en)?'segundos':'repetições';
+      if(hasSideSeries(en)){
+        en.sideSeries.forEach((slot,i)=>{
+          [['left','Esquerdo'],['right','Direito']].forEach(([sideKey,sideLabel])=>{
+            const side=slot[sideKey];
+            if(!side||side.status==='pending')return;
+            rows.push([s.day,s.planId,name,i+1,sideLabel,side.warmup?'sim':'não',side.load??'',unit,side.result??'',measure,side.rir??'',en.pain??'',s.kneeNextDay??'']);
+          });
+        });
+      }else{
+        en.sets.forEach((set,i)=>rows.push([
+          s.day,s.planId,name,i+1,'Bilateral',set.warmup?'sim':'não',set.load,unit,set.reps,measure,set.rir??'',en.pain??'',s.kneeNextDay??'']));
+      }
+    }));
     download(`forja-series-${today()}.csv`,'\ufeff'+rows.map(row=>row.map(csvSafe).join(';')).join('\r\n'),'text/csv;charset=utf-8');
     notify('Planilha CSV exportada.');
   }
@@ -2696,9 +3564,18 @@
     const existingDates=new Set(current.weights.map(item=>item.date));
     const existingWeightIds=new Set(current.weights.map(item=>item.id));
     const newWeights=incoming.weights.filter(item=>!existingDates.has(item.date)&&!existingWeightIds.has(item.id));
+    const mergedExercises=unionById(current.exercises,incoming.exercises);
+    const mergedPlanLib=planStoreAPI?planStoreAPI.mergePlanLibrary(current,incoming,mergedExercises):{ok:true,planLibrary:current.planLibrary??incoming.planLibrary};
+    if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
     return {
       ...incoming,...current,
-      settings:current.settings,
+      ...(incoming.weeklyAdjustments||current.weeklyAdjustments?{weeklyAdjustments:{...incoming.weeklyAdjustments,...current.weeklyAdjustments}}:{}),
+      ...(incoming.weeklyAvailability||current.weeklyAvailability?{weeklyAvailability:{...incoming.weeklyAvailability,...current.weeklyAvailability}}:{}),
+      version:Math.max(current.version||1,incoming.version||1),
+      ...(mergedPlanLib.planLibrary!==undefined?{planLibrary:mergedPlanLib.planLibrary}:{}),
+      settings:current.settings.goalMode===undefined&&current.settings.startWeight===null&&current.settings.targetWeight===null&&current.settings.goalDate===null?
+        {...current.settings,startWeight:incoming.settings.startWeight,targetWeight:incoming.settings.targetWeight,goalDate:incoming.settings.goalDate,
+          ...(incoming.settings.goalMode!==undefined?{goalMode:incoming.settings.goalMode}:{})}:current.settings,
       referenceDefaultsVersion:Math.max(current.referenceDefaultsVersion||0,incoming.referenceDefaultsVersion||0),
       abdomenDefaultsVersion:Math.max(current.abdomenDefaultsVersion||0,incoming.abdomenDefaultsVersion||0),
       plankDefaultsVersion:Math.max(current.plankDefaultsVersion||0,incoming.plankDefaultsVersion||0),
@@ -2711,6 +3588,7 @@
       activitySteps:ACT.mergeSteps(current.activitySteps,incoming.activitySteps),
       healthMonthly:HEALTH.mergeMonthly(current.healthMonthly,incoming.healthMonthly),
       healthWeightReports:HEALTH.mergeWeightReports(current.healthWeightReports,incoming.healthWeightReports),
+      healthReadings:HEALTH.mergeMetrics(current.healthReadings,incoming.healthReadings),
       reminderPrefs:current.reminderPrefs||incoming.reminderPrefs||{enabled:true,items:{}},
       dailyRoutine:ROUTINE.merge(current.dailyRoutine,incoming.dailyRoutine),
       nutrition:NUTRITION.merge(current.nutrition,incoming.nutrition),
@@ -2721,11 +3599,16 @@
     };
   }
   async function importJSON(file) {
+    // Clear the picker on completion, including cancellation or failure.
+    const input=document.getElementById('import-file');
     if(!file)return;
-    if(file.size>5*1024*1024)return notify('Arquivo muito grande (limite de 5 MB).');
+    if(file.size>5*1024*1024){if(input)input.value='';return notify('Arquivo muito grande (limite de 5 MB).');}
     try{
       const parsed=JSON.parse(await file.text());
       if(!validState(parsed))throw new Error('Estrutura incompatível');
+      const incomingWithDraft=copy(parsed);
+      const incomingDraft=Object.hasOwn(parsed,'strengthDraft')?portableDraft(parsed.strengthDraft,parsed):null;
+      delete parsed.strengthDraft; // envelope field, not part of the primary archive
       M.ensureArchive(parsed);
       NUTRITION.ensureArchive(parsed);
       if(!M.validArchive(parsed.muay))throw new Error('Histórico de Muay Thai inválido');
@@ -2735,29 +3618,59 @@
       const existing=state.sessions.length+state.muay.sessions.length+
         state.weights.filter(item=>!item.initial).length+(state.bodyMeasurements||[]).length+
         (state.nutrition?.entries||[]).length+(state.nutrition?.foods||[]).length+
-        (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length;
-      const hasCurrent=existing>0||Boolean(ui.draft)||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||(state.nutrition.settings.targets||[]).length>0;
+        (state.nutrition?.mealTemplates||[]).length+(state.bioimpedance||[]).length+(state.activitySteps||[]).length+(state.healthMonthly||[]).length+(state.healthWeightReports||[]).length+(state.healthReadings||[]).length;
+      // First-run defaults are not saved user records. They must not win over
+      // a complete backup. Conversely, a persisted archive with only preferences
+      // still deserves protection, even without a single recorded session.
+      const persisted=localStorage.getItem(KEY)!==null;
+      const hasLocalDraft=Boolean(ui.draft)||localStorage.getItem(DRAFT_KEY)!==null;
+      const hasCurrent=persisted||existing>0||hasLocalDraft||Boolean(state.muay.draft)||Boolean(state.nutrition.draft)||Boolean(state.nutrition.settings.profile)||state.nutrition.localMealPlan!==undefined;
       const action=hasCurrent?'mesclados aos atuais (sem substituir registros de mesmo ID)':
         'carregados neste aparelho';
       const counts=parsed.sessions.length+' musculação, '+parsed.muay.sessions.length+
         ' Muay Thai, '+parsed.weights.length+' pesagem(ns) e '+
-        (parsed.bodyMeasurements||[]).length+' medição(ões) corporais';
+        (parsed.bodyMeasurements||[]).length+' medição(ões) corporais e '+(parsed.healthReadings||[]).length+' leitura(s) de saúde';
       if(!confirm('Importar '+counts+'? Os registros serão '+action+'. '+
+        (parsed.nutrition.localMealPlan!==undefined?'O backup contém um plano alimentar. '+(state.nutrition.localMealPlan!==undefined?'O plano local atual será mantido. ':'O plano do backup será restaurado. '):'')+
+        (incomingDraft?(hasLocalDraft?'O rascunho deste aparelho será mantido. ':'O backup contém um rascunho de musculação; será restaurado se compatível. '):'')+
         'A FORJA preserva as informações legadas sem completar dados antigos. '+
         'Se houver treinos novos no aparelho, recomendamos exportar um backup antes.'))return;
-      const oldState=state;
-      state=hasCurrent?mergeImportedHistory(state,parsed):parsed;
-      DATA.ensureAbdomen(state);
-      DATA.ensurePlank(state);
-      DATA.ensureUpperBalance(state);
-      if(!validState(state)||!M.validArchive(state.muay)){state=oldState;throw new Error('Falha ao validar estado mesclado.');}
+      // Prepare and validate an isolated candidate before changing live state.
+      // Merge helpers can retain nested references, so clone the candidate before
+      // migrations. Failure cannot mutate the currently loaded records.
+      const mergedEx=[...state.exercises,...parsed.exercises.filter(e=>!state.exercises.some(x=>x.id===e.id))];
+      if(hasCurrent&&(parsed.weeklyAvailability||state.weeklyAvailability)){
+        const merged=window.ForjaWeeklyPlanner.mergeAvailability(state.weeklyAvailability,parsed.weeklyAvailability);
+        if(!merged)throw new Error('Disponibilidade semanal inválida.');
+        if(merged.conflict&&!confirm('Há semanas com dias diferentes no backup. Manter os dias deste aparelho e importar as demais semanas?'))return;
+      }
+      const libMerge=hasCurrent&&planStoreAPI?planStoreAPI.mergePlanLibrary(state,parsed,mergedEx):null;
+      if(libMerge&&!libMerge.ok)throw new Error('Biblioteca de fichas incompatível.');
+      if(libMerge?.conflict && !confirm('O backup contém uma configuração diferente de fichas habitual/temporária. Manter a configuração atual deste aparelho e importar os demais registros?'))return;
+      if((state.version===2||parsed.version===2||incomingDraft?.version===2)&&uniStorage){
+        const snap=ensureUniSnap();
+        if(!snap.ok)throw new Error('Arquivo local não pronto para mesclagem ('+snap.error+').');
+        const res=uniStorage.mergeBackup(snap.raw,incomingWithDraft,true);
+        if(!res.ok)throw new Error('Mesclagem recusada ('+res.error+').');
+        const after=uniStorage.snapshot();
+        state=after.state;
+        ui.draft=after.draft?.draft||null;ui.draftSavedAt=after.draft?.savedAt||null;ui.draftSaveOk=Boolean(after.draft);ui.recovered=Boolean(after.draft);
+        muayMode=false;ui.editor=null;ui.tab='home';render();
+        return notify('Backup mesclado com segurança (versão '+state.version+').');
+      }
+      const next=hasCurrent?copy(mergeImportedHistory(state,parsed)):parsed;
+      DATA.ensureAbdomen(next);
+      DATA.ensurePlank(next);
+      DATA.ensureUpperBalance(next);
+      if(!validState(next)||!M.validArchive(next.muay))throw new Error('Falha ao validar estado mesclado.');
+      const oldState=state;state=next;
       if(!save()){state=oldState;return notify('Importação não concluída. Seu histórico anterior foi mantido.');}
-      if(!hasCurrent)clearDraft();
+      const draftResult=restorePortableDraft(incomingDraft);
       muayMode=false;ui.editor=null;ui.tab='home';render();
-      notify(hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.');
+      notify((hasCurrent?'Backup mesclado. Dados anteriores preservados.':'Backup importado com sucesso.')+draftResult);
     }catch(err){console.warn('Importação não concluída',err);
       notify('Não foi possível importar: verifique o backup FORJA e os registros informados.');}
-    document.getElementById('import-file').value='';
+    finally{if(input)input.value='';}
   }
   function commitSessionCatalogChoice(id){
     const mode=catalogContext();
@@ -2805,6 +3718,10 @@
       }
       return;
     }
+    if(['accept-weekly','decline-weekly','undo-weekly'].includes(action))return decideWeekly(btn);
+    if(action==='preview-availability')return previewAvailability(btn);
+    if(action==='save-availability')return saveAvailability(btn);
+    if(action==='plan-move')return movePlanRow(btn);
     if(action==='balance-review'){
       ui.tab='progress';ui.evolutionView='training';ui.evolutionVolumeDays=30;
       render();document.querySelector('.muscle-map-card')?.scrollIntoView({block:'start'});return;
@@ -2842,7 +3759,17 @@
       refreshMuscleMap();return;
     }
     if(action==='muscle-region'){
+      if(btn.closest('.catalog-body-drawer')){
+        const rid=btn.dataset.muscle;
+        ui.catalogMuscle=ui.catalogMuscle===rid?null:rid;
+        ui.catalogLimit=12;render();return;
+      }
       selectMuscleRegion(btn.dataset.muscle,btn,{reveal:event?.type==='click'&&event.detail>0});return;
+    }
+    if(action==='muscle-open-catalog'){
+      ui.tab='catalog';ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;
+      ui.catalogGroup='all';ui.catalogMuscle=btn.dataset.muscle||null;ui.catalogMuscleOpen=false;ui.catalogLimit=12;
+      render();window.scrollTo(0,0);return;
     }
     if(action==='muscle-map-return'){
       const card=btn.closest('.muscle-map-card');
@@ -2876,25 +3803,43 @@
         const note=ANATOMY.legendNote(id,view,label.dataset.anatomyLocation);
         label.textContent=note;label.hidden=!note;
       });
-      const thumb=host?.querySelector('.ex-anatomy-thumb');
+      const thumb=host?.querySelector('.ex-anatomy-thumb')||host?.closest('.full-exercise-fold')?.querySelector(':scope > summary .ex-anatomy-thumb');
       if(thumb)thumb.innerHTML=ANATOMY.figure(id,true,view);
       return;
     }
     if(action==='routine-confirm'||action==='routine-hide'||action==='routine-show'||action==='routine-manage'||action==='routine-enable'){
       handleDailyRoutineAction(btn);return;
     }
-    if(action==='reminder-manage'){ui.tab='settings';render();document.querySelector('.reminder-settings')?.scrollIntoView({block:'start'});return;}
+    if(action==='reminder-manage'){ui.tab='settings';render();openSettingsSection('.reminder-settings');return;}
     if(action==='reminder-open'||action==='reminder-snooze'||action==='reminder-dismiss'||action==='reminder-toggle'){
       handleReminderAction(btn);return;
     }
-    if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);document.getElementById('goal-form')?.scrollIntoView({block:'start'});return;}
+    if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);openSettingsSection('#goal-form');return;}
     if(action==='nutrition-close-day'){diary.openClosing();return;}
     if(action==='nutrition-close-dismiss'){diary.dismissClosing();render();return;}
-    if(action==='nutrition-open'||action==='nutrition-goals'){
+    if(action==='nutrition-goals'){diary.goals();return;}
+    if(action==='nutrition-open'){
       if(btn.dataset.homeToday==='true')diary.selectToday();
-      ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);
-      if(action==='nutrition-goals')diary.goals();return;
+      ui.tab='nutrition';ui.editor=null;render();window.scrollTo(0,0);return;
     }
+    if(action==='steps-edit'||action==='steps-remove'){
+      const date=btn.dataset.date,rows=state.activitySteps||[];
+      if(!rows.some(row=>row.date===date))return;
+      if(action==='steps-remove'){
+        if(!confirm('Excluir a contagem de passos de '+dateBR(date)+'?'))return;
+        if(!commitActivitySteps(rows.filter(row=>row.date!==date)))return notify('Não foi possível excluir. Registros anteriores preservados.');
+        const scroll=window.scrollY;render();document.querySelector('#progress-steps-editor')?.setAttribute('open','');window.scrollTo(0,scroll);
+        notify('Registro de passos excluído.');return;
+      }
+      const form=document.querySelector('#progress-steps-editor #home-steps-form');
+      if(form){form.closest('details').open=true;form.querySelector('.home-steps-advanced').open=true;
+        form.elements.namedItem('date').value=date;NUI.updateStepForm(form,rows,date);
+        form.elements.namedItem('steps').focus({preventScroll:true});form.scrollIntoView({block:'nearest'});}
+      return;
+    }
+    if(action==='home-meal-open'){diary.openTodayMeal(btn.dataset.meal);return;}
+    if(action==='home-meal-resume'){diary.resumeDraft();return;}
+    if(action==='home-weight-open'){openProgress('weight',{weightEditor:true});return;}
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }
@@ -2902,6 +3847,14 @@
       if(!['all','strength','muay'].includes(btn.dataset.kind))return;
       ui.historyFilter=btn.dataset.kind;
       render();document.querySelector('.history-filter[aria-pressed="true"]')?.focus({preventScroll:true});return;
+    }
+    if(action==='history-review'){
+      ui.tab='history';ui.editor=null;ui.historyFilter='strength';muayMode=false;
+      const sessions=latestSessions(),byId=new Map();
+      for(const s of sessions)byId.set(s.id,(byId.get(s.id)||0)+1);
+      const index=sessions.findIndex(s=>E.sessionActivity(s).sideReviewRequired||(byId.get(s.id)>1&&s.entries.some(hasSideSeries)));
+      if(index>=0)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
+      render();window.scrollTo(0,0);return;
     }
     if(action==='history-knee'){
       ui.tab='history';ui.editor=null;ui.historyFilter='strength';
@@ -2912,7 +3865,7 @@
     }
     if(action==='history-data'){
       ui.tab='settings';ui.editor=null;render();
-      document.getElementById('settings-data')?.scrollIntoView({block:'start'});
+      openSettingsSection('#settings-data');
       document.getElementById('settings-data-title')?.focus({preventScroll:true});return;
     }
     if(action==='history-more'){
@@ -2961,7 +3914,17 @@
       btn.textContent=ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos';btn.setAttribute('aria-pressed',String(ui.fullWorkoutExpanded));return;
     }
     if(action==='rest-toggle'){toggleRestTimer();return;}
-    if(action==='focus-toggle'){if(!ui.draft)return;ui.focusedMode=!ui.focusedMode;render();window.scrollTo(0,0);return;}
+    if(action==='focus-toggle'){
+      if(!ui.draft)return;
+      ui.focusedMode=!ui.focusedMode;
+      if(!ui.focusedMode&&ui.focusedExercise)ui.fullExerciseOpen[ui.focusedExercise]=true;
+      render();const scroll=document.querySelector('.t1-session-scroll');if(scroll)scroll.scrollTop=0;
+      if(!ui.focusedMode&&ui.focusedExercise){
+        const target=[...document.querySelectorAll('[data-full-exercise]')].find(node=>node.dataset.fullExercise===ui.focusedExercise);
+        target?.scrollIntoView({block:'nearest'});
+      }
+      document.querySelector('[data-action="focus-toggle"]')?.focus({preventScroll:true});return;
+    }
     if(action==='focus-select' || action==='focus-next' || action==='focus-prev'){
       if(!ui.draft)return;
       const ids=Object.keys(ui.draft.entries);
@@ -2970,20 +3933,6 @@
       const id=action==='focus-select'?btn.dataset.ex:ids[i+(action==='focus-next'?1:-1)];
       if(!id||!ui.draft.entries[id])return;
       ui.focusedExercise=id;render();document.querySelector('.workout-focus-bar')?.scrollIntoView({block:'start'});return;
-    }
-    if(action==='quick-rir'){
-      const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),n=Number(btn.dataset.rir);
-      if(!en||!en.sets[i]||![0,1,2,3].includes(n))return;
-      const old=en.sets[i].rir;en.sets[i].rir=String(n);
-      if(!persistDraft()){en.sets[i].rir=old;return notify('Não foi possível salvar o RIR.');}
-      const input=document.querySelector('[data-field="rir"][data-ex="'+en.id+'"][data-index="'+i+'"]');
-      if(input)input.value=String(n);
-      const row=btn.closest('.quick-rir');
-      if(row)row.querySelectorAll('[data-action="quick-rir"]').forEach(el=>{
-        const active=el.dataset.rir===String(n);
-        el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active));
-      });
-      refreshReview();return;
     }
     if(action==='quick-set-confirm'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
@@ -3016,6 +3965,7 @@
     if(action==='quick-previous' || action==='quick-current'){
       if(!ui.draft)return;
       const en=ui.draft.entries[btn.dataset.ex];if(!en)return;
+      if(hasSideSeries(en)||(action==='quick-previous'&&E.hasSideHistory(state.sessions,en.id)))return notify('Consulte o histórico por lado antes de copiar cargas.');
       const prev=history(en.id)[0]?.entry?.sets||[];
       let copied=0;
       const original=copy(en.sets);
@@ -3029,7 +3979,68 @@
       if(ui.focusedMode)document.querySelector('.focus-exercise-tools > summary')?.focus({preventScroll:true});
       notify(copied+' carga(s) preparadas. Registre repetições e RIR após executar.');return;
     }
+    if(action==='body-explore-history'){
+      const day=btn.dataset.date;
+      if(!BODY.evaluationDates(state,today()).includes(day))return;
+      ui.bodyExploreDate=day===today()?null:day;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('#body-explore-date');
+      document.getElementById('body-explorer')?.scrollIntoView({block:'start'});return;
+    }
+    if(action==='body-explore-sim'||action==='body-explore-sim-reset'){
+      if(ui.bodyExploreDate||!['measures','composition'].includes(ui.bodyExploreMode))return;
+      ui.bodyExploreSimulation={};
+      if(action==='body-explore-sim')ui.bodyExploreSimOpen=!ui.bodyExploreSimOpen;
+      refreshBodyExplorer('[data-action="'+action+'"]');return;
+    }
+    if(action==='body-explore-mode'){
+      const mode=btn.dataset.mode;
+      if(!['measures','composition','compare'].includes(mode))return;
+      ui.bodyExploreMode=mode;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('[data-action="body-explore-mode"][data-mode="'+mode+'"]');return;
+    }
+    if(action==='body-explore-view'){
+      const view=btn.dataset.view;if(!['front','back'].includes(view))return;
+      ui.bodyExploreView=view;
+      refreshBodyExplorer('[data-action="body-explore-view"][data-view="'+view+'"]');return;
+    }
+    if(action==='body-explore-kind'){
+      const kind=btn.dataset.kind;if(!['measures','composition'].includes(kind))return;
+      ui.bodyExploreCompareKind=kind;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      refreshBodyExplorer('[data-action="body-explore-kind"][data-kind="'+kind+'"]');return;
+    }
+    if(action==='body-explore-select'){
+      const field=btn.dataset.field;
+      if(BODY.FIELDS.some(f=>f.id===field))ui.bodyExploreSelected=field;
+      else if(BODY.COMPOSITION_FIELDS.some(f=>f.id===field))ui.bodyExploreCompSelected=field;
+      else return;
+      refreshBodyExplorer('[data-action="body-explore-select"][data-field="'+field+'"]');return;
+    }
+    if(action==='body-explore-period'){
+      const days=Number(btn.dataset.days);if(![7,30,90].includes(days))return;
+      ui.evolutionPeriods.body=days;
+      document.querySelectorAll('#body-explorer [data-body-disclosure]').forEach(d=>{ui.bodyExploreDisclosures[d.dataset.bodyDisclosure]=d.open;});
+      const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+      document.querySelector('[data-action="body-explore-period"][data-days="'+days+'"]')?.focus({preventScroll:true});return;
+    }
+    if(action==='body-explore-weight'){
+      const chart=document.getElementById('evo-weight-history');
+      if(chart){ui.evolutionWeightOpen=true;chart.open=true;chart.querySelector('summary')?.focus({preventScroll:true});chart.scrollIntoView({block:'start'});}return;
+    }
+    if(action==='body-explore-edit'||action==='body-explore-bio'){
+      ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
+      const field=btn.dataset.field,day=btn.dataset.date;
+      if(action==='body-explore-edit'&&!BODY.FIELDS.some(f=>f.id===field))return;
+      if(day&&(!BODY.validDate(day)||day>today()))return;
+      ui.bodyOpen=true;ui.bodyView='current';ui.tab='progress';ui.evolutionView='weight';
+      ui.bodyEditDate=action==='body-explore-edit'?(day||null):null;
+      ui.bioOpen=action==='body-explore-bio';
+      if(ui.bioOpen)ui.bioEditDate=day||null;
+      render();
+      const target=document.getElementById(ui.bioOpen?(BODY.BIO_FIELDS.some(f=>f.id===field)?'bio-'+field:'bio-date'):'measure-'+field);
+      target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});return;
+    }
     if(action==='body-open'){
+      ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};
       ui.bodyOpen=true;ui.bodyView='current';ui.bodyEditDate=null;ui.tab='progress';ui.evolutionView='weight';
       render();window.scrollTo(0,0);return;
     }
@@ -3083,7 +4094,7 @@
       const target=btn.dataset.to;
       if(!['plans','catalog'].includes(target))return;
       if(target==='plans'&&catalogContext()!=='browse'){leaveSessionCatalog();return;}
-      ui.tab=target;
+      ui.tab=target;if(target==='plans')muayMode=false;
       ui.editor=null;ui.catalogContext='browse';ui.catalogSourceId=null;
       ui.catalogDetailId=null;ui.catalogConfirmId=null;
       render();window.scrollTo(0,0);return;
@@ -3169,6 +4180,26 @@
       if(ui.tab!=='catalog'||ui.catalogGroup!=='S'||!['all','easy','home','machine','free'].includes(btn.dataset.style))return;
       ui.catalogStyle=btn.dataset.style;ui.catalogLimit=12;render();return;
     }
+    if(action==='catalog-body-toggle'){
+      ui.catalogMuscleOpen=!ui.catalogMuscleOpen;render();return;
+    }
+    if(action==='catalog-body-view'){
+      if(['front','back'].includes(btn.dataset.view)){ui.catalogMuscleView=btn.dataset.view;render();}
+      return;
+    }
+    if(action==='catalog-muscle-role'){
+      if(['all','primary','secondary'].includes(btn.dataset.role)){ui.catalogMuscleRole=btn.dataset.role;ui.catalogLimit=12;render();}
+      return;
+    }
+    if(action==='catalog-clear-muscle'){
+      ui.catalogMuscle=null;ui.catalogMuscleRole='all';ui.catalogLimit=12;render();return;
+    }
+    if(action==='catalog-clear-search'){
+      ui.catalogSearch='';ui.catalogLimit=12;render();return;
+    }
+    if(action==='catalog-clear-filters'){
+      ui.catalogMuscle=null;ui.catalogMuscleRole='all';ui.catalogSearch='';ui.catalogLimit=12;render();return;
+    }
     if(action==='flex-withdraw'){
       const choice=ui.draft?.extraChoice;
       const result=F.withdraw(ui.draft,btn.dataset.ex);
@@ -3240,7 +4271,7 @@
       render();return;
     }
     if(action==='open-muay'){muayMode=true;ui.tab='plans';ui.editor=null;render();window.scrollTo(0,0);return;}
-    if(action==='mode-muay'){muayMode=true;ui.editor=null;render();return;}
+    if(action==='mode-muay'){muayMode=true;ui.tab='plans';ui.editor=null;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);return;}
     if(action==='mode-strength'){muayMode=false;render();return;}
     if(action==='muay-visual-open'){
       const row=M.homeDrill(btn.dataset.drill);
@@ -3359,7 +4390,7 @@
       state.muay.sessions=backup.filter(x=>x.id!==btn.dataset.id);
       if(!save()){state.muay.sessions=backup;return;}render();notify('Registro excluído.');return;
     }
-    if(action==='navigate') {ui.tab=btn.dataset.to;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
+    if(action==='navigate') {ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
     else if(action==='select-plan') {ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
     else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push({load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode)ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}
@@ -3372,8 +4403,10 @@
     }}
     else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set){set.warmup=!set.warmup;persistDraft();render();}}
     else if(action==='apply-reco'){
-      const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex], rec=E.recommend(ex,state.sessions);
-      if(en&&rec.level==='increase'){
+      const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex];
+      if(!ex||!en||hasSideSeries(en))return;
+      const rec=E.recommend(ex,state.sessions);
+      if(rec.level==='increase'){
         const work=en.sets.filter(s=>!s.warmup);const heaviest=work.reduce((best,s)=> Number(s.load)>=Number(best?.load??-1)?s:best,null);
         if(heaviest) {heaviest.load=rec.next;persistDraft();render();notify('Carga sugerida aplicada à série mais pesada. Ajuste conforme sua execução.');}
       }
@@ -3381,11 +4414,6 @@
     else if(action==='finish')finishWorkout();
     else if(action==='evo-view'){
       openProgress(btn.dataset.view,{focusTab:true});return;
-    }
-    else if(action==='evo-chart-mode'){
-      if(!['weight','measures'].includes(btn.dataset.mode))return;
-      const scroll=window.scrollY;ui.evolutionChartMode=btn.dataset.mode;render();window.scrollTo(0,scroll);
-      document.querySelector('[data-action="evo-chart-mode"][data-mode="'+ui.evolutionChartMode+'"]')?.focus({preventScroll:true});return;
     }
     else if(action==='evo-volume-days'){
       const days=Number(btn.dataset.days);
@@ -3399,6 +4427,8 @@
       if(!['energy','macros','average','cardio','muayHome','body'].includes(kind)||![7,30,90].includes(days))return;
       ui.evolutionPeriods[kind]=days;
       if(kind!=='body'){render();return;}
+      ui.evolutionWeightOpen=!!document.getElementById('evo-weight-history')?.open;
+      document.querySelectorAll('#body-explorer [data-body-disclosure]').forEach(d=>{ui.bodyExploreDisclosures[d.dataset.bodyDisclosure]=d.open;});
       const scroll=window.scrollY;render();window.scrollTo(0,scroll);
       document.querySelector('[data-action="evo-period"][data-kind="'+kind+'"][data-days="'+days+'"]')?.focus({preventScroll:true});return;
     }
@@ -3442,7 +4472,8 @@
     else if(action==='cancel'){
       const id=ui.draft?.editingId;
       if(confirm(id?'Cancelar as alterações? O treino registrado permanecerá intacto.':'Descartar o treino em andamento e apagar seu rascunho salvo neste aparelho?')){
-        clearDraft();if(id)showHistoryRecord(id);else render();
+        if(!clearDraft(true))return notify('Não foi possível descartar o rascunho.');
+        if(id)showHistoryRecord(id);else render();
       }
     }
     else if(action==='edit-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
@@ -3454,12 +4485,90 @@
     else if(action==='import-health')document.getElementById('import-health-file').click();
     else if(action==='export-csv')exportCSV();
     else if(action==='import-json')document.getElementById('import-file').click();
+    else if(action==='enable-unilateral'){
+      const id=btn.dataset.ex,ex=exerciseFor(id),en=ui.draft?.entries?.[id];
+      if(!ex||!en||!uniStorage||!uniWorkoutUI)return notify('Registro por lado indisponível sem trava exclusiva.');
+      if(uniWorkoutUI.hasUnsavedInput())return notify('Confirme ou limpe os valores ainda em edição antes de continuar.');
+      if(hasSideSeries(en))return;
+      if(en.sets.some(s=>SETS.performed(s,ex)))return notify('Não é possível converter um exercício que já possui séries preenchidas.');
+      const variant=prompt('Informe a variante/equipamento para '+ex.name+' (ex.: halter, polia-a):',ex.id);
+      if(!variant||!variant.trim())return;
+      const prep=uniUIAPI.prepareEntry(en,ex,variant.trim(),en.sets.length||ex.sets||3,true);
+      if(!prep.ok)return notify('Este exercício não aceita registro por lado neste formato ('+prep.error+').');
+      let snap=ensureUniSnap();
+      if(!snap.ok)return notify('Armazenamento indisponível ('+snap.error+').');
+      const savedAt=new Date().toISOString();
+      if(!snap.draft){
+        const candidateDraft={version:2,savedAt,draft:{...copy(ui.draft),entries:{...copy(ui.draft.entries),[id]:prep.entry}}};
+        const res=uniStorage.begin(snap.raw,candidateDraft,true);
+        if(!res.ok)return notify('Não foi possível iniciar o editor unilateral ('+res.error+').');
+      }else{
+        const candidateDraft={version:2,savedAt,draft:{...copy(ui.draft),entries:{...copy(ui.draft.entries),[id]:prep.entry}}};
+        const res=uniStorage.begin(snap.raw,candidateDraft,true);
+        if(!res.ok){
+          // Try appendSide when adding to an in-progress workout without replacing existing entry
+          const slots=Array.from({length:en.sets.length||ex.sets||3},(_,i)=>'slot-'+(i+1));
+          const appRes=uniStorage.appendSide(snap.raw,{exerciseId:id,variantKey:variant.trim(),slotIds:slots,savedAt},true);
+          if(!appRes.ok)return notify('Não foi possível ativar o editor unilateral ('+res.error+').');
+        }
+      }
+      const after=uniStorage.snapshot();
+      state=after.state;ui.draft=after.draft.draft;ui.draftSavedAt=after.draft.savedAt;ui.draftSaveOk=true;ui.fullExerciseOpen[id]=true;
+      render();notify('Editor unilateral ativado para '+ex.name+'.');return;
+    }
+    else if(action==='save-base-order'||action==='fa2-save-habitual'||action==='fa2-save-temporary'||action==='fa2-clear-temporary'){
+      if(!uniStorage||!planStoreAPI)return notify('Persistência de fichas indisponível.');
+      if(ui.draft)return notify('Conclua ou descarte o treino em andamento antes de alterar a ficha.');
+      const snap=ensureUniSnap();if(!snap.ok)return notify('Snapshot indisponível ('+snap.error+').');
+      const activeBlocks=DATA.rotation.map(g=>({id:g,title:'Treino '+g,exerciseIds:state.exercises.filter(e=>e.group===g&&e.active!==false).map(e=>e.id)})).filter(b=>b.exerciseIds.length>0);
+      if(!activeBlocks.length)return notify('Nenhuma ficha ativa para salvar.');
+      const cur=state.planLibrary||{version:1,base:activeBlocks,temporary:null};
+      let nextLib;
+      if(action==='save-base-order'){
+        const ids=Array.from(document.querySelectorAll('#habitual-order [data-order-id]'),r=>r.dataset.orderId);
+        const prev=cur.base.find(b=>b.id===ui.plan)?.exerciseIds;
+        if(!prev||prev.length!==ids.length||new Set(ids).size!==ids.length||ids.some(id=>!prev.includes(id)))return notify('Reabra a ficha para conferir a ordem.');
+        if(!confirm('Salvar a nova ordem do bloco '+ui.plan+' na ficha habitual?'))return;
+        nextLib={...cur,base:cur.base.map(b=>b.id===ui.plan?{...b,exerciseIds:ids}:b)};
+      }else if(action==='fa2-save-habitual'){
+        if(!confirm('Salvar a composição atual dos blocos como ficha habitual?'))return;
+        const base=activeBlocks.map(block=>{
+          const previous=cur.base.find(b=>b.id===block.id)?.exerciseIds||[];
+          const kept=previous.filter(id=>block.exerciseIds.includes(id));
+          return {...block,exerciseIds:[...kept,...block.exerciseIds.filter(id=>!kept.includes(id))]};
+        });
+        nextLib={version:1,base,temporary:cur.temporary||null};
+      }else if(action==='fa2-save-temporary'){
+        const s=document.getElementById('fa2-temp-start')?.value,e=document.getElementById('fa2-temp-end')?.value;
+        if(!s||!e||e<s)return notify('Informe datas de início e fim válidas para a ficha temporária.');
+        const picked=[...document.querySelectorAll('[data-fa2-temp-ex]:checked')].map(el=>el.dataset.fa2TempEx);
+        if(!picked.length)return notify('Selecione pelo menos um exercício para o bloco '+ui.plan+' na ficha temporária.');
+        if(!confirm('Ativar ficha temporária de '+s+' até '+e+' (inclusivo)?'))return;
+        const baseBlocks=copy(cur.base||activeBlocks);
+        const existingTempBlocks=copy(cur.temporary?.blocks||baseBlocks);
+        const updatedBlocks=existingTempBlocks.some(b=>b.id===ui.plan)?
+          existingTempBlocks.map(b=>b.id===ui.plan?{...b,exerciseIds:picked}:b):
+          [...existingTempBlocks,{id:ui.plan,title:'Treino '+ui.plan,exerciseIds:picked}];
+        nextLib={version:1,base:baseBlocks,temporary:{start:s,end:e,blocks:updatedBlocks}};
+      }else{
+        if(!confirm('Remover a ficha temporária e retornar imediatamente à habitual?'))return;
+        nextLib={version:1,base:cur.base||activeBlocks,temporary:null};
+      }
+      const res=planStoreAPI.save(uniStorage,snap.raw,nextLib,true);
+      if(!res.ok)return notify('Não foi possível salvar a ficha ('+res.error+').');
+      state=uniStorage.snapshot().state;render();notify('Ficha salva',true);return;
+    }
     else if(action==='reset'){
       if(confirm('Apagar permanentemente todos os registros deste aparelho? Exporte um backup antes de continuar.')){
-        state=initial();clearDraft();muayMode=false;ui.editor=null;ui.tab='home';save();render();notify('Registros locais redefinidos.');
+        state=initial();clearDraft(true);muayMode=false;ui.editor=null;ui.tab='home';save();render();notify('Registros locais redefinidos.');
       }
     }
   }
+  // H1: one foreground controller, installed only on the verified Android bridge.
+  const healthSessionUI=window.ForjaHealthSessionUI?.install({today,getState:()=>state,render,notify,
+    allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
+    confirmAction:message=>window.confirm(message),
+    saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
     if (loadFailure) return;
     ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;render();window.scrollTo(0,0);
@@ -3468,9 +4577,10 @@
     if (loadFailure) return;
     const btn=event.target.closest('[data-tab]');if(!btn)return;
     ui.editor=null;ui.tab=btn.dataset.tab;
+    if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;
     if(ui.tab==='progress'){ui.bodyOpen=false;ui.nutritionOpen=false;ui.nutritionEditId=null;}
-    render();window.scrollTo(0,0);
+    render();const workoutScroll=document.querySelector('.t1-session-scroll');if(workoutScroll)workoutScroll.scrollTop=0;window.scrollTo(0,0);
   });
   const screen=document.getElementById('screen');
   screen.addEventListener('toggle',event=>{
@@ -3485,11 +4595,20 @@
     if(event.target.matches?.('.home-recovery'))ui.homeRecoveryOpen=event.target.open;
     if(event.target.matches?.('.ex-anatomy'))ui.anatomyOpen[event.target.dataset.anatomy]=event.target.open;
     if(event.target.matches?.('.progress-advanced-radar'))ui.progressRadarOpen=event.target.open;
+    if(event.target.matches?.('#evo-weight-history'))ui.evolutionWeightOpen=event.target.open;
+    if(event.target.matches?.('.evo-history-fold'))ui.evolutionWeightListOpen=event.target.open;
+    if(event.target.matches?.('[data-body-disclosure]'))ui.bodyExploreDisclosures[event.target.dataset.bodyDisclosure]=event.target.open;
     if(event.target.matches?.('.evo-more-tools'))ui.evolutionExtrasOpen=event.target.open;
     if(event.target.matches?.('.evo-training-tools'))ui.evolutionTrainingOpen=event.target.open;
-    if(event.target.matches?.('.muscle-map-breakdown'))ui.evolutionMuscleListOpen=event.target.open;
+    if(event.target.matches?.('.muscle-map-breakdown:not(.muscle-map-side-records)'))ui.evolutionMuscleListOpen=event.target.open;
+    if(event.target.matches?.('.muscle-map-side-records'))ui.evolutionMuscleSideOpen=event.target.open;
     if(event.target.matches?.('.muscle-map-method'))ui.evolutionMuscleMethodOpen=event.target.open;
     if(event.target.matches?.('.history-calendar-fold'))ui.historyCalendarOpen=event.target.open;
+  },true);
+  // Dismiss only a previous successful save when starting another action.
+  document.addEventListener('click',()=>{
+    const previous=document.querySelector('#toast.training-confirmation:not([hidden])');
+    if(previous)previous.hidden=true;
   },true);
   screen.addEventListener('click',event=>{
     const fullSummary=event.target.closest('.full-exercise-fold > summary,.workout-fold > summary,.focus-exercise-tools > summary');
@@ -3510,10 +4629,51 @@
       if(opening)panel.open=true;
       return;
     }
+    const cp4Btn=event.target.closest('[data-cp4-action]');
+    if(cp4Btn&&(healthSessionUI?.handleAction(cp4Btn)||window.ForjaConsultiveUI?.handleAction?.(cp4Btn,state,today(),render,notify))){return;}
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
+  screen.addEventListener('input',event=>{
+    if(event.target.matches('[data-temp-search]')){
+      const fold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      const query=fold(event.target.value);
+      for(const row of event.target.parentElement.querySelectorAll('[data-order-id]'))
+        row.hidden=!fold(row.querySelector('label').textContent).includes(query);
+      return;
+    }
+    const input=event.target.closest('[data-body-sim-field]');
+    if(!input||!ui.bodyExploreSimOpen||ui.bodyExploreDate)return;
+    const id=input.dataset.bodySimField,value=Number(input.value);
+    if(!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max)||!(ui.bodyExploreMode==='composition'?['bodyFatPercent','skeletalMuscleKg'].includes(id):(id==='weight'||BODY.FIELDS.some(f=>f.id===id))))return;
+    ui.bodyExploreSimulation={...ui.bodyExploreSimulation,[id]:value};
+    // Update just the map and value labels; the slider retains focus and drag.
+    const fragment=document.createElement('template');fragment.innerHTML=renderBodyExplorer();
+    const map=document.querySelector('#body-explorer .body-floating-map'),next=fragment.content.querySelector('.body-floating-map');
+    if(map&&next)map.replaceWith(next);
+    const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
+  });
+  screen.addEventListener('change',event=>{
+    const el=event.target,root=el.closest('#weekly-availability');
+    if(!root)return;
+    if(el.closest('[data-week-preview]'))return;
+    root.querySelector('[data-week-preview]').hidden=true;
+    if(el.matches('[data-choose-week]'))root.querySelectorAll('[data-week]').forEach(p=>p.hidden=p.dataset.week!==el.value);
+    if(el.matches('[data-sport],[data-effort]')){
+      const panel=el.closest('[data-week]');
+      if(el.dataset.sport==='muayDays')panel.querySelector('[data-effort-row="'+el.value+'"]').hidden=!el.checked;
+      panel.dataset.edited='true';
+      panel.querySelector('p').textContent=availabilitySummary(readAvailability(panel));
+    }
+  });
+  screen.addEventListener('change',event=>{
+    if(event.target.matches('[data-hc3-file]')){healthSessionUI?.handleFile(event.target);return;}
+    if(!event.target.matches('#body-explore-date'))return;
+    const date=event.target.value;
+    if(date&&!BODY.evaluationDates(state,today()).includes(date))return;
+    ui.bodyExploreDate=date||null;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};refreshBodyExplorer('#body-explore-date');
+  });
   screen.addEventListener('keydown',event=>{
-    const region=event.target.closest('[data-action="muscle-region"][role="button"]');
+    const region=event.target.closest('[data-action="muscle-region"][role="button"],[data-action="body-explore-history"][role="button"]');
     if(region&&['Enter',' '].includes(event.key)){
       event.preventDefault();if(!event.repeat)handleAction(region);return;
     }
@@ -3617,18 +4777,8 @@
     if(event.target.id==='muscle-map-select'){
       selectMuscleRegion(event.target.value,event.target);return;
     }
-    if(event.target.id==='evo-measure-field'){
-      const id=event.target.value;
-      if(BODY.FIELDS.some(f=>f.id===id)){
-        const scroll=window.scrollY;ui.evolutionMeasureKey=id;render();window.scrollTo(0,scroll);
-        document.getElementById('evo-measure-field')?.focus({preventScroll:true});
-      }
-      return;
-    }
     if(event.target.id==='home-step-date'){
-      const previous=(state.activitySteps||[]).find(row=>row.date===event.target.value);
-      const input=screen.querySelector('#home-step-count');if(input)input.value=previous?String(previous.steps):'';
-      const submit=screen.querySelector('#home-steps-form button[type="submit"]');if(submit)submit.textContent=previous?'Atualizar':'Salvar';
+      NUI.updateStepForm(event.target.form,state.activitySteps,event.target.value);
       return;
     }
     if(event.target.id==='catalog-source-select'&&ui.tab==='catalog'&&catalogContext()==='replace'){
@@ -3709,6 +4859,7 @@
     mountRestTimer();
   });
   window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();});
+  screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);
@@ -3719,7 +4870,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261207-science13',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261220-forja104',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

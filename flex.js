@@ -159,11 +159,26 @@
     if (!Array.isArray(draft.addedIds)) draft.addedIds = [];
     return true;
   }
-  const hasRecordedReps = entry => (entry?.sets || []).some(set =>
+  const hasSideEntry = entry => !!entry && typeof entry==='object' && Object.hasOwn(entry,'sideSeries');
+  const sideAdapter = () => root.ForjaUnilateralEntry || (typeof module!=='undefined'&&module.exports?require('./unilateral-entry.js'):null);
+  function entryCounts(entry,phase='draft') {
+    if (!hasSideEntry(entry)) {
+      const complete=SETS.workSets(entry).length;
+      return {ok:true,complete,partial:0,logical:complete};
+    }
+    const c=sideAdapter()?.counts(entry,phase);
+    return c?.ok?{ok:true,complete:c.completePairs,partial:c.partialPairs,logical:c.logicalWorkSlots}:
+      {ok:false,complete:null,partial:null,logical:null};
+  }
+  // Until the side-aware editor is installed, no legacy withdrawal or
+  // replacement can hide a sideSeries inside skipped.entry or erase it.
+  const hasRecordedReps = entry => hasSideEntry(entry) || (entry?.sets || []).some(set =>
     set && set.reps !== '' && set.reps != null && Number(set.reps) > 0);
-  const hasWork = entry => SETS.workSets(entry).length > 0;
-  const effectiveSets = entry => SETS.workSets(entry).length;
+  const hasWork = entry => entryCounts(entry).logical > 0;
+  const effectiveSets = entry => entryCounts(entry).complete ?? 0;
   function withdraw(draft,id) {
+    if(Object.hasOwn(draft?.entries||{},id)&&hasSideEntry(draft.entries[id]))
+      return {error:'Revise os registros por lado antes de retirar ou substituir este exercício.'};
     if (!ensureDraft(draft) || !Object.hasOwn(draft.entries || {},id)) return {error:'Exercício não encontrado.'};
     const entry=draft.entries[id];
     if (hasRecordedReps(entry)) return {error:'Já existem repetições registradas. Para não perder dados, revise as séries antes de retirar.'};
@@ -178,7 +193,7 @@
   function restore(draft,id) {
     if(!ensureDraft(draft) || Object.hasOwn(draft.entries||{},id)) return false;
     const index=draft.skipped.findIndex(item=>item.id===id);
-    if(index<0)return false;
+    if(index<0||hasSideEntry(draft.skipped[index].entry))return false;
     const skipped=draft.skipped.splice(index,1)[0];
     draft.entries[id]=skipped.entry;
     return true;
@@ -250,6 +265,14 @@
   // Evidence-informed but unvalidated product triggers (not clinical cutoffs).
   // Missing records are not counted as skipped exercises.
   function insights({strengthSessions=[],muaySessions=[],exercises=[],today='',draft=null,settings={}}={}) {
+    const draftEntries=Object.values(draft?.entries||{});
+    const savedSideEntries=(strengthSessions||[]).flatMap(s=>Array.isArray(s?.entries)?s.entries:[]).filter(hasSideEntry);
+    const draftSideEntries=draftEntries.filter(hasSideEntry);
+    if(savedSideEntries.some(en=>!entryCounts(en,'saved').ok)||draftSideEntries.some(en=>!entryCounts(en,'draft').ok)){
+      return {objective:'recomposition',summary:{strengthDays7:null,strengthDays14:null,strengthDaysPrevious14:null,muaySessions7:null,completedSetsToday:null,partialPairsToday:null},
+        signals:[],sameDayMuay:(muaySessions||[]).some(s=>s.day===today),protects:true,sideReviewRequired:true,
+        note:'Revise os registros por lado antes de interpretar a frequência ou acrescentar séries.'};
+    }
     const actual=(strengthSessions||[]).filter(s=>(s.entries||[]).some(hasWork));
     const recent=actual.filter(s=>{const n=dayAge(today,s.day);return n>=0&&n<14;});
     const prior=actual.filter(s=>{const n=dayAge(today,s.day);return n>=14&&n<28;});
@@ -324,10 +347,11 @@
     const kneePain=settings.kneePain;
     const protects=(kneePain!=='' && kneePain!==undefined && kneePain!==null && Number(kneePain)>0)
       || settings.fatigue==='alta';
-    const currentWork=Object.values(draft?.entries||{}).reduce((sum,en)=>sum+effectiveSets(en),0);
+    const currentWork=draftEntries.reduce((sum,en)=>sum+effectiveSets(en),0);
+    const partialPairsToday=draftSideEntries.reduce((sum,en)=>sum+entryCounts(en).partial,0);
     return {
       objective:'recomposition',
-      summary:{strengthDays7:active7,strengthDays14:last14,strengthDaysPrevious14:before14,muaySessions7:recentMuay,completedSetsToday:currentWork},
+      summary:{strengthDays7:active7,strengthDays14:last14,strengthDaysPrevious14:before14,muaySessions7:recentMuay,completedSetsToday:currentWork,...(draftSideEntries.length?{partialPairsToday}:{})},
       signals:signals.slice(0,5), // avoid excessive reminders
       sameDayMuay:todayMuay,protects,
       note:protects?'Recuperação ou desconforto informado: não proponha volume adicional automaticamente.':
@@ -335,7 +359,7 @@
         'A disposição do dia, isoladamente, não prova que acrescentar séries melhorará seus resultados.',
     };
   }
-  root.ForjaFlex={catalog,reasons:REASONS,ensureDraft,hasRecordedReps,hasWork,effectiveSets,
+  root.ForjaFlex={catalog,reasons:REASONS,ensureDraft,hasSideEntry,entryCounts,hasRecordedReps,hasWork,effectiveSets,
     withdraw,restore,setReason,prepareCatalog,addToDraft,options,skippedForSave,dayAge,insights};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaFlex;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

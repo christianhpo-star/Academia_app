@@ -1,0 +1,18 @@
+# Science14 — recomendações contextuais (08/12/2026)
+
+Implementação incremental autorizada em resposta à proposta de evolução do motor de recomendações. Base: b3a861df9f6be2a3ec5181eb0f77233f89d85b6c. Preserva interface, ficha, IDs, histórico, chaves, cálculo existente de séries e regras de progressão. Sem API externa, nova dependência ou envio de dados.
+
+## Decisões e limites
+- `catalog-recommendations.js`: por região, prioriza uma opção por família revisada, sem remover alternativas da lista ou impedir escolha manual. Famílias com nomes personalizados não são classificadas automaticamente. Possível sobreposição de variante planejada ou efetivamente realizada hoje é informativa: não é equivalência biomecânica nem motivo para exclusão. Mantém séries executadas por ID separadas das planejadas; não combina cargas. A lista prioriza candidatos sem sobreposição dentro da mesma prioridade de região.
+- Reaproveita o mapa qualitativo de exposição do Muay em `muay.js` e registros de esforço/fadiga. Considera somente hoje/ontem, deduplicando sessões por ID. Esforço >=7 ou fadiga moderada/alta é uma heurística conservadora de cautela: não destacar como recomendação automática uma região exposta; se atividade não classificada ou ausente, evitar destaque geral. Fadiga atual elevada bloqueia destaque. Dor de joelho registrada recentemente restringe destaque de pernas. Não transformar Muay em séries, diagnosticar fadiga, inferir ausência de treino ou afirmar recuperação. Ausência de esforço não é sinal verde fisiológico. Mantém o acesso manual e os limites de dose preexistentes.
+- `evidenceBasis`, `movementRelation` e `recoveryContext` retornam dados estruturados locais; `forExercise` e `prescription` passam a incluir rastreabilidade da decisão. A biblioteca canônica permanece fonte única; dados são cópias, não novas entidades persistidas. `catalog-session.js` continua persistindo somente o contrato anterior. Não há integração de IA ou exportação externa neste incremento.
+- Os limites operacionais são heurísticas não validadas individualmente. A redução de destaques não é recomendação clínica, nem proibição de treinar. Não aumentar dose para compensar registros ausentes.
+
+## Fundamentação (referências já no registro canônico)
+- Currier et al. (ACSM, 2026), PMID 41843416: adaptação com treino resistido progressivo; não determina dose individual obrigatória.
+- Pelland et al. (2026), PMID 41343037: séries diretas e indiretas, retornos decrescentes de volume; contagem fracionada é modelagem populacional, não dose fisiológica individual. Resumo PubMed reconferido em 08/12/2026.
+- Kassiano et al. (2022), PMID 35438660: variação sistemática; não prova equivalência entre pares.
+- Schumann et al. (2022), PMID 34757594: treino aeróbico e força concomitantes geralmente compatíveis com hipertrofia e força máxima; possíveis efeitos em força explosiva. Evidência indireta para Muay Thai. Não valida o limiar de esforço ou o intervalo de cautela do FORJA. Resumo PubMed reconferido em 08/12/2026.
+
+## Validação
+Testes adicionados ao arquivo existente: famílias e referências destacadas, imutabilidade, distinção entre planejamento e execução, Muay com exposição conhecida/desconhecida, deduplicação e ausência de conversão em séries. Cache PWA sincronizado em cinco arquivos. CI integral necessária pelo diff de lógica. Sem acesso ao histórico real nem execução local completa (workspace sem clone e DNS externo indisponível). Não publicar sem validação e autorização específica. Próximas frentes: harmonizar os outros motores (dose, equilíbrio, extras), conferir progressão/frequência ao longo do histórico real e integrar IA apenas após definição de contrato, privacidade e autorização.

@@ -58,8 +58,8 @@
    }
    const mode=state?.settings?.goalMode||'weight';
    const expected=mode==='recomposition'?'recomposition':mode==='fat_loss'?'loss':mode==='muscle_gain'?'gain':mode==='maintenance'?'maintain':
-     current&&Number(state?.settings?.targetWeight)<Number(current.weight)?'loss':
-     current&&Number(state?.settings?.targetWeight)>Number(current.weight)?'gain':null;
+     current&&Number(state?.settings?.targetWeight)>0&&Number(state.settings.targetWeight)<Number(current.weight)?'loss':
+     current&&Number(state?.settings?.targetWeight)>0&&Number(state.settings.targetWeight)>Number(current.weight)?'gain':null;
    const targets=(n.targets||[]).filter(t=>dayOK(t?.from)&&t.from<=day).sort((a,b)=>b.from.localeCompare(a.from));
    const target=targets[0];
    if(target?.source==='suggested'&&profile&&expected&&profile.goal!==expected){

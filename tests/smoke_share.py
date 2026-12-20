@@ -14,7 +14,7 @@ def saved_share(context, seed, errors, folder):
     exercise=page.locator('[data-exercise="pulley-aberto"]')
     exercise.locator('[data-field="load"]').first.fill('43')
     exercise.locator('[data-field="reps"]').first.fill('10')
-    exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-field="rir"]').first.select_option('2')
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     state=state_of(page)
     assert len(state['sessions']) == 1
@@ -69,9 +69,10 @@ def saved_share(context, seed, errors, folder):
     page.locator('[data-action="share-back"]').click()
     assert page.locator('.history-card').count()==1
     assert snapshot(page)==baseline
-    # Historical route uses exactly same editor.
+    # Latest session has exactly one sharing action, even when expanded.
     page.locator('.history-card > summary').first.click()
-    page.locator('.history-card [data-action="share-open"]').first.click()
+    assert page.locator('.history-record-wrap [data-action="share-open"]').count()==1
+    page.locator('.history-record-wrap [data-action="share-open"]').click()
     assert page.locator('.share-screen').count()==1
     page.get_by_text('Figurinha pronta: PNG transparente',exact=False).wait_for(timeout=15000)
     page.locator('[data-action="share-back"]').click()

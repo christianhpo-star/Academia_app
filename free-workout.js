@@ -63,6 +63,8 @@
     if(!isEditor(draft)||!Object.hasOwn(draft.entries||{},id))
       return {error:'Exercício não encontrado neste treino.'};
     const entry=draft.entries[id];
+    if(F.hasSideEntry(entry))
+      return {error:'O editor por lado ainda precisa revisar este registro. Nenhuma série foi removida.'};
     if(!(isHistoryEdit(draft)&&confirmed)&&(entry?.sets||[]).some(row=>row?.reps!==''&&row?.reps!=null))
       return {error:'O exercício possui repetições preenchidas. Limpe as séries antes de removê-lo.'};
     const next=clone(draft);
@@ -77,12 +79,17 @@
   }
   function count(draft){
     const entries=Object.values(draft?.entries||{});
-    const done=entries.filter(row=>SETS.workSets(row).length);
-    return {selected:entries.length,performed:done.length,sets:done.reduce((n,row)=>n+SETS.workSets(row).length,0)};
+    const rows=entries.map(row=>F.entryCounts(row,'draft'));
+    if(rows.some(r=>!r.ok))return {selected:entries.length,performed:null,sets:null,partialPairs:null,sideReviewRequired:true};
+    const summary={selected:entries.length,performed:rows.filter(r=>r.logical>0).length,sets:rows.reduce((n,r)=>n+r.complete,0)};
+    if(entries.some(F.hasSideEntry))summary.partialPairs=rows.reduce((n,r)=>n+r.partial,0);
+    return summary;
   }
   // Isolated, recoverable copy. No record or sheet changes until explicit save.
   // A snapshot detects stale edits, including edits interrupted by an import.
   function fromSession(session){
+    if(Array.isArray(session?.entries)&&session.entries.some(F.hasSideEntry))
+      return {error:'O registro possui séries por lado. Use o editor compatível; o original foi preservado.'};
     if(!session||typeof session.id!=='string'||!session.id||!['A','B','C','D',PLAN_ID].includes(session.planId)||
        !validDay(session.day)||!Number.isFinite(Date.parse(session.timestamp))||!Array.isArray(session.entries)||
        session.entries.length>30||session.entries.some(en=>!en||typeof en.id!=='string'||!en.id||
@@ -98,6 +105,8 @@
       kneeNextDay:original.kneeNextDay??''}};
   }
   function updateSession(original,draft,entries,cardio,today,muaySessions=[]){
+    if([...(Array.isArray(original?.entries)?original.entries:[]),...Object.values(draft?.entries||{}),...(Array.isArray(entries)?entries:[])].some(F.hasSideEntry))
+      return {error:'A edição legada não pode gravar séries por lado. O registro original foi preservado.'};
     if(!isHistoryEdit(draft)||!original||original.id!==draft.editingId||original.planId!==draft.planId||
       JSON.stringify(original)!==draft.editOriginal)
       return {error:'O registro original mudou ou não está mais disponível. Descarte a edição e abra-o novamente.'};

@@ -2,8 +2,12 @@
 (function (root) {
   'use strict';
   const SETS = root.ForjaTrainingSets || (typeof require === 'function' ? require('./training-sets.js') : null);
-  const workSets = entry => SETS.workSets(entry);
-  const historyOf = (sessions, id) => [...(sessions || [])]
+  const hasSide = entry => !!entry && Object.hasOwn(entry, 'sideSeries');
+  const sideAdapter = () => root.ForjaUnilateralEntry || (typeof module !== 'undefined' && module.exports ? require('./unilateral-entry.js') : null);
+  const hasSideHistory = (sessions,id) => (sessions || []).some(s => (s?.entries || []).some(e => e?.id === id && hasSide(e)));
+  // Scalar consumers must never project a side record to a single load/reps.
+  const workSets = entry => hasSide(entry) ? [] : SETS.workSets(entry);
+  const historyOf = (sessions, id) => hasSideHistory(sessions,id) ? [] : [...(sessions || [])]
     .filter(s => (s.entries || []).some(e => e.id === id && workSets(e).length))
     .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
     .map(s => ({ session: s, entry: s.entries.find(e => e.id === id) }));
@@ -36,6 +40,11 @@
     return item.entry.pain === 0 && item.session.kneeNextDay === 0;
   }
   function recommend(ex, sessions) {
+    if (hasSideHistory(sessions,ex.id)) return {
+      level:'protect', title:'Revise a execução por lado', last:null, next:null,
+      lastSets:[], lastDate:null, sideReviewRequired:true,
+      explanation:'Há registros por lado. Não use uma carga escalar antiga para os dois lados; consulte o histórico individual antes de ajustar.',
+    };
     const h = historyOf(sessions, ex.id);
     if (SETS.allowsZero(ex)) {
       const elastic=ex.id.endsWith('-elastico'),timed=SETS.isTimed(ex);
@@ -102,12 +111,38 @@
   }
   // A rodada só termina quando os quatro blocos distintos foram concluídos.
   // Repetir um bloco já feito não apaga os blocos ainda pendentes.
+  // Rotation recognizes a saved session with confirmed work, not the number
+  // of sides or completion of every planned exercise. Contradictions require
+  // review before selecting another block automatically.
+  function sessionActivity(session) {
+    const entries=Array.isArray(session?.entries)?session.entries:[];
+    const sideIds=new Set(entries.filter(hasSide).map(e=>e.id));
+    const skipped=new Set((Array.isArray(session?.skipped)?session.skipped:[]).map(x=>typeof x==='string'?x:x?.id));
+    let performed=false,sideReviewRequired=false;
+    for(const entry of entries){
+      if(!entry)continue;
+      if(sideIds.has(entry.id)&&entries.filter(e=>e?.id===entry.id).length!==1){sideReviewRequired=true;continue;}
+      if(!hasSide(entry)){performed=performed||workSets(entry).length>0;continue;}
+      const q=!skipped.has(entry.id)&&!entry.skipped&&entry.status!=='skipped'&&sideAdapter()?.counts(entry,'saved');
+      if(!q?.ok){sideReviewRequired=true;continue;}
+      performed=performed||q.logicalWorkSlots>0;
+    }
+    return {performed,sideReviewRequired};
+  }
   function pendingWorkouts(sessions, rotation = ['A', 'C', 'B', 'D']) {
     const order = [...new Set(rotation)];
     const done = new Set();
     let completedRounds = 0;
-    const ordered = [...(sessions || [])]
-      .filter(s => order.includes(s.planId) && (s.entries || []).some(en => workSets(en).length))
+    const scoped=(sessions || []).filter(s=>order.includes(s.planId));
+    const activity=scoped.map(s=>({session:s,...sessionActivity(s)}));
+    const byId=new Map();
+    for(const s of scoped)if(typeof s.id==='string'&&s.id){
+      const old=byId.get(s.id)||{count:0,hasSide:false};
+      byId.set(s.id,{count:old.count+1,hasSide:old.hasSide||(Array.isArray(s.entries)&&s.entries.some(hasSide))});
+    }
+    const conflicts=new Set([...byId].filter(([,v])=>v.count>1&&v.hasSide).map(([id])=>id));
+    const sideReviewRequired=conflicts.size>0||activity.some(row=>row.sideReviewRequired);
+    const ordered = activity.filter(row=>row.performed&&!row.sideReviewRequired&&!conflicts.has(row.session.id)).map(row=>row.session)
       .sort((a,b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
     for (const session of ordered) {
       if (done.has(session.planId)) continue;
@@ -121,12 +156,15 @@
       pending: order.filter(id => !done.has(id)),
       completed: order.filter(id => done.has(id)),
       completedRounds,
+      ...(sideReviewRequired?{sideReviewRequired:true}:{}),
     };
   }
   function nextWorkout(sessions, fatigue, kneePain, rotation = ['A', 'C', 'B', 'D']) {
     const queue = pendingWorkouts(sessions, rotation);
+    if(queue.sideReviewRequired)return {...queue,id:null,rest:true,modified:true,
+      reason:'Há registros por lado incompatíveis. Revise o histórico antes de escolher o próximo bloco.'};
     const last = [...(sessions || [])]
-      .filter(s => rotation.includes(s.planId) && (s.entries || []).some(en => workSets(en).length))
+      .filter(s => rotation.includes(s.planId) && sessionActivity(s).performed)
       .sort((a,b) => (b.timestamp || '').localeCompare(a.timestamp || ''))[0];
     const legBlocked = fatigue === 'alta' || (kneePain != null && Number(kneePain) > 0);
     let choice = queue.pending.find(id => id !== last?.planId) || queue.pending[0];
@@ -153,6 +191,8 @@
   }
   // Compara a mesma posição de série, inclusive diferenciando aquecimento de série efetiva.
   function compareSet(previous, current) {
+    if([previous,current].some(v=>v&&['left','right','sideSeries'].some(k=>Object.hasOwn(v,k))))
+      return {kind:'neutral',label:'Compare somente registros do mesmo lado e contexto.'};
     if (!previous) return { kind:'none', label:'Primeiro registro desta série.' };
     if (!!previous.warmup !== !!current?.warmup)
       return { kind:'neutral', label:'Tipo de série diferente: comparação não aplicável.' };
@@ -216,6 +256,7 @@
       id: exercise.id, name: exercise.name, group: exercise.group, unit: exercise.unit,
       count: 0, baseline: null, current: null, score: null, percent: null,
       firstTop: null, latestTop: null, firstDate: null, lastDate: null,
+      ...(hasSideHistory(sessions,exercise.id)?{sideReviewRequired:true}:{}),
     };
     const first = points[0], latest = points[points.length - 1];
     const score = first.strength > 0 ? roundWeight(latest.strength / first.strength * 100) : 100;
@@ -265,14 +306,16 @@
       .slice(0, limit);
   }
   function progress(weights, start, goal) {
-    const latest = [...(weights || [])].sort((a,b)=> (b.date || '').localeCompare(a.date || ''))[0];
-    const current = latest ? Number(latest.weight) : Number(start);
-    const lost = Number(start) - current;
-    const total = Number(start) - Number(goal);
-    return { current, lost: roundWeight(lost), remaining: roundWeight(current - Number(goal)),
-      percent: total > 0 ? Math.max(0, Math.min(100, Math.round(lost / total * 100))) : 0 };
+    const weight=v=>{const n=cleanNumber(v);return n!==null&&n>0?n:null;};
+    const latest = [...(weights || [])].filter(row=>row&&weight(row.weight)!==null).sort((a,b)=> (b.date || '').localeCompare(a.date || ''))[0];
+    const initial=weight(start),target=weight(goal);
+    const current = latest ? weight(latest.weight) : initial;
+    const lost = initial!==null&&current!==null?initial-current:null;
+    const total = initial!==null&&target!==null?initial-target:null;
+    return { current, lost: lost===null?null:roundWeight(lost), remaining: current!==null&&target!==null?roundWeight(current-target):null,
+      percent: lost===null||total===null?null:total>0?Math.max(0, Math.min(100, Math.round(lost / total * 100))):0 };
   }
-  const api = { workSets, historyOf, topSet, cleanNumber, formatWeight, successful, kneeSafe, recommend, pendingWorkouts, nextWorkout, compareSet, estimateStrength, entryStrength, strengthSeries, exerciseStrength, groupStrength, strengthLeaders, progress };
+  const api = { workSets, hasSideHistory, sessionActivity, historyOf, topSet, cleanNumber, formatWeight, successful, kneeSafe, recommend, pendingWorkouts, nextWorkout, compareSet, estimateStrength, entryStrength, strengthSeries, exerciseStrength, groupStrength, strengthLeaders, progress };
   root.AcademiaEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

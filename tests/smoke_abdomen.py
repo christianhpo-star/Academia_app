@@ -103,6 +103,7 @@ def check_migration(context, seed, errors):
     page = open_app(context, migrated, errors)
     assert snapshot(page) == migrated, 'Reload must not migrate twice or rewrite the draft'
     page.once('dialog', lambda dialog: dialog.accept())
+    page.locator(".t1-session-menu > summary").click()
     page.get_by_role('button', name='Cancelar', exact=True).click()
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="A"]').click()
@@ -179,14 +180,13 @@ def check_logging(context, seed, errors, folder):
     # Explicit zero is bodyweight; a missing load must stay incomplete.
     exercise.locator('[data-field="load"]').first.fill('')
     exercise.locator('[data-field="reps"]').first.fill('12')
-    exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-field="rir"]').first.select_option('2')
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     exercise.locator('[data-field="load"]').first.fill('0')
     assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
-    exercise.locator('[data-action="quick-set-confirm"]').first.click()
-    assert 'Série registrada' in page.locator('#toast').inner_text()
+    assert exercise.locator("[data-t1-set-status]").first.get_attribute("aria-label")=="Série 1 preenchida"
 
     # A zero-load machine record must still prevent saving, even alongside a
     # valid bodyweight set. Clearing unperformed reps then makes it a skip.
@@ -305,7 +305,7 @@ def check_logging(context, seed, errors, folder):
     ex = inverse.locator('[data-exercise="abdominal-inverso"]')
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
-    ex.locator('[data-field="rir"]').first.fill('2')
+    ex.locator('[data-field="rir"]').first.select_option('2')
     inverse.get_by_role('button', name='Salvar treino', exact=True).click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'

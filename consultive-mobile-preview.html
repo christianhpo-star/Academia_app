@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORJA — Prévia Mobile CP4 (HC3 + Motor Científico)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; background: #171717; color: #f5f5f5; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+    .cp4-shell { max-width: 480px; margin: 0 auto; padding: 12px 12px 84px; }
+    .cp4-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 12px; border-bottom: 1px solid #2a2a2a; }
+    .cp4-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .04em; }
+    .cp4-badge { background: #b91c1c; color: #fff; border-radius: 8px; padding: 4px 8px; font-size: 13px; }
+    .cp4-card { background: #202020; border: 1px solid #2e2e2e; border-radius: 14px; padding: 12px; margin-top: 12px; }
+    .cp4-card--accent { border-color: #7f1d1d; background: linear-gradient(180deg, #271919 0%, #202020 100%); }
+    .cp4-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #f87171; font-weight: 700; margin-bottom: 4px; }
+    .cp4-title { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+    .cp4-sub { font-size: 13px; color: #d4d4d4; margin: 0 0 10px; line-height: 1.4; }
+    .cp4-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cp4-btn { min-height: 44px; border-radius: 10px; border: 1px solid #3f3f46; background: #262626; color: #fafafa; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; flex: 1 1 auto; }
+    .cp4-btn--primary { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    .cp4-pill { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #2a2a2a; color: #e5e5e5; margin: 2px 4px 2px 0; }
+    .cp4-pill--ev { background: #14532d; color: #bbf7d0; }
+    .cp4-pill--heu { background: #422006; color: #fde68a; }
+    .cp4-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #18181b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; padding: 8px 4px; }
+    .cp4-nav span { font-size: 11px; color: #a1a1aa; }
+    .cp4-nav .active { color: #f87171; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="cp4-shell">
+    <header class="cp4-header">
+      <div class="cp4-brand"><span class="cp4-badge">F</span><span>FORJA · CP4</span></div>
+      <span class="cp4-pill">Consultivo · Sem autoaplicar</span>
+    </header>
+
+    <section class="cp4-card cp4-card--accent" aria-label="Conciliação Health Connect">
+      <div class="cp4-eyebrow">Início · Pendência HC3</div>
+      <h1 class="cp4-title">1 sessão importada aguarda vínculo</h1>
+      <p class="cp4-sub">Musculação · Samsung Health · 52 min medidos (não altera séries nem kcal do PAL).</p>
+      <div class="cp4-row">
+        <button class="cp4-btn cp4-btn--primary" type="button">Vincular ao Treino A</button>
+        <button class="cp4-btn" type="button">Ignorar</button>
+      </div>
+    </section>
+
+    <section class="cp4-card" aria-label="Assistente consultivo de ficha">
+      <div class="cp4-eyebrow">Treinos · Gerador consultivo</div>
+      <h2 class="cp4-title">Hipertrofia · Intermediário (4x/sem)</h2>
+      <p class="cp4-sub">Questionário adaptativo: 1 lacuna pendente (equipamento em casa).</p>
+      <div style="margin-bottom:8px">
+        <span class="cp4-pill cp4-pill--ev">Evidência: Currier 2026 · Pelland 2026</span>
+        <span class="cp4-pill cp4-pill--heu">Heurística: 8–12 séries/sem · RIR 1–2</span>
+      </div>
+      <div class="cp4-row">
+        <button class="cp4-btn cp4-btn--primary" type="button">Comparar alternativas</button>
+        <button class="cp4-btn" type="button">Revisar respostas</button>
+      </div>
+    </section>
+
+    <section class="cp4-card" aria-label="Biblioteca e metas preservadas">
+      <div class="cp4-eyebrow">Histórico &amp; Ajustes</div>
+      <h2 class="cp4-title">Metas e fichas atuais preservadas</h2>
+      <p class="cp4-sub">Duração medida HC3 separada da declarada. Literatura completa mantida em Ajustes &gt; Biblioteca científica.</p>
+    </section>
+  </main>
+  <nav class="cp4-nav" aria-label="Abas existentes">
+    <span>Início</span><span class="active">Treinos</span><span>Alimentação</span><span>Evolução</span><span>Histórico</span>
+  </nav>
+</body>
+</html>

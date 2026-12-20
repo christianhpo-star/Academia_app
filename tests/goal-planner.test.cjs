@@ -78,3 +78,15 @@ test('do not offer energy with stale bodyweight or discrepant profile without co
   assert.equal(a.energyBand,null);
   assert.ok(a.warnings.some(w=>w.includes('45 dias')));
 });
+
+test('instalação sem referência corporal mantém ausência de peso, alvo e prazo',()=>{
+ const empty={settings:{startWeight:null,targetWeight:null,goalDate:null},weights:[],nutrition:{settings:{}}};
+ assert.equal(P.latestWeight(empty,'2026-11-15'),null);
+ const plan=P.plan(empty,'2026-11-15');
+ assert.equal(plan.status,'incomplete');
+ assert.equal(plan.sourceWeight,null);
+ assert.equal(plan.targetKg,null);
+ assert.equal(plan.deadline,null);
+ assert.equal(plan.paceKgPerWeek,null);
+ assert.equal(plan.energyBand,null);
+});

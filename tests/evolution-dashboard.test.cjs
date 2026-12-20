@@ -22,7 +22,9 @@ test('weight model only uses local weights and labels inherited initial values',
  const html=E.renderWeight(state,date,2,{stepsHTML:'<section>Movimento diário</section>',groupsHTML:'<section>Treino por grupo</section>',bodyToolsHTML:bodyTools});
  for(const part of ['Peso inicial','Peso atual','Peso desejado','Adicionar uma pesagem','Pesagens registradas','87,2','80','21/10','15/11'])assert.ok(html.includes(part),part);
  assert.match(html,/data-action="evo-weight-more"/);
- assert.match(html,/role="img"/);
+ // The chart is now interactive: its points must be exposed to assistive technology.
+ assert.match(html,/<svg class="evo-plot"[^>]*role="group"/);
+ assert.equal((html.match(/data-action="body-explore-history"/g)||[]).length,2);
  assert.match(html,/id="evo-panel-weight"[^>]+role="tabpanel" aria-labelledby="evo-tab-weight"/);
  assert.doesNotMatch(html,/Movimento diário|Treino por grupo/);
  assert.ok(html.endsWith('</details>'+bodyTools+'</section>'));
@@ -98,12 +100,14 @@ test('measure chart switches from weight and preserves the original body-record 
  const previous=JSON.stringify(state.bodyMeasurements);
  const m=E.measuresModel(state,date,'chest');
  assert.equal(m.field.id,'chest');assert.equal(m.all.length,2);assert.equal(m.latest.value,104);
- const html=E.renderWeight(state,date,5,{chartMode:'measures',measureKey:'chest'});
- for(const label of ['Evolução corporal','Medidas','Peitoral','Registrar medidas','104 cm','evo-measure-field'])assert.ok(html.includes(label),label);
- assert.doesNotMatch(html,/Nenhuma pesagem disponível/);
+ require('../muscle-body.js');
+ const html=E.renderBodyExplorer(state,date,{selected:'chest'});
+ for(const label of ['Medidas','Peitoral','Registrar medida','104 cm','Histórico e gráfico'])assert.ok(html.includes(label),label);
+ assert.doesNotMatch(html,/evo-measure-field|evo-chart-selector/);
+ assert.match(html,/aria-label="Evolução de Peitoral/);
  assert.equal(JSON.stringify(state.bodyMeasurements),previous);
- const empty=E.renderWeight({...state,bodyMeasurements:[]},date,5,{chartMode:'measures'});
- assert.match(empty,/Sem medidas de abdômen/);
+ const empty=E.renderBodyExplorer({...state,bodyMeasurements:[]},date,{selected:'abdomen'});
+ assert.match(empty,/Sem registros comparáveis de abdômen/);
 });
 test('group volume counts only effective strength sets by exercise group and bounded dates',()=>{
  const state={exercises:[{id:'pull',group:'A'},{id:'bench',group:'B'},{id:'leg',group:'C'},{id:'hip',group:'D'}],sessions:[
@@ -163,9 +167,40 @@ test('compact body overview is contextual, preserves dates, and avoids duplicate
  assert.match(weight,/fora do período/);assert.match(weight,/Peso desejado/);
  assert.match(weight,/data-action="evo-add-weight"/);
  assert.doesNotMatch(weight,/Primeiro registro|Último registro/);
- const measures=E.renderWeight(state,date,8,{bodyDays:7,chartMode:'measures',measureKey:'abdomen'});
- assert.match(measures,/Somente uma aferição/);assert.match(measures,/91 cm/);
- assert.match(measures,/data-action="body-open"[^>]*>Registrar medidas/);
- assert.doesNotMatch(measures,/Peso inicial|Peso atual|Peso desejado|evo-add-weight|Pesagens registradas|Primeiro registro|Último registro/);
- assert.equal((measures.match(/class="evo-body-latest"/g)||[]).length,1);
+ require('../muscle-body.js');
+ const measures=E.renderBodyExplorer(state,date,{days:7,mode:'compare',selected:'abdomen'});
+ assert.match(measures,/duas aferições/);assert.match(measures,/91 cm/);
+ assert.match(measures,/data-action="body-explore-edit"/);
+ assert.doesNotMatch(measures,/evo-measure-field|evo-chart-selector|evo-add-weight/);
+ assert.equal((measures.match(/class="body-indicator-history"/g)||[]).length,1);
+});
+
+test('body explorer modes present measured height, weight, and composition without changing records',()=>{
+  const E=require('../evolution-dashboard.js');require('../body-measures.js');require('../muscle-body.js');require('../health-import.js');
+  const day='2026-11-22',state={weights:[{date:'2026-11-20',weight:80,initial:false}],
+    nutrition:{settings:{profile:{heightCm:175,confirmedAt:'2026-11-20'}}},
+    bodyMeasurements:[{id:'a',date:'2026-11-01',values:{abdomen:95}},{id:'b',date:'2026-11-20',values:{abdomen:92}}],
+    bioimpedance:[{id:'bia-2026-11-20',date:'2026-11-20',source:'galaxy-watch-manual',values:{weightKg:80,bodyFatPercent:20,skeletalMuscleKg:33}}]};
+  const before=JSON.stringify(state);
+  const map=E.renderBodyExplorer(state,day,{selected:'abdomen'});
+  assert.match(map,/175 cm/);assert.match(map,/80 kg/);assert.match(map,/92 cm/);
+  assert.match(map,/data-body-anatomy-view="front"/);
+  const comp=E.renderBodyExplorer(state,day,{mode:'composition'});
+  assert.match(comp,/16 kg/);assert.match(comp,/64 kg/);
+  assert.match(comp,/body-global-callouts/);assert.match(comp,/data-body-anatomy-view="front"/);
+  assert.match(comp,/data-field="fatMassKg"[^>]*aria-label="Massa de gordura: 16 kg"/);
+  const independent={...state,bioimpedance:[...state.bioimpedance,{id:'bia-2026-11-21',date:'2026-11-21',source:'galaxy-watch-manual',values:{fatMassKg:17}}]};
+  const separate=E.renderBodyExplorer(independent,day,{mode:'composition'});
+  assert.match(separate,/data-field="fatMassKg"[^>]*aria-label="Massa de gordura: 17 kg"/);
+  const compare=E.renderBodyExplorer(state,day,{mode:'compare',selected:'abdomen',days:30});
+  assert.match(compare,/-3 cm/);assert.equal(JSON.stringify(state),before);
+  const empty=E.renderBodyExplorer({},day,{mode:'composition'});
+  assert.doesNotMatch(empty,/body-explore-massbar/);
+});
+
+test('body explorer renders floating labels, dated history and no future values',()=>{
+ const E=require('../evolution-dashboard.js');require('../muscle-body.js');
+ const state={weights:[{date:'2026-11-01',weight:80},{date:'2026-11-20',weight:85}],bodyMeasurements:[{id:'one',date:'2026-11-01',values:{abdomen:90}},{id:'two',date:'2026-11-20',values:{abdomen:100}}]};
+ const current=E.renderBodyExplorer(state,'2026-11-22',{selected:'abdomen'}),past=E.renderBodyExplorer(state,'2026-11-22',{date:'2026-11-01',selected:'abdomen'});
+ assert.match(current,/body-floating-map/);assert.match(current,/100 cm/);assert.match(past,/90 cm/);assert.doesNotMatch(past,/100 cm/);assert.match(past,/Histórico/);assert.match(past,/80 kg/);
 });

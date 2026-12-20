@@ -6,9 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text(encoding='utf-8'))
 HTML=re.sub(r'<link rel="stylesheet" href="./styles.css\?v=[^"]+" />','',HTML)
-SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js',
- 'body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js',
- 'nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']
+SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8'))
 KEY='forja.academia.v1'
 def launch(context,seed,errors):
  page=context.new_page()
@@ -35,6 +33,8 @@ with sync_playwright() as p:
  errors=[]
  page=launch(context,{},errors)
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="goal"] > summary').click()
  page.locator('#goal-form button[type="submit"]').click()
  baseline=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')"))
  today=date.fromisoformat(page.evaluate("""() => {
@@ -65,6 +65,8 @@ with sync_playwright() as p:
  page=launch(context,{KEY:json.dumps(persisted)},errors)
  assert page.locator('.reminder-panel').count()==0, 'Snooze should persist across page reload'
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="reminders"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="reminders"] > summary').click()
  assert page.locator('.reminder-settings').count()==1
  page.locator('[data-action="reminder-toggle"]').click()
  assert stored()['reminderPrefs']['enabled'] is False

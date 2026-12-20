@@ -62,3 +62,16 @@ test('inline hints use one existing active exercise row, keep provenance interna
  const personal=D.exercises.map(e=>e.id==='stiff'?{...e,name:'Meu romeno com halteres'}:e);
  assert.ok(!E.planHints(personal,'D',[],'2026-12-07',SETS.workSets).some(x=>x.id==='stiff'));
 });
+
+test('goal evidence is reference-only, linked, deduplicated and non-prescriptive',()=>{
+ const r=E.register, g=r.goalEvidence;
+ assert.equal(g.schema,'FORJA_GOAL_EVIDENCE_V1');assert.equal(g.status,'reference-only');assert.equal(g.activation,'review-required');
+ assert.deepEqual(Object.keys(g.goals).sort(),['fat_loss','muscle_gain','recomposition']);
+ assert.equal(g.research.screenedDois,g.research.existingDoiMatches+g.research.added+g.research.pending);
+ const ids=new Set(r.entries.map(x=>x.id)),dois=r.entries.filter(x=>x.doi).map(x=>x.doi.toLowerCase());assert.equal(new Set(dois).size,dois.length);
+ const admitted=g.research.admittedIds;assert.equal(new Set(admitted).size,g.research.added);
+ const added=admitted.map(id=>r.entries.find(e=>e.id===id));assert.ok(added.every(Boolean));assert.equal(added.length,g.research.added);
+ for(const e of added){assert.ok(e.doi&&e.pmid&&e.populationAndMethod&&e.summaryPt&&e.limitationsPt&&e.sourceAccess&&e.supports.length&&e.doesNotSupport.length);assert.match(e.locator,/^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$/);}
+ for(const x of [...Object.values(g.goals),...g.crossCutting]){assert.ok(x.candidate&&x.sourceIds.length);assert.ok(x.limits||x.guardrail);for(const id of x.sourceIds)assert.ok(ids.has(id),id);}
+ for(const x of g.crossCutting)for(const m of x.targetModules)assert.ok(fs.existsSync(path.join(__dirname,'..',m)),m);
+});

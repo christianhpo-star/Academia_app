@@ -79,7 +79,7 @@ with sync_playwright() as p:
     guide=first.locator('.ex-anatomy')
     assert guide.count()==1
     assert guide.get_attribute('open') is None
-    assert guide.locator('.ex-anatomy-thumb svg[aria-hidden="true"]').count()==1
+    assert page.locator('[data-full-exercise="pulley-aberto"] > summary .ex-anatomy-thumb svg[aria-hidden="true"]').count()==1
     before=page.evaluate('JSON.stringify(window.__testStorage)')
     guide.locator('summary').click()
     assert guide.get_attribute('open') is not None

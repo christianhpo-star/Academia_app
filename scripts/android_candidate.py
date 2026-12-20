@@ -1,0 +1,203 @@
+"""FORJA 1.0.4 RC. Isolated unsigned release or read-only signed APK check.
+No signing credentials, upload, device access, migration or installation.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+from stage_android_web import git
+from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = '3ab2b57c80afbf4f9ccd7577f923cf1617010b70'
+CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
+APP = 'br.com.forja.app'
+CODE, VERSION = 5, '1.0.4'
+ANDROID = 'http://schemas.android.com/apk/res/android'
+A = '{'+ANDROID+'}'
+READ = {'android.permission.health.READ_'+k for k in
+        ('STEPS','WEIGHT','BODY_FAT','BASAL_METABOLIC_RATE','SLEEP','EXERCISE')}
+NAT = 'native/android-1.0.1/'
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def blob(ref, name):
+    return git(ROOT,'show',ref+':'+name)
+
+
+def replace(text, before, after):
+    require(text.count(before)==1, 'Missing or ambiguous pinned anchor: '+before[:60])
+    return text.replace(before,after,1)
+
+
+def fetch_tools(out):
+    for ref in (WEB,NATIVE,HC3):
+        if subprocess.run(['git','cat-file','-e',ref+'^{commit}'], cwd=ROOT,
+                          stderr=subprocess.DEVNULL).returncode:
+            git(ROOT,'fetch','--no-tags','--depth=1','--no-write-fetch-head','origin',ref)
+        require(git(ROOT,'rev-parse',ref+'^{commit}').decode().strip()==ref,'Wrong commit')
+    tools=out/'tools'
+    tools.mkdir()
+    for name in ('prepare_android_debug','prepare_android_locked','android_debug_ci',
+                 'prepare_android_release','apply_android_hotfix','apply_android_brand',
+                 'verify_android_release','verify_android_backup'):
+        (tools/(name+'.py')).write_bytes(blob(NATIVE,'scripts/'+name+'.py'))
+    sys.path.insert(0,str(tools))
+    return tools
+
+
+def project(out):
+    tools=fetch_tools(out)
+    import prepare_android_locked as lock
+    import prepare_android_release as release
+    import apply_android_hotfix as overlay
+    import apply_android_brand as brand
+    for name in ('package.json','package-lock.json'):
+        (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
+    work=out/'project'
+    proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
+    require(len(proof['files'])==83 and proof['commit']==WEB,'Unexpected source')
+    require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
+            release.SERVER['androidScheme']=='https','Origin drift')
+    cfg=release.config_for(APP,'FORJA')
+    (work/'capacitor.config.json').write_text(json.dumps(cfg,indent=2)+'\n',encoding='utf-8')
+    npm=shutil.which('npm.cmd' if os.name=='nt' else 'npm')
+    require(npm,'npm not found')
+    subprocess.run([npm,'ci','--ignore-scripts','--no-audit','--no-fund'],cwd=work,check=True)
+    cli=work/'node_modules/@capacitor/cli/bin/capacitor'
+    for action in ['add','sync']:
+        subprocess.run(['node',str(cli),action,'android'],cwd=work,check=True)
+    lock.verify_snapshot((work/'package.json').read_bytes(),(work/'package-lock.json').read_bytes())
+    app=work/'android/app'
+    main=app/'src/main'
+    public=main/'assets/public'
+    embedded=json.loads((main/'assets/capacitor.config.json').read_bytes())
+    require(all(embedded.get(k)==cfg[k] for k in ('appId','server','webDir')) and
+            embedded['android']['allowMixedContent'] is False,'Wrong embedded configuration')
+    overlay.inspect_public(public,{r['path']:r for r in proof['files']})
+    manifest=main/'AndroidManifest.xml'
+    tree=ET.parse(manifest)
+    application=tree.find('application')
+    for key in ('allowBackup','fullBackupContent','usesCleartextTraffic','debuggable'):
+        application.set(A+key,'false')
+    application.set(A+'dataExtractionRules','@xml/forja_data_extraction_rules')
+    rules=ET.Element('data-extraction-rules')
+    for mode in ('cloud-backup','device-transfer'):
+        part=ET.SubElement(rules,mode)
+        for domain in release.DOMAINS:
+            ET.SubElement(part,'exclude',{'domain':domain,'path':'.'})
+    ET.ElementTree(rules).write(main/'res/xml/forja_data_extraction_rules.xml',encoding='utf-8',xml_declaration=True)
+    tree.write(manifest,encoding='utf-8',xml_declaration=True)
+    mark=tools/'mark.svg'
+    mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
+    brand.apply(work,mark)
+    fp,gradle,text,activity,_=overlay.check_native(main,app)
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>5',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.4"')
+    require(re.search(r'(?m)^\s*versionCode\s+5\s*$',text),'Wrong version code')
+    gradle.write_text(text,encoding='utf-8')
+    fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
+    root=ET.fromstring(overlay.health_manifest(main))
+    root.insert(0,ET.Element('uses-permission',{A+'name':'android.permission.health.READ_EXERCISE'}))
+    require({e.get(A+'name') for e in root.findall('uses-permission')}==READ|{'android.permission.INTERNET'},'Permission drift')
+    ET.ElementTree(root).write(manifest,encoding='utf-8',xml_declaration=True)
+    for cls in ['ForjaNativePlugin','ForjaHealthPlugin','HealthPrivacyActivity','ForjaHealthMetricsPlugin']:
+        activity.with_name(cls+'.java').write_bytes(blob(NATIVE,NAT+cls+'.java'))
+    activity.with_name('ForjaHealthSessionsPlugin.java').write_bytes(blob(HC3,'native/android-hc3/ForjaHealthSessionsPlugin.java'))
+    source=blob(NATIVE,NAT+'MainActivity.java').decode()
+    activity.write_bytes(replace(source,'super.onCreate(savedInstanceState);',
+        'registerPlugin(ForjaHealthSessionsPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
+    recipe=json.loads(blob(NATIVE,NAT+'patches.json'))['patches']
+    require(set(recipe)==OVERLAY and sum(map(len,recipe.values()))==22,'Unexpected native edits')
+    payload={}
+    for row in proof['files']:
+        name=row['path']
+        data=(work/'www'/name).read_bytes()
+        require(sha(data)==row['sha256'],'Staged bytes changed')
+        if name in recipe:
+            src=data.decode()
+            for step in recipe[name]:
+                before,after=step['before'],step['after']
+                if name=='index.html':
+                    before,after=[v.replace('20261213-treino1','20261220-forja104') for v in (before,after)]
+                src=replace(src,before,after)
+            data=src.encode()
+        payload[name]=data
+    require(b'if(false /* FORJA Android' in payload['app.js'],'PWA worker still active')
+    for name,(ref,path) in BRIDGES.items():
+        payload[name]=blob(ref,path)
+    # Preserve 1.0.2 bridge reachability. No new prompts or HC3 activation.
+    require(b'forja-health-sessions.js' not in payload['index.html'],'HC3 activation not authorized')
+    rows=[dict(path=k,bytes=len(v),sha256=sha(v)) for k,v in sorted(payload.items())]
+    report=dict(commit=WEB,applicationId=APP,versionCode=CODE,versionName=VERSION,
+                personalMealBundle=False,files=rows,native=NATIVE,hc3=HC3,lock=lock.LOCK_SHA256)
+    receipt=out/'expected-final.json'
+    receipt.write_bytes((json.dumps(report,sort_keys=True,indent=2)+'\n').encode())
+    for name,data in payload.items():
+        (public/name).write_bytes(data)
+        (work/'www'/name).write_bytes(data)
+    overlay.inspect_public(public,{r['path']:r for r in rows})
+    print('FORJA RC INPUT',WEB,VERSION,CODE,len(rows),'assets, receipt',sha(receipt.read_bytes()),flush=True)
+    return work,report
+
+
+def inspect(apk,report,signed):
+    import verify_android_release as release
+    import verify_android_backup as backup
+    sdk=Path(os.environ.get('ANDROID_HOME') or os.environ['ANDROID_SDK_ROOT'])
+    bt=sdk/'build-tools'/'36.0.0'
+    aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
+    analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
+    original=sha(apk.read_bytes())
+    release.check_identity(APP,CODE,4,CERT,WEB)
+    badging=release.command(aapt,'dump','badging',apk)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='5' versionName='1\.0\.4'",badging,re.M)
+            and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
+    permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
+    require(permissions==READ|{'android.permission.INTERNET',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
+    release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
+    require(release.check_bundle(apk,report,WEB,APP)==87,'Incorrect packaged files')
+    rules=backup.verify(apk,aapt,analyzer)
+    require(rules['exclusions']==18,'Unexpected compiled policy')
+    if signed:
+        signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
+        release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
+    require(original==sha(apk.read_bytes()),'APK changed')
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'87 assets, 18 exclusions, 6 health reads, SHA256',original)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--verify-signed',type=Path)
+    parser.add_argument('--receipt-sha256')
+    args=parser.parse_args()
+    out=args.out.resolve()
+    require(out!=ROOT and ROOT not in out.parents,'Use a fresh external workspace')
+    if args.verify_signed:
+        raw=(out/'expected-final.json').read_bytes()
+        require(sha(raw)==args.receipt_sha256,'Receipt differs from CI')
+        sys.path.insert(0,str(out/'tools'))
+        inspect(args.verify_signed.resolve(),json.loads(raw),True)
+    else:
+        out.mkdir(exist_ok=False)
+        work,report=project(out)
+        android=work/'android'
+        cmd=['cmd','/c','gradlew.bat'] if os.name=='nt' else ['bash','gradlew']
+        subprocess.run(cmd+['--no-daemon','--max-workers=2','assembleRelease'],cwd=android,check=True)
+        inspect(android/'app/build/outputs/apk/release/app-release-unsigned.apk',report,False)

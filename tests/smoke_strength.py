@@ -98,20 +98,29 @@ with sync_playwright() as p:
     page.locator('[data-action="evo-volume-days"][data-days="90"]').click()
     assert page.locator('[data-action="evo-volume-days"][data-days="90"]').get_attribute('aria-pressed')=='true'
     page.locator('[data-action="evo-view"][data-view="weight"]').click()
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert page.locator('#evo-measure-field').is_visible()
-    assert 'Sem medidas' in page.locator('.evo-body-chart').inner_text()
-    page.locator('#evo-measure-field').select_option('chest')
-    assert 'Peitoral' in page.locator('.evo-body-chart').inner_text()
-    page.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert page.locator('#evo-measure-field').count()==0
+    page.locator('.body-indicator-history > summary').click()
+    assert 'Sem registros comparáveis' in page.locator('.body-indicator-history').inner_text()
+    page.locator('[data-action="body-explore-select"][data-field="chest"]').click()
+    assert 'Peitoral' in page.locator('.body-explore-detail').inner_text()
+    assert page.locator('.body-indicator-history').evaluate('(e)=>e.open')
+    page.locator('[data-action="body-explore-weight"]').click()
     # A 35-day-old measurement is outside the default 30-day view.
-    assert page.locator('.evo-body-chart svg[role="img"]').count()==0
+    assert page.locator('.evo-body-chart svg.evo-plot').count()==0
     assert 'Nenhuma pesagem disponível neste período' in page.locator('.evo-body-chart').inner_text()
     page.locator('[data-action="evo-period"][data-kind="body"][data-days="90"]').click()
-    assert page.locator('.evo-body-chart svg[role="img"]').count()==1
+    # The weight chart is an accessible interactive group, not a static image.
+    chart=page.locator('.evo-body-chart svg.evo-plot[role="group"]')
+    assert chart.count()==1 and chart.get_attribute('aria-label')
+    point=chart.locator('[data-action="body-explore-history"][role="button"][tabindex="0"]')
+    assert point.count()==1 and point.get_attribute('aria-label')
+    point.focus();point.press('Enter')
+    assert page.locator('#body-explore-date').input_value()==point.get_attribute('data-date')
+    page.locator('#body-explore-date').select_option('')
     assert 'Somente uma aferição' in page.locator('.evo-body-chart').inner_text()
     page.locator('[data-action="evo-period"][data-kind="body"][data-days="30"]').click()
-    assert page.locator('.evo-body-chart svg[role="img"]').count()==0
+    assert page.locator('.evo-body-chart svg.evo-plot').count()==0
     page.locator('[data-action="evo-view"][data-view="training"]').click()
     assert page.locator('.progress-steps-card').count()==1
     path=ROOT/'screenshots';path.mkdir(exist_ok=True)

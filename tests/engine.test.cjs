@@ -200,23 +200,29 @@ test('exercicio desativado nao influencia radar mas pode manter historico detalh
 });
 
 
-test('cargas aproximadas ficam somente como modelos sem repeticoes inventadas',()=>{
-  const expected={
-    'supino-halteres':[20,22.5,25,25],
-    'supino-inclinado':[20,22.5,22.5,22.5],
-    'voador':[55,55,55,55],
-    'triceps-testa':[50,55,60,60],
-  };
-  for (const [id, loads] of Object.entries(expected)) {
+test('ficha compartilhada não inventa cargas; referências locais continuam separadas do histórico',()=>{
+  for (const id of ['supino-halteres','supino-inclinado','voador','triceps-testa']){
     const item=ex(id);
-    assert.deepEqual(item.example.map(s=>s.load),loads);
-    assert.ok(item.example.every(s=>s.reps === '' && s.rir === ''));
+    assert.equal(item.example,undefined);
     assert.equal(item.sets,4);
+    const local={...item,example:[11,13,15,15].map(load=>({load,reps:'',rir:'',warmup:false}))};
     assert.equal(Engine.historyOf([],id).length,0);
-    assert.equal(Engine.recommend(item,[]).level,'start');
+    assert.equal(Engine.recommend(local,[]).level,'start');
+    assert.equal(Engine.recommend(local,[]).next,null);
+    assert.ok(local.example.every(row=>row.reps===''&&row.rir===''));
+    assert.equal(item.example,undefined);
   }
+  assert.equal(ex('supino-halteres').warmupFirst,true);
   assert.equal(ex('supino-inclinado').unit,'kg/halter');
   assert.equal(ex('triceps-testa').name,'Tríceps testa na polia');
+});
+test('peso inicial, meta e prazo desconhecidos não se tornam zero nem progresso fictício',()=>{
+  assert.deepEqual(Engine.progress([],null,null),{current:null,lost:null,remaining:null,percent:null});
+  assert.deepEqual(Engine.progress([{date:'2026-11-16',weight:77}],null,null),{current:77,lost:null,remaining:null,percent:null});
+  const partial=Engine.progress([{date:'2026-11-16',weight:77}],80,null);
+  assert.equal(partial.lost,3);
+  assert.equal(partial.remaining,null);
+  assert.equal(partial.percent,null);
 });
 test('demais exercícios permanecem sem cargas presumidas',()=>{
   assert.equal(ex('triceps-corda').example,undefined);

@@ -2,62 +2,60 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const N=require('../nutrition.js'),CAT=require('../nutrition-catalog.js');
 const RAW=require('../nutrition-prescription-data.js'),PLAN=require('../nutrition-presets.js'),UI=require('../nutrition-ui.js');
 const json=JSON.parse(fs.readFileSync(path.join(__dirname,'../nutrition-prescription.json'),'utf8'));
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/synthetic-meal-plan.json'),'utf8'));
+const raw=JSON.stringify(fixture),LOCAL=PLAN.fromLocalPlan(raw);
 let n=0;const id=x=>x+'-'+(++n),day='2026-11-16';
-test('JSON document is single source of truth and covers all 13 pages',()=>{
+
+test('public runtime contains no personal plan and keeps JSON/JS parity',()=>{
  assert.deepEqual(RAW,json);
- assert.equal(json.source.pages,13);
- assert.deepEqual(Object.fromEntries(Object.entries(json.meals).map(([k,v])=>[k,v.length])),{breakfast:5,lunch:2,snack:3,dinner:3});
- assert.equal(json.fruits.equivalents.length,52);
- assert.equal(json.source.originalEnergyKcal,1710);
- assert.equal(json.source.energyTargetRequestedByUserKcal,2170);
- assert.equal(json.source.originalMacroEquivalentKcal,1472);
- assert.equal(json.meals.dinner[0].label,'Prato como o almoço');
- assert.equal(json.meals.dinner[1].groups[0].choices.length,3);
- assert.equal(json.meals.dinner[2].groups[0].choices.length,2);
- assert.equal(json.meals.dinner[2].groups[1].choices.length,4);
+ assert.deepEqual(json,{schemaVersion:2,meals:{}});
+ assert.equal(PLAN.recipes.length,0);
+ assert.equal(PLAN.documentForArchive(N.archive()),null);
+ assert.equal(PLAN.makeEntry('fixture-wrap',day,id),null);
+ assert.equal(LOCAL.recipes.length,5);
+ assert.equal(LOCAL.find('fixture-shake').groups[3].choices.length,52);
+ assert.deepEqual(JSON.parse(PLAN.documentForArchive({...N.archive(),localMealPlan:raw})),fixture);
 });
 test('variants never mix mutually exclusive foods and missing quantity blocks logging',()=>{
- const dinner=PLAN.find('dinner-wrap');
- const choices=PLAN.choicesFor(dinner,[1,1,1]);
- assert.deepEqual(choices.map(c=>c.name),['Pão de hambúrguer','Atum','Sem queijo']);
- const entry=PLAN.makeEntry('dinner-wrap',day,id,[1,1,1]);
+ const dinner=LOCAL.find('fixture-wrap');
+ const choices=LOCAL.choicesFor(dinner,[1,1,1]);
+ assert.deepEqual(choices.map(c=>c.name),['Base B','Recheio B','Sem complemento']);
+ const entry=LOCAL.makeEntry('fixture-wrap',day,id,[1,1,1]);
  assert.ok(entry&&N.validEntry(entry));
- assert.equal(entry.items.length,2);
- assert.equal(entry.items.some(x=>/frango|rap10|queijo/i.test(x.label)),false);
- assert.equal(entry.items.find(x=>x.label==='Pão de hambúrguer').quantity,50);
- assert.equal(PLAN.makeEntry('dinner-plate',day,id),null);
- const adjusted=PLAN.makeEntry('dinner-plate',day,id,[],[120,80,2,120]);
+ assert.deepEqual(entry.items.map(x=>x.label),['Base B','Recheio B']);
+ assert.deepEqual(entry.items.map(x=>x.quantity),[45,75]);
+ assert.equal(LOCAL.makeEntry('fixture-plate',day,id),null);
+ const adjusted=LOCAL.makeEntry('fixture-plate',day,id,[],[115,85,3,95]);
  assert.ok(adjusted&&N.validEntry(adjusted));
- assert.equal(adjusted.items.at(-1).quantity,120);
+ assert.deepEqual(adjusted.items.map(x=>x.quantity),[115,85,3,95]);
 });
-test('whey milk oatmeal and fruit recorded separately at real mass',()=>{
- const entry=PLAN.makeEntry('breakfast-shake',day,id);
+test('liquid, catalogue protein, complement and alternatives remain separate',()=>{
+ const entry=LOCAL.makeEntry('fixture-shake',day,id);
  assert.ok(entry&&N.validEntry(entry));
  assert.equal(entry.items.length,4);
- assert.deepEqual(entry.items.map(x=>x.quantity),[200,30,20,80]);
+ assert.deepEqual(entry.items.map(x=>x.quantity),[180,25,15,65]);
  assert.equal(entry.items[0].unit,'ml');
  assert.equal(entry.items[1].foodId,'growth:official:isolate-natural');
  assert.equal(entry.items[1].nutrientsPer100g.proteinG,CAT.find('growth:official:isolate-natural').nutrientsPer100g.proteinG);
 });
-test('unknown and unit portions never become fake grams or zero-energy values',()=>{
- const entry=PLAN.makeEntry('breakfast-sandwich',day,id);
+test('unknown unit portions never become fake grams or zero-energy values',()=>{
+ const entry=LOCAL.makeEntry('fixture-units',day,id);
  assert.ok(entry&&N.validEntry(entry));
- const bread=entry.items[0],eggs=entry.items[1];
- assert.equal(bread.unit,'unit');assert.equal(bread.grams,null);
- assert.equal(bread.nutrientsPer100g.energyKcal,null);
- assert.equal(eggs.nutrientsPer100g.energyKcal,null);
- const totals=N.recordedBreakdown([entry],day);
- assert.ok(totals.counts.energyKcal.unknown>=2);
+ assert.equal(entry.items[0].unit,'unit');
+ assert.equal(entry.items[0].grams,null);
+ assert.equal(entry.items[0].nutrientsPer100g.energyKcal,null);
+ assert.equal(entry.items[1].nutrientsPer100g.energyKcal,null);
+ assert.ok(N.recordedBreakdown([entry],day).counts.energyKcal.unknown>=2);
 });
-test('prescrição permanece disponível como dados sem virar formulário ou consumo no diário',()=>{
- const archive=N.archive();const saved=JSON.stringify(archive);
+test('local plan remains optional data and never becomes consumption by rendering',()=>{
+ const archive={...N.archive(),localMealPlan:raw};const saved=JSON.stringify(archive);
  const html=UI.render({archive,date:day,balanceDate:day});
  assert.match(html,/data-nd="diet"[^>]*>Minha dieta<\/button>/);
  assert.doesNotMatch(html,/data-plan-choice|data-plan-qty|data-nd="plan-confirm"|Comi outra coisa/);
  assert.equal(JSON.stringify(archive),saved);
- assert.equal(PLAN.forMeal('breakfast').length,5);
- assert.equal(PLAN.forMeal('dinner').length,3);
- const entry=PLAN.makeEntry('breakfast-shake',day,id);archive.entries.push(entry);
+ assert.equal(PLAN.forArchive(archive).forMeal('breakfast').length,2);
+ assert.equal(PLAN.forArchive(archive).forMeal('dinner').length,2);
+ archive.entries.push(LOCAL.makeEntry('fixture-shake',day,id));
  const snapshot=structuredClone(archive);
  const updated=UI.render({archive,date:day,balanceDate:day});
  assert.match(updated,/Ver 4 alimentos/);

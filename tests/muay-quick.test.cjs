@@ -141,7 +141,7 @@ test('qualitative map exposure reads structured recorded actions, not old text g
  assert.match(html,/data-muay-exposure="true"/);
  assert.match(html,/Contorno violeta pontilhado/);
  assert.match(html,/Muay Thai · participação provável/);
- assert.match(html,/Nenhuma série classificada para esta região/);
+ assert.match(html,/Nenhuma série completa classificada para esta região/);
  const older=M.exposure([saved], '2026-12-10', 7);
  assert.equal(older.mappedActivities,0);
 });

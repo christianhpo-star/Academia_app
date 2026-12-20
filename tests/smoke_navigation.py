@@ -176,7 +176,9 @@ with sync_playwright() as playwright:
     assert page.locator('.evo-volume-card').count() == 1
     assert page.locator('.progress-strength-card').count() == 1
     assert page.locator('.evo-performance').get_attribute('open') is None
-    assert page.locator('.history-card, .muay-record, .history-calendar-fold, #home-steps-form').count() == 0
+    assert page.locator('.history-card, .muay-record, .history-calendar-fold').count() == 0
+    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
+    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
     assert page.locator('.evo-tabs [role="tab"]').count() == 3
 
     evolution_view(page, 'weight')
@@ -190,9 +192,10 @@ with sync_playwright() as playwright:
         assert_evolution_selected(page, expected, focused=True)
     assert page.locator('.evo-body-chart').count() == 1
     assert page.locator('.progress-steps-card, .evo-volume-card, .progress-strength-card').count() == 0
-    page.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert page.locator('#evo-measure-field').is_visible()
-    page.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert page.locator('#evo-measure-field').count()==0
+    assert page.locator('#body-explorer .body-indicator-history').count()==1
+    page.locator('[data-action="body-explore-weight"]').click()
     evolution_view(page, 'nutrition')
     assert page.locator('#evo-panel-nutrition').is_visible()
     assert page.locator('.progress-steps-card, .evo-volume-card, .evo-body-chart').count() == 0
@@ -275,7 +278,7 @@ with sync_playwright() as playwright:
     exercise = page.locator('[data-exercise="supino-halteres"]')
     exercise.locator('[data-field="load"]').first.fill('24')
     exercise.locator('[data-field="reps"]').first.fill('11')
-    exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-field="rir"]').first.select_option('2')
     exercise.locator('[data-field="rir"]').first.press('Tab')
     draft_before = readonly_baseline(page)
     navigate(page, 'home')

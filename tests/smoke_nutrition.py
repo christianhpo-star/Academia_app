@@ -8,7 +8,9 @@ SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>',RAW
 HTML=re.sub(r'<script defer src="\./[^"]+"></script>','',RAW)
 HTML=re.sub(r'<link rel="stylesheet" href="\./styles\.css\?v=[^"]+" />','',HTML)
 
-def start(context,stored,errors):
+FIXTURE=json.loads((ROOT/'tests/fixtures/synthetic-meal-plan.json').read_text(encoding='utf-8'))
+
+def start(context,stored,errors,prescription=None):
     page=context.new_page()
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.set_content(HTML)
@@ -21,7 +23,10 @@ def start(context,stored,errors):
       }});
     }""",stored)
     page.add_style_tag(path=str(ROOT/'styles.css'))
-    for script in SCRIPTS:page.add_script_tag(path=str(ROOT/script))
+    for script in SCRIPTS:
+        if script=='nutrition-prescription-data.js' and prescription is not None:
+            page.add_script_tag(content='window.ForjaPrescription='+json.dumps(prescription)+';')
+        else:page.add_script_tag(path=str(ROOT/script))
     page.wait_for_selector('#screen h1',timeout=10000)
     return page
 
@@ -41,17 +46,17 @@ with sync_playwright() as p:
     page=start(context,{},errors)
     page.on('dialog',lambda d:d.accept())
     # Separate synthetic browser verifies dinner alternatives are mutually exclusive.
-    probe=start(context,{},errors)
+    probe=start(context,{},errors,prescription=FIXTURE)
     probe.on('dialog',lambda d:d.accept())
     probe.locator('#nav [data-tab="nutrition"]').click()
     assert probe.locator('#screen [data-plan-choice]').count()==0
     probe.locator('[data-nd="diet"]').click()
-    wrap=probe.locator('[data-recipe-card="dinner-wrap"]')
+    wrap=probe.locator('[data-recipe-card="fixture-wrap"]')
     assert not wrap.evaluate('(node)=>node.open')
     wrap.locator(':scope > summary').click()
-    wrap.locator('[data-plan-choice][data-group="0"]').select_option('1')  # pão de hambúrguer
-    wrap.locator('[data-plan-choice][data-group="1"]').select_option('1')  # atum, não frango
-    wrap.locator('[data-plan-choice][data-group="2"]').select_option('1')  # sem queijo
+    wrap.locator('[data-plan-choice][data-group="0"]').select_option('1')  # segunda base de teste
+    wrap.locator('[data-plan-choice][data-group="1"]').select_option('1')  # segundo recheio de teste
+    wrap.locator('[data-plan-choice][data-group="2"]').select_option('1')  # sem complemento
     wrap.locator('[data-nd="plan-adjust"]').click()
     assert probe.locator('dialog[open]').count()==1
     assert not json.loads(probe.evaluate("localStorage.getItem('forja.academia.v1')"))['nutrition']['entries']
@@ -60,17 +65,17 @@ with sync_playwright() as p:
     dinners=[e for e in after['nutrition']['entries'] if e['mealType']=='dinner']
     assert len(dinners)==1
     labels=[i['label'] for i in dinners[0]['items']]
-    assert labels==['Pão de hambúrguer','Atum'],labels
-    assert after['nutrition']['settings']['targets'][0]['values']['energyKcal']==2170
+    assert labels==['Base B','Recheio B'],labels
+    assert after['nutrition']['settings']['targets']==[], 'Selecting a meal must never create a nutritional goal'
     probe.close()
-    # All fruit equivalents from the PDF are available in the single selection.
-    fruitprobe=start(context,{},errors)
+    # All 52 synthetic alternatives remain available in the single selection.
+    fruitprobe=start(context,{},errors,prescription=FIXTURE)
     fruitprobe.locator('#nav [data-tab="nutrition"]').click()
     fruitprobe.locator('[data-nd="diet"]').click()
-    fruits=fruitprobe.locator('[data-recipe-card="breakfast-shake"] [data-plan-choice][data-group="3"]')
+    fruits=fruitprobe.locator('[data-recipe-card="fixture-shake"] [data-plan-choice][data-group="3"]')
     assert fruits.locator('option').count()==52
     fruitprobe.close()
-    # First launch installs the professional reference without inventing personal measurements.
+    # First launch has no assigned nutritional goal or professional reference.
     first=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')") or 'null')
     # The in-memory initial state is persisted after a first normal interaction.
     page.locator('#nav [data-tab="nutrition"]').click()
@@ -79,7 +84,8 @@ with sync_playwright() as p:
     page.locator('.nd-head-goals').click()
     assert page.locator('.nd-metabolism').count()==1
     page.locator('.nd-goal-reference > summary').click()
-    assert '1.710' in page.locator('.nd-metabolism').inner_text()
+    assert 'Nenhuma referência profissional salva' in page.locator('.nd-metabolism').inner_text()
+    assert page.locator('[data-nd="apply-professional"]').count()==0
     assert 'altura' in page.locator('.nd-metabolism').inner_text()
     assert page.locator('[data-nd="plan-confirm"]').count()==0
     page.locator('[data-nd="close"]').click()
@@ -185,8 +191,10 @@ with sync_playwright() as p:
     assert page.locator('.nd-daily-energy strong').count()==1
     assert 'registradas' in page.locator('.nd-daily-energy').inner_text()
     page.locator('.nd-nutrients > summary').click()
-    assert page.locator('.nd-nutrient').count()==4
-    assert 'Proteínas' in page.locator('.nd-nutrient-grid').inner_text()
+    assert page.locator('.nd-quick-macro').count()==3
+    assert 'Proteínas' in page.locator('.nd-quick-macros').inner_text()
+    assert page.locator('.nd-quick-goal').count()==3
+    assert page.locator('.nd-nutrient').count()==1
     assert 'Fibras' in page.locator('.nd-nutrient-grid').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -355,8 +363,10 @@ with sync_playwright() as p:
     # Porcao compartilhada: dois participantes; somente consumo individual e estimativas.
     shared=start(context,{},errors)
     shared.locator('#nav [data-tab="nutrition"]').click()
-    shared.locator('.nd-more-options > summary').click()
-    shared.locator('[data-nd="shared"]').click()
+    shared.locator('[data-nd="add"][data-meal="lunch"]').click()
+    shared.locator('.nd-editor-more > summary').click()
+    shared.locator('[data-nd="mode"][data-mode="portions"]').click()
+    shared.locator('[data-nd="pick-shared"][data-id="trono-dos-reis"]').click()
     assert shared.locator('#nd-shared').is_visible()
     assert '2 pessoas' in shared.locator('#nd-shared').inner_text()
     assert 'Trono dos Reis' in shared.locator('#nd-shared').inner_text()
@@ -382,7 +392,7 @@ with sync_playwright() as p:
     shared_state=json.loads(shared.evaluate("localStorage.getItem('forja.academia.v1')"))
     assert len(shared_state['nutrition']['entries'])==1
     meal=shared_state['nutrition']['entries'][0]
-    assert meal['mealType']=='dinner'
+    assert meal['mealType']=='lunch', 'Shared portion belongs to the explicitly selected meal'
     assert all(item['estimate']['confidence']=='low' for item in meal['items'])
     assert shared.evaluate("""() => {
       const n=window.ForjaNutrition,archive=JSON.parse(localStorage.getItem('forja.academia.v1')).nutrition;
@@ -469,6 +479,8 @@ with sync_playwright() as p:
     assert evo.locator('.evo-tabs [data-action="evo-view"]').count()==3
     assert evo.locator('#evo-panel-weight').is_visible()
     # v92: retain visible initial and desired weight without duplicating the current value.
+    assert not evo.locator('#evo-weight-history').evaluate('(e)=>e.open')
+    evo.locator('[data-action="body-explore-weight"]').click()
     references=evo.locator('.evo-body-goals')
     assert references.is_visible()
     assert 'Peso inicial:' in references.inner_text()
@@ -480,12 +492,14 @@ with sync_playwright() as p:
     assert evo.locator('.evo-more-tools').count()==1
     assert not evo.locator('.evo-more-tools').evaluate('(x)=>x.open')
     assert evo.locator('.evo-hero').count()==0
-    assert evo.locator('.evo-chart-selector').count()==1
-    evo.locator('[data-action="evo-chart-mode"][data-mode="measures"]').click()
-    assert evo.locator('#evo-measure-field').is_visible()
-    evo.locator('#evo-measure-field').select_option('chest')
-    assert 'Peitoral' in evo.locator('#evo-weight-heading').locator('..').inner_text() or 'Peitoral' in evo.locator('.evo-body-chart').inner_text()
-    evo.locator('[data-action="evo-chart-mode"][data-mode="weight"]').click()
+    assert evo.locator('.evo-chart-selector').count()==0
+    evo.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
+    assert evo.locator('#evo-measure-field').count()==0
+    evo.locator('[data-action="body-explore-select"][data-field="chest"]').click()
+    evo.locator('.body-indicator-history > summary').click()
+    assert 'Peitoral' in evo.locator('.body-explore-detail').inner_text()
+    assert evo.locator('.body-indicator-history').evaluate('(e)=>e.open')
+    evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('[data-action="evo-view"][data-view="training"]').click()
     assert evo.locator('.muscle-map-card').count()==1
     assert evo.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
@@ -506,6 +520,7 @@ with sync_playwright() as p:
         evo.set_viewport_size({'width':width,'height':844})
         assert evo.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
     evo.locator('[data-action="evo-view"][data-view="weight"]').click()
+    evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('.evo-cta').click()
     assert evo.locator('#evo-weight-editor').evaluate('(e)=>e.open')
     assert evo.locator('#weight-form').is_visible()

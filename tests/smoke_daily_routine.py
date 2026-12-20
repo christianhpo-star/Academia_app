@@ -9,7 +9,7 @@ HTML=re.sub(r'<link rel="stylesheet" href="./styles.css\?v=[^"]+" />','',HTML)
 SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js',
  'catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js',
  'goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js',
- 'nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']
+ 'nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','unilateral-bootstrap.js','app.js']
 KEY='forja.academia.v1'
 
 def create_page(ctx,seed,errors):
@@ -81,6 +81,8 @@ with sync_playwright() as p:
  assert page.locator('[data-action="routine-confirm"][data-slot="supplement"]').inner_text()=='Desfazer'
  # Disable and re-enable in Settings: both operations are reversible.
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="routine"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="routine"] > summary').click()
  assert page.locator('[data-action="routine-enable"]').inner_text()=='Desativar cartão de rotina'
  page.locator('[data-action="routine-enable"]').click()
  assert state()['dailyRoutine']['enabled'] is False
@@ -88,6 +90,8 @@ with sync_playwright() as p:
  page.locator('#nav [data-tab="home"]').click()
  assert page.locator('.daily-routine').count()==0
  page.locator('.top-settings').click()
+ if not page.locator('[data-settings-fold="routine"]').evaluate('e=>e.open'):
+     page.locator('[data-settings-fold="routine"] > summary').click()
  page.locator('[data-action="routine-enable"]').click()
  assert state()['dailyRoutine']['enabled'] is True
  assert len(state()['dailyRoutine']['records'])==1

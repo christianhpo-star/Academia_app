@@ -20,6 +20,50 @@
   const field=(name,label,value='',extra='')=>`<div class="field"><label for="nd-${name}">${label}</label><input id="nd-${name}" name="${name}" value="${esc(value??'')}" ${extra}></div>`;
   const select=(name,label,obj,value)=>`<div class="field"><label for="nd-${name}">${label}</label><select id="nd-${name}" name="${name}">${options(obj,value)}</select></div>`;
   const dateBR=d=>d.split('-').reverse().join('/');
+  // One step editor, mounted in the active context. The nutrition form uses
+  // the same fields/validation as Home; history and destructive actions live in Evolution.
+  // Body intent and nutrition intent remain separate contracts. Align new
+  // profiles only when the mapping is unambiguous; never mutate an existing goal.
+  function observedWeight(state,day){
+    return (state.weights||[]).filter(w=>!w.initial&&N.dateOk(w.date)&&w.date<=day&&Number.isFinite(w.weight)&&w.weight>=30&&w.weight<=350)
+      .slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+  }
+  const goalLabels={recomposition:'Recomposição corporal',loss:'Redução de gordura',maintain:'Manutenção',gain:'Ganho gradual'};
+  function bodyNutritionGoal(state,day){
+    const mode=state.settings?.goalMode;
+    const direct={recomposition:'recomposition',fat_loss:'loss',muscle_gain:'gain',maintenance:'maintain'};
+    if(Object.hasOwn(direct,mode))return direct[mode];
+    if(mode!=='weight')return null;
+    const current=observedWeight(state,day),target=state.settings?.targetWeight;
+    if(!current||typeof target!=='number'||!Number.isFinite(target)||target<30||target>350||Math.abs(target-current.weight)<.2)return null;
+    return target<current.weight?'loss':'gain';
+  }
+  function stepEditor(rows,date,prefix='home'){
+    if(!['home','nd'].includes(prefix))throw Error('Invalid steps context');
+    const current=(rows||[]).find(row=>row.date===date);
+    const quick=prefix==='home',fieldId=prefix+'-step-count',dateId=prefix+'-step-date';
+    const dateField='<div class="field"><label for="'+dateId+'">Data do registro</label><input id="'+dateId+'" name="date" type="date" max="'+esc(date)+'" value="'+esc(date)+'" required></div>';
+    return '<form id="'+prefix+'-steps-form" class="home-steps-form shared-steps-form">'+
+      '<div class="field home-steps-count"><label for="'+fieldId+'" class="home-step-label">Número de passos</label>'+
+      '<input id="'+fieldId+'" name="steps" type="number" inputmode="numeric" min="0" max="100000" step="1" value="'+(current?current.steps:'')+'" placeholder="Nº de passos (ex.: 8500)" required></div>'+
+      '<button type="submit" class="primary">'+(current?'Atualizar':'Salvar')+'</button>'+
+      (quick?'<details class="home-steps-advanced"><summary>Registrar outra data</summary>'+dateField+'</details>':'<div class="shared-steps-date">'+dateField+'</div>')+'</form>';
+  }
+  function updateStepForm(form,rows,date){
+    const row=(rows||[]).find(x=>x.date===date),count=form?.elements.namedItem('steps');
+    if(count)count.value=row?String(row.steps):'';
+    const submit=form?.querySelector('button[type="submit"]');if(submit)submit.textContent=row?'Atualizar':'Salvar';
+  }
+  function stepResult(rows,date,count,today){
+    if(typeof date!=='string'||date>today)return {error:'Não é possível registrar passos de um dia futuro.'};
+    return ACT.upsertSteps(rows||[],date,count);
+  }
+  function stepHistory(rows,limit=10){
+    return (rows||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>
+      '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos'+(row.source==='health-connect'?' · Health Connect'+(row.closedWindow?'':' (parcial)'):' · Manual')+'</span>'+
+      '<button type="button" class="button-inline" data-action="steps-edit" data-date="'+esc(row.date)+'">Editar</button>'+
+      '<button type="button" class="button-inline" data-action="steps-remove" data-date="'+esc(row.date)+'">Excluir</button></div>').join('');
+  }
   // Explicitly scoped to locally verified product art. No unverified branded picture is rendered.
   // SVG category illustrations are offline, deterministic and available for saved legacy items.
   const FOOD_ICONS={
@@ -112,8 +156,11 @@
           'data-id="'+esc(e.id)+'" data-item-index="'+itemIndex+'" aria-label="Editar '+esc(item.label)+', '+esc(portionLabel(item))+'"',
           'nd-food-line');
       }).join('')+'</div>'+
-      (estimate.estimatedItems?'<details class="nd-estimate-detail"><summary>Sobre as estimativas</summary><p class="small">Estimativa de confiança baixa: '+fmt(estimate.totals.central.energyKcal)+
-        ' kcal (faixa '+fmt(estimate.totals.low.energyKcal)+'–'+fmt(estimate.totals.high.energyKcal)+'). Incluída no total registrado com ≈.</p>'+
+      (estimate.estimatedItems?'<details class="nd-estimate-detail"><summary>Sobre as estimativas</summary><p class="small">Estimativa de confiança baixa: '+
+        (estimate.totals.central.energyKcal==null?'calorias incompletas':fmt(estimate.totals.central.energyKcal)+' kcal')+
+        (estimate.totals.low.energyKcal!=null&&estimate.totals.high.energyKcal!=null?
+          ' (faixa '+fmt(estimate.totals.low.energyKcal)+'–'+fmt(estimate.totals.high.energyKcal)+')':' (sem faixa completa confiável)')+
+        '. Valores disponíveis incluídos no total registrado com ≈.</p>'+
         e.items.filter(i=>i.estimate).map(i=>'<p class="small">'+esc(i.estimate.assumptions)+'</p>').join('')+'</details>':'')+
       '<details class="nd-entry-actions"><summary>Mais ações</summary><div class="btnrow">'+button('edit','Editar refeição','data-id="'+esc(e.id)+'"')+
       button('repeat','Repetir nesta data','data-id="'+esc(e.id)+'"')+
@@ -145,6 +192,7 @@
       '<div class="nd-meal-info"><h2 class="section-title">'+esc(label)+'</h2>'+
       '<span class="nd-meal-calories">'+kcal+(foodCount?' · '+foodCount+' '+(foodCount===1?'item':'itens'):'')+'</span>'+
       (preview?'<small class="nd-meal-preview">'+esc(preview)+'</small>':'')+'</div>'+
+      (root.ForjaMealPhotoUI?button('photo-start',root.ForjaMealPhotoUI.camera,'data-meal="'+esc(type)+'" aria-label="Foto de '+esc(label)+'" title="Registrar por foto"','nd-photo-card-button'):'')+
       button('add','+','data-meal="'+esc(type)+'" aria-label="Adicionar ao '+esc(label)+'"','nd-add')+'</div>';
     const details=rows.length?
       '<details class="nd-meal-details"><summary>Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+'<span class="nd-meal-chevron" aria-hidden="true">⌄</span></summary>'+
@@ -152,9 +200,9 @@
     return '<section class="card nd-meal">'+main+details+'</section>';
   }
 
-  function recipeSuggestionsHTML(type,rows){
-    if(!PRESETS || rows.length || !['breakfast','lunch','snack','dinner'].includes(type))return '';
-    const ideas=PRESETS.forMeal(type);
+  function recipeSuggestionsHTML(type,rows,presets=PRESETS){
+    if(!presets || rows.length || !Object.hasOwn(labels,type))return '';
+    const ideas=presets.forMeal(type);
     if(!ideas.length)return '';
     const optionCard=recipe=>{
       const groups=recipe.groups.map((group,i)=>{
@@ -166,7 +214,7 @@
           '<small class="nd-plan-unit" data-plan-unit data-group="'+i+'">'+esc(first.unit)+'</small></div>';
       }).join('');
       return '<details class="nd-plan-option" data-recipe-card="'+esc(recipe.id)+'">'+
-        '<summary class="nd-plan-option-head"><strong>'+esc(recipe.title)+'</strong><small>PDF p. '+recipe.page+'</small></summary>'+
+        '<summary class="nd-plan-option-head"><strong>'+esc(recipe.title)+'</strong><small>'+(recipe.page==null?'Plano alimentar':'PDF p. '+esc(recipe.page))+'</small></summary>'+
         '<div class="nd-plan-choice-list">'+groups+'</div>'+
         (recipe.notes.length?'<details class="nd-plan-notes"><summary>Orientações da opção</summary>'+recipe.notes.map(n=>'<p>'+esc(n)+'</p>').join('')+'</details>':'')+
         '<div class="nd-plan-actions">'+button('plan-adjust','Usar esta opção','data-recipe="'+esc(recipe.id)+'"','secondary nd-plan-adjust')+'</div></details>';
@@ -219,13 +267,14 @@
   function metabolismCardHTML(state,archive,date,target){
     const rest=G.restingFromState({...state,nutrition:archive},date);
     const professional=target?.source==='professional';
+    const reference=G.professionalReference(archive.settings,date);
     const difference=target?G.difference(target.values):null;
     const present=rest.valueKcal!=null;
     return '<section class="nd-metabolism" aria-label="Referência profissional e metabolismo de repouso">'+
       '<div class="nd-metabolism-kpis"><div><span>Meta '+(professional?'da prescrição':'ajustada')+'</span><strong>'+fmt(target?.values.energyKcal)+' <small>kcal/dia</small></strong></div>'+
       '<div><span>Repouso estimado</span><strong>'+(present?fmt(rest.valueKcal):'—')+' <small>'+(present?'kcal/dia':'a calcular')+'</small></strong></div></div>'+
       (present&&target?.values.energyKcal?'<div class="nd-metabolism-track" role="img" aria-label="Repouso estimado '+fmt(rest.valueKcal)+' kcal e meta diária '+fmt(target.values.energyKcal)+' kcal"><span style="width:'+Math.min(100,Math.max(0,rest.valueKcal/target.values.energyKcal*100)).toFixed(1)+'%"></span></div>':'')+
-      '<p class="nd-metabolism-caption">PDF original: 1.710 kcal; o valor de 2.170 kcal é uma escolha de uso do app, não está no documento.</p>'+
+      (reference?'<p class="nd-metabolism-caption">Referência profissional salva em '+esc(dateBR(reference.from))+(reference.values.energyKcal!=null?': '+fmt(reference.values.energyKcal)+' kcal/dia':': sem meta energética informada')+'. A meta vigente é independente dessa referência.</p>':'<p class="nd-metabolism-caption">Nenhuma referência profissional salva para esta data. Você pode registrar metas informadas por um profissional.</p>')+
       '<p class="nd-metabolism-caption">'+(present?'Estimativa Mifflin–St Jeor, não medida nem gasto diário total. Peso usado: '+fmt(rest.weightKg)+' kg'+(rest.weightDate?' ('+esc(dateBR(rest.weightDate))+')':'')+'.':'Para calcular, informe '+esc(rest.missing.join(', '))+' em Minhas metas.')+'</p>'+
       (difference!=null&&Math.abs(difference)>20?'<p class="nd-prescription-diff">Meta energética e macros informados não coincidem pelo cálculo 4/4/9 (diferença: '+fmt(difference)+' kcal). Valores mantidos sem correção.</p>':'')+
       '<div class="nd-metabolism-actions">'+button('goals',present?'Ver cálculo':'Completar perfil','','button-inline')+'</div></section>';
@@ -254,7 +303,7 @@
       const value=totals.totals[k],count=totals.counts[k];
       const approx=count.estimated>0||count.unknown>0;
       return '<div class="nd-quick-macro" data-nutrient="'+k+'"><span>'+esc(nutrients[k])+'</span><strong>'+
-        (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong></div>';
+        (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong><small class="nd-quick-goal">'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
     }).join('');
     return `<div class="nutrition-screen nd-simple">
       <div class="nd-page-heading"><h1>Alimentação</h1>${button('goals',target?'Metas':'Configurar metas','','ghost nd-head-goals')}</div>
@@ -273,8 +322,8 @@
         </div>
         ${progress!=null?'<div class="nd-daily-track" role="img" aria-label="'+esc(fmt(kcal)+' de '+fmt(goal)+' kcal registradas'+(energyApprox?' (valor aproximado ou parcial)':''))+'"><span style="width:'+progress.toFixed(1)+'%"></span></div>':''}
         <div class="nd-quick-macros" aria-label="Macronutrientes registrados">${macroSummary}</div>
-        <details class="nd-nutrients"><summary><span>Ver nutrientes e metas</span></summary>
-          <div class="nd-nutrient-grid">${G.KEYS.slice(1).map(k=>{
+        <details class="nd-nutrients"><summary><span>Fibras e detalhes dos registros</span></summary>
+          <div class="nd-nutrient-grid">${['fiberG'].map(k=>{
             const count=totals.counts[k],value=totals.totals[k],approx=count.estimated>0||count.unknown>0;
             return '<div class="nd-nutrient"><span>'+nutrients[k]+'</span><strong>'+(value!=null&&approx?'≈':'')+fmt(value)+' g</strong><small>'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
           }).join('')}</div>
@@ -289,8 +338,8 @@
         const rows=daily.filter(e=>e.mealType===type),total=N.recordedBreakdown(rows,date).totals.energyKcal;
         return mealCardHTML(type,label,rows,total,target,date);
       }).join('')}</div>
-      <details class="nd-more-options"><summary>Mais opções</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('shared','Dividir uma porção','data-meal="dinner"')}${button('close-day','Revisar sugestões de hoje')}${button('close-day-settings','Configurar fechamento diário')}</div></details>
-      <details class="nd-history" id="nd-history"><summary>Histórico alimentar · ${days.length} outros dias</summary>${days.slice(0,limit).map(d=>`<details class="nd-entry"><summary>${dateBR(d)}</summary>${button('day','Abrir dia',`data-date="${d}"`)}${archive.entries.filter(e=>e.date===d).map((e,index)=>entryHTML(e,index)).join('')}</details>`).join('')}${days.length>limit?button('more','Ver mais dias'):''}</details>
+      <details class="nd-more-options"><summary>Mais opções</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('close-day','Revisar sugestões de hoje')}${button('close-day-settings','Configurar fechamento diário')}</div></details>
+      <details class="nd-history" id="nd-history"><summary>Histórico alimentar · ${days.length} outros dias</summary><div class="nd-day-list">${days.slice(0,limit).map(d=>button('day',dateBR(d)+' · '+archive.entries.filter(e=>e.date===d).length+' registro(s) <span aria-hidden="true">›</span>',`data-date="${d}" aria-label="Abrir diário de ${dateBR(d)}"`,'button-inline nd-day-link')).join('')}${days.length>limit?button('more','Ver mais dias'):''}</div></details>
       </div>`;
   }
   // Personal history only, never diet suggestions or unsaved drafts. Count distinct
@@ -389,10 +438,30 @@
         sameKind,items:clone(sample.items)}];
     });
   }
-  function controller({get,commit,commitSteps,notify,today,refresh}){
+  function controller({get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
     let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
-    let closingReview=null,dismissedClosingDay=null;
+    let closingReview=null,dismissedClosingDay=null,planPending=null,planEpoch=0;
+    const photoReview=root.ForjaMealPhotoUI?.create({onApply:applyPhotoItems,onClose:leavePhoto,remaining:()=>Math.max(0,30-(draft?.entry.items.length||0))});
+    function photoView(active){
+      const normal=dialog?.querySelector('#nd-normal-editor'),footer=dialog?.querySelector('.nd-save-sticky');
+      if(normal)normal.hidden=active;if(footer)footer.hidden=active;
+    }
+    function openPhoto(){
+      if(!photoReview||!draft)return;
+      if(picked||sharedPicked)return error('Conclua ou cancele a porção em edição antes de abrir a foto.');
+      if(!validEditor(true))return;
+      photoView(true);photoReview.open();error('');
+    }
+    function leavePhoto(){photoView(false);error('');preview();dialog?.querySelector('[data-nd="photo-open"]')?.focus({preventScroll:true});}
+    function applyPhotoItems(items){
+      if(!draft||picked||sharedPicked||!validEditor(true)||!items.length||draft.entry.items.length+items.length>30)return false;
+      const next=clone(draft);next.entry.items.push(...items);
+      if(!N.validDraft(next))return error('Estimativas incompatíveis com a refeição.'),false;
+      if(!transact(a=>{a.draft=clone(next);}))return error('Não foi possível adicionar. A revisão foi preservada.'),false;
+      draft=next;photoReview.reset();mealBody();error('');return true;
+    }
     const archive=()=>get().nutrition;
+    const selectedPlan=()=>PRESETS.forArchive(archive());
     const transact=change=>{const next=clone(archive());change(next);return commit(next);};
     function saveDraft(){if(!N.validDraft(draft)){error('Revise as quantidades e os dados da refeição antes de continuar.');return false;}const ok=transact(a=>{a.draft=clone(draft);});if(!ok)error('Rascunho não salvo. Mantenha esta janela aberta e tente novamente.');return ok;}
     function error(message){const el=dialog?.querySelector('[role="alert"]');if(el)el.textContent=message;else notify(message);}
@@ -402,10 +471,14 @@
       returnFocus=document.activeElement;
       dialog=document.createElement('dialog');dialog.className='nd-dialog';dialog.setAttribute('aria-labelledby','nd-dialog-title');
       dialog.innerHTML=`<div class="row-between"><h2 id="nd-dialog-title" tabindex="-1">${title}</h2>${button('close','Fechar','','ghost')}</div><p role="alert" class="nd-error"></p><div id="nd-dialog-body"></div>`;
-      document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',modalClick);dialog.addEventListener('submit',submit);dialog.addEventListener('input',input);dialog.addEventListener('change',change);dialog.showModal();dialog.querySelector('h2').focus();
+      document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',modalClick);dialog.addEventListener('submit',submit);dialog.addEventListener('input',input);dialog.addEventListener('change',change);dialog.addEventListener('toggle',event=>{
+        const panel=event.target;
+        if(panel.id==='nd-steps-panel'&&panel.open&&!panel.querySelector('#nd-steps-form'))panel.outerHTML=activityPanel(true);
+      },true);dialog.showModal();dialog.querySelector('h2').focus();
     }
     function close(force=false){
       const hadDraft=!!draft;
+      if(!force&&photoReview?.hasWork())return error('Adicione as estimativas ou volte para descartar a foto antes de fechar.');
       if(!force&&draft&&(picked||sharedPicked))return error('Adicione o alimento em edição ou cancele a seleção antes de fechar.');
       if(!force&&draft&&!validEditor(true))return;
       if(!force&&draft){
@@ -414,7 +487,8 @@
         else if(!saveDraft())return;
       }
       if(!force&&!draft&&dialog?.querySelector('#nd-profile')&&!confirm('Fechar? Alterações ainda não salvas serão descartadas.'))return;
-      dialog?.close();dialog?.remove();dialog=null;draft=null;suggestion=null;closingReview=null;saving=false;
+      planEpoch++;planPending=null;
+      photoReview?.reset();dialog?.close();dialog?.remove();dialog=null;draft=null;suggestion=null;closingReview=null;saving=false;
       if(!force&&hadDraft)refresh();
       if(returnFocus?.isConnected)returnFocus.focus();else document.querySelector('[data-nd="goals"]')?.focus();
     }
@@ -498,9 +572,20 @@
     function blank(meal){return {editId:null,entry:{id:id('meal'),date:day,mealType:meal,time:null,notes:'',items:[]}};}
     function start(meal,entry=null,repeat=false){
       if(archive().draft&&!confirm('Substituir o rascunho anterior por esta refeição?'))return false;
-      draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
+      photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
       if(repeat){draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
       picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
+    }
+    function resumeDraft(){
+      draft=clone(archive().draft);if(!draft)return false;
+      picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';
+      openModal('Continuar refeição');mealBody();return true;
+    }
+    function openTodayMeal(meal){
+      day=today();
+      if(archive().draft)return resumeDraft();
+      if(!Object.hasOwn(labels,meal))return false;
+      return start(meal);
     }
     function previousMeal(){
       if(!draft)return null;
@@ -530,19 +615,69 @@
       const previous=!e.items.length&&!draft.editId?previousMeal():null;
       dialog.classList.add('nd-editor','nd-diary-dialog');
       dialog.querySelector('#nd-dialog-body').innerHTML=`<div class="nd-editor-scroll"><div class="nd-editor-context"><strong>${esc(labels[e.mealType])} · ${e.date===today()?'Hoje':dateBR(e.date)}</strong>${button('edit-context','Alterar','','button-inline')}</div>
-      <section class="nd-search-section"><div class="field"><label for="nd-search">Buscar alimento</label><input id="nd-search" type="search" value="${esc(search)}" placeholder="Nome, produto ou ingrediente" autocomplete="off"></div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
+      <section id="nd-photo-panel" class="nd-photo-panel" hidden aria-labelledby="nd-photo-heading"></section><div id="nd-normal-editor"><section class="nd-search-section"><div class="nd-photo-search-row"><div class="field"><label for="nd-search">Buscar alimento</label><input id="nd-search" type="search" value="${esc(search)}" placeholder="Nome, produto ou ingrediente" autocomplete="off"></div>${photoReview?button('photo-open',root.ForjaMealPhotoUI.camera+' Foto','aria-label="Registrar refeição por foto"','secondary nd-photo-trigger'):''}</div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
       ${previous?button('repeat-last','Repetir última refeição <span>De '+dateBR(previous.date)+' · '+previous.items.length+' '+(previous.items.length===1?'alimento':'alimentos')+'</span>','','nd-repeat-last'):''}
       <form id="nd-meal"><details class="nd-editor-meta" hidden><summary>Data e refeição</summary><div class="field-row">${field('mealDate','Data',e.date,`type="date" max="${today()}" required`)}${select('mealType','Refeição',labels,e.mealType)}</div></details><div class="nd-selected-heading" ${e.items.length?'':'hidden'}><h3 tabindex="-1">Selecionados <span>${e.items.length}</span></h3></div><div id="nd-items">${e.items.map(itemEditor).join('')}</div></form>
       <section class="nd-food-choices"><div id="nd-portion-panel"></div><div id="nd-results"></div><details class="nd-editor-more"><summary>Mais opções</summary><div class="btnrow">${button('mode','Catálogo','data-mode="search"')}${button('mode','Frutas','data-mode="fruits"')}${button('mode','Dividir porção','data-mode="portions"')}</div></details></section>
       <details class="nd-entry-options"><summary>Horário e observações</summary>${field('time','Horário',e.time,'type="time" form="nd-meal"')}${field('notes','Observações',e.notes,'maxlength="500" form="nd-meal"')}</details>
-      <details class="nd-manual-details"><summary>Adicionar manualmente / rótulo</summary><form id="nd-manual">${field('label','Alimento ou preparação','','maxlength="120" required')}<div class="field-row">${field('quantity','Quantidade',1,'type="text" inputmode="decimal" maxlength="12" required')}${select('unit','Unidade',units,'portion')}</div>${field('grams','Peso total equivalente em g (opcional)','','type="text" inputmode="decimal" maxlength="12"')}<details><summary>Informações nutricionais do rótulo</summary>${select('basis','Valores informados por',{'100g':'100 g',serving:'uma porção'},'100g')}<p class="small muted">Por porção: use unidade porção; não converta ml em g. Campos vazios ficam desconhecidos.</p><div class="field-row">${G.KEYS.map(k=>field(k,nutrients[k]+(k==='energyKcal'?' (kcal)':' (g)'),' ',`type="number" min="0" max="${k==='energyKcal'?1200:100}" step="any"`)).join('')}</div></details><button type="submit" class="secondary full mt-12">Adicionar à refeição</button></form></details>${button('discard','Descartar rascunho','','ghost full')}</div><div class="nd-save nd-save-sticky"><p id="nd-preview" class="small" aria-live="polite"></p><button type="submit" form="nd-meal" class="primary full" ${e.items.length?'':'disabled'}>Salvar refeição</button></div>`;
+      <details class="nd-manual-details"><summary>Adicionar manualmente / rótulo</summary><form id="nd-manual">${field('label','Alimento ou preparação','','maxlength="120" required')}<div class="field-row">${field('quantity','Quantidade',1,'type="text" inputmode="decimal" maxlength="12" required')}${select('unit','Unidade',units,'portion')}</div>${field('grams','Peso total equivalente em g (opcional)','','type="text" inputmode="decimal" maxlength="12"')}<details><summary>Informações nutricionais do rótulo</summary>${select('basis','Valores informados por',{'100g':'100 g',serving:'uma porção'},'100g')}<p class="small muted">Por porção: use unidade porção; não converta ml em g. Campos vazios ficam desconhecidos.</p><div class="field-row">${G.KEYS.map(k=>field(k,nutrients[k]+(k==='energyKcal'?' (kcal)':' (g)'),' ',`type="number" min="0" max="${k==='energyKcal'?1200:100}" step="any"`)).join('')}</div></details><button type="submit" class="secondary full mt-12">Adicionar à refeição</button></form></details>${button('discard','Descartar rascunho','','ghost full')}</div></div><div class="nd-save nd-save-sticky"><p id="nd-preview" class="small" aria-live="polite"></p><button type="submit" form="nd-meal" class="primary full" ${e.items.length?'':'disabled'}>Salvar refeição</button></div>`;
       results();portion();preview();
+      photoReview?.mount(dialog.querySelector('#nd-photo-panel'));photoView(!!photoReview?.isActive());
       for(const [name,value] of Object.entries(draft.pending||{})){const input=dialog.querySelector('#nd-manual')?.elements.namedItem(name);if(input)input.value=value;}
     }
     function preview(){if(!draft)return;const e=draft.entry,el=dialog.querySelector('#nd-preview'),valid=validEditor();if(el){const total=N.validEntry(e)?N.recordedBreakdown([e],e.date):null;el.textContent=!valid?'Confira a quantidade ou o campo destacado.':total?(total.counts.energyKcal.estimated||total.counts.energyKcal.unknown?'≈':'')+fmt(total.totals.energyKcal)+' kcal · '+e.items.length+' alimento(s)'+(total.counts.energyKcal.unknown?' · composição incompleta':''):'Selecione os alimentos que você comeu.';}const b=dialog.querySelector('.nd-save-sticky button');if(b){b.disabled=!e.items.length||saving||!valid;b.textContent=saving?'Salvando…':'Salvar refeição';}}
     function dietBody(){
+      planEpoch++;planPending=null;
       openModal('Minha dieta');dialog.classList.add('nd-diet-dialog');
-      dialog.querySelector('#nd-dialog-body').innerHTML='<div class="nd-diet-library"><p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+Object.keys(labels).filter(type=>PRESETS?.forMeal(type).length).map(type=>recipeSuggestionsHTML(type,[])).join('')+'</div>';
+      const presets=selectedPlan(),local=archive().localMealPlan!==undefined;
+      const library=Object.keys(labels).filter(type=>presets.forMeal(type).length).map(type=>recipeSuggestionsHTML(type,[],presets)).join('');
+      dialog.querySelector('#nd-dialog-body').innerHTML='<div class="nd-diet-library">'+
+        '<div class="row-between"><strong>'+(local?'Plano local':'Plano disponível')+'</strong>'+button('plan-file','Importar plano','','button-inline')+'</div>'+
+        '<input type="file" id="nd-local-plan-file" accept=".json,application/json" hidden>'+
+        '<p id="nd-local-plan-status" class="small muted" role="status" aria-live="polite"></p>'+
+        '<div id="nd-local-plan-preview" hidden><p id="nd-local-plan-summary" class="small"></p><div class="btnrow">'+button('plan-use','Usar plano','','primary')+button('plan-cancel','Cancelar','','ghost')+'</div></div>'+
+        (library?'<p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+library:'<p class="small muted">Nenhum plano disponível. Importe um arquivo ou continue registrando manualmente.</p>')+
+        (presets.recipes.length?button('plan-export','Exportar plano completo','','secondary full'):'')+'</div>';
+    }
+    function clearPlanPreview(message=''){
+      planEpoch++;planPending=null;
+      const panel=dialog?.querySelector('#nd-local-plan-preview');
+      if(panel)panel.hidden=true;
+      const status=dialog?.querySelector('#nd-local-plan-status');if(status)status.textContent=message;
+    }
+    async function readLocalPlan(input){
+      const file=input.files?.[0];input.value='';
+      if(!file)return;
+      clearPlanPreview('Conferindo arquivo…');error('');
+      const epoch=planEpoch;
+      try{
+        if(file.size<1||file.size>2*1024*1024)throw Error('Arquivo inválido.');
+        const raw=await file.text(),parsed=PRESETS.fromLocalPlan(raw);
+        if(epoch!==planEpoch||!input.isConnected)return;
+        planPending={raw};
+        const panel=dialog.querySelector('#nd-local-plan-preview');
+        panel.hidden=false;
+        dialog.querySelector('#nd-local-plan-summary').textContent=parsed.recipes.length+' opções de refeições encontradas. Usar este plano não altera metas, refeições registradas ou rascunhos.';
+        dialog.querySelector('#nd-local-plan-status').textContent='Arquivo pronto para revisão.';
+        panel.querySelector('[data-nd="plan-use"]')?.focus({preventScroll:true});
+      }catch(_){
+        if(epoch!==planEpoch||!input.isConnected)return;
+        clearPlanPreview();error('Plano incompatível. Nenhum registro ou plano foi alterado.');
+      }
+    }
+    function applyLocalPlan(){
+      if(!planPending)return;
+      const raw=planPending.raw;
+      if(!transact(a=>{a.localMealPlan=raw;}))return error('Não foi possível salvar. O plano anterior foi mantido.');
+      dietBody();refresh();notify('Plano local salvo. Metas e histórico preservados.');
+    }
+    function exportLocalPlan(){
+      try{
+        const raw=PRESETS.documentForArchive(archive());
+        if(raw===null||typeof download!=='function')return error('Nenhum plano disponível para exportar.');
+        download('forja-plano-alimentar-'+today()+'.json',raw,'application/json;charset=utf-8');
+        notify('Plano completo exportado. Guarde em local privado.');
+      }catch(_){error('Não foi possível exportar. Preserve o arquivo original.');}
     }
     function recentButton(row,searchMatch=false,catalogFood=null){
       const {i,e,habitual,mealCount,portionDays,latest}=row;
@@ -572,9 +707,21 @@
       const searching=Boolean(search.trim());
       const recent=recentFoodChoices(archive().entries,draft.entry.date,draft.entry.mealType);
       const target=dialog.querySelector('#nd-results');
+      // While querying, keep results and portion editor directly after the search.
+      // Move existing nodes; do not rebuild the active input or the selected items.
+      const choices=target.closest('.nd-food-choices'), form=dialog.querySelector('#nd-meal');
+      const searchSection=dialog.querySelector('.nd-search-section'), tabs=dialog.querySelector('.nd-editor-tabs');
+      if(searching){
+        if(searchSection.nextElementSibling!==choices)searchSection.after(choices);
+        if(choices.nextElementSibling!==tabs)choices.after(tabs);
+      }else{
+        if(tabs.parentElement!==searchSection)searchSection.append(tabs);
+        if(form.nextElementSibling!==choices)form.after(choices);
+      }
+      dialog.classList.toggle('nd-query-active',searching);
       dialog.querySelectorAll('.nd-editor-tabs [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(!searching&&b.dataset.mode===mode)));
       if(picked||sharedPicked){target.innerHTML='';return;}
-      if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[])||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
+      if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[],selectedPlan())||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
       if(searching){
         const found=CAT.search(search),ranked=rankFoodSearch(found,recent,search);
         prefix='<h3 class="nd-results-heading" role="status">'+ranked.length+' '+(ranked.length===1?'resultado':'resultados')+'</h3>';
@@ -662,7 +809,7 @@
       const detail=N.recordedBreakdown([{id:'preview-shared',date:day,mealType:'other',items:out.items}],day);
       const t=detail.totals,range=detail.ranges.energyKcal;
       el.textContent='Você: '+fmt(out.consumedGrams)+' g do total estimado de '+fmt(out.wholeGrams)+
-        ' g · ≈'+fmt(t.energyKcal)+' kcal'+(range?' (faixa ilustrativa '+fmt(range.low)+'–'+fmt(range.high)+')':'')+
+        ' g · ≈'+fmt(t.energyKcal)+' kcal'+(range?.low!=null&&range?.high!=null?' (faixa ilustrativa '+fmt(range.low)+'–'+fmt(range.high)+')':'')+
         ' · Proteínas ≈'+fmt(t.proteinG)+' g · Carboidratos ≈'+fmt(t.carbsG)+
         ' g · Gorduras ≈'+fmt(t.fatG)+' g. Estimativa de baixa confiança.';
     }
@@ -728,41 +875,32 @@
         '<p class="small muted">O fator escolhido e as metas só mudam depois de sua confirmação.</p></section>';
     }
     function activityPanel(open=false){
-      const rows=(get().activitySteps||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
-      const a=ACT.assess(get(),today());
-      const w=a.windows;
-      const describe=x=>x.avgSteps==null?'—':fmt(x.avgSteps);
-      const entries=rows.slice(0,10).map(row=>
-        '<div class="nd-step-history-row"><span>'+dateBR(row.date)+' · '+fmt(row.steps)+' passos</span>'+
-        '<button type="button" class="button-inline" data-nd="edit-steps" data-date="'+esc(row.date)+'">Editar</button>'+
-        '<button type="button" class="button-inline" data-nd="remove-steps" data-date="'+esc(row.date)+'">Excluir</button></div>').join('');
-      return '<details id="nd-steps-panel" class="nd-steps-panel" '+(open?'open':'')+'><summary>Registrar passos do Samsung Health ('+rows.length+')</summary>'+
-        '<p class="small muted">Copie a contagem diária do Samsung Health. O FORJA não se conecta automaticamente ao relógio. Registre dias com e sem treino; não é necessário informar calorias.</p>'+
-        '<div class="nd-step-overview"><div><strong>7 dias</strong><span>'+describe(w.last7)+' passos/dia registrado</span></div>'+
-        '<div><strong>14 dias</strong><span>'+describe(w.last14)+' passos/dia registrado</span></div>'+
-        '<div><strong>28 dias</strong><span>'+describe(w.last28)+' passos/dia registrado</span></div></div>'+
-        '<form id="nd-steps-form"><div class="field-row">'+
-        '<div class="field"><label for="nd-step-date">Dia da contagem</label><input id="nd-step-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required></div>'+
-        '<div class="field"><label for="nd-step-count">Passos nesse dia</label><input id="nd-step-count" name="steps" inputmode="numeric" type="number" step="1" min="0" max="100000" placeholder="Ex.: 8200" required></div></div>'+
-        '<button type="submit" class="secondary full mt-12">Salvar passos neste aparelho</button></form>'+
-        (entries?'<div class="nd-step-history mt-12"><strong>Últimos registros</strong>'+entries+'</div>':'')+
-        '<p class="small muted">Amostras incompletas não são tratadas como zero. A sugestão é uma heurística editável; não duplicamos gasto calórico do exercício.</p></details>';
+      const rows=get().activitySteps||[];
+      return '<details id="nd-steps-panel" class="nd-steps-panel" '+(open?'open':'')+'><summary>Registrar passos ('+rows.length+' dias)</summary>'+
+        '<p class="small muted">Mesmo registro de atividade do Início. Sua meta não muda automaticamente.</p>'+
+        (open?stepEditor(rows,today(),'nd'):'<div class="nd-steps-editor-slot"></div>')+'</details>';
     }
     function goals(){
-      draft=null;profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:'recomposition',adultScope:false,confirmedAt:today()});
+      draft=null;
+      const bodyGoal=bodyNutritionGoal(get(),today()),latest=observedWeight(get(),today());
+      profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:bodyGoal||'recomposition',adultScope:false,confirmedAt:today()});
+      if(latest)profileDraft.weightKg=latest.weight;
       openModal('Minhas metas');goalsBody();
     }
     function goalsBody(){
       const p=profileDraft,current=G.active(archive().settings,day);
-      const latest=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      const reference=G.professionalReference(archive().settings,today());
+      const latest=observedWeight(get(),today()),bodyGoal=bodyNutritionGoal(get(),today());
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
-      dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg','Peso atual (kg)',p.weightKg,'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
-      ${latest?`<p class="small">Última pesagem: ${fmt(latest.weight)} kg em ${dateBR(latest.date)}. ${button('use-weight','Usar este peso','','button-inline')}</p>`:''}
-      <div class="nd-professional-recipe"><strong>Prescrição nutricional · 13/11/2026</strong><p>1.710 kcal · 159 g proteínas · 146 g carboidratos · 28 g gorduras. Meta de fibra não informada.</p>
-      <p class="small muted">A energia e os macronutrientes diferem em cerca de 238 kcal pelo cálculo 4/4/9. Mantemos as quantidades originais; confirme a divergência na próxima consulta.</p>
-      ${button('apply-professional',current?.source==='professional'?'Prescrição vigente — reaplicar':'Usar metas da nutricionista','','secondary full')}</div>
-      ${select('goal','Objetivo',{recomposition:'Recomposição corporal',loss:'Redução de gordura',maintain:'Manutenção',gain:'Ganho gradual'},p.goal)}
+      dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso da última pesagem (kg)':'Peso de referência para cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
+      <p id="nd-weight-source" class="small">${latest?'Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.':'Sem pesagem registrada. O peso de cálculo não é uma aferição.'}</p>
+      ${weightEditor?button('open-weight-editor',latest?'Registrar ou corrigir pesagem':'Registrar pesagem','','button-inline'):''}
+      ${reference?`<div class="nd-professional-recipe"><strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong>
+      <p>${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'não informado':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
+      ${G.difference(reference.values)!=null&&Math.abs(G.difference(reference.values))>20?`<p class="small muted">Energia e macros diferem em ${fmt(G.difference(reference.values))} kcal pelo cálculo 4/4/9. Valores originais mantidos.</p>`:''}
+      ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:'<p class="small muted">Para registrar uma orientação profissional, use Editar metas manualmente e selecione a origem correspondente.</p>'}
+      ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo corporal compartilhado: ':'Objetivo nutricional separado: '}${esc(goalLabels[p.goal])}</summary><p class="small muted">Objetivo corporal: ${esc(goalLabels[bodyGoal])}. Alterar a prévia não modifica metas já aceitas.</p>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}
       ${select('activity','Atividade habitual, incluindo treinos',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Atividade leve (1,375)','1.55':'Atividade moderada (1,55)','1.725':'Atividade alta (1,725)','1.9':'Atividade muito alta (1,9)'},p.activity??'')}
       <p class="small muted">Considere trabalho, deslocamentos e frequência/duração dos treinos. Fatores são aproximações; não escolha apenas pela modalidade. Não somamos calorias de exercícios novamente.</p>
       <div id="nd-activity-advice">${activityAdvice()}</div>
@@ -770,6 +908,7 @@
       <p class="small muted">Última confirmação: ${dateBR(p.confirmedAt)}. Idade não avança automaticamente; confira ao revisar.</p>
       <p class="small muted">${circumference?'Circunferências registradas em '+dateBR(circumference.date)+'. ':''}${wearable?'Galaxy Watch: última leitura em '+dateBR(wearable.date)+'. ':''}Medidas corporais e bioimpedância auxiliam a avaliar tendências, mas não substituem o cálculo de gasto nem determinam calorias automaticamente.</p>
       <div class="btnrow"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Recalcular prévia','','secondary')}</div></form>
+      <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary><div class="nd-weight-editor-slot"></div></details>
       <section id="nd-suggestion" aria-live="polite" class="nd-suggestion-slot"></section>
       ${activityPanel()}
       <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary>Editar metas manualmente</summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
@@ -783,7 +922,9 @@
     function previewSuggestion(scroll=false){
       const node=dialog?.querySelector('#nd-suggestion');
       if(!node)return;
-      const profile=readProfile();
+      const profile=readProfile(),bodyGoal=bodyNutritionGoal(get(),today());
+      const summary=dialog.querySelector('#nd-body-goal-summary');
+      if(summary)summary.textContent=(profile.goal===bodyGoal?'Objetivo corporal compartilhado: ':'Objetivo nutricional separado: ')+(goalLabels[profile.goal]||'Não informado');
       suggestion=G.estimate(profile);
       if(suggestion.error){
         node.innerHTML='<p class="small muted">Preencha e confirme os dados acima para visualizar uma recomendação. Você também pode configurar metas manuais.</p>';
@@ -809,7 +950,7 @@
       if(scroll)node.scrollIntoView({block:'nearest'});
     }
     const num=v=>String(v??'').trim()===''?null:Number(String(v).replace(',','.'));
-    function readProfile(){const f=new FormData(dialog.querySelector('#nd-profile'));return {heightCm:num(f.get('heightCm')),age:num(f.get('age')),weightKg:num(f.get('weightKg')),activity:num(f.get('activity')),sex:f.get('sex'),goal:f.get('goal'),adultScope:f.get('adultScope')==='on',confirmedAt:today()};}
+    function readProfile(){const f=new FormData(dialog.querySelector('#nd-profile'));return {heightCm:num(f.get('heightCm')),age:num(f.get('age')),weightKg:observedWeight(get(),today())?.weight??num(f.get('weightKg')),activity:num(f.get('activity')),sex:f.get('sex'),goal:f.get('goal'),adultScope:f.get('adultScope')==='on',confirmedAt:today()};}
     function values(){const f=new FormData(dialog.querySelector('#nd-target'));return Object.fromEntries(G.KEYS.map(k=>[k,num(f.get('target-'+k))]));}
     function macroDiff(){const v=values(),delta=G.difference(v);dialog.querySelector('#nd-macro-diff').textContent=delta==null?'Preencha energia e macros para conferir o saldo.':`Diferença aproximada entre energia e macros (4/4/9): ${delta} kcal. Você pode manter ou recalcular carboidratos.`;}
     function saveTarget(t){
@@ -899,6 +1040,7 @@
         }else error('Não foi possível salvar o ajuste.');
       }else if(form.id==='nd-meal'){
         if(!draft||saving)return;
+        if(photoReview?.isActive())return error('Conclua ou volte da revisão da foto antes de salvar.');
         if(!validEditor(true))return;
         if(picked||sharedPicked)return error('Adicione o alimento em edição à seleção ou toque em Alterar antes de salvar.');
         if(draft.pending&&Object.values(draft.pending).some(v=>String(v).trim()))return error('Há um alimento manual em preenchimento. Adicione-o à refeição antes de salvar ou limpe os campos preenchidos.');
@@ -922,8 +1064,8 @@
         if(!N.validEntry({...draft.entry,items:[item]}))return error('Revise quantidade e composição.');addItems([item],true);
       }else if(form.id==='nd-steps-form'){
         const date=String(f.get('date')||''),count=String(f.get('steps')||'');
-        if(date>today())return error('Não é possível registrar passos de um dia futuro.');
-        const result=ACT.upsertSteps(get().activitySteps||[],date,count);
+        if((get().activitySteps||[]).some(row=>row.date===date&&row.source==='health-connect')&&!confirm('Substituir o registro do Health Connect por um total manual nesta data?'))return;
+        const result=stepResult(get().activitySteps,date,count,today());
         if(result.error)return error(result.error);
         if(!commitSteps(result.items))return error('Não foi possível salvar os passos. Registros anteriores preservados.');
         const panel=dialog.querySelector('#nd-steps-panel');
@@ -932,6 +1074,19 @@
         if(advice)advice.innerHTML=activityAdvice();
         previewSuggestion(false);
         notify('Passos salvos. O fator manual não foi alterado.');
+      }else if(form.id==='nd-weight-form'){
+        if(!commitWeight)return error('Editor de pesagem indisponível.');
+        const result=commitWeight(form);
+        if(result.error)return error(result.error);
+        const latest=observedWeight(get(),today()),input=dialog.querySelector('#nd-weightKg');
+        if(latest&&input){
+          input.value=String(latest.weight);input.readOnly=true;
+          dialog.querySelector('label[for="nd-weightKg"]').textContent='Peso da última pesagem (kg)';
+          dialog.querySelector('#nd-weight-source').textContent='Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.';
+        }
+        const editor=dialog.querySelector('#nd-weight-editor');if(editor){editor.open=false;editor.hidden=true;editor.querySelector('.nd-weight-editor-slot').replaceChildren();}
+        previewSuggestion(false);refresh();error('');notify('Pesagem salva. Sua meta alimentar permanece igual.');
+        dialog.querySelector('[data-nd="open-weight-editor"]')?.focus({preventScroll:true});
       }else if(form.id==='nd-profile'){
         const p=readProfile();if(!G.validProfile(p))return error('Revise altura (100–250 cm), idade adulta inteira (18–100), peso (30–350 kg) e atividade. Campos podem ficar vazios para metas manuais.');
         if(transact(a=>{a.settings.profile=p;})){profileDraft=p;previewSuggestion(true);notify('Perfil salvo. Confira a sugestão e aceite se desejar.');}else error('Perfil não salvo. Tente novamente.');
@@ -958,16 +1113,15 @@
       if(el.closest('#nd-meal')||el.form?.id==='nd-meal'){editorContext();preview();if(validEditor()&&N.validDraft(draft))saveDraft();if(el.name==='mealType')results();}
     }
     function change(e){
+      if(e.target.id==='nd-local-plan-file'){readLocalPlan(e.target);return;}
       if(e.target.closest('#nd-close-day')){previewClosing(e.target.closest('form'));return;}
       if(e.target.matches('[data-plan-choice]')){
-        const card=e.target.closest('[data-recipe-card]'),recipe=PRESETS?.find(card?.dataset.recipeCard),idx=Number(e.target.dataset.group),choice=recipe?.groups[idx]?.choices[Number(e.target.value)];
+        const card=e.target.closest('[data-recipe-card]'),recipe=selectedPlan().find(card?.dataset.recipeCard),idx=Number(e.target.dataset.group),choice=recipe?.groups[idx]?.choices[Number(e.target.value)];
         if(choice){const input=card.querySelector('[data-plan-qty][data-group="'+idx+'"]'),unit=card.querySelector('[data-plan-unit][data-group="'+idx+'"]');if(input)input.value=choice.qty??'';if(unit)unit.textContent=choice.unit;}
         return;
       }
       if(e.target.id==='nd-step-date'){
-        const row=(get().activitySteps||[]).find(x=>x.date===e.target.value);
-        const count=dialog.querySelector('#nd-step-count');
-        if(count)count.value=row?String(row.steps):'';
+        updateStepForm(e.target.form,get().activitySteps,e.target.value);
         return;
       }
       if(e.target.closest('#nd-balance-plan')){updateBalancePreview();return;}
@@ -976,6 +1130,11 @@
     }
     function modalClick(event){const b=event.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd;
       if(a==='close')return close();
+      if(a==='plan-file'){dialog.querySelector('#nd-local-plan-file')?.click();return;}
+      if(a==='plan-cancel'){clearPlanPreview();error('');dialog.querySelector('[data-nd="plan-file"]')?.focus();return;}
+      if(a==='plan-use')return applyLocalPlan();
+      if(a==='plan-export')return exportLocalPlan();
+      if(a==='photo-open')return openPhoto();
       if(a==='edit-context'){const context=dialog.querySelector('.nd-editor-meta');context.hidden=false;context.open=!context.open;return;}
       if(a==='plan-adjust'||a==='plan-confirm')return action(b);
       if(a==='goals'||a==='apply-professional'||a.startsWith('balance-')){
@@ -1013,7 +1172,10 @@
       if(a==='discard'&&confirm('Descartar este rascunho? O registro original não será alterado.')){if(transact(a=>{delete a.draft;})){close(true);refresh();}else error('Não foi possível descartar.');}
       if(a==='show-steps'){
         const panel=dialog.querySelector('#nd-steps-panel');
-        if(panel){panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('#nd-step-count')?.focus({preventScroll:true});}
+        if(panel){
+          if(!panel.querySelector('#nd-steps-form'))panel.outerHTML=activityPanel(true);
+          const editor=dialog.querySelector('#nd-steps-panel');editor.open=true;editor.scrollIntoView({block:'start'});editor.querySelector('#nd-step-count')?.focus({preventScroll:true});
+        }
         return;
       }
       if(a==='apply-activity'){
@@ -1027,25 +1189,19 @@
         error('Fator selecionado como prévia. Salve o perfil e aceite as metas para confirmar.');
         return;
       }
-      if(a==='edit-steps'){
-        const row=(get().activitySteps||[]).find(x=>x.date===b.dataset.date);
-        if(!row)return;
-        dialog.querySelector('#nd-step-date').value=row.date;
-        dialog.querySelector('#nd-step-count').value=row.steps;
-        dialog.querySelector('#nd-steps-panel').open=true;
-        dialog.querySelector('#nd-step-count').focus();return;
+      if(a==='open-weight-editor'){
+        const editor=dialog.querySelector('#nd-weight-editor');
+        if(editor&&weightEditor){
+          const slot=editor.querySelector('.nd-weight-editor-slot');if(!slot.querySelector('form'))slot.innerHTML=weightEditor();
+          editor.hidden=false;editor.open=true;editor.scrollIntoView({block:'nearest'});editor.querySelector('input[name="weight"]')?.focus({preventScroll:true});
+        }
+        return;
       }
-      if(a==='remove-steps'){
-        const date=b.dataset.date,rows=get().activitySteps||[];
-        if(!rows.some(x=>x.date===date)||!confirm('Excluir a contagem de passos de '+dateBR(date)+'?'))return;
-        if(!commitSteps(rows.filter(x=>x.date!==date)))return error('Não foi possível excluir. Dados anteriores preservados.');
-        const panel=dialog.querySelector('#nd-steps-panel');
-        if(panel)panel.outerHTML=activityPanel(true);
-        const advice=dialog.querySelector('#nd-activity-advice');
-        if(advice)advice.innerHTML=activityAdvice();
-        previewSuggestion(false);notify('Registro de passos excluído.');return;
+      if(a==='use-body-goal'){
+        const goal=bodyNutritionGoal(get(),today()),field=dialog.querySelector('#nd-goal');
+        if(goal&&field){field.value=goal;previewSuggestion(false);error('Objetivo corporal usado na prévia. Salve o perfil para confirmar.');}
+        return;
       }
-      if(a==='use-weight'){const w=(get().weights||[]).filter(w=>!w.initial).sort((a,b)=>b.date.localeCompare(a.date))[0];if(w){dialog.querySelector('#nd-weightKg').value=w.weight;previewSuggestion(false);}}
       if(a==='suggest'){profileDraft=readProfile();previewSuggestion(true);}
       if(a==='accept'&&suggestion?.values){saveTarget({id:id('target'),from:today(),source:'suggested',values:suggestion.values,profile:profileDraft,formula:suggestion.formula});}
       if(a==='balance'){const v=values();if([v.energyKcal,v.proteinG,v.fatG].some(x=>x==null||!Number.isFinite(x)))return error('Preencha energia, proteína e gordura.');const carbs=Math.round((v.energyKcal-4*v.proteinG-9*v.fatG)/4);if(carbs<=0)return error('Energia insuficiente para esses macros. Revise as metas.');dialog.querySelector('#nd-target-carbsG').value=carbs;macroDiff();}
@@ -1056,12 +1212,12 @@
       if(a==='goals')return goals();
       if(a==='diet'){dietBody();return;}
       if(a==='apply-professional'){
-        const target=G.professionalTarget(today());
-        if(!target)return notify('Data da prescrição inválida.');
+        const target=G.professionalTarget(today(),G.professionalReference(archive().settings,today()));
+        if(!target)return notify('Nenhuma referência profissional disponível para reaplicar.');
         const current=G.active(archive().settings,today());
         if(current?.source==='professional'&&G.difference(current.values)===G.difference(target.values)&&
             JSON.stringify(current.values)===JSON.stringify(target.values))return notify('A prescrição já está vigente.');
-        if(!confirm('Tornar a prescrição da nutricionista a meta vigente a partir de hoje? O histórico anterior será preservado.'))return;
+        if(!confirm('Tornar a referência profissional salva a meta vigente a partir de hoje? O histórico anterior será preservado.'))return;
         if((archive().settings.targets||[]).some(x=>x.from===today()))
           target.id=id('target');
         return saveTarget(target);
@@ -1096,22 +1252,23 @@
         return;
       }
       if(a==='plan-confirm'||a==='plan-adjust'){
-        const recipe=PRESETS?.find(b.dataset.recipe);
+        const recipe=selectedPlan().find(b.dataset.recipe);
         if(!recipe)return error('Opção de refeição não encontrada.');
         const card=b.closest('[data-recipe-card]');
         const selections=recipe.groups.map((g,i)=>Number(card?.querySelector('[data-plan-choice][data-group="'+i+'"]')?.value??0));
         const quantities=recipe.groups.map((g,i)=>card?.querySelector('[data-plan-qty][data-group="'+i+'"]')?.value);
         if(recipe.groups.some((g,i)=>quantities[i]==null||String(quantities[i]).trim()===''||!Number.isFinite(num(quantities[i]))||num(quantities[i])<0))
           return error('Informe a quantidade dos alimentos escolhidos antes de registrar.');
-        const entry=PRESETS.makeEntry(recipe.id,draft?.entry.date||day,id,selections,quantities);
+        const entry=selectedPlan().makeEntry(recipe.id,draft?.entry.date||day,id,selections,quantities);
         if(!entry)return error('Confira as quantidades e seleções. Nenhum alimento foi registrado.');
         // Prescription choices only prepare editable items; they never count as consumption here.
         if(draft){mode=archive().entries.length?'recent':'search';search='';return addItems(entry.items);}
         return start(recipe.mealType,entry,true);
       }
+      if(a==='photo-start'){if(start(b.dataset.meal||'lunch'))openPhoto();return;}
       if(a==='add')return start(b.dataset.meal||'lunch');
-      if(a==='shared'){if(!start(b.dataset.meal||'dinner'))return;mode='portions';sharedPicked='trono-dos-reis';mealBody();return;}
-      if(a==='resume'){draft=clone(archive().draft);if(!draft)return;picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';openModal('Continuar refeição');mealBody();return;}
+
+      if(a==='resume')return resumeDraft();
       if(a==='previous'||a==='next'){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+(a==='next'?1:-1));const next=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');day=next>today()?today():next;}
       if(a==='today')day=today();if(a==='day')day=b.dataset.date;
       if(a==='more')limit+=5;
@@ -1120,7 +1277,7 @@
       if(a==='repeat'&&e)return start(e.mealType,e,true);
       if(a==='delete'&&e&&confirm('Excluir '+labels[e.mealType]+' de '+dateBR(e.date)+'?')){if(!transact(x=>{x.entries=x.entries.filter(v=>v.id!==e.id);}))return;}
       if(a==='favorite'&&e){const f=CAT.makeFavorite(e,archive(),'',id);if(!f)return notify('Não foi possível criar favorito.');if(!transact(x=>{x.foods.push(...f.foodsToAdd);x.mealTemplates.push(f.favorite);} ))return;notify('Favorito salvo.');}
-      const scroll=window.scrollY;refresh();window.scrollTo(0,scroll);if(a==='more')document.querySelector('#nd-history').open=true;
+      const scroll=window.scrollY;refresh();if(a==='day'||a==='today')window.scrollTo(0,0);else window.scrollTo(0,scroll);if(a==='more')document.querySelector('#nd-history').open=true;
     }
     let scrollQueued=false,scrollBound=false;
     function syncScroll(){
@@ -1151,13 +1308,13 @@
       root.requestAnimationFrame(()=>{scrollQueued=false;syncScroll();});
     }
     return {render:()=>render({archive:archive(),date:day,limit,state:get(),balanceDate:today()}),goals,
-      selectToday(){day=today();},homeClosing,openClosing,dismissClosing,
+      selectToday(){day=today();},homeClosing,openClosing,dismissClosing,openTodayMeal,resumeDraft,
       mount(){const screen=document.querySelector('.nutrition-screen');if(!screen)return;
         screen.addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(b){e.stopPropagation();action(b);}});
         screen.addEventListener('change',e=>{
           const select=e.target.closest('[data-plan-choice]');
           if(!select)return;
-          const card=select.closest('[data-recipe-card]'),recipe=PRESETS?.find(card?.dataset.recipeCard);
+          const card=select.closest('[data-recipe-card]'),recipe=selectedPlan().find(card?.dataset.recipeCard);
           const idx=Number(select.dataset.group),choice=recipe?.groups[idx]?.choices[Number(select.value)];
           if(!choice)return;
           const input=card.querySelector('[data-plan-qty][data-group="'+idx+'"]');
@@ -1176,5 +1333,11 @@
         syncScroll();
       }};
   }
-  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  function homeMealActions(archive){
+    if(archive.draft)return '<button type="button" class="secondary full home-meal-resume" data-action="home-meal-resume">Continuar refeição em rascunho</button>';
+    return '<div class="home-meal-actions" role="group" aria-label="Registrar refeição de hoje">'+
+      [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
+        '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
+  }
+  const api={render,controller,newId:id,recentFoodChoices,rankFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

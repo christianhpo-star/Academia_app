@@ -179,7 +179,7 @@ test('the period controls use exact 7/30/90 windows and retain a valid selected 
     const quads=regionGroups(svgFrom(html)).find(row=>row['data-muscle']==='quadriceps');
     assert.equal(Number(quads['data-total']),total);
     assert.match(html,/data-selected-muscle="quadriceps"/);
-    if(!total)assert.match(html,/Nenhuma série classificada para esta região nos 7 dias selecionados/);
+    if(!total)assert.match(html,/Nenhuma série completa classificada para esta região nos 7 dias selecionados/);
   }
   const invalid=MAP.render(state,TODAY,{days:365});
   assert.match(invalid,/data-muscle-days="30"/);
@@ -254,4 +254,40 @@ test('stair exposure outlines leg regions but never recolors or adds resistance 
   assert.equal(withStairs.byId.quadriceps.total,plain.byId.quadriceps.total);
   assert.equal(withStairs.byId.glutes.level,plain.byId.glutes.level);
   assert.equal(withStairs.maxTotal,plain.maxTotal);
+});
+
+test('shared anthropometry uses identical outline without training heat events',()=>{
+  const training=BODY.figure({view:'front'}),measure=BODY.measurementFigure({view:'front',markers:[{x:130,y:124,selected:true}]});
+  assert.match(measure,/data-body-anatomy-view="front"/);
+  assert.doesNotMatch(measure,/data-muscle-region=|data-action="muscle-region"|séries equivalentes/);
+  const shape=s=>s.match(/<g class="muscle-body-outline"[\s\S]*?<\/g>/)[0].replace(/forja-(?:muscle|measure)-body-\d+/g,'body');
+  assert.equal(shape(training),shape(measure));
+  assert.match(BODY.measurementFigure({view:'back'}),/data-body-anatomy-view="back"/);
+  assert.doesNotMatch(BODY.measurementFigure({markers:[{x:NaN,y:1}]}),/cx="NaN"/);
+});
+
+test('body-only bounded warp preserves marker alignment and training shape',()=>{
+  const shape={abdomen:1.13,armRight:1.1,weight:1.04};
+  const a=BODY.warpPoint(95,210,shape,'front'),b=BODY.warpPoint(165,210,shape,'back');
+  assert.ok(a.x<95&&b.x>165);assert.equal(a.y,210);
+  const svg=BODY.measurementFigure({shape,baseline:{},markers:[{x:95,y:210,side:'left',labelY:234,known:true}],callouts:true});
+  assert.match(svg,/viewBox="-100 0 460 564"/);assert.ok(svg.includes('cx="'+a.x+'" cy="210"'));assert.ok(!svg.includes('NaN'));
+  const training=BODY.figure({view:'front',shape});assert.match(training,/M96 248 C97 234 98 226 94 209/);assert.doesNotMatch(training,/body-anatomy-svg/);
+});
+
+
+test('composition geometry changes independent tissue axes, not the training figure',()=>{
+  const visual=(f,m)=>({fat:{level:f},muscle:{level:m}});
+  const low=BODY.compositionGeometry(visual(.1,.2)),fat=BODY.compositionGeometry(visual(.9,.2)),muscle=BODY.compositionGeometry(visual(.1,.9));
+  assert.equal(low.inner.weight,fat.inner.weight);assert.ok(fat.outer.weight>low.outer.weight);
+  assert.ok(muscle.inner.weight>low.inner.weight);
+  for(const view of ['front','back']){
+    for(const f of [.1,.9])for(const m of [.2,.9]){
+      const svg=BODY.measurementFigure({view,composition:visual(f,m)});
+      assert.match(svg,/body-fat-layer/);assert.match(svg,/body-muscle-layer/);assert.doesNotMatch(svg,/NaN|Infinity/);
+    }
+    const missing=BODY.measurementFigure({view,composition:visual(null,null)});
+    assert.doesNotMatch(missing,/body-fat-layer/);
+    assert.doesNotMatch(BODY.figure({view,composition:visual(.9,.9)}),/body-fat-layer|body-muscle-layer/);
+  }
 });

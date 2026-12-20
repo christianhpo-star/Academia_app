@@ -165,15 +165,17 @@ def check_catalog(context, errors, folder):
 def fill_two_sets(exercise, values):
     for index, row in enumerate(values):
         for field, value in row.items():
-            exercise.locator(f'.set-grid input[data-field="{field}"]').nth(index).fill(value)
+            control=exercise.locator(f'.set-grid [data-field="{field}"]').nth(index)
+            if field=="rir":control.select_option(value)
+            else:control.fill(value)
     # Finish input/change autosave before checking that view controls are read-only.
-    exercise.locator('.set-grid input[data-field="rir"]').nth(1).press('Tab')
+    exercise.locator('.set-grid [data-field="rir"]').nth(1).press('Tab')
 
 
 def assert_two_sets(exercise, values):
     for index, row in enumerate(values):
         for field, value in row.items():
-            assert exercise.locator(f'.set-grid input[data-field="{field}"]').nth(index).input_value() == value
+            assert exercise.locator(f'.set-grid [data-field="{field}"]').nth(index).input_value() == value
 
 
 def check_session(context, errors, folder, plan, exercise_id, values):
@@ -184,12 +186,12 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     expand_workout(page)
     exercise = page.locator(f'[data-exercise="{exercise_id}"]')
     fill_two_sets(exercise, values)
-    inputs = exercise.locator('.set-grid input')
+    inputs = exercise.locator('.set-grid [data-field]')
     inputs.evaluate_all('(nodes) => { window.__legSetInputs = nodes; }')
     before = readonly_baseline(page)
     guide = exercise.locator('.ex-anatomy')
     assert guide.get_attribute('open') is None
-    assert guide.locator('.ex-anatomy-thumb svg[data-anatomy-body="lower"][aria-hidden="true"]').count() == 1
+    assert page.locator(f'[data-full-exercise="{exercise_id}"] > summary .ex-anatomy-thumb svg[data-anatomy-body="lower"][aria-hidden="true"]').count() == 1
     guide.locator('summary').click()
     viewer = guide.locator('.ex-anatomy-viewer')
     assert viewer.get_attribute('data-anatomy-view') == 'back', exercise_id

@@ -34,45 +34,24 @@
         '1,8 g/kg de proteína, 25% de gordura e ajuste de energia são escolhas iniciais editáveis, não valores ótimos medidos.',
         ...(carbsG/p.weightKg<3?['Carboidratos abaixo de 3 g/kg: confira energia e desempenho se houver treinos exigentes.']:[])]};
   }
-  // Personal-use reference from a nutrition professional. This preset never changes
-  // an existing target without explicit choice and is stored in the local diary.
-  // The original prescription specifies no numeric fibre goal.
-  const PROFESSIONAL_VALUES=Object.freeze({
-    energyKcal:1710,proteinG:159,carbsG:146,fatG:28,fiberG:null,
-  });
-  function professionalTarget(from){
-    if(!date(from))return null;
+  // A professional reference is selected exclusively from valid, dated local
+  // records. The historic priorPrescriptionTarget may exist in older backups.
+  // Nothing is created, applied or rewritten during loading.
+  function professionalReference(settings,day){
+    if(!date(day))return null;
+    const list=Array.isArray(settings?.targets)?settings.targets:[];
+    const candidates=[...list,settings?.priorPrescriptionTarget].filter(t=>
+      validTarget(t)&&t.source==='professional'&&t.from<=day&&KEYS.some(k=>t.values[k]!=null));
+    return candidates.sort((a,b)=>b.from.localeCompare(a.from))[0]||null;
+  }
+  function professionalTarget(from,reference){
+    if(!date(from)||!validTarget(reference)||reference.source!=='professional'||
+      reference.from>from||!KEYS.some(k=>reference.values[k]!=null))return null;
     const target={id:'professional-'+from,from,source:'professional',
-      values:{...PROFESSIONAL_VALUES},profile:null,formula:'professional-plan-20261113'};
+      values:Object.fromEntries(KEYS.map(k=>[k,reference.values[k]])),
+      profile:reference.profile==null?null:JSON.parse(JSON.stringify(reference.profile)),
+      formula:reference.formula};
     return validTarget(target)?target:null;
-  }
-  // User requested a 2,170 kcal daily display despite the scanned PDF stating
-  // 1,710 kcal. Treat this as a PERSONAL override, never as text from the PDF.
-  const USER_ENERGY_KCAL=2170;
-  function userTarget(from){
-    const base=professionalTarget(from);
-    return base?{...base,id:'personal-'+from,source:'manual',
-      values:{...base.values,energyKcal:USER_ENERGY_KCAL},
-      formula:'user-preference-2170-v2'}:null;
-  }
-  function useUserTarget(settings,from){
-    if(!settings||!date(from))return false;
-    const targets=settings.targets||[];
-    if(targets.length===0){settings.targets=[userTarget(from)];return true;}
-    const onlyOld=targets.length===1&&targets[0].source==='professional'&&
-      targets[0].formula==='professional-plan-20261113'&&
-      JSON.stringify(targets[0].values)===JSON.stringify(PROFESSIONAL_VALUES);
-    if(!onlyOld)return false;
-    // Preserve previous reference in backup, even when it has the same start date.
-    settings.priorPrescriptionTarget={...targets[0]};
-    settings.targets=[userTarget(from)];
-    return true;
-  }
-  function professionalDefault(settings,from){
-    if(!settings || !date(from))return false;
-    if(Array.isArray(settings.targets)&&settings.targets.length)return false;
-    settings.targets=[professionalTarget(from)];
-    return true;
   }
   // Mifflin-St Jeor predicts resting energy expenditure (REE/RMR), not a measured BMR
   // or total daily expenditure. Latest dated diary weight takes priority over an old profile.
@@ -118,6 +97,6 @@
     return {strength,muay,cardio,measures,abdomenChange,weeklyStrength,weeklyMuay,weeklyCardio,recentWeights:recent.length,
       weightChange:recent.length>=2&&Date.parse(recent.at(-1).date)-Date.parse(recent[0].date)>=14*86400000?Math.round((recent.at(-1).weight-recent[0].weight)*10)/10:null};
   }
-  const api={KEYS,validProfile,validTarget,validSettings,estimate,active,difference,context,PROFESSIONAL_VALUES,professionalTarget,professionalDefault,restingFromState,USER_ENERGY_KCAL,userTarget,useUserTarget};root.ForjaNutritionGoals=api;
+  const api={KEYS,validProfile,validTarget,validSettings,estimate,active,difference,context,professionalReference,professionalTarget,restingFromState};root.ForjaNutritionGoals=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

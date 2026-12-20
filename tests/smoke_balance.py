@@ -57,6 +57,7 @@ def run(context,seed,errors):
 def weighing(context,seed,errors):
     page=open_app(context,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('[data-action="body-explore-weight"]').click()
     page.locator('[data-action="evo-add-weight"]').click()
     base=state_of(page)
     targets=json.dumps(base['nutrition']['settings']['targets'],sort_keys=True)
@@ -80,8 +81,11 @@ def weighing(context,seed,errors):
     assert 'Peso inicial:' in references.inner_text()
     assert 'Peso desejado:' in references.inner_text()
     page.locator('.top-settings').click()
+    if not page.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
+        page.locator('[data-settings-fold="goal"] > summary').click()
     assert '84,6 kg' in page.locator('#goal-form').inner_text()
-    assert str(start) in page.locator('#initial-weight').input_value()
+    assert page.locator('#initial-weight').input_value()==('' if start is None else str(start))
+    assert page.locator('#target-weight').input_value()==('' if goal is None else str(goal))
     page.close()
 
 def main():
@@ -95,6 +99,9 @@ def main():
         seed=make_seed(ctx,errors)
         run(ctx,seed,errors)
         weighing(ctx,seed,errors)
+        configured=json.loads(seed[KEY])
+        configured['settings'].update(startWeight=91,targetWeight=78,goalDate='2027-04-01')
+        weighing(ctx,{**seed,KEY:json.dumps(configured)},errors)
         assert not errors,errors
         browser.close()
     print('PASS balance: session-only replacement, 3 viewport widths, inactive library additions, no history loss, weight source updated')

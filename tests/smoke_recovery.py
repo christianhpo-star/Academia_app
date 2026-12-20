@@ -55,14 +55,23 @@ with sync_playwright() as p:
     original=json.dumps(corrupt,ensure_ascii=False)
     fail=start(ctx,{KEY:original},errors)
     assert 'Seus dados precisam ser recuperados' in fail.locator('#screen').inner_text()
-    fail.locator('#nav [data-tab="history"]').click()
+    assert fail.locator('#nav').evaluate('el => el.inert')
+    assert fail.locator('.top-settings').is_disabled()
+    fail.locator('#nav [data-tab="history"]').evaluate('el => el.focus()')
+    assert not fail.evaluate("document.activeElement.closest('#nav') !== null")
     assert 'Seus dados precisam ser recuperados' in fail.locator('#screen').inner_text()
     assert fail.evaluate('localStorage.getItem("'+KEY+'")')==original
-    assert fail.evaluate('localStorage.getItem("forja.academia.unreadable-copy.v1")')==original
+    # Preflight must leave all keys untouched, including the legacy copy.
+    assert fail.evaluate('window.__testStorage') == {KEY: original}
     with fail.expect_download() as download_info:
        fail.locator('[data-action="recovery-export-raw"]').click()
     download=download_info.value
-    assert download.suggested_filename.startswith('forja-recuperacao-bruta-')
+    assert re.fullmatch(r'forja-recuperacao-\d{4}-\d{2}-\d{2}\.json', download.suggested_filename)
+    envelope = json.loads(download.path().read_text(encoding='utf-8'))
+    assert envelope == {'format':'forja-storage-recovery', 'version':1, 'keys':{
+        KEY: original, 'forja.academia.draft.v1': None,
+        'forja.academia.unilateral-transaction.v1': None}}
+    assert fail.evaluate('window.__testStorage') == {KEY: original}
     assert fail.evaluate('localStorage.getItem("'+KEY+'")')==original
     assert not errors,errors
     browser.close()

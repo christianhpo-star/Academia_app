@@ -27,7 +27,7 @@ def open_app(ctx,storage=None):
         'reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js',
         'nutrition-ui.js','evolution-dashboard.js','performance-trends.js','exercise-anatomy.js',
         'muscle-history.js','muscle-body.js','muscle-map.js','training-balance.js',
-        'catalog-recommendations.js','share-summary.js','share-sticker.js','app.js']:
+        'catalog-recommendations.js','share-summary.js','share-sticker.js','unilateral-bootstrap.js','app.js']:
         page.add_script_tag(path=str(ROOT/js))
     page.locator('#screen h1').wait_for()
     return page
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     page=open_app(context)
     page.on('pageerror',lambda err:errors.append(str(err)))
     # Save a single Muay academy block using the new fast editor.
-    page.get_by_role('button',name='Registrar Muay Thai').click()
+    page.get_by_role('button',name='Muay Thai',exact=True).click()
     page.get_by_role('button',name='Aula na academia').click()
     page.locator('[data-action="muay-quick-add"]').click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()

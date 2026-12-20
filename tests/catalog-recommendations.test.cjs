@@ -207,3 +207,60 @@ test('blank sets from an active draft do not masquerade as training volume',()=>
  assert.equal(proposal.todaySets,0);
  assert.equal(proposal.sets,2);
 });
+
+test('science14 ranks reviewed families once per region, without removing choices',()=>{
+ const options=F.options(DATA.exercises);
+ const ids=['encolhimento-halteres','encolhimento-barra','encolhimento-smith','encolhimento-polia'];
+ const variants=options.filter(x=>ids.includes(x.id));
+ const context=C.status(args);
+ assert.ok(variants.every(x=>C.forExercise(x,context)));
+ const result=C.ranked(variants,context,3);
+ assert.equal(result.size,1);
+ assert.equal(variants.length,4);
+ const advice=[...result.values()][0];
+ assert.equal(advice.movement.familyId,'shrug');
+ assert.ok(advice.evidence.sourceIds.includes('pelland-2026-dose'));
+ assert.ok(advice.evidence.sources.some(x=>x.pmid==='34757594'));
+ const detached=C.evidenceBasis(variants[0]);
+ detached.sources[0].title='changed';
+ assert.notEqual(C.evidenceBasis(variants[0]).sources[0].title,'changed');
+});
+test('science14 distinguishes planned and performed variants, not equivalent loads',()=>{
+ const options=F.options(DATA.exercises),ex=options.find(x=>x.id==='encolhimento-smith');
+ const id='encolhimento-halteres';
+ const draft={planId:'A',entries:{[id]:{id,sets:[{load:10,reps:''}]}},skipped:[]};
+ const before=structuredClone(draft);
+ const context=C.status({...args,draft});
+ const relation=C.movementRelation(ex,context);
+ assert.equal(relation.kind,'review-overlap');
+ assert.deepEqual(relation.related,[{id,planned:true,performed:0}]);
+ const saved={id:'shrug-today',day:args.today,entries:[work(id)]};
+ const actual=C.status({...args,strengthSessions:[...sessions,saved,saved]});
+ assert.equal(actual.workload.byExercise[id].today,3);
+ assert.deepEqual(C.movementRelation(ex,actual).related,[{id,planned:false,performed:3}]);
+ assert.equal(C.movementRelation({...ex,name:'Personalizado'},context).kind,'unreviewed');
+ assert.deepEqual(draft,before);
+});
+test('science14 uses reported Muay exposure without converting it to strength sets',()=>{
+ const options=F.options(DATA.exercises);
+ const ex=options.find(x=>x.id==='elevacao-lateral-maquina');
+ const trap=options.find(x=>x.id==='encolhimento-barra');
+ assert.ok(C.forExercise(ex,C.status(args)));
+ const session={id:'m1',day:args.today,intensity:8,fatigue:'normal',
+  activities:[{category:'exhaustion',movement:'soco'}]};
+ const context=C.status({...args,muaySessions:[session,session]});
+ assert.equal(context.workload.muayToday,1);
+ assert.equal(context.workload.today.sets,0);
+ assert.ok(context.recovery.regions.includes('sideDelts'));
+ assert.equal(context.recovery.unmappedDemanding,false);
+ assert.equal(C.forExercise(ex,context),null);
+ assert.ok(C.forExercise(trap,context));
+ const unknown=C.status({...args,muaySessions:[{id:'unknown',day:args.today}]});
+ assert.equal(unknown.recovery.unknownEffortSessions,1);
+ assert.equal(unknown.recovery.demandingSessions,0);
+ assert.ok(C.forExercise(ex,unknown));
+ const incomplete=C.status({...args,muaySessions:[{id:'unknown',day:args.today,intensity:9}]});
+ assert.equal(incomplete.recovery.unmappedDemanding,true);
+ assert.equal(C.forExercise(trap,incomplete),null);
+ assert.equal(C.prescription({...args,exercise:trap,context,muaySessions:[session]}).recovery.demandingSessions,1);
+});

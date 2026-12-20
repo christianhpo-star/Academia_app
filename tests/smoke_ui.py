@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text())
 HTML=HTML.replace('<link rel="stylesheet" href="./styles.css?v=20261115-diary1" />','')
-SCRIPTS=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','app.js']
+SCRIPTS=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>', (ROOT/'index.html').read_text(encoding='utf-8'))
 def open_app(ctx, storage, errors, width):
     page=ctx.new_page()
     page.set_viewport_size({'width':width,'height':800})
@@ -47,7 +47,10 @@ with sync_playwright() as p:
     assert page.locator('#home-steps-form #home-step-count').is_visible()
     assert page.locator('#home-steps-form button[type="submit"]').is_visible()
     assert not page.locator('#home-step-date').is_visible()
-    assert page.locator('#home-daily-records').evaluate('(el) => el.compareDocumentPosition(document.querySelector("#home-other-training")) & Node.DOCUMENT_POSITION_FOLLOWING')
+    assert page.locator('#home-other-training').count()==0
+    assert page.locator('.home-primary [data-action="open-muay"]').count()==1
+    assert page.locator('.home-primary [data-action="free-start"]').count()==1
+    assert page.locator('.home-meal-actions button').count()==4
     page.locator('.home-steps-advanced > summary').click()
     assert page.locator('#home-step-date').is_visible()
     page.locator('#home-step-date').fill('2026-11-25')
@@ -115,17 +118,21 @@ with sync_playwright() as p:
             assert card.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'workout card clipping at {width}'
     page.set_viewport_size({'width':390,'height':800})
     supino=page.locator('[data-exercise="supino-halteres"]')
-    assert supino.locator('.set-history-empty').count()>=1
+    assert supino.locator('.set-history-empty').count()==1
     assert page.locator('#workout-review').count()==1
-    rir=supino.locator('[data-action="quick-rir"][data-index="1"][data-rir="2"]')
-    rir.click()
+    rir=supino.locator('[data-field="rir"][data-index="1"]')
+    rir.select_option("2")
+    assert rir.locator("option").count()==12
     assert supino.locator('[data-field="rir"]').nth(1).input_value()=='2'
     assert page.locator('#workout-review').count()==1
-    supino.locator('[data-action="quick-set-confirm"][data-index="1"]').click()
-    assert 'Informe a carga' in page.locator('#toast').inner_text()
-    for i in range(4):
+    assert supino.locator('[data-action="quick-set-confirm"]').count()==0
+    assert supino.locator('[data-t1-set-status][data-index="1"]').get_attribute("aria-label")=="Série 2 pendente"
+    page.get_by_role("button",name="Salvar treino",exact=True).click()
+    assert "Registre pelo menos uma série efetiva" in page.locator("#toast").inner_text()
+    for i, load in enumerate(['14','16','18','18']):
+        supino.locator('[data-field="load"]').nth(i).fill(load)
         supino.locator('[data-field="reps"]').nth(i).fill('12')
-        supino.locator('[data-field="rir"]').nth(i).fill('2')
+        supino.locator('[data-field="rir"]').nth(i).select_option('2')
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
@@ -136,7 +143,7 @@ with sync_playwright() as p:
     assert cards.count()>=4
     first=cards.first
     assert first.locator('.history-metric').count()==3
-    assert '20' in first.locator('.history-metric').nth(0).inner_text()
+    assert '14' in first.locator('.history-metric').nth(0).inner_text()
     assert '12' in first.locator('.history-metric').nth(1).inner_text()
     assert '2' in first.locator('.history-metric').nth(2).inner_text()
     assert 'REFERÊNCIA ANTERIOR' in first.inner_text()
@@ -150,7 +157,7 @@ with sync_playwright() as p:
         if width in [320,390]:page.screenshot(path=str(shots/f'previous-series-{width}.png'),full_page=True)
     # Editing a new set recomputes feedback without erasing the reference.
     supino.locator('[data-field="reps"]').nth(0).fill('10')
-    assert '20' in first.locator('.history-metric').nth(0).inner_text()
+    assert '14' in first.locator('.history-metric').nth(0).inner_text()
     assert not errors,errors
     print('PASS UX: block names 320/390/768, prior series metrics, no overflow, dynamic comparison')
     browser.close()

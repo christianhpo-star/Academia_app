@@ -93,6 +93,86 @@
   const path=(part,attrs='')=>'<path d="'+part.d+'"'+(part.mirror?' transform="translate(260 0) scale(-1 1)"':'')+attrs+'/>';
   const paths=parts=>parts.map(part=>path(part)).join('');
   const amount=value=>Number(value).toLocaleString('pt-BR',{maximumFractionDigits:1});
+  // Shared geometry; anthropometry never inherits training heat-map semantics.
+  function outline(uid){
+    return       '<g class="muscle-body-outline" fill="url(#'+uid+'-skin)" stroke="#6D8799" stroke-width="1" stroke-linejoin="round" aria-hidden="true">'+
+      path({d:arm})+path({d:arm,mirror:true})+
+      '<path d="'+lowerOutline+' Z" transform="'+lowerTransform+'" stroke="none"/>'+
+      '<path d="'+upperOutline+' Z" stroke="none"/>'+
+      '<path d="'+lowerOutline+'" transform="'+lowerTransform+'" fill="none"/>'+
+      '<path d="'+upperOutline+'" fill="none"/>'+path({d:head})+'</g>';
+  }
+  // Continuous bounded horizontal warp of the existing absolute SVG paths.
+  // The same function maps the anatomy and marker anchors. Training never uses it.
+  const blend=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t));
+  function warpPoint(x,y,shape={},view='front'){
+    const get=k=>Number.isFinite(shape?.[k])?Math.max(.87,Math.min(1.13,shape[k])):1;
+    const side=(x<130)===(view==='front')?'Right':'Left',d=Math.abs(x-130);
+    const global=1+(get('weight')-1)*Math.max(0,Math.min(1,(y-65)/40));
+    const chest=get('chest'),abdomen=get('abdomen'),hip=get('hip');
+    const trunk=y<85?blend(1,get('neck'),(y-65)/20):y<105?blend(get('neck'),chest,(y-85)/20):y<165?chest:y<245?blend(chest,abdomen,(y-165)/65):blend(abdomen,hip,(y-245)/55);
+    const arm=blend(get('arm'+side),get('forearm'+side),(y-185)/35);
+    const armGain=blend(1,arm,Math.min((y-100)/35,(270-y)/22));
+    const upper=blend(trunk,armGain,(d-40)/28);
+    const thigh=blend(hip,get('thigh'+side),(y-290)/45);
+    const calf=blend(get('thigh'+side),get('calf'+side),(y-415)/30);
+    const lower=y<415?thigh:blend(calf,1,(y-490)/45);
+    const local=y<285?upper:blend(upper,lower,(y-285)/35);
+    const f=blend(1,local,(y-65)/35);
+    return {x:Math.round((130+(x-130)*f*global)*100)/100,y};
+  }
+  function morphPath(part,shape,view,lower=false){
+    if(!shape)return path(part);
+    const d=part.d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,(_,a,b)=>{
+      const x=part.mirror?260-Number(a):Number(a),y=Number(b);
+      const p=warpPoint(lower?26+.8*x:x,lower?238+.8*y:y,shape,view);
+      return (lower?Math.round((p.x-26)/.8*100)/100:p.x)+' '+y;
+    });
+    return '<path d="'+d+'"/>';
+  }
+  function morphOutline(uid,shape,view,ghost=false){
+    if(!shape)return outline(uid);
+    const p=(d,mirror=false,lower=false)=>morphPath({d,mirror},shape,view,lower);
+    const lower=p(lowerOutline+' Z',false,true),upper=p(upperOutline+' Z');
+    const openLower=p(lowerOutline,false,true),openUpper=p(upperOutline);
+    return '<g class="muscle-body-outline" aria-hidden="true" '+(ghost?'fill="none" stroke="#9eafbc" stroke-dasharray="4 4" opacity=".8"':'fill="url(#'+uid+'-skin)" stroke="#6D8799"')+' stroke-width="1" stroke-linejoin="round">'+
+      p(arm)+p(arm,true)+(ghost?'':'<g stroke="none"><g transform="'+lowerTransform+'">'+lower+'</g>'+upper+'</g>')+
+      '<g fill="none"><g transform="'+lowerTransform+'">'+openLower+'</g>'+openUpper+'</g>'+p(head)+'</g>';
+  }
+  // Separate illustrative silhouette in composition mode. Keep the exact
+  // training paths; do not add tissue estimates to measured circumferences.
+  function compositionGeometry(visual){
+    const level=a=>Number.isFinite(a?.level)?Math.max(0,Math.min(1,a.level)):null;
+    const fat=level(visual?.fat),muscle=level(visual?.muscle);
+    const inner=.90+.18*(muscle??.5),shell=.02+.10*(fat??.3);
+    return {fat,muscle,inner:{weight:inner},outer:{weight:Math.min(1.13,inner+shell)}};
+  }
+  function measurementFigure({view='front',markers=[],shape=null,baseline=null,callouts=false,globalCallouts=[],composition=null}={}){
+    view=view==='back'?'back':'front';
+    const uid='forja-measure-body-'+(++sequence);
+    const geom=composition?compositionGeometry(composition):null;
+    const outer=geom?geom.outer:shape,inner=geom?geom.inner:shape;
+    const tissueOpacity=geom?.fat==null?0:.12+.60*geom.fat;
+    const muscleOpacity=geom?.muscle==null?.8:.55+.43*geom.muscle;
+    const regionsLayer=(area,lower=false)=>Object.values(area).map(parts=>parts.map(part=>morphPath(part,inner,view,lower)).join('')).join('');
+    const points=(Array.isArray(markers)?markers:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=260&&p.y>=0&&p.y<=564);
+    const globals=(Array.isArray(globalCallouts)?globalCallouts:[]).filter(p=>p&&(p.side==='left'||p.side==='right')&&Number.isFinite(p.labelY)&&p.labelY>=45&&p.labelY<=519);
+    const globalLayer=callouts&&globals.length?'<g class="body-global-callouts" fill="none" stroke="#82A8B9" stroke-width="1" aria-hidden="true"><path d="M 4 52 H -2 V 512 H 4 M 256 52 H 262 V 512 H 256" opacity=".65"/>'+globals.map(p=>'<path d="M '+(p.side==='left'?-2:262)+' '+p.labelY+' H '+(p.side==='left'?-11:271)+'" stroke="'+(p.selected?'#E4B17A':'#82A8B9')+'" opacity="'+(p.known||p.selected?'.95':'.35')+'"/>').join('')+'</g>':'';
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="muscle-body-svg body-anatomy-svg" data-body-anatomy-view="'+view+'" viewBox="'+(callouts?'-100 0 460 564':'0 0 260 564')+'" role="img" aria-labelledby="'+uid+'-title '+uid+'-desc">'+
+      '<title id="'+uid+'-title">Modelo corporal · '+(view==='back'?'Costas':'Frente')+'</title>'+
+      '<desc id="'+uid+'-desc">Modelo ilustrativo: variação visual relativa às aferições, não reprodução anatômica individual nem composição por região. Use os controles de medidas para consultar dados.</desc>'+
+      '<defs><linearGradient id="'+uid+'-skin" x1="0" x2="1" y1="0" y2=".4"><stop offset="0" stop-color="#273D50"/><stop offset=".47" stop-color="#41596C"/><stop offset="1" stop-color="#263D50"/></linearGradient>'+(geom&&geom.fat!==null?'<linearGradient id="'+uid+'-adipose-skin" x1="0" x2="1"><stop offset="0" stop-color="#946335"/><stop offset=".5" stop-color="#D8AF73"/><stop offset="1" stop-color="#946335"/></linearGradient>':'')+'</defs>'+
+      morphOutline(uid,outer,view)+
+      (geom&&geom.fat!==null?'<g class="body-fat-layer" opacity="'+tissueOpacity.toFixed(3)+'" aria-hidden="true">'+morphOutline(uid+'-adipose',outer,view)+'</g>':'')+
+      '<g'+(geom?' class="body-muscle-layer"':'')+' fill="'+(geom&&geom.muscle!==null?'#61899F':'#526B7E')+'" stroke="'+(geom?'#9BB8C8':'#839AAB')+'" stroke-width=".7" stroke-linejoin="round" opacity="'+muscleOpacity.toFixed(3)+'" aria-hidden="true">'+regionsLayer(view==='back'?upperBack:upperFront)+
+      '<g transform="'+lowerTransform+'">'+regionsLayer(view==='back'?lowerBack:lowerFront,true)+'</g></g>'+
+      (baseline?morphOutline(uid,baseline,view,true):'')+globalLayer+
+      '<g aria-hidden="true">'+points.map(p=>{
+        const q=shape?warpPoint(p.x,p.y,shape,view):p,selected=!!p.selected;
+        const line=callouts&&Number.isFinite(p.labelY)&&(p.side==='left'||p.side==='right')?'<path d="M '+q.x+' '+q.y+' L '+(p.side==='left'?-2:262)+' '+p.labelY+' L '+(p.side==='left'?-11:271)+' '+p.labelY+'" fill="none" stroke="'+(selected?'#E4B17A':'#7FBBCF')+'" stroke-width="1.15" opacity="'+(p.known||selected?'.95':'.3')+'"/>':'';
+        return line+'<circle cx="'+q.x+'" cy="'+q.y+'" r="'+(selected?6:3.7)+'" fill="'+(selected?'#E4B17A':'#9ADBE8')+'" stroke="#273D50" stroke-width="1.1" opacity="'+(p.known||selected||!callouts?'1':'.4')+'"/>';
+      }).join('')+'</g></svg>';
+  }
   let sequence=0;
   function figure({view='front',rows=[],selected=null,cardioRegions=[],muayRegions=[]}={}){
     view=view==='back'?'back':'front';
@@ -133,12 +213,7 @@
       '</linearGradient><pattern id="'+uid+'-unmapped" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">'+
       '<rect width="7" height="7" fill="#263746"/><path d="M0 0 L0 7" stroke="#78909F" stroke-width="1" opacity=".48"/>'+
       '</pattern></defs>'+
-      '<g class="muscle-body-outline" fill="url(#'+uid+'-skin)" stroke="#6D8799" stroke-width="1" stroke-linejoin="round" aria-hidden="true">'+
-      path({d:arm})+path({d:arm,mirror:true})+
-      '<path d="'+lowerOutline+' Z" transform="'+lowerTransform+'" stroke="none"/>'+
-      '<path d="'+upperOutline+' Z" stroke="none"/>'+
-      '<path d="'+lowerOutline+'" transform="'+lowerTransform+'" fill="none"/>'+
-      '<path d="'+upperOutline+'" fill="none"/>'+path({d:head})+'</g>'+
+      outline(uid)+
       (view==='back'?unmapped('lumbar','Região lombar',lumbar):'')+
       '<g class="muscle-body-lower-neutral" transform="'+lowerTransform+'" fill="#2B4356" stroke="#627D90" stroke-width=".7" aria-hidden="true">'+
       paths(view==='back'?lowerNeutralBack:lowerNeutralFront)+'</g>'+
@@ -150,7 +225,7 @@
       '<path d="M45 192 L58 196 M215 192 L202 196 M35 252 L45 255 M225 252 L215 255"/>'+
       '<g transform="'+lowerTransform+'"><path d="'+lowerContours+'"/><path d="M88 351 L104 351 M172 351 L156 351 M74 376 L103 378 M186 376 L157 378"/></g></g></svg>';
   }
-  const api={VERSION:1,PALETTE,LABELS,regions,visibleIds,figure};
+  const api={VERSION:1,PALETTE,LABELS,regions,visibleIds,figure,measurementFigure,warpPoint,compositionGeometry};
   root.ForjaMuscleBody=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

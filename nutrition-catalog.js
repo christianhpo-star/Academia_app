@@ -492,12 +492,14 @@
     return foods.slice().sort((a,b)=>(ranking.get(a.id)??999)-(ranking.get(b.id)??999));
   }
   // Copy estimates into each entry so catalogue updates cannot rewrite past records.
-  function copyEstimate(estimate, factor=1, digits=1) {
+  function copyEstimate(estimate, factor=1, digits=null) {
+    // Snapshot copies must not round a per-gram estimate or coerce unknowns to zero.
     return {
       confidence:estimate.confidence,servingLabel:estimate.servingLabel,
       assumptions:estimate.assumptions,
       ...Object.fromEntries(['low','central','high'].map(group=>[group,
         Object.fromEntries(N.NUTRIENTS.map(key=>[key,
+          estimate[group][key]===null?null:digits===null?estimate[group][key]*factor:
           Math.round(estimate[group][key]*factor*(10**digits))/(10**digits)]))])),
     };
   }
