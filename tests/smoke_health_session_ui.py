@@ -48,7 +48,7 @@ with sync_playwright() as p:
         page.evaluate(HARNESS)
         assert page.evaluate('fixture.reads()===0')
         check_layout(page)
-        page.get_by_role('button',name='Sincronizar',exact=True).click()
+        page.get_by_role('button',name='Sincronizar sessões',exact=True).click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
         assert page.evaluate('fixture.reads()===1')
         assert 'fixture-1' not in page.locator('#screen').inner_html()
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         assert page.evaluate('fixture.untouched()')
         page.evaluate('fixture.deny()')
         assert page.locator('[data-hc3-private]').count()==0
-        page.get_by_role('button',name='Consultar sessões').click()
+        page.get_by_role('button',name='Ver sessões salvas').click()
         page.get_by_text('Permissão de treinos não concedida.',exact=True).first.wait_for()
         assert page.locator('[data-hc3-private]').count()==0
         assert not errors, errors
