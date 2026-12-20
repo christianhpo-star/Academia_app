@@ -1,0 +1,21 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const UI=require('../health-session-ui.js');
+const start=Date.parse('2026-12-14T12:00:00Z');
+const rows=Array.from({length:48},(_,i)=>({key:'private-'+i,token:'secret-'+i,kind:'cardio',action:'review_overlap',reason:'review_overlap',start:start-i*86400000,end:start-i*86400000+30*60000,startOffset:-180,endOffset:-180,candidates:[],canIgnore:true}));
+test('HC4 shows dates/duration and navigates pending items without erasing or exposing tokens',async()=>{
+ let selected,confirmed=false;
+ const host={sync:async()=>({ok:true,received:48}),getPending:async()=>({ok:true,decisions:rows,undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),applyReview:async(day,cmd)=>{selected=cmd;return {ok:true}},invalidate(){}};
+ const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,render(){},notify(){},confirmAction:()=>confirmed,saveFile(){}});
+ const click=(action,extra={})=>ui.handleAction({dataset:{cp4Action:'hc3-'+action,...extra}});
+ const settle=()=>new Promise(r=>setImmediate(r));
+ click('sync');await settle();
+ let html=ui.renderSettings();assert.match(html,/48 sessões recebidas/);assert.match(html,/48 sessões para revisar/);assert.match(html,/14\/12\/2026/);assert.match(html,/30 min/);assert.match(html,/1–5 de 48/);assert.doesNotMatch(html,/secret-|private-/);
+ const version=html.match(/data-hc3-version="(\d+)"/)[1];
+ click('next',{hc3Version:version});html=ui.renderSettings();assert.match(html,/6–10 de 48/);
+ const v=html.match(/data-hc3-version="(\d+)"/)[1];confirmed=true;
+ click('ignore',{hc3Version:version,hc3Index:'0'});assert.equal(selected,undefined);
+ click('ignore',{hc3Version:v,hc3Index:'5'});await settle();assert.equal(selected.key,'private-5');
+ ui.invalidate();assert.doesNotMatch(ui.renderSettings(),/sessões para revisar/);
+});
