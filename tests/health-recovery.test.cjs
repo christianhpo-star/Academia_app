@@ -2,9 +2,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 global.ForjaActivity = require('../activity.js');
+global.ForjaTrainingSets = require('../training-sets.js');
+global.ForjaUnilateralSets = require('../unilateral-sets.js');
+global.ForjaUnilateralEntry = require('../unilateral-entry.js');
+global.ForjaConsultiveHistory = require('../consultive-history.js');
+global.ForjaConsultivePlanner = require('../consultive-planner.js');
 const HEALTH = require('../health-import.js');
+global.ForjaHealthImport = HEALTH;
 const PLANNER = require('../weekly-planner.js');
 const PRESCRIPTION = require('../consultive-prescription.js');
+global.ForjaConsultivePrescription = PRESCRIPTION;
+const CUI = require('../consultive-ui.js');
 const DATA = require('../data.js');
 
 function makeSleep(day, minutes) {
@@ -133,4 +141,16 @@ test('consultive-prescription surfaces sleepReview without adding watch calories
   assert.equal(out.healthConnectContext.sleepReview, true);
   assert.equal(out.healthConnectContext.sleepMinutes, 310);
   assert.equal(out.healthConnectContext.watchCaloriesAddedToPal, false);
+});
+
+test('consultive-ui surfaces Health Connect sleep and activity context in plans assistant', () => {
+  const html = CUI.renderPlansAssistant({
+    exercises: DATA.exercises,
+    sessions: [],
+    healthReadings: [makeSleep('2026-12-19', 310)],
+    activitySteps: [makeSteps('2026-12-19', 13200)]
+  }, { id: 'A', title: 'Costas' }, '2026-12-19');
+  assert.ok(html.includes('data-cp4-health'), 'Expected Health Connect note in CP4 assistant');
+  assert.ok(html.includes('5h 10min'), html);
+  assert.ok(html.includes('passos elevados recentes'), html);
 });

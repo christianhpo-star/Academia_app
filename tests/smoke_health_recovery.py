@@ -72,8 +72,16 @@ try:
             pg.wait_for_timeout(100)
             assert not pg.evaluate('() => document.documentElement.scrollWidth > window.innerWidth'), f'Overflow at {w}px'
 
+        pg.click('#nav [data-tab="plans"]')
+        pg.wait_for_selector('#cp4-assistant > summary', timeout=5000)
+        pg.click('#cp4-assistant > summary')
+        pg.wait_for_selector('[data-cp4-health]', timeout=5000)
+        cp4_health = pg.locator('[data-cp4-health]').inner_text()
+        assert '5h 15min' in cp4_health and 'passos elevados recentes' in cp4_health, cp4_health
+        assert not pg.evaluate('() => document.documentElement.scrollWidth > window.innerWidth'), 'Overflow in CP4 assistant'
+
         assert errors == [], f'Page errors: {errors}'
-        print('PASS health recovery: sleep + steps signals surfaced in Home reason and recovery checkin (320/390px)')
+        print('PASS health recovery: sleep + steps signals surfaced in Home reason, recovery checkin and CP4 assistant (320/390px)')
         b.close()
 finally:
     httpd.shutdown()
