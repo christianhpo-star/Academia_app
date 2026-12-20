@@ -903,11 +903,27 @@
       '<span class="reminder-pref-state">'+(current?'Ativados':'Desativados')+'</span></div>'+
       '<button type="button" class="secondary full mt-12" data-action="reminder-toggle">'+
       (current?'Desativar lembretes de revisão':'Ativar lembretes de revisão')+'</button>'+
+      (window.ForjaNotificationsBridge?'<button type="button" class="secondary full mt-8" data-action="reminder-native-permission">Ativar notificações no aparelho</button>':'')+
       (report.suppressed?'<p class="small muted mt-12">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
       '<p class="tiny muted">Você pode dispensar cada sugestão individualmente. Ela volta apenas se a condição mudar de forma relevante.</p></section>';
   }
+  function syncNativeReminders(){
+    const nb=window.ForjaNotificationsBridge;
+    if(!nb||state.reminderPrefs?.enabled===false)return;
+    const day=today();
+    void nb.syncContextual(REM.smartSchedulePreview(state,day,new Date().getHours()),day);
+  }
   function handleReminderAction(btn){
     const action=btn.dataset.action;
+    if(action==='reminder-native-permission'){
+      const nb=window.ForjaNotificationsBridge;
+      if(!nb)return notify('Notificações nativas disponíveis apenas no aplicativo Android.');
+      void nb.requestPermission().then(res=>{
+        if(res?.status==='granted'){syncNativeReminders();notify('Notificações no aparelho ativadas.');}
+        else notify('Permissão de notificações não concedida.');
+      });
+      return;
+    }
     if(action==='reminder-toggle'){
       const result=REM.setEnabled(state.reminderPrefs,state.reminderPrefs?.enabled===false);
       if(result.error)return notify(result.error);
@@ -3816,7 +3832,7 @@
       handleDailyRoutineAction(btn);return;
     }
     if(action==='reminder-manage'){ui.tab='settings';render();openSettingsSection('.reminder-settings');return;}
-    if(action==='reminder-open'||action==='reminder-snooze'||action==='reminder-dismiss'||action==='reminder-toggle'){
+    if(action==='reminder-open'||action==='reminder-snooze'||action==='reminder-dismiss'||action==='reminder-toggle'||action==='reminder-native-permission'){
       handleReminderAction(btn);return;
     }
     if(action==='goal-open'){ui.tab='settings';ui.editor=null;render();window.scrollTo(0,0);openSettingsSection('#goal-form');return;}
@@ -4862,8 +4878,9 @@
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
+    syncNativeReminders();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();});
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();});
   screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
@@ -4875,7 +4892,7 @@
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261220-forja105',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261220-forja106',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

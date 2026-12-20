@@ -59,3 +59,40 @@ test('smartSchedulePreview respects quiet hours, disabled flag and caps payload 
   assert.equal(off.disabled, true);
   assert.deepEqual(off.items, []);
 });
+
+test('ForjaNotificationsBridge fails closed when denied and deduplicates per day/signature', async () => {
+  const NB = require('../native/android-notifications/forja-notifications.js');
+  const prevCap = global.Capacitor;
+  const prevSess = global.sessionStorage;
+  const store = new Map();
+  global.sessionStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let shown = 0;
+  let granted = false;
+  global.Capacitor = {
+    Plugins: {
+      ForjaNotifications: {
+        status: async () => ({ status: granted ? 'granted' : 'denied' }),
+        requestPermission: async () => ({ status: granted ? 'granted' : 'denied' }),
+        showContextual: async () => { shown++; return { status: 'shown' }; }
+      }
+    }
+  };
+  try {
+    const preview = { disabled: false, quietHours: false, items: [{ id: 'recovery-sleep', title: 'Sono', body: 'Curto', signature: 'sig1' }] };
+    const r1 = await NB.syncContextual(preview, '2026-12-20');
+    assert.equal(r1.status, 'denied');
+    assert.equal(shown, 0);
+
+    granted = true;
+    const r2 = await NB.syncContextual(preview, '2026-12-20');
+    assert.equal(r2.status, 'shown');
+    assert.equal(shown, 1);
+
+    const r3 = await NB.syncContextual(preview, '2026-12-20');
+    assert.equal(r3.status, 'deduplicated');
+    assert.equal(shown, 1);
+  } finally {
+    global.Capacitor = prevCap;
+    global.sessionStorage = prevSess;
+  }
+});
