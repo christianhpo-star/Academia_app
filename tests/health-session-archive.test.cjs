@@ -13,11 +13,11 @@ const command=(a,s,action='link')=>{const p=A.projectLocal(s,window,C),d=R.revie
 const link=(a,s=state())=>A.stageReview(a,s,window,C,command(a,s)).next;
 test('real archive shapes: namespaced ids; recording timestamp is never activity end',()=>{
  const s=state([strength({cardio:[{type:'esteira',minutes:10}]})],[muay()]),before=structuredClone(s),p=A.projectLocal(s,window,C);
- assert.equal(p.ready,true);assert.deepEqual(p.locals.map(x=>[x.id,x.kind,x.start,x.end]),[['workout:s1','strength',null,null],['muay:s1','martial_arts',null,null]]);assert.equal(p.reported[0].associatedCardioMinutes,10);assert.equal(p.reported[0].reportedMinutes,null);assert.equal(p.reported[1].reportedMinutes,45);assert.deepEqual(s,before);
+ assert.equal(p.ready,true);assert.deepEqual(p.locals.map(x=>[x.id,x.kind,x.start,x.end]),[['workout:s1','strength',null,null],['cardio:s1','cardio',null,null],['muay:s1','martial_arts',null,null]]);assert.equal(p.reported[0].associatedCardioMinutes,10);assert.equal(p.reported[0].reportedMinutes,null);assert.equal(p.reported[1].reportedMinutes,45);assert.deepEqual(s,before);
 });
 test('actual cardio parser distinguishes standalone cardio from strength plus cardio',()=>{
  const s=state([strength({id:'free',planId:'FREE',entries:[],cardio:[{type:'bicicleta',minutes:'15,5'}]}),strength({cardio:[{type:'escada',minutes:10}]})]);const p=A.projectLocal(s,window,C);
- assert.equal(p.ready,true);assert.deepEqual(p.locals.map(x=>x.kind),['cardio','strength']);assert.equal(p.reported[0].reportedMinutes,15.5);assert.equal(p.reported[1].associatedCardioMinutes,10);assert.equal(p.locals.length,2);
+ assert.equal(p.ready,true);assert.deepEqual(p.locals.map(x=>[x.id,x.kind]),[['workout:free','cardio'],['workout:s1','strength'],['cardio:s1','cardio']]);assert.equal(p.reported[0].reportedMinutes,15.5);assert.equal(p.reported[1].associatedCardioMinutes,10);assert.equal(p.locals.length,3);
 });
 test('no civil date inferred from retrospective timestamps; invalid history blocks review',()=>{
  const s=state([strength({day:undefined}),strength({id:undefined}),strength({id:'old',day:'2026-11-10'})]);const p=A.projectLocal(s,window,C);assert.equal(p.ready,false);assert.equal(p.locals.length,0);assert.deepEqual(p.issues.map(x=>x.reason),['missing_civil_day','missing_stable_id']);assert.equal(A.stageReview(archive(),s,window,C,{}).error,'local_review_required');
