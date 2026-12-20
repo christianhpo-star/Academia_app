@@ -1109,10 +1109,20 @@
     const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcialmente informado'):check?'Parcialmente informado':'Não informado';
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
-      <section class="home-primary card" aria-labelledby="home-primary-title">
-        <div class="row-between"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
+      <section class="home-task-section" aria-labelledby="home-daily-records">
+        <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
+        ${homeStepsCard()}
+        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
+        ${renderHomeNutrition()}
+        ${NUI.homeMealActions(state.nutrition)}
+        ${renderHomeWeight()}
+        ${diary.homeClosing()}
+        ${renderDailyRoutine()}
+      </section>
+      <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
+        <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
+          <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
           ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
-        <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2>
         ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
@@ -1133,16 +1143,6 @@
           <span class="home-recovery-action">${check?'Atualizar':'Informar'} <span aria-hidden="true">⌄</span></span></summary>
         <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
       </details>
-      <section class="home-task-section" aria-labelledby="home-daily-records">
-        <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
-        ${homeStepsCard()}
-        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
-        ${renderHomeNutrition()}
-        ${NUI.homeMealActions(state.nutrition)}
-        ${renderHomeWeight()}
-        ${diary.homeClosing()}
-        ${renderDailyRoutine()}
-      </section>
       ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
       ${renderBalanceAlert()}
       ${renderReminderPanel('home')}

@@ -60,6 +60,18 @@ details[open] > *:not(summary){animation:forjaDisclosure 140ms ease-out}
 .home-steps-manual{padding:10px 12px;margin:0 0 10px;border-radius:12px}
 .home-steps-manual .home-steps-form{margin-top:0}
 @media(max-width:355px){.home-strip-item{font-size:12px;gap:5px;padding:8px 6px}}
+/* Compact Treino sugerido block positioned beneath Registros de hoje */
+.home-primary.home-primary-compact{padding:14px 15px;margin:10px 0}
+.home-primary-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.home-primary-titles{min-width:0}
+.home-primary.home-primary-compact .home-step-label{display:block;font-size:10px;line-height:1.2}
+.home-primary.home-primary-compact h2{font-size:clamp(19px,5vw,23px);margin:3px 0 0;line-height:1.2}
+.home-primary.home-primary-compact .home-primary-summary{margin-top:6px;font-size:12px}
+.home-primary.home-primary-compact .home-main-action{min-height:46px;margin-top:11px;font-size:14px}
+.home-primary.home-primary-compact .home-secondary-actions{margin-top:8px;gap:2px 10px}
+.home-primary.home-primary-compact .home-secondary-actions .button-inline{min-height:40px;font-size:12px}
+.home-primary.home-primary-compact .home-reason>summary{min-height:36px;padding:4px 0}
+.home-task-section{margin-top:4px}
 /* FORJA 1.1: fila de treinos e comparacao serie a serie. */
 .queue-panel{margin:14px 0 4px;border:1px solid #53504f;border-radius:13px;background:#282524;padding:13px}
 .queue-panel strong{font-size:12px}
