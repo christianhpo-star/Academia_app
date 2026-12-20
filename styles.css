@@ -19,6 +19,24 @@ details[open] > *:not(summary){animation:forjaDisclosure 160ms ease-out}
 .home-steps-total{margin:4px 0 6px}
 .home-recovery{margin-bottom:10px}
 .home-nutrition-link{margin-bottom:10px}
+/* Lucide (ISC License) inline stroke icon system — same 24x24 grammar as nav icons */
+.fi{width:17px;height:17px;flex:none;display:inline-block;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.fi-sm{width:14px;height:14px}
+.fi-lg{width:20px;height:20px}
+.fi-badge{width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(198,75,80,.14);color:#ff9ea2;border:1px solid rgba(198,75,80,.24)}
+.fi-badge.is-green{background:rgba(139,214,165,.12);color:#8BD6A5;border-color:rgba(139,214,165,.22)}
+.fi-badge.is-amber{background:rgba(242,195,107,.12);color:#F2C36B;border-color:rgba(242,195,107,.24)}
+.fi-badge.is-blue{background:rgba(155,208,255,.12);color:#9BD0FF;border-color:rgba(155,208,255,.22)}
+.fi-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.settings-fold-label{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.home-row-head{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.home-weight-link>.home-row-head{display:flex;grid-template-columns:none;align-items:center;gap:10px;text-align:left}
+.home-weight-link>.home-row-head>span:last-child{display:grid;gap:2px}
+.home-row-head>span:last-child,.home-row-head>div:last-child{min-width:0;flex:1 1 auto}
+.home-secondary-actions .button-inline,.home-reason>summary{display:inline-flex;align-items:center;gap:5px}
+.btn-with-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.home-steps-title-row{display:flex;align-items:center;gap:8px}
+.hc3-source-label{display:inline-flex;align-items:center;gap:7px;min-width:0}
 /* FORJA 1.1: fila de treinos e comparacao serie a serie. */
 .queue-panel{margin:14px 0 4px;border:1px solid #53504f;border-radius:13px;background:#282524;padding:13px}
 .queue-panel strong{font-size:12px}
@@ -2913,7 +2931,8 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .home-meal-action .nd-meal-symbol{width:28px;height:28px;min-width:0;border:0;background:none}
 .home-meal-action .nd-meal-symbol svg{width:22px;height:22px}
 .home-weight-link{margin-top:6px;text-align:left;width:100%}
-.home-weight-link>span:first-child{display:grid;gap:3px;text-align:left}
+.home-weight-link>.home-row-head{display:flex;align-items:center;gap:10px;text-align:left}
+.home-weight-link>.home-row-head>span:last-child{display:grid;gap:2px}
 .home-weight-current{display:block;color:var(--muted)}
 .home-meal-resume{min-height:44px;margin:6px 0}
 .home-primary .home-secondary-actions{display:flex;flex-wrap:wrap;gap:4px 12px}
