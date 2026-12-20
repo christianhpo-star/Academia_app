@@ -224,3 +224,10 @@ test('HC4 bulk review checks all unique pairs and commits only on explicit confi
   assert.equal(f.archive().review.links.length,2);assert.equal(f.archive().items.length,2);
   assert.equal((await f.host.applySuggested(ANCHOR,commands,true)).ok,false);untouched(f);
 });
+test('HC5 enrichment context is fresh, read-only, and hidden on revoked permission',async()=>{
+  const f=fixture();await f.host.sync(true);const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  await f.host.applyReview(ANCHOR,{...d,action:'link',localId:'workout:target',confirmed:true});
+  const before=f.writes.length,c=await f.host.getEnrichmentContext(ANCHOR);
+  assert.equal(c.ok,true);assert.equal(c.review.links[0].localId,'workout:target');assert.equal(c.locals.length,2);assert.equal(f.writes.length,before);
+  f.deny();const denied=await f.host.getEnrichmentContext(ANCHOR);assert.equal(denied.status,'denied');assert.equal(denied.items,undefined);untouched(f);
+});
