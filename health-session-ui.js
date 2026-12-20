@@ -11,7 +11,8 @@
     const sources={...(enrichment?{nutrition:'Alimentação'}:{}),steps:'Passos',weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono',sessions:'Sessões de treino'};
     const receivedLabel=n=>(n===1?'1 sessão recebida':n+' sessões recebidas')+'. Cobertura integral não confirmada.';
     const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
-    let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
+    let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null,lastAutoSyncAt=0;
+    const AUTO_SYNC_COOLDOWN_MS=5*60*1000;
     const live=()=>allowed()===true;
     let filter='Todas',kind='',date='',later=new Set();
     const clear=(reset=true)=>{snapshot=null;version++;if(reset){page=0;filter='Todas';kind=date='';later.clear();}};
@@ -107,7 +108,7 @@
         `<details><summary style="min-height:44px">Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details>`+
         `<details><summary style="min-height:44px">Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>`+
         `${recoveryMarkup()}</details>`;
-      return `<section class="card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><h3 class="section-title">${unified?'Saúde e atividade':'Sessões de treino'}</h3><p class="small muted">${unified?'Samsung Health · conectado pelo Health Connect.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p>${hubSummaryMarkup(s)}<div class="cp4-actions"> ${button('sync',unified?'Sincronizar agora':'Sincronizar sessões','',true)}${button('review',s?.decisions?.length?'Revisar treinos':'Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
+      return `<section class="card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><h3 class="section-title">${unified?'Saúde e atividade':'Sessões de treino'}</h3><p class="small muted">${unified?'Sincronização automática ativa ao abrir e voltar para o app.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p>${hubSummaryMarkup(s)}<div class="cp4-actions"> ${button('sync',unified?'Atualizar agora':'Sincronizar sessões','',true)}${button('review',s?.decisions?.length?'Revisar treinos':'Ver sessões salvas')}</div><p class="small" role="status" ${busy?'data-sync-active="true"':''} ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Sincronizando…':status)}</p>${reportMarkup()}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
@@ -232,7 +233,15 @@
       enrichment?.invalidate();clear();void run('restore',async t=>{let payload;try{payload=JSON.parse(await file.text());}catch(_){return {ok:false,status:'invalid_backup'};}
         if(t!==epoch||!live())return {ok:false,status:'interrupted'};const r=await host.restoreHealth(payload,true);if(r.ok&&t===epoch&&live())await refresh(t);return r;});return true;
     }
-    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate});
+    async function autoSync(force=false){
+      if(!unified||busy||!live())return {ok:false,status:'skipped'};
+      const now=Date.now();
+      if(!force&&now-lastAutoSyncAt<AUTO_SYNC_COOLDOWN_MS)return {ok:false,status:'recent'};
+      lastAutoSyncAt=now;
+      clear(false);
+      return run('sync',async t=>{await syncAll(t);return null;});
+    }
+    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync});
   }
   let instance;
   function install(options){
@@ -253,7 +262,7 @@
       } catch (_) { enrichment=null; }
       instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
-      root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();});
+      root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();else void instance.autoSync();});
       return instance;
     }catch(_){return null;}
   }

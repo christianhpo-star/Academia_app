@@ -12,7 +12,7 @@ function fixture(overrides={}){
   return {ui,calls,click:()=>ui.handleAction({dataset:{cp4Action:'hc3-sync'}}),setDay:v=>day=v};
 }
 test('unifies independent authorized reads, reports partial and preserves review',async()=>{
-  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar agora/);
+  const f=fixture();assert.match(f.ui.renderSettings(),/Atualizar agora/);
   f.click();f.click();await settle();
   assert.deepEqual(f.calls,[['steps',{interactive:false,force:true}],['metrics',{interactive:false,force:true}],['sessions',true]]);
   const html=f.ui.renderSettings();
@@ -47,4 +47,20 @@ test('absent metric adapter preserves existing sessions-only flow',async()=>{
 test('successful sessions report does not claim complete coverage',async()=>{
   const f=fixture({host:{sync:async()=>({ok:true,received:0}),getPending:async()=>({ok:true,decisions:[],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}}});
   f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/0 sessões recebidas. Cobertura integral não confirmada/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
+});
+test('autoSync runs once, respects cooldown, and supports force refresh',async()=>{
+  const f=fixture();
+  await f.ui.autoSync();await settle();
+  assert.equal(f.calls.length,3);
+  const skipped=await f.ui.autoSync();
+  assert.equal(skipped.status,'recent');
+  assert.equal(f.calls.length,3);
+  await f.ui.autoSync(true);await settle();
+  assert.equal(f.calls.length,6);
+});
+test('autoSync skips when not in unified mode',async()=>{
+  const f=fixture({metrics:null});
+  const res=await f.ui.autoSync();
+  assert.equal(res.status,'skipped');
+  assert.equal(f.calls.length,0);
 });

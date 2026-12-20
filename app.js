@@ -898,8 +898,8 @@
     const report=REM.assess(state,today());
     const current=state.reminderPrefs?.enabled!==false;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
-      '<div class="row-between"><div><h2 class="section-title">Lembretes opcionais</h2>'+
-      '<p class="small muted">Sugestões discretas de revisar dados. Sem notificações automáticas e sem bloquear treinos.</p></div>'+
+      '<div class="row-between"><div>'+
+      '<p class="small muted mb-0">Sugestões discretas de revisar dados. Sem bloquear treinos.</p></div>'+
       '<span class="reminder-pref-state">'+(current?'Ativados':'Desativados')+'</span></div>'+
       '<button type="button" class="secondary full mt-12" data-action="reminder-toggle">'+
       (current?'Desativar lembretes de revisão':'Ativar lembretes de revisão')+'</button>'+
@@ -4879,8 +4879,9 @@
     if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
     syncNativeReminders();
+    void window.ForjaHealthSessionUI?.get()?.autoSync?.();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();});
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();void window.ForjaHealthSessionUI?.get()?.autoSync?.();});
   screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
