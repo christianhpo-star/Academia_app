@@ -55,3 +55,13 @@ test('unconfirmed or revoked links and stale, outside, overlapping or foreign me
   for(const b of runs){const w=E.workoutEnrichment(sources,locals,link,b,grants).workouts[0];assert.equal(w.heartRate,null);assert.equal(w.activeCaloriesKcal,null);}
   const x=E.workoutEnrichment(sources,locals,link,[metric('heartRate',[heart(T-M,140)]),metric('activeCalories',[kcal(event.start,T,250)])],{exercise:true}).workouts[0];assert.equal(x.heartRate,null);assert.equal(x.activeCaloriesKcal,null);assert.equal(x.elapsedMs,60*M);
 });
+test('distance contiguous covers the interval; elapsed pace and sample speed are distinct',()=>{
+  const distance=(start,end,meters,id='d1')=>({start,end,meters,recordId:id,origin:event.origin});
+  const speed=(time,metersPerSecond,id='v1')=>({time,metersPerSecond,recordId:id,origin:event.origin});
+  const all={...grants,distance:true,speed:true};
+  const w=E.workoutEnrichment(sources,locals,link,[metric('distance',[distance(event.start,T,6000)]),metric('speed',[speed(T-M,2),speed(T-2*M,3)])],all).workouts[0];
+  assert.equal(w.distanceMeters,6000);assert.equal(w.distanceCoverage,'session_interval');assert.equal(w.elapsedPaceSecondsPerKm,600);assert.equal(w.elapsedSpeedKmh,6);
+  assert.equal(w.speed.sampleCount,2);assert.ok(Math.abs(w.speed.meanSampleKmh-9)<1e-8);
+  const gap=E.workoutEnrichment(sources,locals,link,[metric('distance',[distance(event.start,T-M,5000)])],all).workouts[0];assert.equal(gap.distanceMeters,5000);assert.equal(gap.elapsedPaceSecondsPerKm,null);assert.equal(gap.distanceCoverage,'recorded_only');
+  const bad=E.workoutEnrichment(sources,locals,link,[metric('distance',[distance(event.start,T,6000),distance(T-M,T,100,'d2')]),metric('speed',[speed(T,2)])],all).workouts[0];assert.equal(bad.distanceMeters,null);assert.equal(bad.speed,null);
+});
