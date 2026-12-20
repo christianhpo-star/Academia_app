@@ -1,4 +1,4 @@
-"""FORJA 1.0.3 RC. Isolated unsigned release or read-only signed APK check.
+"""FORJA 1.0.4 RC. Isolated unsigned release or read-only signed APK check.
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '69b98b58aecf6bf96436e82d968af817dd90a655'
+WEB = '3ab2b57c80afbf4f9ccd7577f923cf1617010b70'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 4, '1.0.3'
+CODE, VERSION = 5, '1.0.4'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -71,7 +71,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==82 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==83 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
@@ -107,9 +107,9 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>4',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.3"')
-    require(re.search(r'(?m)^\s*versionCode\s+4\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>5',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.4"')
+    require(re.search(r'(?m)^\s*versionCode\s+5\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
@@ -134,7 +134,7 @@ def project(out):
             for step in recipe[name]:
                 before,after=step['before'],step['after']
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261214-u1c2d2') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20261220-forja104') for v in (before,after)]
                 src=replace(src,before,after)
             data=src.encode()
         payload[name]=data
@@ -164,21 +164,21 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,3,CERT,WEB)
+    release.check_identity(APP,CODE,4,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='4' versionName='1\.0\.3'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='5' versionName='1\.0\.4'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==86,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==87,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'86 assets, 18 exclusions, 6 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'87 assets, 18 exclusions, 6 health reads, SHA256',original)
 
 
 if __name__=='__main__':
