@@ -186,9 +186,13 @@
       const ls=root.localStorage,exclusive=H.webLock(root.navigator?.locks);
       if(!ls||!exclusive)return null;
       const host=H.installHost({storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v),remove:k=>ls.removeItem(k)},bridge,exclusive,allowed:options.allowed,getState:options.getState});
-      const native=root.Capacitor?.isPluginAvailable?.('ForjaHealthEnrichment')?root.Capacitor.Plugins.ForjaHealthEnrichment:null;
-      const enrichment=native&&root.ForjaHealthEnrichmentUI?.create({...options,host,plugin:native,
-        storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v)},exclusive});
+      // Optional extensions must never disable the established HC3 reader.
+      let enrichment=null;
+      try {
+        const native=root.Capacitor?.isPluginAvailable?.('ForjaHealthEnrichment')?root.Capacitor.Plugins.ForjaHealthEnrichment:null;
+        if(native)enrichment=root.ForjaHealthEnrichmentUI?.create({...options,host,plugin:native,
+          storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v)},exclusive})||null;
+      } catch (_) { enrichment=null; }
       instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
       root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();});

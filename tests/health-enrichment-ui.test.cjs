@@ -36,3 +36,13 @@ test('linked workout distance, speed and pace persist; partial read does not era
 test('partial nutrition and active draft prevent writes and keep previous archive',async()=>{
   const f=fixture();await f.c.syncFromParent();const before=f.map.get(U.KEY),w=f.writes();f.partial();assert.equal((await f.c.syncFromParent()).status,'partial');assert.equal(f.writes(),w);assert.equal(f.map.get(U.KEY),before);f.complete();f.state.nutrition.draft={entry:{}};assert.equal((await f.c.syncFromParent()).status,'blocked');assert.equal(f.map.get(U.KEY),before);
 });
+test('optional enrichment initialization failure keeps the established sessions UI',()=>{
+  const parent=require('../health-session-ui.js');
+  const mock={Capacitor:{getPlatform:()=> 'android',isPluginAvailable:()=>true,Plugins:{ForjaHealthEnrichment:{}}},ForjaHealthSessionHost:{webLock:()=>async fn=>fn(),installHost:()=>({invalidate(){}})},ForjaHealthSessionsBridge:{},ForjaHealthEnrichmentUI:{create(){throw Error('synthetic extension failure')}},localStorage:{getItem(){return null}},document:{addEventListener(){},querySelectorAll(){return []}},addEventListener(){}};
+  const prev=Object.fromEntries(Object.keys(mock).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  try{
+    for(const [k,v] of Object.entries(mock))Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+    const ui=parent.install({today:()=>local.date,allowed:()=>true,getState:()=>({}),render(){},notify(){},confirmAction:()=>true,saveFile(){}});
+    assert.ok(ui);assert.match(ui.renderSettings(),/Sincronizar sessões/);
+  }finally{for(const [k,v] of Object.entries(prev))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}
+});
