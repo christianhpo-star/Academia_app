@@ -1314,12 +1314,12 @@
       ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations})
       : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[],regionMatch:null}));
     const count=searchResults.length;
-    const renderCards=results=>results.slice(0,ui.catalogLimit).map(row=>{
+    const renderCards=results=>results.map((row,idx)=>{
       const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
       const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
       const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
       const signals=(row.signals||[]).slice(0,3).map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
-      return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}">
+      return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=ui.catalogLimit?'hidden':''}>
         <h3>${esc(ex.name)}</h3>
         <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
         <div class="catalog-browser-header">
@@ -1413,12 +1413,12 @@
       ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations})
       : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[]}));
     const matches=results.length,visible=Math.min(matches,ui.catalogLimit);
-    list.innerHTML=results.slice(0,ui.catalogLimit).map(row=>{
+    list.innerHTML=results.map((row,idx)=>{
       const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
       const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
       const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
       const signals=(row.signals||[]).slice(0,3).map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
-      return '<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="'+esc(ex.id)+'">'+
+      return '<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="'+esc(ex.id)+'"'+(idx>=ui.catalogLimit?' hidden':'')+'>'+
         '<h3>'+esc(ex.name)+'</h3>'+
         '<p class="catalog-browser-description">'+esc(description)+(ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':'')+'</p>'+
         '<div class="catalog-browser-header"><span class="catalog-group-code">Bloco '+esc(ex.group)+'</span>'+

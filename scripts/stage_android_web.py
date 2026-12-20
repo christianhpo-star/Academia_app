@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 ROOT_ASSETS = set('''index.html styles.css sw.js manifest.webmanifest nutrition-prescription.json
 activity.js app.js body-measures.js calendar.js cardio.js catalog-advice.js
 catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
-evidence-library.js evolution-dashboard.js exercise-anatomy.js flex.js focus.js free-workout.js
+evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
 muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
 nutrition-photo.js nutrition-plan-contract.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js

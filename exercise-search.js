@@ -65,12 +65,16 @@
   let q=norm(query);
   if(!q)return {raw:'',tokens:[],expanded:[],regionHints:[]};
   const expanded=[];
+  const hasPhrase=(text,phrase)=>{
+   const p=norm(phrase);if(!p)return false;
+   return (' '+text+' ').includes(' '+p+' ');
+  };
   for(const [phrase,rep] of PHRASE_SYNONYMS){
-   if(q.includes(norm(phrase)))expanded.push(...tokens(rep));
+   if(hasPhrase(q,phrase))expanded.push(...tokens(rep));
   }
   const regionHints=[];
   for(const [rid,aliases] of Object.entries(REGION_ALIASES)){
-   if(aliases.some(a=>q.includes(norm(a))))regionHints.push(rid);
+   if(aliases.some(a=>hasPhrase(q,a)))regionHints.push(rid);
   }
   return {raw:norm(query),tokens:[...new Set(tokens(q))],expanded:[...new Set(expanded)],regionHints};
  }
@@ -161,7 +165,7 @@
    const score=textScore
     +(regionMatch==='primary'?60:regionMatch==='secondary'?20:0)
     +(hist?15:0)
-    +(reco?12:isUnderworked?8:0)
+    +(reco?(q.raw||region?12:Math.max(12,1000-(reco.rank??999))):isUnderworked?8:0)
     -(hasCaution?3:0);
    out.push({exercise:ex,score,regionMatch,primaryRegions:idx.primary,secondaryRegions:idx.secondary,history:hist,signals});
   }
