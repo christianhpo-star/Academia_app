@@ -118,7 +118,7 @@
   }
   // Planning preferences, not a measurement of recovery. Keep actual sessions
   // separate from estimates; a past appointment does not imply attendance.
-  function recoveryContext({asOf,planned={},recorded=[],checkin,trained={}}){
+  function recoveryContext({asOf,planned={},recorded=[],checkin,trained={},healthSignals=null}){
     const levels={},actual=new Set();
     for(const [d,n] of Object.entries(planned)){
       if(d>=asOf&&day(d))levels[d]=n>=9?2:n>=7?1:0;
@@ -130,9 +130,10 @@
       levels[s.day]=Math.max(actual.has(s.day)?levels[s.day]:0,level);
       actual.add(s.day);
     }
+    const healthRest=healthSignals?.sleepLevel==='low';
     const rest=checkin?.energy==='baixa'||checkin?.fatigue==='alta'||
-      [...actual].some(d=>levels[d]===2);
-    return {levels,actual,trained,rest,checkin};
+      healthRest||[...actual].some(d=>levels[d]===2);
+    return {levels,actual,trained,rest,healthRest,healthSignals,checkin};
   }
   function recoveryCost(ctx,date,profile,previous,asOf){
     if(!ctx)return [];
@@ -145,7 +146,9 @@
       else if(ctx.levels[yesterday]>=1||ctx.levels[shift(date,1)]>=1)
         reasons.push('pernas perto de Muay Thai intenso');
       if(date===asOf&&ctx.checkin?.fatigue==='moderada')reasons.push('fadiga moderada hoje');
+      if(date===asOf&&ctx.healthSignals?.activityLevel==='high')reasons.push('volume elevado de passos recentes');
     }
+    if(date===asOf&&ctx.healthSignals?.sleepLevel==='moderate')reasons.push('sono moderado na noite anterior');
     return reasons;
   }
   // Simulate one pending round. Never infer a missed session from an empty date.

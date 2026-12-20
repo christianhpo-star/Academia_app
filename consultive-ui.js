@@ -28,10 +28,16 @@
     return root.ForjaHealthSessionUI?.get()?.renderHomePending() || '';
   }
 
-  function buildInput(state) {
+  function localToday() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function buildInput(state, asOf) {
     const activeIds = (state && Array.isArray(state.exercises) ? state.exercises : [])
       .filter(x => x && x.active && typeof x.id === 'string')
       .map(x => x.id);
+    const healthSignals = root.ForjaHealthImport?.recoverySignals?.(state, asOf || localToday()) || null;
     return {
       adult: 'adult',
       safety: 'clear',
@@ -45,7 +51,8 @@
       days: Number(uiState.days) || 4,
       minutes: Number(uiState.minutes) || 60,
       availableIds: activeIds,
-      excludeIds: []
+      excludeIds: [],
+      ...(healthSignals ? { healthSignals } : {})
     };
   }
 
@@ -64,10 +71,16 @@
     return { entries };
   }
 
-  function renderPlansAssistant(state, currentPlan) {
+  function renderPlansAssistant(state, currentPlan, asOf) {
     const CP3 = root.ForjaConsultivePrescription;
-    const input = buildInput(state);
+    const input = buildInput(state, asOf);
     const rx = CP3 ? CP3.prescribe(input, null, registerSnapshot(), state?.sessions) : null;
+    const hs = input.healthSignals;
+    const hcParts = [];
+    if (hs && hs.hasSleep && Number.isFinite(hs.sleepMinutes)) {
+      hcParts.push('sono ' + Math.floor(hs.sleepMinutes / 60) + 'h ' + String(hs.sleepMinutes % 60).padStart(2, '0') + 'min' + (hs.sleepLevel === 'low' ? ' (priorizar recuperação)' : ''));
+    }
+    if (hs && hs.activityLevel === 'high') hcParts.push('passos elevados recentes');
     const activeExercises = (state?.exercises || []).filter(x => x && x.active && x.group === currentPlan?.id).slice(0, 4);
     const heu = rx && rx.heuristic;
     const ev = rx && rx.evidence;
@@ -75,6 +88,7 @@
     return `<details class="plan-exercises cp4-assistant plan-library-accordion" id="cp4-assistant" ${uiState.open ? 'open' : ''}>
       <summary data-cp4-action="toggle-open"><span>Assistente de treino</span></summary>
       <div class="cp4-body"><small>Assistente consultivo (CP3/CP4) · Preserva a ficha atual.</small>
+        ${hcParts.length ? `<p class="small muted" data-cp4-health>Health Connect: ${esc(hcParts.join(' · '))}.</p>` : ''}
         <div class="cp4-grid">
           <label>Objetivo
             <select data-cp4-field="goal">

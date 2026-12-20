@@ -182,7 +182,7 @@ jobs:
           retention-days: 3
 
   android-candidate:
-    if: github.event_name == 'pull_request' && (github.event.pull_request.number == 112 || github.event.pull_request.head.ref == 'feat/android-1.0.4-rc')
+    if: github.event_name == 'pull_request' && (github.event.pull_request.number == 112 || github.event.pull_request.head.ref == 'feat/android-1.0.4-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.5-rc')
     runs-on: ubuntu-latest
     permissions:
       contents: read
