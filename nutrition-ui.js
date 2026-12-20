@@ -411,6 +411,10 @@
   // Search is exhaustive within the local catalogue; history changes the order,
   // never the set of catalogue matches. Include matching manual/legacy foods too.
   const foodSearchKey=value=>normalizedLabel(value).trim().replace(/esfirra/g,'esfiha').replace(/hamburger/g,'hamburguer').replace(/\s+/g,' ');
+  function matchesFood(label,term){
+    const name=foodSearchKey(label);
+    return name.includes(term)||term.split(' ').every(word=>name.includes(word));
+  }
   function rankFoodSearch(found,recent,query){
     const term=foodSearchKey(query);
     if(!term)return found.map(food=>({food,history:null}));
@@ -418,7 +422,7 @@
     const seen=new Set(),rows=[];
     for(const history of recent){
       const food=byId.get(history.i.foodId)||null;
-      if(!food&&!foodSearchKey(history.i.label).includes(term))continue;
+      if(!food&&!matchesFood(history.i.label,term))continue;
       if(food){if(seen.has(food.id))continue;seen.add(food.id);}
       rows.push({food,history});
     }
@@ -433,7 +437,7 @@
     const term=foodSearchKey(query);
     if(!term)return [];
     const seen=new Set(recent.map(row=>row.i.foodId).filter(Boolean));
-    return (archive.foods||[]).filter(f=>N.validFood(f)&&!seen.has(f.id)&&foodSearchKey(f.name).includes(term)).map(food=>{
+    return (archive.foods||[]).filter(f=>N.validFood(f)&&!seen.has(f.id)&&matchesFood(f.name,term)).map(food=>{
       let item=null;
       const favorite=(archive.mealTemplates||[]).find(f=>f.items.some(i=>i.foodId===food.id));
       if(favorite){
@@ -452,7 +456,7 @@
   function mealFoodSearch(archive,day,mealType,query){
     const alternate=foodSearchKey(query),found=[...new Map([...CAT.search(query),...CAT.search(alternate),...CAT.search(alternate.replace(/esfiha/g,'esfirra'))].map(f=>[f.id,f])).values()];
     const ids=new Set(found.map(f=>f.id));
-    const entries=(archive.entries||[]).map(e=>({...e,items:e.items.filter(i=>ids.has(i.foodId)||foodSearchKey(i.label).includes(alternate))}));
+    const entries=(archive.entries||[]).map(e=>({...e,items:e.items.filter(i=>ids.has(i.foodId)||matchesFood(i.label,alternate))}));
     const recent=recentFoodChoices(entries,day,mealType);
     return {ranked:rankFoodSearch(found,recent,query),personal:personalFoodChoices(archive,query,recent)};
   }
@@ -795,7 +799,7 @@
           return '<div class="nd-search-ranked">'+recentButton(history,true,food)+
             button('pick','Outra medida',`data-id="${esc(food.id)}" aria-label="${esc('Escolher outra medida de '+food.name)}"`,'secondary nd-search-measure')+'</div>';
         });
-        rows.push(...personal.map(({food,item})=>item?button('personal',foodVisual(food)+'<span class="nd-result-copy"><strong>'+esc(food.name)+'</strong><small>Personalizado · '+esc(fmt(item.quantity)+' '+units[item.unit])+' · quantidade editável</small></span><span class="nd-recent-add" aria-hidden="true">+</span>',`data-id="${esc(food.id)}"`,'nd-result nd-food-result'):'<div class="nd-result"><strong>'+esc(food.name)+'</strong><small>Personalizado · sem porção compatível. Consulte o registro original.</small></div>'));
+        rows.unshift(...personal.map(({food,item})=>item?button('personal',foodVisual(food)+'<span class="nd-result-copy"><strong>'+esc(food.name)+'</strong><small>Personalizado · '+esc(fmt(item.quantity)+' '+units[item.unit])+' · quantidade editável</small></span><span class="nd-recent-add" aria-hidden="true">+</span>',`data-id="${esc(food.id)}"`,'nd-result nd-food-result'):'<div class="nd-result"><strong>'+esc(food.name)+'</strong><small>Personalizado · sem porção compatível. Consulte o registro original.</small></div>'));
         rows.push(...imported.map(r=>'<div class="nd-result nd-food-result" data-hc3-private><span class="nd-result-copy"><strong>'+esc(r.name)+'</strong><small>Samsung Health · '+esc(dateBR(r.date))+' · registro sem porção individual</small></span></div>'));
       }else if(mode==='favorites')rows=archive().mealTemplates.map(f=>button('use-favorite',foodVisual({label:f.name})+'<span class="nd-result-copy"><strong>'+esc(f.name)+'</strong><small>'+f.items.length+' alimentos · revisar quantidades</small></span>',`data-id="${esc(f.id)}"`,'nd-result nd-food-result'));
       else if(mode==='portions'){

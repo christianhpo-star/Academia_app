@@ -31,3 +31,10 @@ test('missing foods do not get fabricated and the existing hamburgão remains di
   const a=N.archive();assert.deepEqual(find(a,'não existe 123'),{ranked:[],personal:[]});
   assert.ok(find(a,'hamburgao').ranked.some(r=>r.food?.id==='recipe:hamburgao-assado-carne-presunto-2026'));
 });
+test('personal and manual search match reordered words, accents and spelling without merging unrelated foods',()=>{
+  const a=N.archive();a.foods.push(food('custom','Esfiha de frango'),food('other','Esfiha de carne'));
+  a.entries.push({id:'meal',date:'2026-12-18',mealType:'snack',items:[item('old','Hambúrguer artesanal de frango')]});
+  assert.deepEqual(find(a,'frango esfirra').personal.map(r=>r.food.id),['custom']);
+  assert.equal(find(a,'hamburger frango').ranked[0].history.i.id,'old');
+  assert.equal(find(a,'frango bis').personal.length,0);
+});

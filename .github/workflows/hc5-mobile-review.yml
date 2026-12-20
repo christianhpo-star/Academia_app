@@ -20,6 +20,15 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Load matching Python bindings in runner temporary storage
+        shell: bash
+        run: |
+          wheels="$RUNNER_TEMP/wheels"
+          bindings="$RUNNER_TEMP/bindings"
+          python -m pip download --disable-pip-version-check --only-binary=:all: --dest "$wheels" playwright==1.52.0 greenlet==3.2.2 pyee==13.0.0 typing_extensions==4.13.2
+          for wheel in "$wheels"/*.whl; do python -m zipfile -e "$wheel" "$bindings"; done
+          chmod u+x "$bindings/playwright/driver/node"
+          echo "PYTHONPATH=$bindings" >> "$GITHUB_ENV"
       - name: Synthetic touch and WebView scenarios
         shell: bash
         env:
