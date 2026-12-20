@@ -8,7 +8,7 @@ text_assets = [
     'index.html', 'styles.css', 'app.js', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js',
     'muay-visuals.js', 'muay.js', 'calendar.js', 'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-prescription-data.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'sw.js', 'evidence-library.js', 'docs/evidence-register.json', 'manifest.webmanifest', 'README.md',
     'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js',
-    'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-session-ui.js',
+    'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js',
     'tests/engine.test.cjs', 'tests/smoke_browser.py'
 ]
 for path in text_assets:
@@ -41,11 +41,11 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261220-forja108'
+release = '20261220-forja109'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js', 'unilateral-storage.js', 'unilateral-editor.js', 'unilateral-workout-ui.js', 'weekly-planner.js', 'plan-store.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
-          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'app.js']
+          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'app.js']
 for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
