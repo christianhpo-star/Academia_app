@@ -200,3 +200,27 @@ test('external archive change between permission checks leaves marker and copy u
   f.bridge.status=async()=>{if(++checks===2)f.map.set(H.ARCHIVE,'changed');return {status:'available',exercise:true}};
   assert.equal((await f.host.resumeRecovery(true)).status,'interrupted');assert.equal(f.map.get(H.ARCHIVE),'changed');assert.equal(f.map.get(H.RECOVERY),'pending-v1');assert.equal(f.map.has(H.RECOVERY_COPY),false);
 });
+
+test('HC4 identifies pending observations without changing archive or exposing them after denial',async()=>{
+  const f=fixture(); await f.host.sync(true);
+  const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  assert.equal(d.start,NOW-120*MIN);assert.equal(d.end,NOW-60*MIN);
+  assert.equal(d.startOffset,-180);assert.equal(d.bulkEligible,true);
+  f.deny();assert.equal((await f.host.getPending(ANCHOR)).decisions,undefined);untouched(f);
+});
+test('HC4 bulk review checks all unique pairs and commits only on explicit confirmation',async()=>{
+  const f=fixture();
+  f.batch.events.push(event({recordId:'fixture-2',start:NOW-DAY-120*MIN,end:NOW-DAY-60*MIN,modifiedAt:NOW-DAY-60*MIN}));
+  await f.host.sync(true);
+  const ds=(await f.host.getPending(ANCHOR)).decisions;
+  assert.equal(ds.length,2);assert.ok(ds.every(d=>d.bulkEligible));
+  const commands=ds.map(d=>({key:d.key,token:d.token,localId:d.candidates[0].id}));
+  const before=f.map.get(H.ARCHIVE);
+  assert.equal((await f.host.applySuggested(ANCHOR,commands,false)).ok,false);
+  assert.equal((await f.host.applySuggested(ANCHOR,[commands[0],{...commands[1],token:'stale'}],true)).ok,false);
+  assert.equal(f.map.get(H.ARCHIVE),before);
+  const result=await f.host.applySuggested(ANCHOR,commands,true);
+  assert.equal(result.ok,true);assert.equal(result.count,2);
+  assert.equal(f.archive().review.links.length,2);assert.equal(f.archive().items.length,2);
+  assert.equal((await f.host.applySuggested(ANCHOR,commands,true)).ok,false);untouched(f);
+});
