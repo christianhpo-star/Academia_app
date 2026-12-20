@@ -103,7 +103,7 @@
     }
     function renderSettings(){
       const s=privateSnapshot();
-      const tools=`<details><summary style="min-height:44px">Permissões, backup e recuperação</summary>`+
+      const tools=`<details ${recoveryState?'open':''}><summary style="min-height:44px">Permissões, backup e recuperação</summary>`+
         `<details><summary style="min-height:44px">Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details>`+
         `<details><summary style="min-height:44px">Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>`+
         `${recoveryMarkup()}</details>`;
