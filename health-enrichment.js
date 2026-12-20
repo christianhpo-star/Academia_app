@@ -82,8 +82,8 @@
     for(const d of r.decisions.filter(x=>x.action==='linked')){
       const s=items.find(x=>key(x)===d.key),localId=d.linkedLocalId;
       const exactBatch=metricBatches.filter(b=>obj(b)&&b.sessionKey===d.key&&b.sessionModifiedAt===s.modifiedAt&&b.start===s.start&&b.end===s.end&&b.origin===s.origin);
-      const out={localId,elapsedMs:s.end-s.start,source:'health-connect',coverage:'recorded_interval_only',heartRate:null,activeCaloriesKcal:null,activeCaloriesCoverage:'unknown'};
-      for(const kind of ['heartRate','activeCalories']){
+      const out={localId,elapsedMs:s.end-s.start,source:'health-connect',coverage:'recorded_interval_only',heartRate:null,activeCaloriesKcal:null,activeCaloriesCoverage:'unknown',distanceMeters:null,distanceCoverage:'unknown',speed:null,elapsedPaceSecondsPerKm:null,elapsedSpeedKmh:null};
+      for(const kind of ['heartRate','activeCalories','distance','speed']){
         if(grants[kind]!==true)continue;
         const matching=exactBatch.filter(b=>b.kind===kind);
         if(matching.length!==1||matching[0].status!=='ok')continue;
@@ -92,11 +92,27 @@
           if(!unique(rows,x=>x.time,x=>identity(x)&&x.origin===s.origin&&instant(x.time)&&x.time>=s.start&&x.time<s.end&&num(x.bpm,300)&&x.bpm>0,10000)||!rows.length)continue;
           const values=rows.map(x=>x.bpm);
           out.heartRate={minBpm:Math.min(...values),maxBpm:Math.max(...values),meanSampleBpm:values.reduce((a,b)=>a+b,0)/values.length,sampleCount:values.length};
+        }else if(kind==='speed'){
+          if(!unique(rows,x=>x.time,x=>identity(x)&&x.origin===s.origin&&instant(x.time)&&x.time>=s.start&&x.time<s.end&&num(x.metersPerSecond,100),10000)||!rows.length)continue;
+          const values=rows.map(x=>x.metersPerSecond*3.6);
+          out.speed={meanSampleKmh:values.reduce((a,b)=>a+b,0)/values.length,maxKmh:Math.max(...values),sampleCount:values.length};
         }else{
-          if(!unique(rows,key,x=>identity(x)&&x.origin===s.origin&&validRange(x)&&x.start>=s.start&&x.end<=s.end&&num(x.kcal,100000),500)||!rows.length)continue;
+          const field=kind==='distance'?'meters':'kcal';
+          if(!unique(rows,key,x=>identity(x)&&x.origin===s.origin&&validRange(x)&&x.start>=s.start&&x.end<=s.end&&num(x[field],kind==='distance'?1000000:100000),500)||!rows.length)continue;
           const sorted=rows.slice().sort((a,b)=>a.start-b.start);
           if(sorted.some((x,i)=>i>0&&x.start<sorted[i-1].end))continue;
-          out.activeCaloriesKcal=sorted.reduce((a,b)=>a+b.kcal,0);out.activeCaloriesCoverage='recorded_only';
+          if(kind==='activeCalories'){
+            out.activeCaloriesKcal=sorted.reduce((a,b)=>a+b.kcal,0);out.activeCaloriesCoverage='recorded_only';
+          }else{
+            out.distanceMeters=sorted.reduce((a,b)=>a+b.meters,0);
+            const continuous=sorted[0].start===s.start&&sorted.at(-1).end===s.end&&sorted.every((x,i)=>!i||x.start===sorted[i-1].end);
+            out.distanceCoverage=continuous?'session_interval':'recorded_only';
+            // Elapsed pace includes pauses; never infer moving pace or extrapolate gaps.
+            if(continuous&&out.distanceMeters>0){
+              out.elapsedPaceSecondsPerKm=(s.end-s.start)/out.distanceMeters;
+              out.elapsedSpeedKmh=out.distanceMeters*3600/(s.end-s.start);
+            }
+          }
         }
       }
       workouts.push(out);
