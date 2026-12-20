@@ -9,6 +9,7 @@
     if(!host||![today,allowed,render,notify,confirmAction,saveFile].every(f=>typeof f==='function'))throw Error('health_ui_dependencies');
     const unified=typeof steps?.refresh==='function'&&typeof metrics?.refresh==='function'&&typeof steps?.getStatus==='function'&&typeof metrics?.getStates==='function';
     const sources={...(enrichment?{nutrition:'Alimentação'}:{}),steps:'Passos',weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono',sessions:'Sessões de treino'};
+    const receivedLabel=n=>(n===1?'1 sessão recebida':n+' sessões recebidas')+'. Cobertura integral não confirmada.';
     const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
     const live=()=>allowed()===true;
@@ -121,7 +122,7 @@
         catch(_){if(!current())return;results.nutrition='error';}
       }
       syncReport={day,results};
-      status=r?.ok===true?(Number.isInteger(r.received)?r.received+' sessões recebidas. Cobertura integral não confirmada.':'Leitura de sessões recebida. Cobertura integral não confirmada.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
+      status=r?.ok===true?(Number.isInteger(r.received)?receivedLabel(r.received):'Leitura de sessões recebida. Cobertura integral não confirmada.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
       return null;
     }
     async function run(action,work){
@@ -150,7 +151,7 @@
       if(action==='recovery-resume'){if(recoveryState==='valid_interrupted'&&confirmAction('Preservar uma cópia local e retomar? O arquivo atual não será substituído.'))void run(action,async t=>{const r=await host.resumeRecovery(true);if(r.ok&&t===epoch&&live()){recoveryState='healthy';status='Sessões desbloqueadas. Consulte ou sincronize novamente.';}return r;});return true;}
       if(action==='restore'){btn.closest('section')?.querySelector('[data-hc3-file]')?.click();return true;}
       if(action==='connect'){if(confirmAction('Autorizar leitura de sessões de exercício pelo Health Connect?'))void run(action,()=>host.connect(true));return true;}
-      if(action==='sync'){clear();syncReport=null;void run(action,async t=>{if(unified)return syncAll(t);const r=await host.sync(true);if(r.ok&&t===epoch&&live()&&await refresh(t))status=Number.isInteger(r.received)?`${r.received} sessões recebidas. Cobertura integral não confirmada.`:'Leitura recebida. Cobertura integral não confirmada.';return r;});return true;}
+      if(action==='sync'){clear();syncReport=null;void run(action,async t=>{if(unified)return syncAll(t);const r=await host.sync(true);if(r.ok&&t===epoch&&live()&&await refresh(t))status=Number.isInteger(r.received)?receivedLabel(r.received):'Leitura recebida. Cobertura integral não confirmada.';return r;});return true;}
       if(action==='review'){clear();void run(action,async t=>{await refresh(t,true);return null;});return true;}
       if(action==='export'){if(confirmAction('Salvar uma cópia local contendo suas sessões de saúde?'))void run(action,async t=>{const r=await host.exportHealth(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de sessões salva e conferida.');return null;});return true;}
       if(!s||String(version)!==btn.dataset.hc3Version)return true;

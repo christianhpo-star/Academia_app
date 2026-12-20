@@ -1,0 +1,38 @@
+name: HC5 mobile review
+on:
+  push:
+    branches: [feat/hc5-native-interface]
+    paths:
+      - '.github/workflows/hc5-mobile-review.yml'
+      - 'tests/smoke_health_session_*.py'
+      - 'tests/smoke_personal_food.py'
+      - 'health-session-ui.js'
+      - 'nutrition-ui.js'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container: mcr.microsoft.com/playwright/python:v1.52.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Synthetic touch and WebView scenarios
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          failed=0
+          for test in health_session_ui health_session_shell personal_food; do
+            file="tests/smoke_$test.py"
+            [[ -f "$file" ]] || continue
+            module=health-session-ui.js
+            if [[ "$test" == personal_food ]]; then module=nutrition-ui.js; fi
+            if git diff --quiet "$BEFORE" HEAD -- "$file" "$module" .github/workflows/hc5-mobile-review.yml; then continue; fi
+            python -u "$file" || failed=1
+          done
+          exit "$failed"

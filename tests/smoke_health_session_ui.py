@@ -50,6 +50,7 @@ with sync_playwright() as p:
         check_layout(page)
         page.get_by_role('button',name='Sincronizar sessões',exact=True).click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
+        assert page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).is_visible()
         assert page.evaluate('fixture.reads()===1')
         assert 'fixture-1' not in page.locator('#screen').inner_html()
         assert 'synthetic-wrong' not in page.locator('#screen').inner_html()
