@@ -171,6 +171,18 @@
         return after.ok ? {ok:true,decisions:p.decisions,undo:p.undo} : after;
       });
     }
+    async function getEnrichmentContext(anchorDay) {
+      return run(async () => {
+        const permission=await connection.checkPermission();if(!permission.ok)return permission;
+        const p=project(anchorDay);if(!p.ok)return p;
+        const stored=readArchive();if(!stored.ok)return fail('archive_unavailable');
+        const result=runtime.getProjection(p.state,p.window);
+        if(!result?.ok||!result.projection?.ready)return fail('local_review_required');
+        const after=await connection.checkPermission();
+        if(!after.ok)return after;
+        return {ok:true,items:stored.archive?.items||[],locals:result.projection.locals,review:stored.archive?.review||{links:[],ignored:[]}};
+      });
+    }
     async function applyReview(anchorDay,command) {
       if (command?.confirmed!==true || !['link','ignore','unlink','unignore'].includes(command.action)) return fail('confirmation_required');
       return run(async () => {
@@ -310,7 +322,7 @@
       });
     }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, applySuggested, exportHealth, restoreHealth,
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, getEnrichmentContext, applyReview, applySuggested, exportHealth, restoreHealth,
       inspectRecovery,exportRecovery,resumeRecovery,invalidate});
   }
   // Production shell will install once per boot and inject the same host into
