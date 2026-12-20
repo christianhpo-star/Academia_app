@@ -1,4 +1,4 @@
-"""FORJA 1.0.6 RC. Isolated unsigned release or read-only signed APK check.
+"""FORJA 1.0.7 RC. Isolated unsigned release or read-only signed APK check.
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '72d9b1df89d13acfe7153203d3cf0a09466c352f'
+WEB = 'a0fc601da863511a8f3a26057956484808eb2113'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 7, '1.0.6'
+CODE, VERSION = 8, '1.0.7'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -107,9 +107,9 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>7',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.6"')
-    require(re.search(r'(?m)^\s*versionCode\s+7\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>8',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.7"')
+    require(re.search(r'(?m)^\s*versionCode\s+8\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
@@ -136,7 +136,7 @@ def project(out):
             for step in recipe[name]:
                 before,after=step['before'],step['after']
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261220-forja106') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20261220-forja107') for v in (before,after)]
                 src=replace(src,before,after)
             if name=='index.html':
                 src=replace(src,'  <script defer src="./forja-health-metrics.js"></script>',
@@ -170,9 +170,9 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,6,CERT,WEB)
+    release.check_identity(APP,CODE,7,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='7' versionName='1\.0\.6'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='8' versionName='1\.0\.7'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
