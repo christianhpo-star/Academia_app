@@ -1,0 +1,50 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const UI=require('../health-session-ui.js');
+const settle=()=>new Promise(r=>setImmediate(r));
+function fixture(overrides={}){
+  const calls=[];let step='checking',states={weight:'checking',bodyFat:'checking',basal:'checking',sleep:'checking'},day='2026-12-14';
+  const steps={getStatus:()=>step,refresh:async options=>{calls.push(['steps',options]);step='denied';return false;}};
+  const metrics={getStates:()=>({...states}),refresh:async options=>{calls.push(['metrics',options]);states={weight:'conflict',bodyFat:'denied',basal:'error',sleep:'empty'};return true;}};
+  const host={sync:async c=>{calls.push(['sessions',c]);return {ok:false,status:'partial'};},getPending:async()=>({ok:true,decisions:[{kind:'cardio',candidates:[],canIgnore:true}],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}};
+  const ui=UI.create({host,steps,metrics,today:()=>day,allowed:()=>true,render(){},notify(){},confirmAction(){throw Error('unexpected prompt')},saveFile(){},...overrides});
+  return {ui,calls,click:()=>ui.handleAction({dataset:{cp4Action:'hc3-sync'}}),setDay:v=>day=v};
+}
+test('unifies independent authorized reads, reports partial and preserves review',async()=>{
+  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar saúde/);
+  f.click();f.click();await settle();
+  assert.deepEqual(f.calls,[['steps',{interactive:false,force:true}],['metrics',{interactive:false,force:true}],['sessions',true]]);
+  const html=f.ui.renderSettings();
+  assert.match(html,/Passos<\/span><strong>Sem permissão/);
+  assert.match(html,/Peso<\/span><strong>Registro manual preservado/);
+  assert.match(html,/Gordura corporal<\/span><strong>Sem permissão/);
+  assert.match(html,/Metabolismo basal<\/span><strong>Falha na leitura/);
+  assert.match(html,/Sono<\/span><strong>Sem novos dados/);
+  assert.match(html,/Sessões de treino<\/span><strong>Leitura incompleta/);
+  assert.match(html,/1 sessão para revisar/);assert.match(html,/anteriormente salvas preservadas/);
+  f.ui.invalidate();assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|sessões para revisar/);
+});
+test('busy or skipped bridges cannot turn old successful states into fresh success',async()=>{
+  const f=fixture({steps:{getStatus:()=> 'ok',refresh:async()=>false},metrics:{getStates:()=>({weight:'ok',bodyFat:'empty',basal:'conflict',sleep:'ok'}),refresh:async()=>false}});
+  f.click();await settle();assert.equal((f.ui.renderSettings().match(/Atualização não confirmada/g)||[]).length,5);
+});
+test('a thrown steps bridge does not prevent other independent reads',async()=>{
+  const f=fixture({steps:{getStatus:()=> 'checking',refresh:async()=>{throw Error('synthetic failure')}}});
+  f.click();await settle();assert.deepEqual(f.calls.map(c=>c[0]),['metrics','sessions']);assert.match(f.ui.renderSettings(),/Passos<\/span><strong>Falha na leitura/);
+});
+test('invalidation stops later sources and keeps report private',async()=>{
+  let finish;const f=fixture({steps:{getStatus:()=> 'checking',refresh:()=>new Promise(r=>finish=r)}});
+  f.click();f.ui.invalidate();finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura recebida/);
+});
+test('civil day change stops later sources and avoids success status',async()=>{
+  let finish;const f=fixture({steps:{getStatus:()=> 'checking',refresh:()=>new Promise(r=>finish=r)}});
+  f.click();f.setDay('2026-12-15');finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura recebida/);
+});
+test('absent metric adapter preserves existing sessions-only flow',async()=>{
+  const f=fixture({metrics:null});assert.match(f.ui.renderSettings(),/Sincronizar sessões/);f.click();await settle();assert.deepEqual(f.calls,[['sessions',true]]);
+});
+test('successful sessions report does not claim complete coverage',async()=>{
+  const f=fixture({host:{sync:async()=>({ok:true,received:0}),getPending:async()=>({ok:true,decisions:[],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}}});
+  f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/0 sessões recebidas. Cobertura integral não confirmada/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
+});
