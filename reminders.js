@@ -4,7 +4,8 @@
  */
 (function(root){
  'use strict';
- const KEYS=['weight-check','profile-weight','goal-nutrition','measure-review','bio-review','activity-review','profile-age'];
+ const HEALTH=root.ForjaHealthImport||(typeof require==='function'?require('./health-import.js'):null);
+ const KEYS=['weight-check','profile-weight','goal-nutrition','measure-review','bio-review','activity-review','profile-age','recovery-sleep','knee-pending'];
  const dayOK=d=>{
    if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
    const t=new Date(d+'T12:00:00Z');
@@ -116,6 +117,20 @@
        'Seu perfil foi confirmado há mais de um ano. Idade e rotina podem ter mudado; você pode revisar quando preferir.',
        'nutrition',profile.confirmedAt,'Um ano: lembrete de qualidade de dados, sem obrigação.'));
    }
+   const hs=HEALTH?.recoverySignals?.(state,day);
+   if(hs?.sleepLevel==='low'&&Number.isFinite(hs.sleepMinutes)){
+     const hh=Math.floor(hs.sleepMinutes/60),mm=String(hs.sleepMinutes%60).padStart(2,'0');
+     out.push(make('recovery-sleep',0,'Sono curto registrado hoje',
+       'O Health Connect registrou '+hh+'h '+mm+'min de sono. Considere revisar sua recuperação antes de treinos intensos.',
+       'recovery',day+'|'+hs.sleepMinutes,'Sinal contextual de sono (< 6h); não substitui avaliação clínica nem altera sua ficha.'));
+   }
+   const pendingKnee=(state?.sessions||[]).filter(s=>s&&s.knee===true&&(s.kneeNextDay===undefined||s.kneeNextDay===null)&&dayOK(s.date)&&diff(day,s.date)>=1);
+   if(pendingKnee.length){
+     out.push(make('knee-pending',0,'Avaliação do joelho pendente',
+       'Há '+pendingKnee.length+' treino(s) concluído(s) há mais de 24h aguardando seu retorno sobre o joelho.',
+       'history-knee',pendingKnee.slice(-3).map(s=>s.id||s.date).join(','),
+       'Lembrete de acompanhamento de sintomas; opcional e sem bloqueio de treino.'));
+   }
    return out.sort((a,b)=>a.priority-b.priority);
  }
  function assess(state,day){
@@ -139,7 +154,17 @@
    if(typeof enabled!=='boolean')return {error:'Preferência inválida.'};
    const next=prefsOrDefault(prefs);next.enabled=enabled;return {prefs:next};
  }
- const api={KEYS,validPrefs,candidates,assess,changePreference,setEnabled,addDays};
+ function notificationPayload(item){
+   if(!item||typeof item!=='object')return null;
+   return {id:item.id,title:item.headline,body:item.reason,action:item.action,signature:item.signature,channel:'forja-contextual'};
+ }
+ function smartSchedulePreview(state,day,nowHour=9){
+   const report=assess(state,day);
+   const quietHours=!Number.isFinite(nowHour)||nowHour<7||nowHour>=22;
+   if(report.disabled||quietHours)return {disabled:report.disabled,quietHours,items:[]};
+   return {disabled:false,quietHours:false,items:report.visible.slice(0,3).map(notificationPayload).filter(Boolean)};
+ }
+ const api={KEYS,validPrefs,candidates,assess,changePreference,setEnabled,addDays,notificationPayload,smartSchedulePreview};
  root.ForjaReminders=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
