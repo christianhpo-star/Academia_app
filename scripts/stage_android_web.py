@@ -19,7 +19,7 @@ nutrition-photo.js nutrition-plan-contract.js nutrition-prescription-data.js nut
 performance-trends.js reminders.js share-sticker.js share-summary.js training-balance.js training-sets.js
 health-sessions.js health-session-review.js health-session-archive.js health-session-store.js
 health-session-runtime.js health-weekly-training.js health-weekly-connection.js health-session-host.js
-health-session-ui.js consultive-planner.js consultive-onboarding.js consultive-coverage.js
+health-session-ui.js health-enrichment.js health-enrichment-ui.js consultive-planner.js consultive-onboarding.js consultive-coverage.js
 consultive-history.js consultive-prescription.js consultive-ui.js unilateral-bootstrap.js
 unilateral-storage.js unilateral-editor.js unilateral-workout-ui.js unilateral-workout.css
 weekly-planner.js plan-store.js unilateral-sets.js unilateral-entry.js
