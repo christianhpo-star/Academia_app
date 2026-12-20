@@ -1,6 +1,6 @@
-/* FORJA BI1+BI3: Unified exercise search & contextual ranking engine.
+/* FORJA BI1+BI3+BI5: Unified exercise search & contextual ranking engine.
  * Reuses data.js, exercise-anatomy.js, muscle-body.js, catalog-recommendations.js,
- * and weekly-planner.js without duplicating anatomical databases or IDs. */
+ * and training-sets.js without duplicating anatomical databases or IDs. */
 (function installExerciseSearch(root){
  'use strict';
  const ANATOMY=root.ForjaExerciseAnatomy||root.ForjaAnatomy||(typeof require==='function'?require('./exercise-anatomy.js'):null);
@@ -8,31 +8,35 @@
  const CRECO=root.ForjaCatalogRecommendations||(typeof require==='function'?require('./catalog-recommendations.js'):null);
  const SETS=root.ForjaTrainingSets||(typeof require==='function'?require('./training-sets.js'):null);
 
+ const STOP=new Set(['com','na','no','nas','nos','da','de','do','das','dos','em','para','por','a','o','as','os','e']);
  const strip=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const stem=w=>{
-  let s=w.length>4&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
-  if(s.length>=6&&/[aeio]$/.test(s)&&/(ad|id)[oa]$/.test(s))s=s.slice(0,-1);
+  let s=w;
+  if(s.length>=6&&s.endsWith('es')&&/(r|l|z|n)es$/.test(s))s=s.slice(0,-2);
+  else if(s.length>4&&s.endsWith('s')&&!w.endsWith('ss'))s=s.slice(0,-1);
+  if(s.length>=6&&/(ad|id)[oa]$/.test(s))s=s.slice(0,-1);
+  if(s.startsWith('extens'))s='extens';
   return s;
  };
  const norm=s=>strip(s).replace(/[^a-z0-9\s/-]+/g,' ').replace(/\s+/g,' ').trim();
- const tokens=s=>norm(s).split(/\s+/).filter(Boolean).map(stem);
+ const tokens=s=>norm(s).split(/\s+/).filter(w=>w&&!STOP.has(w)).map(stem);
 
  const REGION_ALIASES={
-  chest:['peito','peitoral','peitoral maior','chest','pec','peitoria'],
+  chest:['peito','peitoral','peitoral maior','chest','pec'],
   frontDelts:['ombro','deltoide anterior','ombro anterior','frente do ombro','front delt','shoulder'],
   sideDelts:['ombro','deltoide lateral','ombro lateral','lateral delt','side delt','shoulder'],
   rearDelts:['ombro','deltoide posterior','ombro posterior','posterior de ombro','rear delt','shoulder'],
   upperTraps:['trapezio','trapezio superior','traps','ombro','pescoco'],
   midTraps:['trapezio','trapezio medio','meio das costas','traps'],
-  rhomboids:['romboide','meio das costas','costas','escápula','escapula'],
+  rhomboids:['romboide','meio das costas','costas','escapula'],
   lats:['costas','dorsal','latissimo','latissimo do dorso','asa','back','lats'],
-  biceps:['biceps','braco','braço','bicep'],
-  triceps:['triceps','braco','braço','tricep'],
-  forearms:['antebraco','antebraço','pegada','punho','forearm'],
+  biceps:['biceps','braco','bicep'],
+  triceps:['triceps','braco','tricep'],
+  forearms:['antebraco','pegada','punho','forearm'],
   abs:['abdomen','abdome','abdominal','reto do abdomen','barriga','core','abs','abd'],
   obliques:['obliquo','obliquos','lateral do abdomen','core','cintura'],
   quadriceps:['quadriceps','coxa','frente da coxa','perna','quads','quad'],
-  hamstrings:['posterior da coxa','parte de tras da coxa','tras da coxa','isquiotibiais','posterior','coxa','perna','hamstring'],
+  hamstrings:['posterior da coxa','parte de tras da coxa','tras da coxa','isquiotibiais','hamstring'],
   glutes:['gluteo','gluteos','gluteo maximo','bumbum','quadril','glute'],
   hipAbductors:['abdutora','abdutor','abducao','abdutores do quadril','gluteo medio','cadeira abdutora'],
   adductors:['adutora','adutor','aducao','parte interna da coxa','cadeira adutora'],
@@ -40,20 +44,30 @@
   lumbar:['lombar','parte baixa das costas','eretores','eretor da espinha','lower back','hiperextensao']
  };
 
+ const TOKEN_SYNONYMS={
+  graviton:['graviton','assistid','barra','paralela'],
+  maquina:['maquina','aparelho','smith'],
+  aparelho:['maquina','aparelho'],
+  halter:['halter','dumbbell'],
+  dumbbell:['halter','dumbbell'],
+  barra:['barra','barbell'],
+  polia:['polia','cabo','cross'],
+  cabo:['polia','cabo'],
+  abdutora:['abdutora','abducao'],
+  adutora:['adutora','aducao'],
+  db:['halter'],
+  bb:['barra'],
+  kb:['kettlebell']
+ };
+
  const PHRASE_SYNONYMS=[
-  ['parte de tras da coxa','posterior da coxa hamstrings'],
-  ['tras da coxa','posterior da coxa hamstrings'],
-  ['deltoide posterior','rearDelts posterior de ombro'],
-  ['graviton','graviton assistido barra fixa paralelas'],
-  ['abdutora','cadeira abdutora hipAbductors'],
-  ['adutora','cadeira adutora adductors'],
-  ['panturrilha sentado','panturrilha sentado soleo calves'],
-  ['remada na maquina','remada maquina aparelho'],
-  ['supino com halteres','supino halter dumbbell'],
-  ['abdominal inclinado','abdominal banco inclinado'],
-  ['db','halter'],
-  ['bb','barra'],
-  ['kb','kettlebell']
+  ['parte de tras da coxa',['hamstrings']],
+  ['tras da coxa',['hamstrings']],
+  ['posterior da coxa',['hamstrings']],
+  ['deltoide posterior',['rearDelts']],
+  ['frente da coxa',['quadriceps']],
+  ['meio das costas',['midTraps','rhomboids']],
+  ['parte baixa das costas',['lumbar']]
  ];
 
  function regionLabel(id){
@@ -61,22 +75,35 @@
   return BODY?.regions?.find(r=>r.id===id)?.label||id;
  }
 
+ const hasPhrase=(text,phrase)=>{
+  const p=norm(phrase);if(!p)return false;
+  return (' '+text+' ').includes(' '+p+' ');
+ };
+
  function expandQuery(query){
-  let q=norm(query);
-  if(!q)return {raw:'',tokens:[],expanded:[],regionHints:[]};
-  const expanded=[];
-  const hasPhrase=(text,phrase)=>{
-   const p=norm(phrase);if(!p)return false;
-   return (' '+text+' ').includes(' '+p+' ');
-  };
-  for(const [phrase,rep] of PHRASE_SYNONYMS){
-   if(hasPhrase(q,phrase))expanded.push(...tokens(rep));
+  const q=norm(query);
+  if(!q)return {raw:'',tokens:[],phraseRegions:[],pureRegionHints:[]};
+  const phraseRegions=[];
+  let remainder=' '+q+' ';
+  for(const [phrase,rids] of PHRASE_SYNONYMS){
+   if(hasPhrase(q,phrase)){
+    phraseRegions.push(...rids);
+    remainder=remainder.replace(' '+norm(phrase)+' ',' ');
+   }
   }
-  const regionHints=[];
+  const pureRegionHints=[];
+  let regionOnly=false;
   for(const [rid,aliases] of Object.entries(REGION_ALIASES)){
-   if(aliases.some(a=>hasPhrase(q,a)))regionHints.push(rid);
+   if(aliases.some(a=>norm(a)===q)){pureRegionHints.push(rid);regionOnly=true;}
   }
-  return {raw:norm(query),tokens:[...new Set(tokens(q))],expanded:[...new Set(expanded)],regionHints};
+  const remTokens=tokens(remainder);
+  return {
+   raw:q,
+   tokens:tokens(q),
+   remTokens,
+   phraseRegions:[...new Set(phraseRegions)],
+   pureRegionHints:regionOnly?[...new Set(pureRegionHints)]:[]
+  };
  }
 
  function indexExercise(ex){
@@ -93,7 +120,15 @@
    ...(ex.aliases||[]),...(ex.reviewSearch||[]),...synTokens
   ].join(' '));
   const bagSet=new Set(tokens(bag));
-  return {ex,primary,secondary,allRegions,variant,nameNorm:norm(ex.name),bag,bagSet};
+  const nameTokens=new Set(tokens(ex.name));
+  const aliasNorms=(ex.aliases||[]).map(norm);
+  return {ex,primary,secondary,allRegions,variant,nameNorm:norm(ex.name),aliasNorms,nameTokens,bag,bagSet};
+ }
+
+ function tokenMatches(idx,t){
+  if(idx.bagSet.has(t)||idx.bag.includes(t))return true;
+  const syns=TOKEN_SYNONYMS[t];
+  return Boolean(syns&&syns.some(s=>idx.bagSet.has(s)||idx.bag.includes(s)));
  }
 
  function lastHistory(exId,sessions){
@@ -133,19 +168,21 @@
    }
    let textScore=0;
    if(q.raw){
-    const rawTokens=q.tokens;
-    const allRawMatch=rawTokens.every(t=>idx.bag.includes(t)||idx.bagSet.has(t));
-    const synMatch=q.expanded.some(t=>idx.bag.includes(t)||idx.bagSet.has(t));
-    const regionHintMatch=q.regionHints.some(r=>idx.allRegions.includes(r));
-    if(!allRawMatch&&!synMatch&&!regionHintMatch)continue;
-    if(idx.nameNorm===q.raw)textScore+=120;
-    else if(idx.nameNorm.startsWith(q.raw))textScore+=90;
-    else if(idx.nameNorm.includes(q.raw))textScore+=70;
-    else if(allRawMatch)textScore+=80;
-    else if(synMatch)textScore+=40;
-    if(regionHintMatch){
-     const primaryHit=q.regionHints.some(r=>idx.primary.includes(r));
-     textScore+=primaryHit?35:15;
+    const allTokensHit=q.tokens.length>0&&q.tokens.every(t=>tokenMatches(idx,t));
+    const phraseHit=q.phraseRegions.length>0&&q.phraseRegions.some(r=>idx.allRegions.includes(r))&&q.remTokens.every(t=>tokenMatches(idx,t));
+    const pureRegionHit=q.pureRegionHints.some(r=>idx.allRegions.includes(r));
+    if(!allTokensHit&&!phraseHit&&!pureRegionHit)continue;
+    if(idx.nameNorm===q.raw||idx.aliasNorms.includes(q.raw))textScore+=200;
+    else if(idx.nameNorm.startsWith(q.raw))textScore+=150;
+    else if(idx.nameNorm.includes(q.raw)||idx.aliasNorms.some(a=>a.includes(q.raw)))textScore+=120;
+    else if(q.tokens.length>0&&q.tokens.every(t=>idx.nameTokens.has(t)))textScore+=110;
+    else if(allTokensHit)textScore+=70;
+    else if(phraseHit){
+     const primaryPhrase=q.phraseRegions.some(r=>idx.primary.includes(r));
+     textScore+=primaryPhrase?65:30;
+    }else if(pureRegionHit){
+     const primaryPure=q.pureRegionHints.some(r=>idx.primary.includes(r));
+     textScore+=primaryPure?55:20;
     }
    }
    const hist=lastHistory(ex.id,sessions);
@@ -161,7 +198,6 @@
    if(hasCaution)signals.push({kind:'caution',label:'Atenção à recuperação'});
    if(idx.variant?.difficulty==='easy')signals.push({kind:'variant',label:'Mais simples'});
 
-   // Ranking: explicit text/region match first, then primary > secondary, then personal history & context.
    const score=textScore
     +(regionMatch==='primary'?60:regionMatch==='secondary'?20:0)
     +(hist?15:0)

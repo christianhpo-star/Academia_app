@@ -1290,11 +1290,8 @@
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
       action+'</section></section>';
   }
-  function renderCatalog() {
+  function prepareCatalogViewModel(){
     const context=catalogContext(),inSession=context!=='browse';
-    // The exact same list and details serve browsing and in-session selection.
-    const selected=ui.catalogDetailId && F.options(state.exercises,null).find(ex=>ex.id===ui.catalogDetailId);
-    if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
     const all=F.options(state.exercises,inSession?ui.draft:null);
     const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
     const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
@@ -1310,16 +1307,27 @@
     const adviceContext=catalogAdviceContext();
     const actual=adviceContext.workload||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const recommendations=CRECO?.ranked?.(shown,adviceContext)||new Map();
+    // Connect FA3 / balance signals only when history is sufficient (never invent deficit/fatigue).
+    const underworkedRegions=adviceContext.ready?[...(adviceContext.byRegion?.keys()||[])]:[];
+    const cautionRegions=adviceContext.ready
+      ? [...new Set([
+          ...Object.entries(adviceContext.workload?.byRegion||{}).filter(([,w])=>w&&(w.today>0||w.yesterday>0)).map(([r])=>r),
+          ...((adviceContext.recovery?.lowerCaution||adviceContext.caution)?['quadriceps','hamstrings','glutes','calves']:[])
+        ])]
+      : [];
     const searchResults=SEARCH
-      ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations})
+      ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations,underworkedRegions,cautionRegions})
       : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[],regionMatch:null}));
-    const count=searchResults.length;
-    const renderCards=results=>results.map((row,idx)=>{
+    return {context,inSession,known,adviceContext,actual,recommendations,searchResults};
+  }
+  function renderCatalogCardsHtml(searchResults,known,recommendations,limit){
+    return searchResults.map((row,idx)=>{
       const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
       const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
       const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
-      const signals=(row.signals||[]).slice(0,3).map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
-      return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=ui.catalogLimit?'hidden':''}>
+      const signals=(row.signals||[]).filter(s=>!(recommended&&s.kind==='recommended')).slice(0,3)
+        .map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
+      return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=limit?'hidden':''}>
         <h3>${esc(ex.name)}</h3>
         <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
         <div class="catalog-browser-header">
@@ -1333,24 +1341,35 @@
         <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
       </article>`;
     }).join('');
+  }
+  function renderCatalogActiveFiltersHtml(){
+    const parts=[];
+    if(ui.catalogMuscle)parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-muscle">Região: '+esc(SEARCH?.regionLabel(ui.catalogMuscle)||ui.catalogMuscle)+' <span aria-hidden="true">✕</span></button>');
+    if(ui.catalogSearch.trim())parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-search">Busca: '+esc(ui.catalogSearch.trim())+' <span aria-hidden="true">✕</span></button>');
+    return parts.join('');
+  }
+  function renderCatalog() {
+    const context=catalogContext(),inSession=context!=='browse';
+    // The exact same list and details serve browsing and in-session selection.
+    const selected=ui.catalogDetailId && F.options(state.exercises,null).find(ex=>ex.id===ui.catalogDetailId);
+    if(selected)return renderCatalogContext(true)+renderCatalogDetail(selected);
+    const {known,adviceContext,actual,recommendations,searchResults}=prepareCatalogViewModel();
+    const count=searchResults.length;
     const bodyBtnIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M8 9.5h8l2 5-2 .8-1.2-3v8.7h-2.1v-5h-1.4v5H9.2v-8.7l-1.2 3-2-.8 2-5z"/></svg>';
     const bodyDrawer=ui.catalogMuscleOpen&&MUSCLE_BODY
       ? '<section class="catalog-body-drawer" aria-label="Selecionar região muscular na silhueta">'+
         '<div class="catalog-body-drawer-head"><strong>Toque na região muscular</strong>'+
         '<div class="btnrow"><button type="button" class="secondary small-button" data-action="catalog-body-view" data-view="front" aria-pressed="'+(ui.catalogMuscleView==='front')+'">Frente</button>'+
         '<button type="button" class="secondary small-button" data-action="catalog-body-view" data-view="back" aria-pressed="'+(ui.catalogMuscleView==='back')+'">Costas</button>'+
-        (ui.catalogMuscle?'<button type="button" class="button-inline" data-action="catalog-clear-filters">Limpar</button>':'')+'</div></div>'+
+        (ui.catalogMuscle?'<button type="button" class="button-inline" data-action="catalog-clear-muscle">Limpar</button>':'')+'</div></div>'+
         '<div class="catalog-body-svg-wrap">'+MUSCLE_BODY.figure({view:ui.catalogMuscleView,selected:ui.catalogMuscle})+'</div>'+
         (ui.catalogMuscle?'<div class="catalog-body-role-tabs" role="group" aria-label="Papel do músculo">'+
           [['all','Todos'],['primary','Músculo principal'],['secondary','Secundário']].map(([r,lbl])=>
             '<button type="button" class="catalog-style-chip'+(ui.catalogMuscleRole===r?' selected':'')+'" data-action="catalog-muscle-role" data-role="'+r+'" aria-pressed="'+(ui.catalogMuscleRole===r)+'">'+lbl+'</button>').join('')+
           '</div>':'')+
         '</section>':'';
-    const activeFilters=(ui.catalogMuscle||ui.catalogSearch.trim())
-      ? '<div class="catalog-active-filters" aria-label="Filtros ativos">'+
-        (ui.catalogMuscle?'<button type="button" class="catalog-filter-pill" data-action="catalog-clear-filters">Região: '+esc(SEARCH?.regionLabel(ui.catalogMuscle)||ui.catalogMuscle)+' <span aria-hidden="true">✕</span></button>':'')+
-        (ui.catalogSearch.trim()?'<button type="button" class="catalog-filter-pill" data-action="catalog-clear-filters">Busca: '+esc(ui.catalogSearch.trim())+' <span aria-hidden="true">✕</span></button>':'')+
-        '</div>':'';
+    const activeHtml=renderCatalogActiveFiltersHtml();
+    const activeFilters='<div class="catalog-active-filters" id="catalog-active-filters" aria-label="Filtros ativos"'+(activeHtml?'':' hidden')+'>'+activeHtml+'</div>';
     return `${renderCatalogContext()}<h1 class="page-title catalog-compact-title">${inSession?'Escolha um exercício':'Catálogo'}</h1>
       <search class="catalog-browser-tools" aria-label="Pesquisar e filtrar exercícios">
         <label for="catalog-search">Buscar exercício, músculo ou equipamento</label>
@@ -1386,7 +1405,7 @@
         <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
       </div>
       <div class="catalog-browser-results" id="catalog-browser-results">
-        ${renderCards(searchResults)}
+        ${renderCatalogCardsHtml(searchResults,known,recommendations,ui.catalogLimit)}
       </div>
       <button type="button" class="secondary full catalog-more" data-action="catalog-more" ${count>ui.catalogLimit?'':'hidden'}>Ver mais exercícios</button>
       <p class="catalog-empty-state" id="catalog-empty-state" ${count?'hidden':''}>Nenhum exercício encontrado. Experimente outro nome, sinônimo ou região corporal.</p>
@@ -1395,38 +1414,15 @@
   function filterCatalogDOM(){
     const list=document.getElementById('catalog-browser-results');
     if(!list)return;
-    const context=catalogContext(),inSession=context!=='browse';
-    const all=F.options(state.exercises,inSession?ui.draft:null);
-    const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
-    const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
-      (ui.catalogGroup!=='S'||ui.catalogStyle==='all'||(()=>{
-        const v=CRECO?.variant?.(ex);
-        return v&&(ui.catalogStyle==='easy'&&v.difficulty==='easy'||
-          ui.catalogStyle==='home'&&v.setting==='home'||
-          ui.catalogStyle==='machine'&&v.setting==='machine'||
-          ui.catalogStyle==='free'&&v.setting==='free');
-      })()));
-    const shown=context==='extra'?eligible:(window.ForjaEvidence?.catalogRows(eligible,state.exercises)||eligible);
-    const adviceContext=catalogAdviceContext();
-    const recommendations=CRECO?.ranked?.(shown,adviceContext)||new Map();
-    const results=SEARCH
-      ? SEARCH.search({exercises:shown,query:ui.catalogSearch,region:ui.catalogMuscle,role:ui.catalogMuscleRole,state,recommendations})
-      : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[]}));
-    const matches=results.length,visible=Math.min(matches,ui.catalogLimit);
-    list.innerHTML=results.map((row,idx)=>{
-      const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
-      const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
-      const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
-      const signals=(row.signals||[]).slice(0,3).map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
-      return '<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="'+esc(ex.id)+'"'+(idx>=ui.catalogLimit?' hidden':'')+'>'+
-        '<h3>'+esc(ex.name)+'</h3>'+
-        '<p class="catalog-browser-description">'+esc(description)+(ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':'')+'</p>'+
-        '<div class="catalog-browser-header"><span class="catalog-group-code">Bloco '+esc(ex.group)+'</span>'+
-        '<div class="catalog-badges">'+signals+(recommended?'<span class="catalog-recommended-tag">Recomendado</span>':'')+
-        (variant?.difficulty==='easy'?'<span class="catalog-easy-tag">Mais simples</span>':'')+
-        '<span class="catalog-state '+(existing?.active?'is-active':'')+'">'+status+'</span></div></div>'+
-        '<button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="'+esc(ex.id)+'" aria-label="Ver detalhes de '+esc(ex.name)+'"><span aria-hidden="true">›</span></button></article>';
-    }).join('');
+    const {known,recommendations,searchResults}=prepareCatalogViewModel();
+    const matches=searchResults.length,visible=Math.min(matches,ui.catalogLimit);
+    list.innerHTML=renderCatalogCardsHtml(searchResults,known,recommendations,ui.catalogLimit);
+    const filtersBox=document.getElementById('catalog-active-filters');
+    if(filtersBox){
+      const html=renderCatalogActiveFiltersHtml();
+      filtersBox.innerHTML=html;
+      filtersBox.hidden=!html;
+    }
     const output=document.getElementById('catalog-count');
     if(output)output.textContent='Exibindo '+visible+' de '+matches+' encontrados';
     const more=document.querySelector('[data-action="catalog-more"]');
@@ -4194,6 +4190,12 @@
     if(action==='catalog-muscle-role'){
       if(['all','primary','secondary'].includes(btn.dataset.role)){ui.catalogMuscleRole=btn.dataset.role;ui.catalogLimit=12;render();}
       return;
+    }
+    if(action==='catalog-clear-muscle'){
+      ui.catalogMuscle=null;ui.catalogMuscleRole='all';ui.catalogLimit=12;render();return;
+    }
+    if(action==='catalog-clear-search'){
+      ui.catalogSearch='';ui.catalogLimit=12;render();return;
     }
     if(action==='catalog-clear-filters'){
       ui.catalogMuscle=null;ui.catalogMuscleRole='all';ui.catalogSearch='';ui.catalogLimit=12;render();return;
