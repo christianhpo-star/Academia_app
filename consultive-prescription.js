@@ -170,6 +170,10 @@
       healthConnectContext: {
         observedElapsed: observed,
         observedTimeReview: observed.minutes !== null && observed.minutes > input.minutes,
+        sleepMinutes: input.healthSignals?.hasSleep ? input.healthSignals.sleepMinutes : null,
+        sleepLevel: input.healthSignals?.sleepLevel || 'unknown',
+        sleepReview: input.healthSignals?.sleepLevel === 'low',
+        activityLevel: input.healthSignals?.activityLevel || 'unknown',
         watchCaloriesAddedToPal: false
       },
       historySummary: {

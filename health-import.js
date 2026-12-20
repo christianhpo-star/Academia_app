@@ -217,8 +217,31 @@
       awakeMinutes:Math.round(awake/60000),lightMinutes:Math.round(light/60000),deepMinutes:Math.round(deep/60000),remMinutes:Math.round(rem/60000),
       unstagedMinutes:Math.round((duration-covered+unknown+sleeping)/60000),hasStages:covered>0};
   }
+  function recoverySignals(state,asOf){
+    if(!dayOK(asOf))return {hasSleep:false,sleepMinutes:null,sleepLevel:'unknown',hasSteps:false,todaySteps:null,yesterdaySteps:null,activityLevel:'unknown',reasons:[]};
+    const d=new Date(asOf+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);
+    const yesterday=d.toISOString().slice(0,10);
+    const sleepRow=metricHistory(state,'sleep',asOf).find(r=>r.date===asOf)||null;
+    const summary=sleepRow?sleepSummary(sleepRow):null;
+    const sleepMinutes=summary?(summary.sleepMinutes??summary.sessionMinutes):null;
+    const hasSleep=Number.isFinite(sleepMinutes)&&sleepMinutes>0;
+    const sleepLevel=!hasSleep?'unknown':sleepMinutes<360?'low':sleepMinutes<420?'moderate':'adequate';
+    const stepsRows=Array.isArray(state?.activitySteps)?state.activitySteps:[];
+    const validStepRow=row=>row&&ACT?.validStep?.(row);
+    const todayRow=stepsRows.find(r=>r?.date===asOf&&validStepRow(r))||null;
+    const yestRow=stepsRows.find(r=>r?.date===yesterday&&validStepRow(r))||null;
+    const todaySteps=todayRow?todayRow.steps:null;
+    const yesterdaySteps=yestRow?yestRow.steps:null;
+    const hasSteps=todaySteps!==null||yesterdaySteps!==null;
+    const activityLevel=!hasSteps?'unknown':((todaySteps!==null&&todaySteps>=12000)||(yesterdaySteps!==null&&yesterdaySteps>=14000))?'high':'normal';
+    const reasons=[];
+    if(sleepLevel==='low')reasons.push('Sono curto registrado ('+Math.floor(sleepMinutes/60)+'h '+String(sleepMinutes%60).padStart(2,'0')+'min): priorize recuperação.');
+    else if(sleepLevel==='moderate')reasons.push('Sono moderado ('+Math.floor(sleepMinutes/60)+'h '+String(sleepMinutes%60).padStart(2,'0')+'min): atenção ao esforço.');
+    if(activityLevel==='high')reasons.push('Volume elevado de passos recentes ('+(todaySteps>=12000?todaySteps+' hoje':yesterdaySteps+' ontem')+').');
+    return {hasSleep,sleepMinutes,sleepLevel,hasSteps,todaySteps,yesterdaySteps,activityLevel,reasons};
+  }
   const api={FORMAT,SOURCE,validMonthly,validMonthlyList,validWeightReport,validWeightReports,
-    validImport,mergeMonthly,mergeWeightReports,apply,averages,METRICS,validMetrics,validConnectedWeights,mergeMetrics,applyMetricBatch,metricHistory,sleepSummary};
+    validImport,mergeMonthly,mergeWeightReports,apply,averages,METRICS,validMetrics,validConnectedWeights,mergeMetrics,applyMetricBatch,metricHistory,sleepSummary,recoverySignals};
   root.ForjaHealthImport=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

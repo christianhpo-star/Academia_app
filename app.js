@@ -602,8 +602,11 @@
   }
   function renderRecoveryCheckin() {
     const c=checkin(),energy=c?.energy||'';
+    const hs=HEALTH?.recoverySignals?.(state,today());
+    const hsNote=hs?.reasons?.length?`<p class="small" data-health-recovery-note>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:'';
     return `<section class="recovery-checkin" aria-label="Condição de hoje">
       <p class="small muted">Informe apenas o que souber sobre sua recuperação de hoje.</p>
+      ${hsNote}
       <div class="recovery-energy" role="group" aria-label="Energia de hoje">
         ${[['boa','Bem recuperado'],['normal','Energia normal'],['baixa','Pouca energia']].map(([value,label])=>`
           <button type="button" class="secondary ${energy===value?'selected':''}" data-action="recovery-energy" data-value="${value}" aria-pressed="${energy===value}">${label}</button>`).join('')}
@@ -1069,7 +1072,7 @@
           <button class="button-inline" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">Outro bloco</button>
           <button class="button-inline" data-action="open-muay">${state.muay.draft?'Continuar Muay Thai':'Muay Thai'}</button>
           <button class="button-inline" data-action="free-start">Treino livre</button>
-          ${!ui.draft&&!next.rest?`<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p></details>`:''}
+          ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason"><summary>Por que este treino?</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
         </div>
       </section>
       ${pending.length?`<div class="callout warn home-pending"><div><strong>Joelho: avaliação pendente</strong>
@@ -1722,7 +1725,7 @@
     for(const p of root.querySelectorAll('[data-week]'))weeks[p.dataset.week]=readAvailability(p);
     const planned=Object.assign({},...Object.values(weeks).map(w=>w.muayEffort||{}));
     const recovery=window.ForjaWeeklyPlanner.recoveryContext({asOf,planned,
-      recorded:state.muay.sessions,checkin:checkin(),trained});
+      recorded:state.muay.sessions,checkin:checkin(),trained,healthSignals:HEALTH?.recoverySignals?.(state,asOf)});
     const queue=getNext();
     const preview=window.ForjaWeeklyPlanner.suggestWeek({weekStart,asOf,availability,queue,
       occupied,blocksByDay,recovery,profiles,hasDraft:Boolean(ui.draft)});
