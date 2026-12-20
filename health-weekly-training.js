@@ -51,17 +51,20 @@
   if([...archive.review.links,...archive.review.ignored].some(x=>!keys.has(key(x)))||archive.items.some(a=>a.readAt>now))return result('invalid_archive',base);
   const ignored=new Set(archive.review.ignored.map(key));
   const live=archive.items.filter(a=>a.status==='live'&&!ignored.has(key(a))&&a.start<w.end&&a.end>w.start);
-  let pending=null;
+  let pending=null,classified=live;
   if(projection?.ready===true){
    if(!dense(projection.locals))return result('invalid_projection',base);
    const r=R.review(archive.items,projection.locals,archive.review);if(r.error)return result('invalid_projection',base);
+   // Classify only confirmed links for display. Keep the original provider kind.
+   const linkedMuay=new Set(r.decisions.filter(d=>d.action==='linked'&&d.linkedLocalId?.startsWith('muay:')).map(d=>d.key));
+   classified=live.map(a=>a.kind==='other'&&linkedMuay.has(key(a))?{...a,kind:'martial_arts'}:a);
    const activeKeys=new Set(live.map(key));pending=r.decisions.filter(d=>activeKeys.has(d.key)&&!['linked','import_observation'].includes(d.action)).length;
   }
   const certified=trustedReceipt(receipt,revision,archive.items,now);
   const covers=(start,end)=>!!certified&&certified.start<=start&&certified.end>=end;
   const byKind=emptyKinds(),days=w.days.map(d=>{
    const end=Math.min(d.end,w.end);if(end<=d.start)return {day:d.day,status:'future',elapsedMs:null,byKind:null};
-   const part=unionByKind(live,d.start,end),ms=Object.values(part).reduce((a,b)=>a+b,0),covered=covers(d.start,end);
+   const part=unionByKind(classified,d.start,end),ms=Object.values(part).reduce((a,b)=>a+b,0),covered=covers(d.start,end);
    for(const k of kinds)byKind[k]+=part[k];
    return {day:d.day,status:ms>0?'recorded':covered?'zero_recorded':'unknown',elapsedMs:ms>0||covered?ms:null,byKind:ms>0||covered?part:null,coverage:covered?'complete_read':'unknown'};
   });

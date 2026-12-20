@@ -48,8 +48,9 @@ with sync_playwright() as p:
         page.evaluate(HARNESS)
         assert page.evaluate('fixture.reads()===0')
         check_layout(page)
-        page.get_by_role('button',name='Sincronizar',exact=True).click()
+        page.get_by_role('button',name='Sincronizar sessões',exact=True).click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
+        assert page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).is_visible()
         assert page.evaluate('fixture.reads()===1')
         assert 'fixture-1' not in page.locator('#screen').inner_html()
         assert 'synthetic-wrong' not in page.locator('#screen').inner_html()
@@ -76,13 +77,16 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Desvincular').click()
         page.wait_for_function('fixture.archive().review.links.length===0')
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
+        tools = page.locator('details:has(> summary:text-is("Permissões, backup e recuperação"))')
+        if tools.count() and not tools.evaluate('el=>el.open'):
+            tools.locator(':scope > summary').click()
         page.locator('summary',has_text='Cópia de sessões').click()
         page.get_by_role('button',name='Salvar cópia').click()
         page.wait_for_function('fixture.exported()?.type==="forja-health-sessions"')
         assert page.evaluate('fixture.untouched()')
         page.evaluate('fixture.deny()')
         assert page.locator('[data-hc3-private]').count()==0
-        page.get_by_role('button',name='Consultar sessões').click()
+        page.get_by_role('button',name='Ver sessões salvas').click()
         page.get_by_text('Permissão de treinos não concedida.',exact=True).first.wait_for()
         assert page.locator('[data-hc3-private]').count()==0
         assert not errors, errors

@@ -36,7 +36,10 @@ def save(page):
 
 
 def discard(page):
-    page.locator('[data-nd="discard"]').click()
+    btn = page.locator('[data-nd="discard"]')
+    if not btn.is_visible():
+        page.locator('details:has([data-nd="discard"]) > summary').click()
+    btn.click()
     assert page.locator('dialog[open]').count() == 0
 
 

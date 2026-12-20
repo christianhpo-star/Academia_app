@@ -109,7 +109,7 @@ def run(root, diagnostic=False):
                     before=keys()
                     page.locator('.top-settings').click();page.locator('[data-settings-fold="health"] > summary').click()
                     page.locator('[data-cp4-action="hc3-sync"]').click()
-                    page.get_by_text('Leitura concluída.',exact=False).wait_for()
+                    page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).wait_for()
                     assert page.evaluate('fixture.reads()===1')
                     raw=page.evaluate("localStorage.getItem('forja_hc3_sessions_v1')");assert raw
                     assert len(json.loads(raw)['items'])==1
@@ -127,6 +127,9 @@ def run(root, diagnostic=False):
                     page.locator('[data-cp4-action="hc3-sync"]').click()
                     page.get_by_text('Sessões protegidas após uma falha.',exact=False).first.wait_for()
                     assert page.evaluate('fixture.reads()===1')
+                    tools = page.locator('details:has(> summary:text-is("Permissões, backup e recuperação"))')
+                    if tools.count() and not tools.evaluate('el=>el.open'):
+                        tools.locator(':scope > summary').click()
                     page.get_by_text('Recuperação de sessões',exact=True).click()
                     page.locator('[data-cp4-action="hc3-recovery-check"]').click()
                     page.get_by_text('Arquivo legível.',exact=False).wait_for()

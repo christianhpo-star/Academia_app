@@ -52,7 +52,10 @@
       }else if(command.action==='link'){
         const b=locals.find(x=>x.id===command.localId);
         const ignored=new Set(state.ignored.map(key));
-        if(!['suggest_link','review_match','review_link'].includes(d.action)||!b||!d.candidateIds.includes(b.id)||!compatible(a,b)||(old&&old.localId!==b.id)||state.links.some(l=>l.localId===b.id&&key(l)!==command.key)||(items||[]).some(x=>x.status==='live'&&key(x)!==command.key&&!ignored.has(key(x))&&overlaps(a,x)))return error('link_conflict');
+        const manual=b&&H.manualPair(a,b)&&(compatible(a,b)||command.confirmMuay===true);
+        const eligible=d.action==='review_overlap'?manual:
+          ['suggest_link','review_match','review_link'].includes(d.action)&&b&&(compatible(a,b)||manual);
+        if(!eligible||!d.candidateIds.includes(b.id)||(old&&old.localId!==b.id)||state.links.some(l=>l.localId===b.id&&key(l)!==command.key)||(items||[]).some(x=>x.status==='live'&&key(x)!==command.key&&!ignored.has(key(x))&&overlaps(a,x)))return error('link_conflict');
         next={links:[...state.links.filter(x=>key(x)!==command.key),makeLink(a,b)],ignored:state.ignored.slice()};
       }else return error('unknown_action');
     }

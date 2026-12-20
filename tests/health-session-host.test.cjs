@@ -200,3 +200,90 @@ test('external archive change between permission checks leaves marker and copy u
   f.bridge.status=async()=>{if(++checks===2)f.map.set(H.ARCHIVE,'changed');return {status:'available',exercise:true}};
   assert.equal((await f.host.resumeRecovery(true)).status,'interrupted');assert.equal(f.map.get(H.ARCHIVE),'changed');assert.equal(f.map.get(H.RECOVERY),'pending-v1');assert.equal(f.map.has(H.RECOVERY_COPY),false);
 });
+
+test('HC4 identifies pending observations without changing archive or exposing them after denial',async()=>{
+  const f=fixture(); await f.host.sync(true);
+  const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  assert.equal(d.start,NOW-120*MIN);assert.equal(d.end,NOW-60*MIN);
+  assert.equal(d.startOffset,-180);assert.equal(d.bulkEligible,true);
+  f.deny();assert.equal((await f.host.getPending(ANCHOR)).decisions,undefined);untouched(f);
+});
+test('HC4 bulk review checks all unique pairs and commits only on explicit confirmation',async()=>{
+  const f=fixture();
+  f.batch.events.push(event({recordId:'fixture-2',start:NOW-DAY-120*MIN,end:NOW-DAY-60*MIN,modifiedAt:NOW-DAY-60*MIN}));
+  await f.host.sync(true);
+  const ds=(await f.host.getPending(ANCHOR)).decisions;
+  assert.equal(ds.length,2);assert.ok(ds.every(d=>d.bulkEligible));
+  const commands=ds.map(d=>({key:d.key,token:d.token,localId:d.candidates[0].id}));
+  const before=f.map.get(H.ARCHIVE);
+  assert.equal((await f.host.applySuggested(ANCHOR,commands,false)).ok,false);
+  assert.equal((await f.host.applySuggested(ANCHOR,[commands[0],{...commands[1],token:'stale'}],true)).ok,false);
+  assert.equal(f.map.get(H.ARCHIVE),before);
+  const result=await f.host.applySuggested(ANCHOR,commands,true);
+  assert.equal(result.ok,true);assert.equal(result.count,2);
+  assert.equal(f.archive().review.links.length,2);assert.equal(f.archive().items.length,2);
+  assert.equal((await f.host.applySuggested(ANCHOR,commands,true)).ok,false);untouched(f);
+});
+test('HC5 enrichment context is fresh, read-only, and hidden on revoked permission',async()=>{
+  const f=fixture();await f.host.sync(true);const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  await f.host.applyReview(ANCHOR,{...d,action:'link',localId:'workout:target',confirmed:true});
+  const before=f.writes.length,c=await f.host.getEnrichmentContext(ANCHOR);
+  assert.equal(c.ok,true);assert.equal(c.review.links[0].localId,'workout:target');assert.equal(c.locals.length,2);assert.equal(f.writes.length,before);
+  f.deny();const denied=await f.host.getEnrichmentContext(ANCHOR);assert.equal(denied.status,'denied');assert.equal(denied.items,undefined);untouched(f);
+});
+
+const lesson=id=>({id,day:ANCHOR,duration:50,activities:[{name:'Jab'}]});
+test('Muay Thai and strength on one day remain individually selectable with no invented interval',async()=>{
+  const f=fixture();f.getState().muay.sessions.push(lesson('a'),lesson('b'));
+  const before=JSON.stringify(f.getState());
+  f.batch.events.push(event({recordId:'mt',kind:'martial_arts',sourceType:'MARTIAL_ARTS',start:NOW-50*MIN,end:NOW-5*MIN,modifiedAt:NOW}));
+  await f.host.sync(true);
+  const rows=(await f.host.getPending(ANCHOR)).decisions,d=rows.find(x=>x.kind==='martial_arts');
+  assert.deepEqual(d.candidates.map(x=>x.id),['muay:a','muay:b']);assert.equal(d.bulkEligible,false);
+  assert.deepEqual(rows.find(x=>x.kind==='strength').candidates.map(x=>x.id),['workout:target']);
+  const cmd={...d,action:'link',confirmed:true,localId:'muay:b'};
+  assert.equal((await f.host.applyReview(ANCHOR,cmd)).status,'reviewed');
+  assert.equal((await f.host.applyReview(ANCHOR,cmd)).status,'stale_or_invalid_review');
+  await f.host.sync(true);assert.equal(f.archive().review.links.length,1);
+  assert.equal((await f.host.getEnrichmentContext(ANCHOR)).review.links[0].localId,'muay:b');
+  const week=(await f.host.getWeekly(ANCHOR)).summary;
+  assert.equal(week.elapsedMs,105*MIN);assert.equal(week.byKind.martial_arts,45*MIN);assert.equal(week.byKind.strength,60*MIN);
+  assert.equal(JSON.stringify(f.getState()),before);untouched(f);
+});
+test('Muay Thai fallback requires an explicit Samsung decision and never enters bulk review',async()=>{
+  const f=fixture();f.getState().muay.sessions.push(lesson('a'));
+  f.batch.events=[event({kind:'other',sourceType:'0'})];await f.host.sync(true);
+  const d=(await f.host.getPending(ANCHOR)).decisions[0];
+  assert.equal(d.reason,'confirm_muay');assert.equal(d.bulkEligible,false);
+  assert.deepEqual(d.candidates.map(x=>x.id),['muay:a']);
+  const cmd={...d,action:'link',confirmed:true,localId:'muay:a'};
+  assert.equal((await f.host.applyReview(ANCHOR,cmd)).ok,false);
+  assert.equal((await f.host.applyReview(ANCHOR,{...cmd,confirmMuay:true})).status,'reviewed');
+  assert.equal((await f.host.getWeekly(ANCHOR)).summary.byKind.martial_arts,60*MIN);
+  assert.equal(f.archive().items[0].kind,'other');assert.equal((await f.host.getPending(ANCHOR)).decisions.length,0);
+  const undo=(await f.host.getPending(ANCHOR)).undo[0];
+  assert.equal((await f.host.applyReview(ANCHOR,{...undo,confirmed:true})).status,'reviewed');
+  assert.equal((await f.host.getWeekly(ANCHOR)).summary.byKind.other,60*MIN);
+  assert.equal((await f.host.getWeekly(ANCHOR)).summary.elapsedMs,60*MIN);untouched(f);
+});
+test('Muay Thai rejects foreign fallback, unknown offset, overlapping sources and a different date',async()=>{
+  for(const opts of [{origin:'com.example.other'},{startOffset:null},{duplicate:true},{differentDay:true}]){
+    const f=fixture();f.getState().muay.sessions.push({...lesson('a'),day:opts.differentDay?'2026-12-13':ANCHOR});
+    f.batch.events=[event({kind:'other',sourceType:'0',...opts})];
+    if(opts.duplicate)f.batch.events.push(event({recordId:'dup'}));
+    await f.host.sync(true);const p=await f.host.getPending(ANCHOR);
+    assert.ok(p.decisions.length);assert.ok(p.decisions.every(d=>!d.candidates.length));untouched(f);
+  }
+});
+test('attached cardio is addressed separately and cannot consume the strength link',async()=>{
+ const f=fixture();f.getState().sessions[1].cardio=[{type:'esteira',minutes:10}];
+ const before=JSON.stringify(f.getState());
+ f.batch.events.push(event({kind:'cardio',sourceType:'running',recordId:'treadmill',start:NOW-25*MIN,end:NOW-15*MIN,modifiedAt:NOW}));
+ await f.host.sync(true);
+ for(const [kind,id] of [['cardio','cardio:target'],['strength','workout:target']]){
+  const d=(await f.host.getPending(ANCHOR)).decisions.find(x=>x.kind===kind);
+  assert.deepEqual(d.candidates.map(x=>x.id),[id]);
+  assert.equal((await f.host.applyReview(ANCHOR,{...d,action:'link',confirmed:true,localId:id})).status,'reviewed');
+ }
+ assert.equal(f.archive().review.links.length,2);assert.equal(JSON.stringify(f.getState()),before);untouched(f);
+});

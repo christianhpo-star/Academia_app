@@ -1,0 +1,45 @@
+name: HC5 candidate integration proof
+on:
+  push:
+    branches: [feat/hc5-native-interface]
+    paths:
+      - 'health-enrichment*.js'
+      - 'tests/hc5_diary_mobile.py'
+      - 'nutrition-ui.js'
+      - 'muay.js'
+      - 'health-session-host.js'
+      - 'health-session-archive.js'
+      - 'health-sessions.js'
+      - 'health-session-review.js'
+      - 'health-weekly-training.js'
+      - 'tests/health-session*.test.cjs'
+      - 'health-session-ui.js'
+      - 'tests/health-enrichment*.test.cjs'
+      - 'scripts/verify_hc5_integration.py'
+      - '.github/workflows/hc5-integration-proof.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-and-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Focused HC5 contract and interface tests
+        run: |
+          node --check health-enrichment-ui.js
+          git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js tests/nutrition-personal-search.test.cjs || node --test tests/nutrition-personal-search.test.cjs
+          git diff --quiet "${{ github.event.before }}" HEAD -- nutrition-ui.js health-enrichment*.js tests/hc5_diary_mobile.py styles.css || python3 tests/hc5_diary_mobile.py
+          git diff --quiet "${{ github.event.before }}" HEAD -- health-enrichment*.js tests/health-enrichment*.test.cjs muay.js || node --test tests/health-enrichment*.test.cjs
+          git diff --quiet "${{ github.event.before }}" HEAD -- health-session*.js health-weekly-training.js tests/health-session*.test.cjs || node --test tests/health-session*.test.cjs tests/health-unified-sync.test.cjs
+      - name: Stage and compile candidate without APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 scripts/verify_hc5_integration.py --out "$RUNNER_TEMP/forja-hc5-integration"

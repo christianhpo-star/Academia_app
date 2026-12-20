@@ -108,7 +108,7 @@
         p = await status();
         if (!guard(token)) return failure('interrupted');
         if (p !== 'granted') return failure(p);
-        return { ok: true, status: 'observed', readAt: batch.readAt, coverage: 'unknown' };
+        return { ok: true, status: 'observed', readAt: batch.readAt, coverage: 'unknown', received: batch.events.length };
       });
     }
     async function getWeekly(anchorDay) {

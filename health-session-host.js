@@ -2,6 +2,8 @@
  * All participating consumers must use the same exclusive lock and host. */
 (function (root) {
   'use strict';
+  const Archive = root.ForjaHealthSessionArchive || (typeof require === 'function' ? require('./health-session-archive.js') : null);
+  const H = root.ForjaHealthSessions || (typeof require === 'function' ? require('./health-sessions.js') : null);
   const R = root.ForjaHealthSessionRuntime || (typeof require === 'function' ? require('./health-session-runtime.js') : null);
   const S = root.ForjaHealthSessionStore || (typeof require === 'function' ? require('./health-session-store.js') : null);
   const W = root.ForjaHealthWeeklyTraining || (typeof require === 'function' ? require('./health-weekly-training.js') : null);
@@ -89,7 +91,12 @@
       finally { writing = false; }
     }
     const newConnection = () => C.createConnection({bridge, runtime:{importBatch:(batch,granted) => transaction(() => runtime.importBatch(batch,granted))},
-      readArchive, weekly:W, now, timezone, allowed:scope});
+      readArchive, weekly:{summarize(input){
+        if(!input.archive?.review?.links?.some(l=>l.kind==='other'&&l.localKind==='martial_arts'))return W.summarize(input);
+        const window=S.civilWindow(input.anchorDay,27);
+        const projection=window.error?null:Archive.projectLocal(getState(),window,CARDIO);
+        return W.summarize({...input,projection});
+      }}, now, timezone, allowed:scope});
     let connection = newConnection();
     const invalidate = () => { epoch++; connection.invalidate(); };
     async function run(work) {
@@ -135,10 +142,17 @@
         const sourceWindowCovered = a.startOffset!==null && a.endOffset!==null &&
           [sourceDay(a.start,a.startOffset),sourceDay(a.end-1,a.endOffset)].every(day=>day>=window.fromDay && day<=window.toDay);
         const overlap = d.action==='review_link' && [...items.values()].some(b=>b.status==='live' && key(b)!==d.key && !ignored.has(key(b)) && a.start<b.end && b.start<a.end);
-        const candidates = linkActions.includes(d.action) && sourceWindowCovered && !overlap && !['other','unknown'].includes(a.kind)
-          ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && b.kind===a.kind && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
+        const manual=d.action==='review_overlap'||(d.action==='review_link'&&a.kind==='other');
+        const candidates = (manual||linkActions.includes(d.action)) && sourceWindowCovered && !overlap
+          ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && (manual?H.manualPair(a,b):b.kind===a.kind&&!['other','unknown'].includes(a.kind)) && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
               .map(b=>({id:b.id,kind:b.kind,day:b.day})) : [];
-        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId});
+        // Expose only the display fields needed to identify this observation, under
+        // the same foreground permission checks; never put source identifiers in DOM.
+        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId,
+          start:a.start,end:a.end,startOffset:a.startOffset,endOffset:a.endOffset,
+          reason:!sourceWindowCovered?'source_window_unconfirmed':manual&&candidates.length?(a.kind==='other'?'confirm_muay':'same_day'):d.action,
+          bulkEligible:['suggest_link','review_match'].includes(d.action)&&d.candidateIds.length===1&&candidates.length===1&&
+            result.review.decisions.filter(other=>other.candidateIds.includes(d.candidateIds[0])).length===1});
       }
       // Reversal includes old/missing-source links and ignored observations. It
       // never reconstructs or deletes the underlying workout or external row.
@@ -165,6 +179,18 @@
         return after.ok ? {ok:true,decisions:p.decisions,undo:p.undo} : after;
       });
     }
+    async function getEnrichmentContext(anchorDay) {
+      return run(async () => {
+        const permission=await connection.checkPermission();if(!permission.ok)return permission;
+        const p=project(anchorDay);if(!p.ok)return p;
+        const stored=readArchive();if(!stored.ok)return fail('archive_unavailable');
+        const result=runtime.getProjection(p.state,p.window);
+        if(!result?.ok||!result.projection?.ready)return fail('local_review_required');
+        const after=await connection.checkPermission();
+        if(!after.ok)return after;
+        return {ok:true,items:stored.archive?.items||[],locals:result.projection.locals,review:stored.archive?.review||{links:[],ignored:[]}};
+      });
+    }
     async function applyReview(anchorDay,command) {
       if (command?.confirmed!==true || !['link','ignore','unlink','unignore'].includes(command.action)) return fail('confirmation_required');
       return run(async () => {
@@ -179,6 +205,25 @@
         if (!result?.ok) return fail(fault?'recovery_required':'review_failed');
         const after = await connection.checkPermission();
         return after.ok ? {ok:true,status:'reviewed'} : after;
+      });
+    }
+    // Confirm mutually unique candidates as one atomic review, only after explicit
+    // inspection of dates and modalities. Ambiguous and overlapping rows remain pending.
+    async function applySuggested(anchorDay,commands,confirmed) {
+      if(confirmed!==true || !Array.isArray(commands) || !commands.length || commands.length>500 ||
+         new Set(commands.map(c=>c?.key)).size!==commands.length) return fail('confirmation_required');
+      const requested=commands.map(c=>({key:c?.key,token:c?.token,localId:c?.localId,action:'link',confirmed:true}));
+      return run(async()=>{
+        const permission=await connection.checkPermission();
+        if(!permission.ok)return permission;
+        const p=project(anchorDay);
+        if(!p.ok)return p;
+        if(!requested.every(c=>p.decisions.some(d=>d.key===c.key&&d.token===c.token&&
+          d.bulkEligible===true&&d.candidates.length===1&&d.candidates[0].id===c.localId)))return fail('stale_or_invalid_review');
+        const result=await transaction(()=>runtime.applySuggested(p.state,p.window,requested));
+        if(!result?.ok)return fail(fault?'recovery_required':'review_failed');
+        const after=await connection.checkPermission();
+        return after.ok?{ok:true,status:'reviewed',count:requested.length}:after;
       });
     }
     // HC3 has a separate optional backup. The legacy JSON and AI export keep
@@ -285,7 +330,7 @@
       });
     }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, applyReview, exportHealth, restoreHealth,
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, getEnrichmentContext, applyReview, applySuggested, exportHealth, restoreHealth,
       inspectRecovery,exportRecovery,resumeRecovery,invalidate});
   }
   // Production shell will install once per boot and inject the same host into

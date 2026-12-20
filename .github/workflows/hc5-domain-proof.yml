@@ -1,0 +1,23 @@
+name: HC5 isolated domain proof
+on:
+  push:
+    branches: [feat/hc5-nutrition-workout-enrichment]
+    paths:
+      - health-enrichment.js
+      - tests/health-enrichment.test.cjs
+      - .github/workflows/hc5-domain-proof.yml
+permissions:
+  contents: read
+jobs:
+  synthetic-domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check health-enrichment.js
+      - run: node --test tests/health-enrichment.test.cjs

@@ -1,0 +1,287 @@
+/* HC5 candidate controller. Explicit foreground reads; sidecar only. */
+(function(root){
+'use strict';
+const E=root.ForjaHealthEnrichment||(typeof require==='function'?require('./health-enrichment.js'):null);
+const R=root.ForjaHealthSessionReview||(typeof require==='function'?require('./health-session-review.js'):null);
+const KEY='forja_hc5_observations_v1',MAX_BYTES=5*1024*1024,SAMSUNG='com.sec.android.app.shealth';
+const types=['nutrition','heartRate','activeCalories','distance','speed'];
+const labels={nutrition:'Alimentação',heartRate:'Batimentos',activeCalories:'Calorias ativas',distance:'Distância',speed:'Velocidade'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=x=>JSON.stringify([x.origin,x.recordId]),clone=x=>JSON.parse(JSON.stringify(x));
+const fail=status=>({ok:false,status});
+const blank=()=>({version:1,meals:[],choices:[],workouts:[]});
+const fmt=x=>Number.isFinite(x)?new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(x):'—';
+const pace=x=>Number.isFinite(x)?Math.floor(Math.round(x)/60)+':'+String(Math.round(x)%60).padStart(2,'0')+' /km':'—';
+const mealNames={breakfast:'Café da manhã',lunch:'Almoço',snack:'Lanche',dinner:'Jantar',supper:'Ceia',other:'Refeição'};
+const known=x=>x===null||typeof x==='number'&&Number.isFinite(x)&&x>=0;
+function validWorkout(w){
+  return w&&typeof w.key==='string'&&w.key.length<=500&&Number.isSafeInteger(w.modifiedAt)&&typeof w.localId==='string'&&w.localId.length<=200&&Number.isSafeInteger(w.savedAt)&&w.modifiedAt>=0&&w.savedAt>=0&&w.localId.length>0&&w.summary?.localId===w.localId&&w.summary.elapsedMs>0&&
+    (w.summary.distanceMeters>0||w.summary.elapsedPaceSecondsPerKm===null&&w.summary.elapsedSpeedKmh===null)&&['elapsedMs','activeCaloriesKcal','distanceMeters','elapsedPaceSecondsPerKm','elapsedSpeedKmh'].every(k=>known(w.summary[k]))&&
+    ['recorded_only','session_interval','unknown'].includes(w.summary.distanceCoverage)&&['recorded_only','unknown'].includes(w.summary.activeCaloriesCoverage)&&
+    (w.summary.heartRate===null||['minBpm','maxBpm','meanSampleBpm','sampleCount'].every(k=>known(w.summary.heartRate?.[k])))&&
+    (w.summary.speed===null||['meanSampleKmh','maxKmh','sampleCount'].every(k=>known(w.summary.speed?.[k])));
+}
+function parse(raw){
+  if(raw===null||raw===undefined)return blank();
+  if(typeof raw!=='string'||raw.length>MAX_BYTES)throw Error('archive_unavailable');
+  const a=JSON.parse(raw);
+  if(a?.version!==1||!Array.isArray(a.choices)||!Array.isArray(a.meals)||a.meals.some(m=>m?.origin!==SAMSUNG)||!Array.isArray(a.workouts)||a.workouts.length>5000||!a.workouts.every(validWorkout)||new Set(a.workouts.map(w=>JSON.stringify([w.key,w.modifiedAt,w.localId]))).size!==a.workouts.length||E.reviewMeals(a.meals,[],a.choices).error)throw Error('archive_unavailable');
+  const keys=new Set(a.meals.map(key));
+  const ids=(rows,valid)=>new Set(rows).size===rows.length&&rows.every(x=>typeof x==='string'&&x.length>0&&valid(x));
+  if(a.choices.some(c=>!keys.has(c.key)||!c.token||c.keep==='group'&&
+    (!ids(c.selected,k=>keys.has(k))||!ids(c.retained,()=>true))))throw Error('archive_unavailable');
+  return a;
+}
+function create({plugin,host,storage,exclusive,allowed,today,getState,render,confirmAction,saveFile,now=Date.now}){
+  if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
+  let busy=false,epoch=0,version=0,snapshot=null,status='',grants=null,mealPage=0,workoutPage=0;
+  const live=()=>allowed()===true;
+  const entries=()=>getState()?.nutrition?.entries||[];
+  const current=(token,day)=>token===epoch&&live()&&today()===day;
+  function invalidate(){epoch++;version++;snapshot=null;status='';grants=null;mealPage=0;workoutPage=0;}
+  async function lease(work){return exclusive(async()=>{const raw=storage.get(KEY),archive=parse(raw);return work(archive,raw);});}
+  function commit(next,raw){
+    const text=JSON.stringify(next);parse(text);
+    if(text.length>MAX_BYTES||storage.get(KEY)!==raw)return fail('archive_conflict');
+    if(text!==raw){storage.set(KEY,text);if(storage.get(KEY)!==text)throw Error('readback_failed');}
+    return {ok:true};
+  }
+  async function permissions(token,day){
+    let p;try{p=await plugin.status();}catch(_){grants=null;snapshot=null;return null;}
+    if(!current(token,day))return null;
+    grants=p?.status==='available'?p:null;return grants;
+  }
+  function linked(context){
+    if(!context?.ok)return [];
+    const review=R.review(context.items,context.locals,context.review);
+    if(review.error)return [];
+    return review.decisions.filter(d=>d.action==='linked').map(d=>({source:context.items.find(x=>key(x)===d.key),local:context.locals.find(x=>x.id===d.linkedLocalId)})).filter(x=>x.source?.origin===SAMSUNG&&x.local);
+  }
+  async function show(token,day){
+    const p=await permissions(token,day);if(!p)return fail('unavailable');
+    const context=p.exercise===true?await host.getEnrichmentContext(day):null;
+    if(!current(token,day))return fail('interrupted');
+    const latest=await permissions(token,day);if(!latest)return fail('interrupted');
+    const res=await lease((a)=>{
+      if(!current(token,day))return fail('interrupted');
+      const nutrition=latest.nutrition===true?E.reviewMeals(a.meals,entries(),a.choices):null;
+      if(nutrition?.error)return fail('archive_unavailable');
+      const workouts=latest.exercise===true?linked(context).map(x=>{
+        const saved=a.workouts.find(w=>w.key===key(x.source)&&w.modifiedAt===x.source.modifiedAt&&w.localId===x.local.id);
+        return {...x,saved};
+      }):[];
+      snapshot={day,nutrition,choices:latest.nutrition===true?a.choices:[],meals:latest.nutrition===true?a.meals:[],workouts};version++;return {ok:true};
+    });return res;
+  }
+  async function syncNutrition(token=epoch,day=today()){
+    const p=await permissions(token,day);if(!p||p.nutrition!==true)return fail(p?'denied':'unavailable');
+    const batch=await plugin.read({kind:'nutrition'});
+    if(!current(token,day))return fail('interrupted');
+    if(batch?.status!=='ok')return fail(batch?.status||'error');
+    if(batch.items?.some(x=>x.origin!==SAMSUNG))return fail('invalid_batch');
+    const after=await permissions(token,day);if(!after?.nutrition)return fail('denied');
+    const result=await lease((a,raw)=>{
+      if(!current(token,day)||getState()?.nutrition?.draft)return fail('blocked');
+      const next=E.stageMeals(a.meals,batch);if(next.error)return fail(next.error);
+      return commit({...a,meals:next.items},raw);
+    });
+    if(result?.ok&&current(token,day))await show(token,day);
+    return result;
+  }
+  function permittedArchive(a,p){
+    return p&&(!(a.meals.length||a.choices.length)||p.nutrition===true)&&a.workouts.every(w=>p.exercise===true&&
+      (!w.summary.heartRate||p.heartRate===true)&&(w.summary.activeCaloriesKcal===null||p.activeCalories===true)&&
+      (w.summary.distanceMeters===null||p.distance===true)&&(!w.summary.speed||p.speed===true));
+  }
+  async function backup(token,day){
+    const p=await permissions(token,day);if(!p)return fail('denied');
+    const data=await lease(a=>permittedArchive(a,p)?{ok:true,archive:a}:fail('denied'));
+    if(!data.ok)return data;
+    if(!data.archive.meals.length&&!data.archive.workouts.length)return fail('empty');
+    const text=JSON.stringify({type:'forja-hc5',version:1,archive:data.archive});
+    if(new TextEncoder().encode(text).length>MAX_BYTES)return fail('too_large');
+    const latest=await permissions(token,day);
+    if(!current(token,day)||!permittedArchive(data.archive,latest))return fail('denied');
+    const ok=await saveFile('forja-hc5-'+day+'.json',text,'application/json;charset=utf-8');
+    return ok===true?{ok:true,message:'Cópia de saúde salva.'}:fail('save_failed');
+  }
+  function mergeRows(a,b,identity){
+    const rows=new Map(a.map(x=>[identity(x),x]));
+    for(const x of b){
+      const k=identity(x);
+      if(rows.has(k)&&JSON.stringify(rows.get(k))!==JSON.stringify(x))return null;
+      rows.set(k,x);
+    }
+    return [...rows.values()];
+  }
+  async function restore(file,token,day){
+    if(!file||file.size>MAX_BYTES)return fail('too_large');
+    let incoming;
+    try{
+      const payload=JSON.parse(await file.text());
+      if(payload?.type!=='forja-hc5'||payload.version!==1||!payload.archive)return fail('invalid_backup');
+      incoming=parse(JSON.stringify(payload.archive));
+      if(!incoming.meals.length&&!incoming.workouts.length)return fail('empty');
+    }catch(_){return fail('invalid_backup');}
+    if(!current(token,day))return fail('interrupted');
+    const p=await permissions(token,day);if(!permittedArchive(incoming,p))return fail('denied');
+    const result=await lease((a,raw)=>{
+      if(!current(token,day)||getState()?.nutrition?.draft)return fail('blocked');
+      const meals=mergeRows(a.meals,incoming.meals,key),choices=mergeRows(a.choices,incoming.choices,x=>x.key);
+      const workouts=mergeRows(a.workouts,incoming.workouts,w=>JSON.stringify([w.key,w.modifiedAt,w.localId]));
+      if(!meals||!choices||!workouts)return fail('restore_conflict');
+      const existing=new Set(a.meals.map(key));
+      if(incoming.choices.some(c=>existing.has(c.key)&&!a.choices.some(old=>old.key===c.key)))return fail('restore_conflict');
+      return commit({version:1,meals,choices,workouts},raw);
+    });
+    if(result?.ok&&current(token,day))await show(token,day);
+    return result?.ok?{ok:true,message:'Cópia mesclada. Registros locais preservados.'}:result;
+  }
+  function handleFile(input){
+    const file=input.files?.[0];input.value='';
+    if(!file||busy||!live())return false;
+    if(confirmAction('Mesclar a cópia de saúde? Se houver versões diferentes, nada será substituído.'))void run((t,d)=>restore(file,t,d));
+    return true;
+  }
+  async function choose(index,keep,v,token,day,selection){
+    if(!snapshot||version!==v||!snapshot.nutrition)return fail('stale_review');
+    const d=snapshot.nutrition.decisions[index];if(!d)return fail('stale_review');
+    const p=await permissions(token,day);if(!p?.nutrition)return fail('denied');
+    const result=await lease((a,raw)=>{
+      if(!current(token,day)||getState()?.nutrition?.draft)return fail('blocked');
+      if(JSON.stringify(a.choices)!==JSON.stringify(snapshot.choices))return fail('stale_review');
+      const next=(selection?E.chooseGroup:E.chooseMeal)(a.meals,entries(),a.choices,{key:d.key,token:d.token,keep,confirmed:true,...selection});
+      return next.error?fail(next.error):commit({...a,choices:next.choices},raw);
+    });
+    if(result?.ok&&current(token,day))await show(token,day);
+    return result;
+  }
+  async function syncWorkout(index,v,token,day){
+    const x=snapshot?.workouts[index];if(!x||version!==v)return fail('stale_review');
+    const context=await host.getEnrichmentContext(day);
+    const match=linked(context).find(k=>key(k.source)===key(x.source)&&k.source.modifiedAt===x.source.modifiedAt&&k.local.id===x.local.id);
+    if(!current(token,day)||!match)return fail('stale_review');
+    const p=await permissions(token,day);if(!p?.exercise)return fail('denied');
+    const batches=[];let incomplete=false;const s=match.source;
+    for(const kind of types.slice(1)){
+      if(p[kind]!==true)continue;
+      try{const b=await plugin.read({kind,origin:s.origin,start:s.start,end:s.end,sessionKey:key(s),sessionModifiedAt:s.modifiedAt});if(b?.status==='ok'&&b.kind===kind)batches.push(b);else incomplete=true;}catch(_){incomplete=true;}
+      if(!current(token,day))return fail('interrupted');
+    }
+    const fresh=await host.getEnrichmentContext(day),after=await permissions(token,day);
+    if(!after?.exercise||!current(token,day))return fail('interrupted');
+    if(!linked(fresh).some(k=>key(k.source)===key(s)&&k.source.modifiedAt===s.modifiedAt&&k.local.id===match.local.id))return fail('stale_review');
+    const out=E.workoutEnrichment(fresh.items,fresh.locals,fresh.review,batches,after).workouts?.find(w=>w.localId===match.local.id);
+    if(!out)return fail('stale_review');
+    if(!batches.length)return fail(incomplete?'partial':'denied');
+    const result=await lease((a,raw)=>{
+      if(!current(token,day))return fail('interrupted');
+      const old=a.workouts.find(w=>w.key===key(s)&&w.modifiedAt===s.modifiedAt&&w.localId===match.local.id)?.summary;
+      // Missing, partial or ungranted sources do not erase saved metrics.
+      const summary={...out};
+      if(old){
+        for(const k of ['heartRate','activeCaloriesKcal','distanceMeters','speed','elapsedPaceSecondsPerKm','elapsedSpeedKmh'])if(summary[k]===null)summary[k]=old[k];
+        if(out.activeCaloriesKcal===null)summary.activeCaloriesCoverage=old.activeCaloriesCoverage;
+        if(out.distanceMeters===null)summary.distanceCoverage=old.distanceCoverage;
+        else if(out.elapsedPaceSecondsPerKm===null){summary.elapsedPaceSecondsPerKm=null;summary.elapsedSpeedKmh=null;}
+      }
+      const row={key:key(s),modifiedAt:s.modifiedAt,localId:match.local.id,savedAt:now(),summary};
+      return commit({...a,workouts:[...a.workouts.filter(w=>!(w.key===row.key&&w.modifiedAt===row.modifiedAt&&w.localId===row.localId)),row]},raw);
+    });
+    if(result?.ok&&current(token,day))await show(token,day);
+    return result?.ok&&incomplete?fail('partial'):result;
+  }
+  const button=(action,label,attrs='')=>'<button type="button" class="secondary small-button" style="min-height:44px;white-space:normal" data-cp4-action="hc5-'+action+'" '+attrs+(busy?' disabled':'')+'>'+esc(label)+'</button>';
+  const statuses={restore_conflict:'Cópia divergente. Nada foi substituído.',invalid_backup:'Arquivo incompatível.',empty:'Nenhuma observação para copiar.',too_large:'A cópia excede 5 MB.',save_failed:'A gravação da cópia não foi confirmada.',stale_or_ambiguous_review:'Os registros mudaram. Consulte novamente.',denied:'Permissão necessária.',unavailable:'Integração indisponível.',blocked:'Conclua a edição primeiro.',partial:'Leitura incompleta; registros anteriores preservados.',stale_review:'Os registros mudaram. Consulte novamente.',archive_unavailable:'Arquivo não pôde ser lido. Nenhum registro substituído.',archive_conflict:'O arquivo mudou; tente novamente.'};
+  async function run(work){
+    if(busy||!live())return;
+    busy=true;status='';const token=epoch,day=today();render();
+    try{const r=await work(token,day);if(current(token,day))status=r?.ok?(r.message||'Registros consultados. Cobertura integral não confirmada.'):statuses[r?.status]||'Operação não concluída; dados anteriores preservados.';}
+    catch(_){if(current(token,day))status='Não foi possível concluir. Dados anteriores preservados.';}
+    finally{busy=false;if(live())render();}
+  }
+  function renderSettings(parentUnified=true){
+    let content='';
+    if(live()&&snapshot?.day===today()){
+      const s=snapshot;
+      if(s.nutrition&&grants?.nutrition){
+        const list=s.nutrition.decisions.map((d,i)=>({d,i})).filter(({d})=>!d.groupKey||d.groupKey===d.key);mealPage=Math.min(mealPage,Math.max(0,Math.ceil(list.length/5)-1));
+        content+='<details data-hc3-private><summary>Alimentação do Samsung Health ('+list.length+')</summary>'+list.slice(mealPage*5,mealPage*5+5).map(({d,i})=>{
+          const item=s.meals.find(x=>key(x)===d.key);const attrs='data-hc5-index="'+i+'" data-hc5-version="'+version+'"';
+          if(d.groupKey){
+            const g=s.nutrition.groups.find(x=>x.key===d.key);
+            const option=(type,n,on,label)=>'<label style="display:flex;min-height:44px;align-items:center;gap:8px;overflow-wrap:anywhere"><input style="width:auto" type="checkbox" data-choice="'+type+'" value="'+n+'" '+(on?'checked':'')+'>'+esc(label)+'</label>';
+            const localRows=g.ids.map((id,n)=>{
+              const e=entries().find(x=>x.id===id);
+              return e?option('local',n,g.retained.includes(id),'FORJA · '+(e.time||mealNames[e.mealType])+' · '+e.items.map(x=>x.label).join(', ')):'';
+            }).join('');
+            const remote=g.keys.map((k,n)=>{
+              const m=s.meals.find(x=>key(x)===k);
+              const time=new Date(m.start+m.startOffset*60000).toISOString().slice(11,16);
+              return option('external',n,g.selected.includes(k),'Samsung · '+time+' · '+(m.name||mealNames[m.mealType])+(m.nutrients.energyKcal===null?'':' · '+fmt(m.nutrients.energyKcal)+' kcal'));
+            }).join('');
+            return '<fieldset style="min-width:0"><legend>'+esc(g.day)+' · '+(g.resolved?'Escolha salva':'Conferir registros')+'</legend><p class="small">Marque o que deve entrar no diário. Cada item marcado será somado.</p>'+localRows+remote+button('group','Confirmar seleção',attrs)+'</fieldset>';
+          }
+          const local=entries().find(e=>e.id===d.localIds[0]);
+          const kcal=local?root.ForjaNutrition.recordedBreakdown([local],local.date).totals.energyKcal:null;
+          const label=d.action==='import_observation'||d.action==='prefer_external'?'Samsung Health no diário':d.action==='prefer_local'?'FORJA selecionado':d.action==='review_conflict'?'Confira a versão':'Revisão necessária';
+          return '<div class="callout"><strong>'+esc(item.name||mealNames[item.mealType]||'Refeição')+'</strong><p class="small">'+esc(d.day||'Data não confirmada')+' · '+(item.nutrients.energyKcal===null?'Energia não informada':fmt(item.nutrients.energyKcal)+' kcal')+'</p><p class="small muted">'+esc(label)+'</p>'+(local&&d.localIds.length===1&&['review_conflict','prefer_external','prefer_local'].includes(d.action)?'<p class="small">FORJA: '+esc(local.items.map(i=>i.label).join(', '))+(kcal==null?' · Energia não informada':' · '+fmt(kcal)+' kcal')+'</p>'+button('keep-local','Usar FORJA',attrs)+button('keep-external','Usar Samsung Health',attrs):'')+'</div>';
+        }).join('')+(mealPage>0?button('meal-prev','Anteriores'):'')+(list.length>(mealPage+1)*5?button('meal-next','Próximas'):'')+'</details>';
+      }
+      if(grants?.exercise){workoutPage=Math.min(workoutPage,Math.max(0,Math.ceil(s.workouts.length/5)-1));content+='<details data-hc3-private><summary>Treinos vinculados ('+s.workouts.length+')</summary>'+s.workouts.slice(workoutPage*5,workoutPage*5+5).map((x,i)=>{i+=workoutPage*5;
+        const q=x.saved?.summary,attrs='data-hc5-index="'+i+'" data-hc5-version="'+version+'"';
+        return '<div class="callout"><strong>'+esc(x.local.day)+' · '+esc(x.local.kind==='strength'?'Musculação':x.local.kind==='martial_arts'?'Artes marciais':'Cardio')+'</strong><p class="small">'+fmt((x.source.end-x.source.start)/60000)+' min registrados</p>'+(q?'<p class="small muted">Métricas salvas · cobertura não confirmada</p><ul class="mini-list">'+(grants.heartRate&&q.heartRate?'<li>FC média das amostras: '+fmt(q.heartRate.meanSampleBpm)+' bpm · máxima '+fmt(q.heartRate.maxBpm)+' bpm</li>':'')+(grants.activeCalories&&q.activeCaloriesKcal!==null?'<li>Calorias ativas registradas: '+fmt(q.activeCaloriesKcal)+' kcal</li>':'')+(grants.distance&&q.distanceMeters!==null?'<li>Distância registrada: '+fmt(q.distanceMeters/1000)+' km</li>':'')+(grants.distance&&q.elapsedPaceSecondsPerKm!==null?'<li>Ritmo decorrido: '+pace(q.elapsedPaceSecondsPerKm)+' · '+fmt(q.elapsedSpeedKmh)+' km/h</li>':'')+(grants.speed&&q.speed?'<li>Velocidade média das amostras: '+fmt(q.speed.meanSampleKmh)+' km/h</li>':'')+'</ul>':'')+button('workout','Atualizar métricas deste treino',attrs)+'</div>';
+      }).join('')+(workoutPage>0?button('workout-prev','Anteriores'):'')+(s.workouts.length>(workoutPage+1)*5?button('workout-next','Próximas'):'')+'</details>';}
+    }
+    return '<div class="callout"><strong>Alimentação e métricas de treino</strong><p class="small muted">Registros externos e escolhas preservados separadamente.</p>'+(!parentUnified?button('nutrition-sync','Sincronizar alimentação'):'')+button('consult','Consultar saúde salva')+'<p class="small" role="status">'+esc(busy?'Consultando…':status)+'</p>'+content+'<details><summary>Cópia de alimentação e métricas</summary><p class="small">Arquivo separado com dados de saúde. Guarde também a cópia das sessões e o backup do FORJA.</p>'+button('backup','Salvar cópia de saúde')+button('restore','Mesclar cópia de saúde')+'<input type="file" data-hc3-file data-hc5-file hidden accept=".json,application/json"></details><details><summary>Permissões adicionais</summary>'+types.map(k=>button('connect','Autorizar '+labels[k],'data-hc5-kind="'+k+'"')).join('')+'</details></div>';
+  }
+  function handleAction(btn){
+    const a=btn.dataset.cp4Action||'';if(!a.startsWith('hc5-'))return false;
+    if(busy||!live())return true;
+    const index=Number(btn.dataset.hc5Index),v=Number(btn.dataset.hc5Version),kind=btn.dataset.hc5Kind;
+    if(a==='hc5-backup'&&confirmAction('Salvar dados de saúde e refeições comparadas em arquivo local sem criptografia?'))void run(backup);
+    else if(a==='hc5-restore')btn.closest('details')?.querySelector('[data-hc5-file]')?.click();
+    else if(a==='hc5-group'&&v===version){
+      const d=snapshot?.nutrition?.decisions[index],g=snapshot?.nutrition?.groups.find(x=>x.key===d?.key);
+      if(!g)return true;
+      const selected=[],retained=[];
+      for(const el of btn.closest('fieldset').querySelectorAll('input:checked')){
+        if(el.dataset.choice==='local')retained.push(g.ids[Number(el.value)]);else selected.push(g.keys[Number(el.value)]);
+      }
+      if(!selected.length&&retained.length!==g.ids.length){status='Mantenha os registros locais ou selecione uma versão do Samsung.';render();return true;}
+      if(confirmAction('Somar '+retained.length+' registro(s) do FORJA e '+selected.length+' do Samsung? Os demais ficarão fora do total.'))void run((t,day)=>choose(index,'group',v,t,day,{selected,retained}));
+    }
+    else if(a==='hc5-consult')void run(show);
+    else if(a==='hc5-nutrition-sync')void run(syncNutrition);
+    else if(['hc5-meal-prev','hc5-meal-next','hc5-workout-prev','hc5-workout-next'].includes(a)){if(a.includes('meal'))mealPage=Math.max(0,mealPage+(a.endsWith('next')?1:-1));else workoutPage=Math.max(0,workoutPage+(a.endsWith('next')?1:-1));version++;render();}
+    else if(a==='hc5-connect'&&types.includes(kind)&&confirmAction('Permitir somente leitura de '+labels[kind]+'?'))void run(async(t,d)=>{await plugin.connect({kind});return current(t,d)?{ok:true}:fail('interrupted');});
+    else if(a==='hc5-workout')void run((t,d)=>syncWorkout(index,v,t,d));
+    else if(['hc5-keep-local','hc5-keep-external'].includes(a)&&confirmAction('Usar esta versão? Os registros originais serão preservados.'))void run((t,d)=>choose(index,a==='hc5-keep-local'?'local':'external',v,t,d));
+    return true;
+  }
+  function diaryProjection(rows){
+    if(!grants?.nutrition||snapshot?.day!==today()||!snapshot.nutrition||root.document?.visibilityState==='hidden')return null;
+    const p=E.reviewMeals(snapshot.meals,rows,snapshot.choices);
+    if(p.error)return null;
+    return {localEntries:p.localEntries,external:p.external.map(({day,record:r})=>({date:day,mealType:r.mealType,name:r.name,nutrients:r.nutrients})),pending:p.decisions.filter(d=>d.action.startsWith('review_')).length};
+  }
+  function historyMetrics(id,day){
+    return metricCard(id,day)+(id.startsWith('workout:')?metricCard('cardio:'+id.slice(8),day):'');
+  }
+  function metricCard(id,day){
+    if(!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return '';
+    const x=snapshot.workouts.find(w=>w.local.id===id&&w.local.day===day);
+    if(!x)return '';
+    const q=x.saved?.summary,tiles=[[fmt((x.source.end-x.source.start)/60000)+' min','Duração']];
+    if(grants.activeCalories&&q?.activeCaloriesKcal!=null)tiles.push([fmt(q.activeCaloriesKcal)+' kcal','Calorias ativas']);
+    if(grants.heartRate&&q?.heartRate)tiles.push([fmt(q.heartRate.meanSampleBpm)+' bpm','FC média'],[fmt(q.heartRate.maxBpm)+' bpm','FC máxima']);
+    if(grants.distance&&q?.distanceMeters!=null)tiles.push([fmt(q.distanceMeters/1000)+' km','Distância']);
+    if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)tiles.push([pace(q.elapsedPaceSecondsPerKm),'Ritmo decorrido'],[fmt(q.elapsedSpeedKmh)+' km/h','Velocidade no intervalo']);
+    if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
+    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
+  }
+  return Object.freeze({diaryProjection,historyMetrics,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{return await syncNutrition(epoch,today());}finally{busy=false;}},isBusy:()=>busy});
+}
+root.ForjaHealthEnrichmentUI={create,KEY};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaHealthEnrichmentUI;
+})(typeof globalThis!=='undefined'?globalThis:this);
