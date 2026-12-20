@@ -57,6 +57,29 @@
       });
     }
 
+    /** Stage all explicitly confirmed unique links before committing the archive once. */
+    function applySuggested(state, window, commands) {
+      return serialize(() => {
+        const cur = S.readArchive(storage, archiveKey);
+        if (!cur.ok || cur.archive === undefined) return {ok:false,error:cur.error||'archive_missing'};
+        if (!Array.isArray(commands)||!commands.length||commands.length>500) return {ok:false,error:'invalid_commands'};
+        let next=cur.archive;
+        for(const command of commands){
+          if(command?.action!=='link'||command.confirmed!==true)return {ok:false,error:'invalid_commands'};
+          const projection=S.projectWindowed(state,next,window,CARDIO);
+          const decision=projection.review?.decisions.find(d=>d.key===command.key&&d.token===command.token);
+          if(!projection.ok||!['suggest_link','review_match'].includes(decision?.action)||decision.candidateIds.length!==1||
+             decision.candidateIds[0]!==command.localId||
+             projection.review.decisions.filter(d=>d.candidateIds.includes(command.localId)).length!==1)return {ok:false,error:'stale_review'};
+          const staged=A.stageReview(next,state,window,CARDIO,command);
+          if(staged.error)return {ok:false,error:staged.error};
+          next=staged.next;
+        }
+        const tx=S.commitTransaction(storage,{archiveKey,draftKey,next});
+        return tx.ok?{ok:true,archive:tx.archive}:{ok:false,error:tx.error,rolledBack:tx.rolledBack};
+      });
+    }
+
     /** Project local sessions and HC3 review decisions for UI consumption (read-only). */
     function getProjection(state, window) {
       const cur = S.readArchive(storage, archiveKey);
@@ -104,6 +127,7 @@
       archiveKey,
       importBatch,
       applyReview,
+      applySuggested,
       getProjection,
       exportBackup,
       restoreBackup,
