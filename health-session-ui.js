@@ -5,15 +5,15 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const kinds={strength:'Musculação',martial_arts:'Artes marciais',running:'Corrida',walking:'Caminhada',cycling:'Ciclismo',swimming:'Natação',cardio:'Cardio',other:'Outra atividade',unknown:'Atividade'};
   const messages={partial:'Leitura incompleta. Sessões anteriormente salvas preservadas.',denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Conclua a edição e volte às conexões de saúde.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
-  function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null,steps=null,metrics=null}){
+  function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null,steps=null,metrics=null,enrichment=null}){
     if(!host||![today,allowed,render,notify,confirmAction,saveFile].every(f=>typeof f==='function'))throw Error('health_ui_dependencies');
     const unified=typeof steps?.refresh==='function'&&typeof metrics?.refresh==='function'&&typeof steps?.getStatus==='function'&&typeof metrics?.getStates==='function';
-    const sources={steps:'Passos',weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono',sessions:'Sessões de treino'};
+    const sources={...(enrichment?{nutrition:'Alimentação'}:{}),steps:'Passos',weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono',sessions:'Sessões de treino'};
     const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
     const live=()=>allowed()===true;
     const clear=()=>{snapshot=null;version++;page=0;};
-    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
+    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false)=>`<button type="button" class="${primary?'primary':'secondary'} small-button" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${esc(label)}</button>`;
     function candidateLabel(c,i){
@@ -67,7 +67,7 @@
       return '<ul class="mini-list" data-hc3-private aria-label="Resultado por fonte">'+Object.entries(sources).map(([key,label])=>'<li><span>'+esc(label)+'</span><strong>'+esc(outcomes[syncReport.results[key]]||outcomes.not_updated)+'</strong></li>').join('')+'</ul>';
     }
     function renderSettings(){
-      return `<section class="card" aria-label="${unified?'Health Connect':'Sessões de treino'}"><h3 class="section-title">${unified?'Health Connect':'Sessões de treino'}</h3><p class="small muted">${unified?'Atualize as leituras já autorizadas.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p><div class="cp4-actions"> ${button('sync',unified?'Sincronizar saúde':'Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||privateSnapshot()?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}</section>`;
+      return `<section class="card" aria-label="${unified?'Health Connect':'Sessões de treino'}"><h3 class="section-title">${unified?'Health Connect':'Sessões de treino'}</h3><p class="small muted">${unified?'Atualize as leituras já autorizadas.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p><div class="cp4-actions"> ${button('sync',unified?'Sincronizar saúde':'Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" ${syncReport||privateSnapshot()?'data-hc3-private':''}>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}${enrichment?.renderSettings(unified)||''}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
@@ -114,6 +114,10 @@
         try{await refresh(token);}catch(_){clear();}
       }else clear();
       if(!current())return;
+      if(enrichment){
+        try{const nutrition=await enrichment.syncFromParent();if(!current())return;results.nutrition=nutrition?.ok?'observed':Object.hasOwn(outcomes,nutrition?.status)?nutrition.status:'error';}
+        catch(_){if(!current())return;results.nutrition='error';}
+      }
       syncReport={day,results};
       status=r?.ok===true?(Number.isInteger(r.received)?r.received+' sessões recebidas. Cobertura integral não confirmada.':'Leitura de sessões recebida. Cobertura integral não confirmada.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
       return null;
@@ -132,8 +136,10 @@
       finally{busy=false;if(live())render();}
     }
     function handleAction(btn){
-      const name=btn.dataset.cp4Action||'';if(!name.startsWith('hc3-'))return false;
-      if(busy)return true;
+      const name=btn.dataset.cp4Action||'';
+      if(name.startsWith('hc5-'))return busy?true:enrichment?.handleAction(btn)||false;
+      if(!name.startsWith('hc3-'))return false;
+      if(busy||enrichment?.isBusy())return true;
       if(!live()){notify(messages.blocked);return true;}
       const action=name.slice(4),s=privateSnapshot();
       if(action==='recovery-check'){void run(action,async t=>{const result=await host.inspectRecovery();if(result.ok&&t===epoch&&live())recoveryState=result.status;return result;});return true;}
@@ -180,7 +186,10 @@
       const ls=root.localStorage,exclusive=H.webLock(root.navigator?.locks);
       if(!ls||!exclusive)return null;
       const host=H.installHost({storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v),remove:k=>ls.removeItem(k)},bridge,exclusive,allowed:options.allowed,getState:options.getState});
-      instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics});
+      const native=root.Capacitor?.isPluginAvailable?.('ForjaHealthEnrichment')?root.Capacitor.Plugins.ForjaHealthEnrichment:null;
+      const enrichment=native&&root.ForjaHealthEnrichmentUI?.create({...options,host,plugin:native,
+        storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v)},exclusive});
+      instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
       root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();});
       return instance;
