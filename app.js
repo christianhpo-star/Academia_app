@@ -919,6 +919,8 @@
       const current=REM.assess(state,today()).visible.find(x=>x.id===btn.dataset.reminder&&x.signature===btn.dataset.signature);
       if(!current)return render();
       if(current.action==='weight'){openProgress('weight',{weightEditor:true});}
+      else if(current.action==='recovery'){ui.tab='home';ui.homeRecoveryOpen=true;render();document.querySelector('.home-recovery')?.scrollIntoView({block:'start'});}
+      else if(current.action==='history-knee'){ui.tab='history';render();window.scrollTo(0,0);}
       else if(current.action==='body'){ui.tab='progress';ui.evolutionView='weight';ui.bodyOpen=true;ui.bodyView='current';render();document.getElementById('body-measures-form')?.scrollIntoView({block:'start'});}
       else if(current.action==='bio'){ui.tab='progress';ui.evolutionView='weight';ui.bodyOpen=true;ui.bodyView='current';ui.bioOpen=true;render();document.querySelector('.bio-panel')?.scrollIntoView({block:'start'});}
       else{ui.tab='nutrition';render();diary.goals();if(current.action==='activity')document.querySelector('#nd-steps-panel')?.setAttribute('open','');}
