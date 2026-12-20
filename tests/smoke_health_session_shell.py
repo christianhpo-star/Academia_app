@@ -109,7 +109,7 @@ def run(root, diagnostic=False):
                     before=keys()
                     page.locator('.top-settings').click();page.locator('[data-settings-fold="health"] > summary').click()
                     page.locator('[data-cp4-action="hc3-sync"]').click()
-                    page.get_by_text('Leitura concluída.',exact=False).wait_for()
+                    page.get_by_text('1 sessões recebidas. Cobertura integral não confirmada.',exact=True).wait_for()
                     assert page.evaluate('fixture.reads()===1')
                     raw=page.evaluate("localStorage.getItem('forja_hc3_sessions_v1')");assert raw
                     assert len(json.loads(raw)['items'])==1
