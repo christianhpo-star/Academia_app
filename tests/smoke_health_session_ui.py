@@ -77,6 +77,9 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Desvincular').click()
         page.wait_for_function('fixture.archive().review.links.length===0')
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
+        tools = page.locator('details:has(> summary:text-is("Permissões, backup e recuperação"))')
+        if tools.count() and not tools.evaluate('el=>el.open'):
+            tools.locator(':scope > summary').click()
         page.locator('summary',has_text='Cópia de sessões').click()
         page.get_by_role('button',name='Salvar cópia').click()
         page.wait_for_function('fixture.exported()?.type==="forja-health-sessions"')
