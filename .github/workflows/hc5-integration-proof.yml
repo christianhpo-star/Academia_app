@@ -4,6 +4,8 @@ on:
     branches: [feat/hc5-native-interface]
     paths:
       - 'health-enrichment*.js'
+      - 'tests/hc5_diary_mobile.py'
+      - 'nutrition-ui.js'
       - 'health-session-host.js'
       - 'health-session-ui.js'
       - 'tests/health-enrichment*.test.cjs'
@@ -25,6 +27,8 @@ jobs:
       - name: Focused HC5 contract and interface tests
         run: |
           node --check health-enrichment-ui.js
+          node --test tests/nutrition-personal-search.test.cjs
+          python3 tests/hc5_diary_mobile.py
           node --test tests/health-enrichment.test.cjs tests/health-enrichment-ui.test.cjs
           node --test --test-name-pattern='HC5 enrichment context' tests/health-session-host.test.cjs
       - name: Stage and compile candidate without APK

@@ -46,3 +46,30 @@ test('optional enrichment initialization failure keeps the established sessions 
     assert.ok(ui);assert.match(ui.renderSettings(),/Sincronizar sessões/);
   }finally{for(const [k,v] of Object.entries(prev))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}
 });
+test('diary renders effective source once and reverses safely after a local edit',async()=>{
+  const N=require('../nutrition.js');require('../nutrition-catalog.js');const UI=require('../nutrition-ui.js');
+  const f=fixture(),a=N.archive();a.entries=f.state.nutrition.entries;
+  const prev=global.ForjaHealthSessionUI;global.ForjaHealthSessionUI={get:()=>f.c};
+  try{
+    await f.c.syncFromParent();
+    const before=JSON.stringify(a);
+    assert.equal(UI.diaryView(a,local.date).totals.totals.energyKcal,null);
+    f.click('keep-external',f.attrs(f.c.renderSettings()));await settle();
+    assert.equal(UI.importedMatches(a,'synthetic food').length,1);const v=UI.diaryView(a,local.date);assert.equal(v.totals.totals.energyKcal,400);assert.equal(v.totals.mealsRecorded,1);assert.equal(v.totals.totals.fiberG,null);
+    const html=UI.render({archive:a,date:local.date});assert.match(html,/Samsung Health/);assert.doesNotMatch(html,/<synthetic food>|synthetic-meal|data-nd="edit"/);
+    assert.equal(JSON.stringify(a),before);
+    a.entries=[{...local,notes:'edited'}];assert.equal(UI.diaryView(a,local.date).pending,1);assert.equal(UI.diaryView(a,local.date).external.length,0);
+    f.c.invalidate();assert.equal(UI.diaryView(a,local.date).pending,0);
+  }finally{global.ForjaHealthSessionUI=prev;}
+});
+test('large external meal totals stay distinct from serving limits and date filters',()=>{
+  const UI=require('../nutrition-ui.js');
+  const x={date:local.date,nutrients:{energyKcal:1400,carbsG:160,fiberG:null,proteinG:0,fatG:null}};
+  const t=UI.diaryTotals([],local.date,[x,{...x,date:'2026-12-19'}]);
+  assert.equal(t.totals.carbsG,160);assert.equal(t.totals.energyKcal,1400);assert.equal(t.totals.proteinG,0);assert.equal(t.totals.fatG,null);
+});
+test('history metrics apply only to matching date and linked workout and disappear on invalidate',async()=>{
+  const f=fixture();f.click('consult');await settle();f.click('workout',f.attrs(f.c.renderSettings()));await settle();
+  assert.match(f.c.historyMetrics(locals[0].id,local.date),/10:00/);
+  assert.equal(f.c.historyMetrics(locals[0].id,'2026-12-19'),'');f.c.invalidate();assert.equal(f.c.historyMetrics(locals[0].id,local.date),'');
+});

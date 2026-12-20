@@ -13,7 +13,8 @@
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
     const live=()=>allowed()===true;
     const clear=()=>{snapshot=null;version++;page=0;};
-    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
+    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());
+      if(root.document?.querySelector?.('[data-hc5-diary]'))render();}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false)=>`<button type="button" class="${primary?'primary':'secondary'} small-button" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${esc(label)}</button>`;
     function candidateLabel(c,i){
@@ -142,6 +143,7 @@
       if(busy||enrichment?.isBusy())return true;
       if(!live()){notify(messages.blocked);return true;}
       const action=name.slice(4),s=privateSnapshot();
+      if(['link','bulk-link','ignore','undo','restore','sync'].includes(action))enrichment?.invalidate();
       if(action==='recovery-check'){void run(action,async t=>{const result=await host.inspectRecovery();if(result.ok&&t===epoch&&live())recoveryState=result.status;return result;});return true;}
       if(action==='recovery-export'){if(confirmAction('Salvar cópia local de recuperação? O arquivo contém dados de saúde.'))void run(action,async t=>{const r=await host.exportRecovery(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-recuperacao-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de recuperação salva e conferida.');return null;});return true;}
       if(action==='recovery-resume'){if(recoveryState==='valid_interrupted'&&confirmAction('Preservar uma cópia local e retomar? O arquivo atual não será substituído.'))void run(action,async t=>{const r=await host.resumeRecovery(true);if(r.ok&&t===epoch&&live()){recoveryState='healthy';status='Sessões desbloqueadas. Consulte ou sincronize novamente.';}return r;});return true;}
@@ -174,7 +176,7 @@
       clear();void run('restore',async t=>{let payload;try{payload=JSON.parse(await file.text());}catch(_){return {ok:false,status:'invalid_backup'};}
         if(t!==epoch||!live())return {ok:false,status:'interrupted'};const r=await host.restoreHealth(payload,true);if(r.ok&&t===epoch&&live())await refresh(t);return r;});return true;
     }
-    return Object.freeze({renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate});
+    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate});
   }
   let instance;
   function install(options){

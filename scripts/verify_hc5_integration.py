@@ -1,6 +1,7 @@
 """Stage and compile an isolated HC4/HC5 candidate. Never builds an APK or touches a device."""
 import argparse
 import hashlib
+import json
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -37,7 +38,20 @@ def run(out):
         data=committed(name)
         for dest in (public,work/'www'):(dest/name).write_bytes(data)
         print('CANDIDATE',name,hashlib.sha256(data).hexdigest(),flush=True)
+    recipe=json.loads(baseline.blob(baseline.NATIVE,baseline.NAT+'patches.json'))['patches']
+    nutrition=committed('nutrition-ui.js').decode()
+    for step in recipe['nutrition-ui.js']:
+        nutrition=baseline.replace(nutrition,step['before'],step['after'])
     for dest in (public,work/'www'):
+        (dest/'nutrition-ui.js').write_text(nutrition)
+        app=dest/'app.js'
+        js=baseline.replace(app.read_text(),'const totals=NUTRITION.recordedBreakdown(archive.entries,date);','const {totals,external}=NUI.diaryView(archive,date);')
+        js=baseline.replace(js,'class="home-muay-link home-nutrition-link"','class="home-muay-link home-nutrition-link" '+chr(39)+'+(external.length?"data-hc5-diary":"")+'+chr(39))
+        marker='${cardio.entries.length?`<section class="cardio-history"'
+        js=baseline.replace(js,marker,"${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}"+marker)
+        app.write_text(js)
+        for name in ['app.js','nutrition-ui.js']:
+            subprocess.run(['node','--check',str(dest/name)],check=True)
         index=dest/'index.html';html=index.read_text()
         marker='  <script defer src="./health-session-ui.js?v=20261220-forja106"></script>'
         baseline.require(html.count(marker)==1,'Unexpected health UI anchor')
