@@ -4,13 +4,16 @@
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const kinds={strength:'Musculação',martial_arts:'Artes marciais',running:'Corrida',walking:'Caminhada',cycling:'Ciclismo',swimming:'Natação',cardio:'Cardio',other:'Outra atividade',unknown:'Atividade'};
-  const messages={denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Conclua a edição e volte às conexões de saúde.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
-  function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null}){
+  const messages={partial:'Leitura incompleta. Sessões anteriormente salvas preservadas.',denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Conclua a edição e volte às conexões de saúde.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
+  function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null,steps=null,metrics=null}){
     if(!host||![today,allowed,render,notify,confirmAction,saveFile].every(f=>typeof f==='function'))throw Error('health_ui_dependencies');
-    let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0;
+    const unified=typeof steps?.refresh==='function'&&typeof metrics?.refresh==='function'&&typeof steps?.getStatus==='function'&&typeof metrics?.getStates==='function';
+    const sources={steps:'Passos',weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono',sessions:'Sessões de treino'};
+    const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
+    let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null;
     const live=()=>allowed()===true;
     const clear=()=>{snapshot=null;version++;page=0;};
-    function invalidate(){epoch++;clear();status='';recoveryState=null;host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
+    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false)=>`<button type="button" class="${primary?'primary':'secondary'} small-button" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${esc(label)}</button>`;
     function candidateLabel(c,i){
@@ -40,7 +43,7 @@
         const index=start+n, attrs=`data-hc3-version="${data}" data-hc3-index="${index}"`;
         return `<div class="callout cp4-hc3-card"><strong>${esc(kinds[d.kind]||'Atividade')}</strong><p class="small">${esc(observationLabel(d))}</p><p class="small muted">${esc(reasonLabels[d.reason||d.action]||'Confira a sessão antes de decidir.')}</p><div class="cp4-actions">${d.candidates.map((c,i)=>button('link',candidateLabel(c,i),`${attrs} data-hc3-choice="${i}"`,true)).join('')}${d.canIgnore?button('ignore','Ignorar',attrs):''}</div>${!d.candidates.length?'<p class="tiny muted">Sem vínculo seguro. Você pode manter esta sessão pendente.</p>':''}</div>`;
       }).join('');
-      return `<div data-hc3-private aria-label="Conciliação Health Connect">${count?`<h4>${count} sessões para revisar</h4>${safe.length>1&&typeof host.applySuggested==='function'? `<details><summary>Revisar ${safe.length} vínculos sugeridos</summary><p class="small muted">Confira cada par. A data e modalidade não comprovam que se trata do mesmo treino.</p><ul class="mini-list">${safe.map(d=>`<li><span>${esc(observationLabel(d))} → ${esc(candidateLabel(d.candidates[0],0))}</span></li>`).join('')}</ul>${button('bulk-link',`Confirmar ${safe.length} vínculos`,`data-hc3-version="${data}"`,true)}</details>`:''}${rows}<div class="cp4-actions">${start>0?button('previous','Anteriores',`data-hc3-version="${data}"`):''}<span class="small" role="status">${start+1}–${Math.min(start+size,count)} de ${count}</span>${start+size<count?button('next','Próximas',`data-hc3-version="${data}"`):''}</div>`:'<p class="small muted">Sem sessões pendentes de conciliação.</p>'}${s.undo.length?`<details><summary>Revisões salvas (${s.undo.length})</summary>${s.undo.map((d,i)=>`<div class="cp4-alt-row"><span>${esc(kinds[d.kind]||'Atividade')} · ${esc(d.day||'Data não disponível')}</span>${button('undo',d.action==='unlink'?'Desvincular':'Reconsiderar',`data-hc3-version="${data}" data-hc3-choice="${i}"`)}</div>`).join('')}</details>`:''}</div>`;
+      return `<div data-hc3-private aria-label="Conciliação Health Connect">${count?`<h4>${count} ${count===1?'sessão':'sessões'} para revisar</h4>${safe.length>1&&typeof host.applySuggested==='function'? `<details><summary>Revisar ${safe.length} vínculos sugeridos</summary><p class="small muted">Confira cada par. A data e modalidade não comprovam que se trata do mesmo treino.</p><ul class="mini-list">${safe.map(d=>`<li><span>${esc(observationLabel(d))} → ${esc(candidateLabel(d.candidates[0],0))}</span></li>`).join('')}</ul>${button('bulk-link',`Confirmar ${safe.length} vínculos`,`data-hc3-version="${data}"`,true)}</details>`:''}${rows}<div class="cp4-actions">${start>0?button('previous','Anteriores',`data-hc3-version="${data}"`):''}<span class="small" role="status">${start+1}–${Math.min(start+size,count)} de ${count}</span>${start+size<count?button('next','Próximas',`data-hc3-version="${data}"`):''}</div>`:'<p class="small muted">Sem sessões pendentes de conciliação.</p>'}${s.undo.length?`<details><summary>Revisões salvas (${s.undo.length})</summary>${s.undo.map((d,i)=>`<div class="cp4-alt-row"><span>${esc(kinds[d.kind]||'Atividade')} · ${esc(d.day||'Data não disponível')}</span>${button('undo',d.action==='unlink'?'Desvincular':'Reconsiderar',`data-hc3-version="${data}" data-hc3-choice="${i}"`)}</div>`).join('')}</details>`:''}</div>`;
     }
     function duration(ms){
       if(!Number.isFinite(ms)||ms<0)return 'Sem duração registrada';
@@ -59,8 +62,12 @@
       const label={healthy:'Arquivo válido; nenhuma interrupção pendente.',valid_interrupted:'Arquivo legível. Você pode preservar uma cópia local e retomar sem modificá-lo.',unreadable:messages.unreadable,missing_archive:messages.missing_archive,unknown_marker:messages.unknown_marker};
       return `<details ${recoveryState?'open':''}><summary>Recuperação de sessões</summary><p class="small muted">Use somente se a sincronização ficar bloqueada. O histórico de treino não é alterado.</p>${button('recovery-check','Verificar arquivo')}${recoveryState?`<p class="small" role="status">${esc(label[recoveryState]||'Confira a conexão.')}</p>${button('recovery-export','Salvar cópia de recuperação')}${recoveryState==='valid_interrupted'?button('recovery-resume','Preservar e retomar','',true):''}`:''}</details>`;
     }
+    function reportMarkup(){
+      if(!syncReport||!live()||syncReport.day!==today())return '';
+      return '<ul class="mini-list" data-hc3-private aria-label="Resultado por fonte">'+Object.entries(sources).map(([key,label])=>'<li><span>'+esc(label)+'</span><strong>'+esc(outcomes[syncReport.results[key]]||outcomes.not_updated)+'</strong></li>').join('')+'</ul>';
+    }
     function renderSettings(){
-      return `<section class="card" aria-label="Sessões de treino"><h3 class="section-title">Sessões de treino</h3><p class="small muted">Health Connect · duração registrada, sem alterar séries ou metas.</p><div class="cp4-actions"> ${button('sync','Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" data-hc3-private>${esc(busy?'Consultando…':status)}</p>${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}</section>`;
+      return `<section class="card" aria-label="${unified?'Health Connect':'Sessões de treino'}"><h3 class="section-title">${unified?'Health Connect':'Sessões de treino'}</h3><p class="small muted">${unified?'Atualize as leituras já autorizadas.':'Health Connect · duração registrada, sem alterar séries ou metas.'}</p><div class="cp4-actions"> ${button('sync',unified?'Sincronizar saúde':'Sincronizar sessões','',true)}${button('review','Ver sessões salvas')}</div><p class="small" role="status" data-hc3-private>${esc(busy?'Consultando…':status)}</p>${reportMarkup()}${reviewMarkup(privateSnapshot())}<details><summary>Permissão de sessões</summary>${button('connect','Conectar / verificar permissão')}</details><details><summary>Cópia de sessões (opcional)</summary><p class="small muted">Arquivo separado do backup habitual. Contém dados de saúde.</p><div class="cp4-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></details>${recoveryMarkup()}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
@@ -80,17 +87,48 @@
       }
       status=messages[(w.ok?p:w).status]||'Não foi possível consultar as sessões.';return false;
     }
+    async function syncAll(token){
+      const day=today(),results={};
+      const current=()=>token===epoch&&live()&&day===today();
+      const readOptions={interactive:false,force:true};
+      const outcome=(state,confirmed,before)=>Object.hasOwn(outcomes,state)&&(confirmed||(['denied','unavailable','error'].includes(state)&&state!==before))?state:'not_updated';
+      try{
+        const before=steps.getStatus(),ok=await steps.refresh(readOptions);
+        if(!current())return;
+        results.steps=outcome(steps.getStatus(),ok===true,before);
+      }catch(_){results.steps='error';}
+      if(!current())return;
+      try{
+        const before=metrics.getStates(),ok=await metrics.refresh(readOptions);
+        if(!current())return;
+        const after=metrics.getStates();
+        for(const key of ['weight','bodyFat','basal','sleep'])results[key]=outcome(after[key],ok===true,before[key]);
+      }catch(_){for(const key of ['weight','bodyFat','basal','sleep'])results[key]='error';}
+      if(!current())return;
+      let r;
+      try{r=await host.sync(true);}catch(_){r={ok:false,status:'error'};}
+      if(!current())return;
+      results.sessions=r?.ok===true?'observed':Object.hasOwn(outcomes,r?.status)?r.status:'error';
+      // A partial read never replaces the archive; attempt to show saved pending items.
+      if(r?.ok===true||r?.status==='partial'){
+        try{await refresh(token);}catch(_){clear();}
+      }else clear();
+      if(!current())return;
+      syncReport={day,results};
+      status=r?.ok===true?(Number.isInteger(r.received)?r.received+' sessões recebidas. Cobertura integral não confirmada.':'Leitura de sessões recebida. Cobertura integral não confirmada.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
+      return null;
+    }
     async function run(action,work){
       if(busy||!live())return;
-      busy=true;status='';const token=epoch;render();
+      busy=true;status='';const token=epoch,day=today();render();
       try{
         const result=await work(token);
-        if(token!==epoch||!live())return;
+        if(token!==epoch||!live()||day!==today())return;
         if(result&&!result.ok){clear();recoveryState=null;status=messages[result.status]||'Não foi possível concluir a operação. Dados preservados.';notify(status);}
         else if(action==='connect')status='Conexão autorizada. Você pode sincronizar.';
         else if(action==='sync'&&!status)status='Leitura recebida. Confira as sessões registradas; cobertura integral não confirmada.';
         else if(action==='restore'&&!status)status='Cópia de sessões mesclada.';
-      }catch(_){if(token===epoch&&live()){clear();status='Operação não concluída. Confira a conexão.';notify(status);}}
+      }catch(_){if(token===epoch&&live()&&day===today()){clear();status='Operação não concluída. Confira a conexão.';notify(status);}}
       finally{busy=false;if(live())render();}
     }
     function handleAction(btn){
@@ -103,7 +141,7 @@
       if(action==='recovery-resume'){if(recoveryState==='valid_interrupted'&&confirmAction('Preservar uma cópia local e retomar? O arquivo atual não será substituído.'))void run(action,async t=>{const r=await host.resumeRecovery(true);if(r.ok&&t===epoch&&live()){recoveryState='healthy';status='Sessões desbloqueadas. Consulte ou sincronize novamente.';}return r;});return true;}
       if(action==='restore'){btn.closest('section')?.querySelector('[data-hc3-file]')?.click();return true;}
       if(action==='connect'){if(confirmAction('Autorizar leitura de sessões de exercício pelo Health Connect?'))void run(action,()=>host.connect(true));return true;}
-      if(action==='sync'){clear();void run(action,async t=>{const r=await host.sync(true);if(r.ok&&t===epoch&&live()&&await refresh(t))status=Number.isInteger(r.received)?`${r.received} sessões recebidas. Cobertura integral não confirmada.`:'Leitura recebida. Cobertura integral não confirmada.';return r;});return true;}
+      if(action==='sync'){clear();syncReport=null;void run(action,async t=>{if(unified)return syncAll(t);const r=await host.sync(true);if(r.ok&&t===epoch&&live()&&await refresh(t))status=Number.isInteger(r.received)?`${r.received} sessões recebidas. Cobertura integral não confirmada.`:'Leitura recebida. Cobertura integral não confirmada.';return r;});return true;}
       if(action==='review'){clear();void run(action,async t=>{await refresh(t,true);return null;});return true;}
       if(action==='export'){if(confirmAction('Salvar uma cópia local contendo suas sessões de saúde?'))void run(action,async t=>{const r=await host.exportHealth(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de sessões salva e conferida.');return null;});return true;}
       if(!s||String(version)!==btn.dataset.hc3Version)return true;
@@ -142,7 +180,7 @@
       const ls=root.localStorage,exclusive=H.webLock(root.navigator?.locks);
       if(!ls||!exclusive)return null;
       const host=H.installHost({storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v),remove:k=>ls.removeItem(k)},bridge,exclusive,allowed:options.allowed,getState:options.getState});
-      instance=create({...options,host});
+      instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics});
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
       root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();});
       return instance;
