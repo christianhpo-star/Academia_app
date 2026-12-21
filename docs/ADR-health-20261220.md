@@ -9,3 +9,7 @@ A alternativa de vincular automaticamente sessões semelhantes foi descartada pe
 PASS local — node --test tests/health*test.cjs (213), git diff --check, javac com Android 36 e Capacitor local para HC5. Chrome com ponte simulada, 320/390/430/1280 px. Em 320 px, seleção de passos e kcal, concessão parcial de kcal, atualização, retorno e detalhe de 125 kcal sintéticas. Sem leitura de dados pessoais.
 
 NÃO EXECUTADO — APK integrado, manifesto final, consentimento e retorno no Samsung, assinatura, instalação ou publicação. Conferir as categorias declaradas na montagem do APK, cancelamento, concessão parcial, pausa e retorno em menos de cinco minutos.
+
+## Revisão 1.0.15 — Christian autorizou “Sim, corrigir e atualizar o Samsung” em 20/12/2026
+
+Codex verificou na 1.0.14 que o dispositivo registra calorias ativas com origem própria. A restrição de origem Samsung permanece nas sessões. Para o dia local, usar o total de calorias ativas do Health Connect sem filtrar o aplicativo de origem. Nenhuma permissão nova. O total inclui a atividade, portanto não somar novamente os treinos. Não alterar alimentação, importações ou armazenamento.

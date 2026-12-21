@@ -333,8 +333,13 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const endMs=Math.min(now(),startOfDay+86400000-1);
     if(!Number.isFinite(startOfDay)||endMs<=startOfDay)return;
     try{
-      const b=await plugin.read({kind:'activeCalories',origin:SAMSUNG,start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
-      if(!current(token,day)||b?.status!=='ok'||!Array.isArray(b.rows))return;
+      const b=await plugin.read({kind:'activeCalories',start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
+      if(!current(token,day)||b?.status!=='ok')return;
+      if(Object.hasOwn(b,'totalKcal')){
+        dailyActive=Number.isFinite(b.totalKcal)&&b.totalKcal>=0?{day,totalKcal:b.totalKcal,aggregate:true}:null;
+        return;
+      }
+      if(!Array.isArray(b.rows))return;
       const seen=new Set();let total=0;
       for(const r of b.rows){
         const id=r?.recordId?String(r.recordId):`${r?.start}:${r?.end}:${r?.kcal}`;
@@ -365,9 +370,12 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       }
     }
     const activeTotal=dailyActive?.day===day&&Number.isFinite(dailyActive.totalKcal)?dailyActive.totalKcal:0;
-    const total=Math.max(workoutTotal,activeTotal);
+    // A platform total already includes activity. Never add linked sessions to it.
+    const aggregated=dailyActive?.day===day&&dailyActive.aggregate;
+    if(aggregated&&activeTotal<workoutTotal){items.length=0;workoutTotal=0;}
+    const total=aggregated?activeTotal:Math.max(workoutTotal,activeTotal);
     const rest=Math.round((total-workoutTotal)*10)/10;
-    if(rest>0.5)items.push({id:'daily-active',label:'Atividade diária (Samsung Health)',kcal:rest,minutes:null});
+    if(rest>0)items.push({id:'daily-active',label:aggregated?'Atividade diária (Health Connect)':'Atividade diária (Samsung Health)',kcal:rest,minutes:null});
     return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items}:null;
   }
   function renderDailyEnergy(day){
@@ -375,9 +383,13 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(!summary)return '';
     const flame='<span class="fi-badge is-amber" aria-hidden="true"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>';
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
-    return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Samsung Health</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
+    return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}if(current(t,d))await syncDailyCalories(t,d);return r;}finally{busy=false;}},isBusy:()=>busy});
+  return Object.freeze({permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
+    // Today's total does not depend on a successful meal or session import.
+    if(await permissions(t,d))await syncDailyCalories(t,d);
+    if(!current(t,d))return fail('interrupted');
+    const r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}return r;}finally{busy=false;}},isBusy:()=>busy});
 }
 root.ForjaHealthEnrichmentUI={create,KEY};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaHealthEnrichmentUI;

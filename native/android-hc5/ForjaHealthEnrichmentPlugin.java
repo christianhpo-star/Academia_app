@@ -2,6 +2,9 @@ package br.com.forja.app;
 
 import android.content.pm.PackageManager;
 import android.health.connect.HealthConnectException;
+import android.health.connect.AggregateRecordsRequest;
+import android.health.connect.AggregateRecordsResponse;
+import android.health.connect.datatypes.units.Energy;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
@@ -129,7 +132,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
                 Instant earliest=now.atZone(zone).toLocalDate().minusDays(27).atStartOfDay(zone).toInstant();
                 Instant start=earliest,end=now;
                 if(!k.equals("nutrition")){
-                    if(!SAMSUNG.equals(c.getString("origin","")))throw new IllegalArgumentException();
+                    if(needsExercise(k,c)&&!SAMSUNG.equals(c.getString("origin","")))throw new IllegalArgumentException();
                     Long s=c.getLong("start"),e=c.getLong("end"),m=c.getLong("sessionModifiedAt");
                     String id=c.getString("sessionKey","");
                     if(s==null||e==null||m==null||s<earliest.toEpochMilli()||e<=s||e>now.toEpochMilli()||e-s>86400000L||m<0||m>now.toEpochMilli()||id.isEmpty()||id.length()>500)throw new IllegalArgumentException();
@@ -160,8 +163,36 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         Window(PluginCall c,String k,Class<T> t,Instant s,Instant e,Instant n,ZoneId z){call=c;kind=k;cls=t;start=s;end=e;now=n;zone=z;day=n.atZone(z).toLocalDate();}
         void begin(){
             handler.postDelayed(timeout,15000);
-            try{manager=getContext().getSystemService(HealthConnectManager.class);if(manager==null){finish("unavailable");return;}page(Hc5PagePolicy.END);}
+            try{manager=getContext().getSystemService(HealthConnectManager.class);if(manager==null){finish("unavailable");return;}
+                if(kind.equals("activeCalories")&&!needsExercise(kind,call))dailyTotal();
+                else page(Hc5PagePolicy.END);
+            }
             catch(RuntimeException ex){finish("error");}
+        }
+        // The phone may supply daily energy independently of Samsung Health.
+        // Ask Health Connect for a single total; never merge raw origins here.
+        private Double dailyKcal;
+        void dailyTotal(){
+            if(!active())return;
+            var metric=ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL;
+            var range=new TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build();
+            var request=new AggregateRecordsRequest.Builder<Energy>(range).addAggregationType(metric).build();
+            manager.aggregate(request,getContext().getMainExecutor(),
+                new OutcomeReceiver<AggregateRecordsResponse<Energy>,HealthConnectException>(){
+                    @Override public void onResult(AggregateRecordsResponse<Energy> response){
+                        if(!active())return;
+                        try{
+                            Energy value=response.get(metric);
+                            if(value!=null){
+                                double kcal=value.getInCalories()/1000.0;
+                                if(!Double.isFinite(kcal)||kcal<0){finish("partial");return;}
+                                dailyKcal=kcal;
+                            }
+                            finish("ok");
+                        }catch(RuntimeException error){finish("partial");}
+                    }
+                    @Override public void onError(HealthConnectException error){finish("error");}
+                });
         }
         boolean active(){
             if(done.get())return false;
@@ -237,6 +268,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
             if("ok".equals(status)){
                 o.put("kind",kind);o.put("coverage","unknown");
                 if(kind.equals("nutrition")){o.put("items",rows);o.put("readAt",now.toEpochMilli());o.put("windowStart",start.toEpochMilli());o.put("windowEnd",end.toEpochMilli());}
+                else if(!needsExercise(kind,call)){o.put("totalKcal",dailyKcal==null?JSONObject.NULL:dailyKcal);}
                 else{o.put("rows",rows);o.put("sessionKey",call.getString("sessionKey"));o.put("sessionModifiedAt",call.getLong("sessionModifiedAt"));o.put("origin",SAMSUNG);o.put("start",start.toEpochMilli());o.put("end",end.toEpochMilli());}
             }
             call.resolve(o);

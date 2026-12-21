@@ -132,3 +132,18 @@ test('one selected read request, partial grant and no automatic retry',async()=>
   assert.doesNotMatch(c.permissionPicker(),/data-health-read="activeCalories"/);
   assert.match(c.permissionPicker(),/data-health-read="steps"/);
 });
+
+test('daily platform total accepts phone data independently of Samsung sessions',async()=>{
+  const calls=[];
+  const plugin={status:async()=>({status:'available',activeCalories:true,exercise:false,nutrition:false}),
+    read:async opt=>{calls.push(opt);return {status:'ok',totalKcal:153.2,rows:[{kcal:200}]};}};
+  const {c}=fixture({plugin});
+  await c.syncFromParent();
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].origin,undefined);
+  const summary=c.dailyEnergySummary(local.date);
+  assert.equal(summary.totalKcal,153.2);
+  assert.match(summary.items[0].label,/Health Connect/);
+  c.invalidate();
+  assert.equal(c.dailyEnergySummary(local.date),null);
+});
