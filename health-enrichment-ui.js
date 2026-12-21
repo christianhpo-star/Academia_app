@@ -233,9 +233,15 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
         return '<div class="callout"><strong>'+esc(x.local.day)+' · '+esc(x.local.kind==='strength'?'Musculação':x.local.kind==='martial_arts'?'Muay Thai (Artes marciais)':'Cardio')+'</strong><p class="small">'+fmt((x.source.end-x.source.start)/60000)+' min registrados</p>'+(q?'<p class="small muted">Métricas salvas · cobertura não confirmada</p><ul class="mini-list">'+(grants.heartRate&&q.heartRate?'<li>FC média das amostras: '+fmt(q.heartRate.meanSampleBpm)+' bpm · máxima '+fmt(q.heartRate.maxBpm)+' bpm</li>':'')+(grants.activeCalories&&q.activeCaloriesKcal!==null?'<li>Calorias ativas registradas: '+fmt(q.activeCaloriesKcal)+' kcal</li>':'')+(grants.distance&&q.distanceMeters!==null?'<li>Distância registrada: '+fmt(q.distanceMeters/1000)+' km</li>':'')+(grants.distance&&q.elapsedPaceSecondsPerKm!==null?'<li>Ritmo decorrido: '+pace(q.elapsedPaceSecondsPerKm)+' · '+fmt(q.elapsedSpeedKmh)+' km/h</li>':'')+(grants.speed&&q.speed?'<li>Velocidade média das amostras: '+fmt(q.speed.meanSampleKmh)+' km/h</li>':'')+'</ul>':'')+button('workout','Atualizar métricas deste treino',attrs)+'</div>';
       }).join('')+(workoutPage>0?button('workout-prev','Anteriores'):'')+(s.workouts.length>(workoutPage+1)*5?button('workout-next','Próximas'):'')+'</details>';}
     }
+    const permRows=types.map(k=>{
+      const on=grants?.[k]===true;
+      return '<div class="hc-toggle-row"><span>'+esc(labels[k])+'</span>'+
+        (on?'<span class="pill green hc-perm-active">✓ Ativa</span>':button('connect','Ativar','data-hc5-kind="'+k+'"'))+
+        '</div>';
+    }).join('');
     return '<div class="hc-enrichment-group">'+(busy||status?'<p class="small hc-status-line" role="status">'+esc(busy?'Consultando…':status)+'</p>':'')+
-      '<details class="hc-subfold"><summary><span>Permissões de métricas e alimentação</span></summary><div class="hc-subfold-body"><div class="hc-perm-grid">'+
-      types.map(k=>button('connect',labels[k],'data-hc5-kind="'+k+'"')).join('')+
+      '<details class="hc-subfold"><summary><span>Permissões de métricas e alimentação</span></summary><div class="hc-subfold-body"><div class="hc-perm-list">'+
+      permRows+
       '</div></div></details>'+
       '<details class="hc-subfold"><summary><span>Métricas e refeições do Samsung</span></summary><div class="hc-subfold-body">'+
       '<div class="hc-hub-actions mb-8">'+(!parentUnified?button('nutrition-sync','Sincronizar alimentação'):'')+button('consult','Consultar salvas')+'</div>'+content+'</div></details>'+
@@ -260,7 +266,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     else if(a==='hc5-consult')void run(show);
     else if(a==='hc5-nutrition-sync')void run(syncNutrition);
     else if(['hc5-meal-prev','hc5-meal-next','hc5-workout-prev','hc5-workout-next'].includes(a)){if(a.includes('meal'))mealPage=Math.max(0,mealPage+(a.endsWith('next')?1:-1));else workoutPage=Math.max(0,workoutPage+(a.endsWith('next')?1:-1));version++;render();}
-    else if(a==='hc5-connect'&&types.includes(kind)&&confirmAction('Permitir somente leitura de '+labels[kind]+'?'))void run(async(t,d)=>{await plugin.connect({kind});return current(t,d)?{ok:true}:fail('interrupted');});
+    else if(a==='hc5-connect'&&types.includes(kind)&&confirmAction('Permitir somente leitura de '+labels[kind]+'?'))void run(async(t,d)=>{await plugin.connect({kind});return current(t,d)?await show(t,d):fail('interrupted');});
     else if(a==='hc5-workout')void run((t,d)=>syncWorkout(index,v,t,d));
     else if(['hc5-keep-local','hc5-keep-external'].includes(a)&&confirmAction('Usar esta versão? Os registros originais serão preservados.'))void run((t,d)=>choose(index,a==='hc5-keep-local'?'local':'external',v,t,d));
     return true;
@@ -312,7 +318,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Samsung Health</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);return r;}finally{busy=false;}},isBusy:()=>busy});
+  return Object.freeze({diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}return r;}finally{busy=false;}},isBusy:()=>busy});
 }
 root.ForjaHealthEnrichmentUI={create,KEY};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaHealthEnrichmentUI;

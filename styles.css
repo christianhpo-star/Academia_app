@@ -3335,3 +3335,16 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .hc-subfold-body{padding:0 12px 12px}
 .hc-perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hc-perm-grid>button,.hc-perm-row>button{width:100%;min-height:44px;font-size:12px}
+.hc-perm-list{display:grid;gap:6px}
+.hc-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.hc-toggle-row:last-child{border-bottom:0}
+.hc-toggle-row>button{min-height:38px;padding:6px 12px;font-size:12px;flex:none}
+.hc-perm-active{white-space:nowrap;font-size:11px;padding:5px 10px}
+.hc-filter-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0 8px}
+.hc-filter-chip{min-height:38px!important;padding:4px 3px!important;font-size:11px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.hc-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.hc-picker-grid>.hc-subfold{margin-top:0}
+.hc-picker-grid>.hc-subfold[open]{grid-column:1 / -1}
+.hc-picker-grid>.hc-subfold>summary{font-size:12px;padding:6px 10px;min-height:40px}
+.hc-picker-options{display:flex;flex-wrap:wrap;gap:6px}
+.hc-review-count{font-size:13px;margin:8px 0 6px;color:var(--muted)}

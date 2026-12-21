@@ -924,15 +924,14 @@
   function renderReminderPreferences(){
     const report=REM.assess(state,today());
     const current=state.reminderPrefs?.enabled!==false;
+    const nativeOn=window.ForjaNotificationsBridge?.isGranted?.()===true;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
-      '<div class="row-between"><div>'+
-      '<p class="small muted mb-0">Sugestões discretas de revisar dados. Sem bloquear treinos.</p></div>'+
-      '<span class="reminder-pref-state">'+(current?'Ativados':'Desativados')+'</span></div>'+
-      '<button type="button" class="secondary full mt-12" data-action="reminder-toggle">'+
-      (current?'Desativar lembretes de revisão':'Ativar lembretes de revisão')+'</button>'+
-      (window.ForjaNotificationsBridge?'<button type="button" class="secondary full mt-8" data-action="reminder-native-permission">Ativar notificações no aparelho</button>':'')+
-      (report.suppressed?'<p class="small muted mt-12">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
-      '<p class="tiny muted">Você pode dispensar cada sugestão individualmente. Ela volta apenas se a condição mudar de forma relevante.</p></section>';
+      '<div class="hc-toggle-row"><span class="fi-label"><span>Lembretes no app</span><span class="pill '+(current?'green':'amber')+' hc-perm-active">'+(current?'● Ativados':'○ Pausados')+'</span></span>'+
+      '<button type="button" class="secondary small-button" data-action="reminder-toggle" aria-pressed="'+current+'">'+(current?'Desativar':'Ativar')+'</button></div>'+
+      (window.ForjaNotificationsBridge?'<div class="hc-toggle-row"><span class="fi-label"><span>Notificações no aparelho</span>'+(nativeOn?'<span class="pill green hc-perm-active">✓ Ativa</span>':'')+'</span>'+
+      '<button type="button" class="secondary small-button" data-action="reminder-native-permission">'+(nativeOn?'Verificar':'Ativar')+'</button></div>':'')+
+      (report.suppressed?'<p class="tiny muted mt-8 mb-0">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
+      '<p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>';
   }
   function syncNativeReminders(){
     const nb=window.ForjaNotificationsBridge;
