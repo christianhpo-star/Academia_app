@@ -3408,3 +3408,8 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
   [data-hc-picker][open]>.hc-subfold-body{animation:hc-reveal .16s ease-out}
   @keyframes hc-reveal{from{opacity:.5;transform:translateY(-4px)}}
 }
+
+/* Keep the time range and energy readable when the narrow card wraps. */
+.watch-totals{list-style:none;margin:6px 0;padding:0}
+.watch-totals li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.watch-totals strong{white-space:nowrap;margin-left:auto}

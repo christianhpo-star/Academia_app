@@ -356,8 +356,8 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   function renderTrainingTotals(day){
     if(!live()||!grants?.exercise||!grants?.totalCalories||trainingTotals?.day!==day||!trainingTotals.entries.length||root.document?.visibilityState==='hidden')return '';
     const clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    return '<section data-hc3-private class="home-energy-drawer" aria-label="Gasto dos treinos"><strong>Treinos · Samsung Health</strong><ul>'+
-      trainingTotals.entries.map(x=>'<li class="home-energy-row"><span>'+x.title+' · '+clock(x.start)+'–'+clock(x.end)+'</span><strong>'+esc(fmt(x.kcal))+' kcal</strong></li>').join('')+
+    return '<section data-hc3-private class="home-energy-drawer" aria-label="Gasto dos treinos"><strong>Treinos · Samsung Health</strong><ul class="watch-totals">'+
+      trainingTotals.entries.map(x=>'<li class="home-energy-row"><span>'+x.title+' · '+clock(x.start)+'–'+clock(x.end)+'</span> <strong>'+esc(fmt(x.kcal))+' kcal</strong></li>').join('')+
       '</ul><p class="tiny muted mb-0">Kcal totais de cada treino. Não somadas às kcal ativas do dia.</p></section>';
   }
   async function syncDailyCalories(token,day){
