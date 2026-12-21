@@ -66,22 +66,24 @@
   }
   // Explicitly scoped to locally verified product art. No unverified branded picture is rendered.
   // SVG category illustrations are offline, deterministic and available for saved legacy items.
+  // Bold Phosphor-style duotone inline SVGs (MIT aesthetic, offline-safe, 24x24 grid).
+  // Soft tinted fill layer (.30 opacity) + crisp 1.9 stroke contour for clear recognition at small sizes.
   const FOOD_ICONS={
-    yogurt:'<path d="M5 8h14l-1.5 12h-11L5 8Z"/><path d="M7 5h10l2 3H5l2-3Z"/><circle cx="12" cy="13" r="3"/><path d="m12 11 1 2-2 2"/>',
-    drink:'<path d="M7 6h10l1 14H6L7 6Z"/><path d="M7 6 10 3h6l1 3M8 10h8M12 2v4"/><circle cx="12" cy="14" r="2"/>',
-    whey:'<path d="M7 3h10l2 16-2 2H7l-2-2L7 3Z"/><path d="M7 7h10M10 12l2-2 2 2-2 4-2-4Z"/>',
-    rice:'<path d="M3 13h18l-2 6H5l-2-6Z"/><path d="M5 11c0-4 14-4 14 0M7 8l1-2M12 8V5M17 8l-1-2"/>',
-    beans:'<path d="M3 13h18l-2 6H5l-2-6Z"/><path d="M6 12c0-6 12-6 12 0"/><path d="M8 9c2-2 4 0 2 2M14 9c2-2 4 0 2 2"/>',
-    chicken:'<path d="M7 16c-4-3-3-9 2-11s9 2 8 7c-1 4-7 7-10 4Z"/><path d="m6 17-3 3M3 17l4 4"/>',
-    egg:'<path d="M12 3c-4 0-7 6-7 11a7 7 0 0 0 14 0c0-5-3-11-7-11Z"/><circle cx="12" cy="14" r="3"/>',
-    banana:'<path d="M5 3C3 9 7 19 14 21c4 1 7-2 7-5-3 2-7 1-10-3C8 9 8 5 9 2L5 3Z"/><path d="m5 3 3 1"/>',
-    oats:'<path d="M4 12h16l-2 8H6l-2-8Z"/><path d="M5 10c2-4 12-4 14 0M10 8l-1-4M14 8l1-4M8 13l1 2M15 13l-1 2"/>',
-    milk:'<path d="M7 3h9l2 5v13H6V8l1-5Z"/><path d="M6 8h12M9 3v5M9 12h6v5H9z"/>',
-    dessert:'<path d="M5 12c0-5 14-5 14 0l-2 8H7l-2-8Z"/><path d="M7 12c-4-4 1-8 5-6 4-4 9 2 5 6"/><circle cx="12" cy="9" r="1"/>',
-    burger:'<path d="M4 10c0-5 3-7 8-7s8 2 8 7H4Z"/><path d="M4 12h16M4 15h16M5 18h14c0 2-2 3-7 3s-7-1-7-3Z"/><path d="m8 7 .1.1M12 6l.1.1M16 7l.1.1"/>',
-    topping:'<path d="M11 14 6 21M13 12c5 2 9-8 3-9-5 0-7 7-3 9Z"/>',
-    fruit:'<path d="M12 8c-2-4-7-4-8 1-2 5 2 12 6 12l2-1 2 1c5 0 8-7 6-12-1-5-6-5-8-1Z"/><path d="M12 8c0-3 1-5 4-6M12 7c-3-2-5-1-6-4"/>',
-    food:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M3 2v8M6 2v8M3 6h3M20 2v19"/>'
+    yogurt:'<path d="M5 9h14l-1.4 10.2A2 2 0 0 1 15.6 21H8.4a2 2 0 0 1-2-1.8L5 9Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M4 9h16l-1.4 10.2A2 2 0 0 1 16.6 21H7.4a2 2 0 0 1-2-1.8L4 9Z"/><path d="M6.5 5h11a1 1 0 0 1 .9.55L20 9H4l1.6-3.45A1 1 0 0 1 6.5 5Z"/><circle cx="12" cy="14.5" r="2.2" fill="currentColor" fill-opacity=".45" stroke="none"/><path d="M12 12.2v1.2"/>',
+    drink:'<path d="M6.5 8h11l-1 12a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8L6.5 8Z" fill="currentColor" fill-opacity=".24" stroke="none"/><path d="M6 8h12l-1.1 11.9A2 2 0 0 1 14.9 21.7H9.1a2 2 0 0 1-2-1.8L6 8Z"/><path d="M5 8h14"/><path d="M12 8V4l4-1.5"/><path d="M7.2 13h9.6"/>',
+    whey:'<rect x="6" y="7" width="12" height="14" rx="2.5" fill="currentColor" fill-opacity=".24" stroke="none"/><rect x="6" y="7" width="12" height="14" rx="2.5"/><path d="M8 3h8a1 1 0 0 1 1 1v3H7V4a1 1 0 0 1 1-1Z" fill="currentColor" fill-opacity=".35"/><path d="M10.5 14l1.5-2.5 1.5 2.5-1.5 3-1.5-3Z" fill="currentColor" stroke="none"/>',
+    rice:'<path d="M3 13h18a9 9 0 0 1-18 0Z" fill="currentColor" fill-opacity=".26" stroke="none"/><path d="M3 13h18a9 9 0 0 1-18 0Z"/><path d="M5 13c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M8.5 10.5h.01M12 9.5h.01M15.5 10.5h.01" stroke-width="2.6"/>',
+    beans:'<path d="M3 13h18a9 9 0 0 1-18 0Z" fill="currentColor" fill-opacity=".24" stroke="none"/><path d="M3 13h18a9 9 0 0 1-18 0Z"/><ellipse cx="8.5" cy="10.2" rx="2.1" ry="1.4" transform="rotate(-18 8.5 10.2)" fill="currentColor" fill-opacity=".5"/><ellipse cx="13.2" cy="9.4" rx="2.1" ry="1.4" transform="rotate(14 13.2 9.4)" fill="currentColor" fill-opacity=".5"/><ellipse cx="16.4" cy="11.2" rx="1.9" ry="1.3" transform="rotate(-12 16.4 11.2)" fill="currentColor" fill-opacity=".4"/>',
+    chicken:'<path d="M15.5 4.5a5.5 5.5 0 0 1 4 9.3c-1.8 1.9-5.3 2.7-7.7 1.7l-3.3 3.3a1.8 1.8 0 0 1-2.5 0l-.8-.8a1.8 1.8 0 0 1 0-2.5l3.3-3.3c-1-2.4-.2-5.9 1.7-7.7a5.5 5.5 0 0 1 5.3 0Z" fill="currentColor" fill-opacity=".24" stroke="none"/><path d="M15.5 4.5a5.5 5.5 0 0 1 4 9.3c-1.8 1.9-5.3 2.7-7.7 1.7l-3.3 3.3a1.8 1.8 0 0 1-2.5 0 1.8 1.8 0 0 1-1.3-3.1l3.3-3.3c-1-2.4-.2-5.9 1.7-7.7a5.5 5.5 0 0 1 5.3 0Z"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/>',
+    egg:'<path d="M12 3C8.2 3 5.5 8.5 5.5 13.2a6.5 6.5 0 0 0 13 0C18.5 8.5 15.8 3 12 3Z" fill="currentColor" fill-opacity=".2" stroke="none"/><path d="M12 3C8.2 3 5.5 8.5 5.5 13.2a6.5 6.5 0 0 0 13 0C18.5 8.5 15.8 3 12 3Z"/><circle cx="12" cy="14" r="3" fill="currentColor" fill-opacity=".55" stroke="none"/>',
+    banana:'<path d="M6.5 4C5 10.5 8.2 18.2 15.5 20c2.2.5 4.5-.5 4.5-2.5-3.2 1-6.5-.8-9-4.5-1.6-2.4-2.2-5.8-1.5-8.5L6.5 4Z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M6.5 4C5 10.5 8.2 18.2 15.5 20c2.2.5 4.5-.5 4.5-2.5-3.2 1-6.5-.8-9-4.5-1.6-2.4-2.2-5.8-1.5-8.5L6.5 4Z"/><path d="M6.5 4 9.5 4.5"/>',
+    oats:'<path d="M4 13h16a8 8 0 0 1-16 0Z" fill="currentColor" fill-opacity=".24" stroke="none"/><path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M12 13V4"/><path d="M12 9c-2-1-3-3-2-4.5 1.5.5 2.5 2 2 4.5Z" fill="currentColor" fill-opacity=".4"/><path d="M12 9c2-1 3-3 2-4.5-1.5.5-2.5 2-2 4.5Z" fill="currentColor" fill-opacity=".4"/>',
+    milk:'<path d="M6.5 8.5 9 4h6l2.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V8.5Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M6.5 8.5 9 4h6l2.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V8.5Z"/><path d="M6.5 8.5h11"/><rect x="9.5" y="12.5" width="5" height="5" rx="1" fill="currentColor" fill-opacity=".4"/>',
+    dessert:'<path d="M6 12h12l-1.5 8a1.5 1.5 0 0 1-1.5 1.2H9A1.5 1.5 0 0 1 7.5 20L6 12Z" fill="currentColor" fill-opacity=".26" stroke="none"/><path d="M6 12h12l-1.5 8a1.5 1.5 0 0 1-1.5 1.2H9A1.5 1.5 0 0 1 7.5 20L6 12Z"/><path d="M5.5 12a3.5 3.5 0 0 1 3-4.6 4 4 0 0 1 7 0 3.5 3.5 0 0 1 3 4.6"/><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/>',
+    burger:'<path d="M4 11c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5H4Z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M4 11c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5H4Z"/><path d="M3.5 14h17" stroke-width="2.6"/><path d="M4.5 17h15a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 17Z" fill="currentColor" fill-opacity=".28"/><path d="M9 8h.01M12 7h.01M15 8h.01" stroke-width="2.2"/>',
+    topping:'<path d="M12 3a6 6 0 0 1 6 6c0 4-3 6-6 6s-6-2-6-6a6 6 0 0 1 6-6Z" fill="currentColor" fill-opacity=".26" stroke="none"/><path d="M12 3a6 6 0 0 1 6 6c0 4-3 6-6 6s-6-2-6-6a6 6 0 0 1 6-6Z"/><path d="M12 15v6M9.5 21h5"/>',
+    fruit:'<path d="M12 8.5c-2.5-3-7-2.2-7.5 3-.4 4.5 2.8 9.5 6 9.5 1 0 1.2-.6 1.5-.6s.5.6 1.5.6c3.2 0 6.4-5 6-9.5-.5-5.2-5-6-7.5-3Z" fill="currentColor" fill-opacity=".26" stroke="none"/><path d="M12 8.5c-2.5-3-7-2.2-7.5 3-.4 4.5 2.8 9.5 6 9.5 1 0 1.2-.6 1.5-.6s.5.6 1.5.6c3.2 0 6.4-5 6-9.5-.5-5.2-5-6-7.5-3Z"/><path d="M12 8.2C12 5.5 13.8 3.5 16 3"/>',
+    food:'<circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity=".2" stroke="none"/><circle cx="12" cy="12" r="7"/><path d="M12 8.5a3.5 3.5 0 1 1-3.5 3.5"/><path d="M3 4v6M5.5 4v6M4.2 10v10M20.5 4v16"/>'
   };
   const FOOD_KINDS={
     'photo:itambe-zero-morango-200g':'yogurt',
@@ -126,7 +128,7 @@
     // Future packaging thumbnails must be bundled and manually verified, never guessed from names.
     const image=typeof food.image==='string'&&/^\.\/assets\/foods\/[a-z0-9-]+\.(png|webp|jpe?g|svg)$/.test(food.image)?food.image:null;
     if(image)return '<span class="nd-food-thumb nd-food-thumb-image"><img src="'+esc(image)+'" alt="" loading="lazy" decoding="async"></span>';
-    return '<span class="nd-food-thumb" data-food-icon="'+kind+'" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+FOOD_ICONS[kind]+'</svg></span>';
+    return '<span class="nd-food-thumb" data-food-icon="'+kind+'" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+FOOD_ICONS[kind]+'</svg></span>';
   }
   const portionLabel=i=>fmt(i.quantity)+' '+(units[i.unit]||i.unit)+(i.grams!=null&&i.unit!=='g'?' · '+fmt(i.grams)+' g':'');
 
@@ -168,17 +170,18 @@
       button('delete','Excluir','data-id="'+esc(e.id)+'"','ghost')+'</div></details></section>';
   }
 
+  // Bold Phosphor-style duotone meal symbols (used in Home quick tiles & Alimentação cards).
   const MEAL_SYMBOLS={
-    breakfast:'<path d="M4 10h13v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8Zm13 2h2a3 3 0 0 1 0 6h-2M8 3c-2 2 2 3 0 5m5-5c-2 2 2 3 0 5"/>',
-    lunch:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M2 3v7M4 3v7M6 3v7M4 10v11M22 3v18"/>',
-    snack:'<path d="M12 7c-2-4-7-4-8 1-2 5 2 12 6 12l2-1 2 1c4 0 8-7 6-12-1-5-6-5-8-1Z"/><path d="M12 7c0-3 2-5 5-5m-5 5c-2-2-5-1-7-3"/>',
-    dinner:'<path d="M3 12h18l-2 8H5l-2-8Zm3-2c1-4 11-4 12 0M8 7V4m4 3V2m4 5V4"/>',
-    supper:'<path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11ZM17 3v4m-2-2h4"/>',
-    other:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>'
+    breakfast:'<path d="M4 10h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z" fill="currentColor" fill-opacity=".26" stroke="none"/><path d="M4 10h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z"/><path d="M16 11.5h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M3 20.5h14"/><path d="M7.5 6.5c0-1.2 1-1.5 1-2.7M11.5 6.5c0-1.2 1-1.5 1-2.7"/>',
+    lunch:'<circle cx="12.5" cy="12" r="6.5" fill="currentColor" fill-opacity=".24" stroke="none"/><circle cx="12.5" cy="12" r="6.5"/><circle cx="12.5" cy="12" r="3" fill="currentColor" fill-opacity=".28"/><path d="M3 4v6.5a1.5 1.5 0 0 0 3 0V4M4.5 12v8M21.5 4v16"/>',
+    snack:'<path d="M12 8.2c-2.6-2.8-7-1.8-7.4 3.2-.4 4.4 2.7 9.1 5.9 9.1 1 0 1.2-.5 1.5-.5s.5.5 1.5.5c3.2 0 6.3-4.7 5.9-9.1-.4-5-4.8-6-7.4-3.2Z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M12 8.2c-2.6-2.8-7-1.8-7.4 3.2-.4 4.4 2.7 9.1 5.9 9.1 1 0 1.2-.5 1.5-.5s.5.5 1.5.5c3.2 0 6.3-4.7 5.9-9.1-.4-5-4.8-6-7.4-3.2Z"/><path d="M12 8C12 5.2 13.8 3.5 16 3"/><path d="M12 7.5c-1.8-2-4.2-2.2-5-1.5" fill="currentColor" fill-opacity=".35"/>',
+    dinner:'<path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z"/><path d="M2.5 12h19"/><path d="M8 8.5V6M12 7.5V4.5M16 8.5V6"/><path d="M8 20.5h8"/>',
+    supper:'<path d="M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3Z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3Z"/><path d="M16.5 4v3.5M14.8 5.8h3.5M20 9.5v2M19 10.5h2"/>',
+    other:'<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity=".22" stroke="none"/><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>'
   };
   function mealSymbol(type){
     return '<span class="nd-meal-symbol" data-meal-kind="'+esc(type)+'" aria-hidden="true">'+
-      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+
       (MEAL_SYMBOLS[type]||MEAL_SYMBOLS.other)+'</svg></span>';
   }
   // External totals are per record. They are never converted to a portion or per-100g value.

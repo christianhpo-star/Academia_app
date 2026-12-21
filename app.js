@@ -1100,7 +1100,7 @@
       '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
       (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
-      '</span></span><span class="home-task-chevron" aria-hidden="true">›</span></button>';
+      '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
   }
   function renderHomeWeight(compact=false){
     const latest=PLANNER.latestWeight(state,today());
@@ -1109,7 +1109,7 @@
     const sub=observed?fmt(latest.weight)+' kg'+(synced?' · Health Connect':compact?'':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
     return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
       '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
-      (compact?'':'<span class="home-task-chevron" aria-hidden="true">›</span>')+'</button>';
+      (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
   function renderHome() {
     const next=getNext(),plan=next.id?planFor(next.id):null,display=nextDisplay(next);
@@ -1118,7 +1118,7 @@
     const block=ui.draft?planFor(ui.draft.planId):null;
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
       <section class="home-task-section" aria-labelledby="home-daily-records">
-        <h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2>
+        <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
         ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
@@ -1880,7 +1880,7 @@
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
-        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span aria-hidden="true">›</span></button></section>
+        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button></section>
       ${adjustmentControls()}
       <div class="plans-tools-grid" aria-label="Ferramentas de treino">
         ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
@@ -3125,7 +3125,7 @@
         ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
       </div>
       <details class="history-calendar-fold" ${ui.historyCalendarOpen?'open':''}>
-        <summary>Calendário de treinos <span aria-hidden="true">⌄</span></summary>
+        <summary>Calendário de treinos</summary>
         <div class="history-calendar-content">${calendar}</div>
       </details>
       ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
@@ -3176,7 +3176,7 @@
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
       </section>`:''}
-      <button type="button" class="button-inline history-data-link" data-action="history-data">Backup e exportação <span aria-hidden="true">›</span></button>`;
+      <button type="button" class="button-inline history-data-link btn-with-icon" data-action="history-data">${fi('database','fi-sm')}<span>Backup e exportação</span></button>`;
   }
   function renderEditor() {
     const edit=ui.editor;
@@ -3244,9 +3244,9 @@
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
       ${settingsFold('health','Conexões de saúde',`${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}<details class="hc-subfold"><summary>${fi('upload','fi-sm')}<span>Importar histórico JSON (legado)</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`,false,'heartPulse','green')}
-      ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">O histórico fica somente neste navegador. Ao trocar de celular, limpar os dados do site ou usar navegação privada, ele pode se perder. Exporte um backup periodicamente.</p>
-      <button class="primary full mt-12 btn-with-icon" data-action="export-ai">${fi('download','fi-sm')}<span>Exportar todos os dados para IA (JSON)</span></button><p class="small muted">Inclui musculação, Muay Thai, histórico corporal, bioimpedância, passos diários, alimentação, rotina diária de saúde, metas e rascunhos. Arquivo gerado localmente, não enviado pela FORJA. Contém informações pessoais: compartilhe somente com uma IA confiável. Não é um arquivo de restauração.</p><div class="btnrow mt-12"><button class="secondary btn-with-icon" data-action="export-json">${fi('download','fi-sm')}<span>Baixar backup JSON</span></button><button class="secondary" data-action="export-csv">Exportar séries CSV</button><button class="secondary btn-with-icon" data-action="import-json">${fi('upload','fi-sm')}<span>Importar ou mesclar backup</span></button></div>
-        <p class="small muted mt-12">Ao importar, a FORJA mantém os registros existentes e acrescenta apenas sessões e exercícios ainda não encontrados. Em uma instalação vazia, carrega o backup completo. Rascunhos de musculação são incluídos; se já houver um treino em andamento neste aparelho, ele é mantido. Exporte seu histórico atual antes de qualquer migração.</p></section>`,true,'database','blue')}
+      ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
+      <button class="primary full mt-12 btn-with-icon" data-action="export-ai">${fi('download','fi-sm')}<span>Exportar tudo para IA (JSON)</span></button><p class="tiny muted mt-8">Arquivo local para análise em IA confiável. Não serve para restauração.</p><div class="btnrow mt-12"><button class="secondary btn-with-icon" data-action="export-json">${fi('download','fi-sm')}<span>Backup JSON</span></button><button class="secondary" data-action="export-csv">Séries CSV</button><button class="secondary btn-with-icon" data-action="import-json">${fi('upload','fi-sm')}<span>Importar backup</span></button></div>
+        <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>`,false,'database','blue')}
       ${window.ForjaEvidence?.renderLibrary()||''}
       ${settingsFold('about','Sobre as sugestões e segurança',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
@@ -3857,6 +3857,14 @@ if(action==='avail-preset'){
         ui.catalogLimit=12;render();return;
       }
       selectMuscleRegion(btn.dataset.muscle,btn,{reveal:event?.type==='click'&&event.detail>0});return;
+    }
+    if(action==='top-settings-health'){
+      if(loadFailure)return;
+      ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;
+      render();
+      const fold=[...document.querySelectorAll('.settings-fold')].find(el=>/Conexões de saúde/i.test(el.querySelector('summary')?.textContent||''));
+      if(fold){fold.open=true;fold.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+      return;
     }
     if(action==='muscle-open-catalog'){
       ui.tab='catalog';ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;

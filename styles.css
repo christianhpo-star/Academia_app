@@ -3330,9 +3330,59 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .hc-subfold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:8px 12px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
 .hc-subfold>summary::-webkit-details-marker{display:none}
 .hc-subfold>summary>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.hc-subfold>summary::after{content:'⌄';color:var(--lime);font-size:15px;flex:none;transition:transform 140ms ease}
-.hc-subfold[open]>summary::after{transform:rotate(180deg)}
-.hc-subfold-body{padding:0 12px 12px}
+.hc-subfold>summary::after{content:'+';color:var(--brand-light);font-size:20px;font-weight:500;line-height:1;flex:none;transition:opacity 140ms ease}
+.hc-subfold[open]>summary::after{content:'−'}
+.hc-subfold-body{padding:0 12px 12px;animation:forjaDisclosureIn 160ms ease}
+@keyframes forjaDisclosureIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.hc-subfold-body,.settings-fold-body{animation:none!important}}
+
+/* Unified wine '+' action badge (replaces red arrows) */
+.forja-plus-badge{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;border-radius:10px;background:var(--brand-tint);border:1px solid var(--brand-border);color:var(--text);font-size:20px;font-weight:600;line-height:1;flex:none;transition:background-color 140ms ease,border-color 140ms ease}
+button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* Home heading row with direct Saúde shortcut */
+.home-task-heading-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.home-task-heading-row .home-task-heading{margin:0}
+.home-health-shortcut{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(139,214,165,.35);background:rgba(33,60,43,.55);color:var(--lime);font-size:11.5px;font-weight:700;white-space:nowrap}
+
+/* Bold Phosphor-style Duotone food icon tiles */
+.nd-food-thumb{width:40px;height:40px;min-width:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:#2F2526;border:1px solid #4F3A3C;color:#F2C4C6}
+.nd-food-thumb[data-food-icon="yogurt"],.nd-food-thumb[data-food-icon="milk"]{background:#232C35;border-color:#3B4E61;color:#A8D2F8}
+.nd-food-thumb[data-food-icon="drink"]{background:#2B2435;border-color:#4B3E60;color:#CBB5F7}
+.nd-food-thumb[data-food-icon="whey"],.nd-food-thumb[data-food-icon="chicken"]{background:#342224;border-color:#69393E;color:#F6A1A5}
+.nd-food-thumb[data-food-icon="rice"],.nd-food-thumb[data-food-icon="oats"],.nd-food-thumb[data-food-icon="banana"]{background:#332C1E;border-color:#5E4F31;color:#F5D287}
+.nd-food-thumb[data-food-icon="beans"],.nd-food-thumb[data-food-icon="burger"]{background:#312621;border-color:#5C4438;color:#E8B392}
+.nd-food-thumb[data-food-icon="egg"]{background:#332D22;border-color:#5D5139;color:#F7DA94}
+.nd-food-thumb[data-food-icon="dessert"],.nd-food-thumb[data-food-icon="topping"]{background:#35222C;border-color:#663951;color:#F2A8CB}
+.nd-food-thumb[data-food-icon="fruit"]{background:#213227;border-color:#385B45;color:#9ADDA9}
+
+/* Mobile-safe wrapping & alignment fixes (320-430px) */
+.home-row-head>span,.hc-toggle-row>span,.plan-exercise-detail,.card-row>div{min-width:0}
+.home-row-head strong,.home-row-head small,.hc-subfold>summary>span{overflow-wrap:break-word}
+.home-nutrition-body #home-nutrition-info{display:grid!important;gap:2px}
+.home-nutrition-body b,.nutrition-screen .section-title,.bottom-nav .nav-link span,.plan-exercise-detail h3,.workout-exercise-title h3,.history-summary-main strong{overflow-wrap:break-word!important}
+.primary,.secondary,.ghost,.danger-button{text-wrap:balance}
+.workout-queue-label{color:var(--brand-light)!important;font-weight:750}
+.nd-simple .nd-meal-symbol{width:40px;height:40px;border-radius:12px}
+.home-meal-shortcuts .nd-meal-symbol{width:28px;height:28px;background:transparent!important;border:0!important}
+/* Unified '+' / '−' wine disclosure grammar across remaining accordions */
+.science-library>summary::after,.nd-nutrients>summary::after,.nd-simple .nd-more-options>summary::after,.nd-simple #nd-history>summary::after,.history-calendar-fold>summary::after{content:'+'!important;color:var(--brand-light)!important;font-size:20px!important;font-weight:500!important;line-height:1!important;transform:none!important;flex:none}
+.science-library[open]>summary::after,.nd-nutrients[open]>summary::after,.nd-simple .nd-more-options[open]>summary::after,.nd-simple #nd-history[open]>summary::after,.history-calendar-fold[open]>summary::after{content:'−'!important;transform:none!important}
+.nd-diary-heading .button-inline,.nd-simple .nd-head-action{color:var(--brand-light)!important}
+.settings-fold[open]>.settings-fold-body{animation:forjaDisclosureIn 160ms ease}
+.settings-fold{scroll-margin-top:80px}
+.plans-tools-grid>details:not([open])>summary{position:relative;padding-right:26px}
+.plans-tools-grid>details:not([open])>summary .fi-label{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.plans-tools-grid>details:not([open])>summary::after{content:'+';display:inline-flex;align-items:center;justify-content:center;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:6px;background:var(--brand-tint);border:1px solid var(--brand-border);color:var(--text);font-size:14px;font-weight:700;line-height:1}
+@media(max-width:355px){
+  .plans-tools-grid>details:not([open])>summary{padding-right:22px}
+  .plans-tools-grid>details:not([open])>summary::after{width:18px;height:18px;font-size:13px;right:0}
+  .plans-tools-grid>details>summary .fi-label{font-size:11px;gap:5px}
+  .plans-tools-grid>details>summary .fi-badge{width:22px;height:22px;border-radius:7px}
+  .plans-tools-grid>details>summary .fi{width:13px;height:13px}
+  .plans-tools-grid>details>summary small{padding-left:27px;font-size:10px}
+}
+.plans-tools-grid>details[open]>summary::after{content:'−';display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:var(--brand-tint);border:1px solid var(--brand-border);color:var(--text);font-size:15px;font-weight:700;line-height:1}
 .hc-perm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hc-perm-grid>button,.hc-perm-row>button{width:100%;min-height:44px;font-size:12px}
 .hc-perm-list{display:grid;gap:6px}
