@@ -34,11 +34,11 @@ function parse(raw){
 }
 function create({plugin,host,storage,exclusive,allowed,today,getState,render,confirmAction,saveFile,now=Date.now}){
   if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
-  let busy=false,epoch=0,version=0,snapshot=null,status='',grants=null,mealPage=0,workoutPage=0;
+  let busy=false,epoch=0,version=0,snapshot=null,dailyActive=null,status='',grants=null,mealPage=0,workoutPage=0;
   const live=()=>allowed()===true;
   const entries=()=>getState()?.nutrition?.entries||[];
   const current=(token,day)=>token===epoch&&live()&&today()===day;
-  function invalidate(){epoch++;version++;snapshot=null;status='';grants=null;mealPage=0;workoutPage=0;}
+  function invalidate(){epoch++;version++;snapshot=null;dailyActive=null;status='';grants=null;mealPage=0;workoutPage=0;}
   async function lease(work){return exclusive(async()=>{const raw=storage.get(KEY),archive=parse(raw);return work(archive,raw);});}
   function commit(next,raw){
     const text=JSON.stringify(next);parse(text);
@@ -292,24 +292,50 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
     return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
+  async function syncDailyCalories(token,day){
+    if(!grants?.exercise||!grants?.activeCalories)return;
+    const parts=String(day||'').split('-').map(Number);
+    if(parts.length!==3||parts.some(n=>!Number.isInteger(n)))return;
+    const startOfDay=new Date(parts[0],parts[1]-1,parts[2],0,0,0,0).getTime();
+    const endMs=Math.min(now(),startOfDay+86400000-1);
+    if(!Number.isFinite(startOfDay)||endMs<=startOfDay)return;
+    try{
+      const b=await plugin.read({kind:'activeCalories',origin:SAMSUNG,start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
+      if(!current(token,day)||b?.status!=='ok'||!Array.isArray(b.rows))return;
+      const seen=new Set();let total=0;
+      for(const r of b.rows){
+        const id=r?.recordId?String(r.recordId):`${r?.start}:${r?.end}:${r?.kcal}`;
+        if(seen.has(id))continue;seen.add(id);
+        const kcal=Number(r?.kcal);
+        if(Number.isFinite(kcal)&&kcal>0)total+=kcal;
+      }
+      dailyActive={day,totalKcal:Math.round(total*10)/10};
+    }catch(_){}
+  }
   function dailyEnergySummary(day){
-    if(!grants?.exercise||!grants?.activeCalories||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
+    if(!grants?.exercise||!grants?.activeCalories||root.document?.visibilityState==='hidden')return null;
     const seen=new Set(),items=[];
-    let total=0;
-    for(const x of snapshot.workouts||[]){
-      if(x?.local?.day!==day)continue;
-      const kcal=x.saved?.summary?.activeCaloriesKcal;
-      if(!Number.isFinite(kcal)||kcal<=0)continue;
-      const extKey=x.source?.origin&&x.source?.recordId?JSON.stringify([x.source.origin,x.source.recordId]):String(x.local.id);
-      if(seen.has(extKey))continue;
-      seen.add(extKey);
-      const isCardio=String(x.local.id||'').startsWith('cardio:');
-      const kindLabel=isCardio?'Cardio':x.local.kind==='martial_arts'?'Muay Thai':x.local.kind==='strength'?'Musculação':x.local.kind==='cardio'?'Cardio':'Atividade';
-      const mins=Number.isFinite(x.source?.end)&&Number.isFinite(x.source?.start)&&x.source.end>x.source.start?Math.round((x.source.end-x.source.start)/60000):null;
-      total+=kcal;
-      items.push({id:x.local.id,label:kindLabel,kcal,minutes:mins});
+    let workoutTotal=0;
+    if(snapshot?.day===day){
+      for(const x of snapshot.workouts||[]){
+        if(x?.local?.day!==day)continue;
+        const kcal=x.saved?.summary?.activeCaloriesKcal;
+        if(!Number.isFinite(kcal)||kcal<=0)continue;
+        const extKey=x.source?.origin&&x.source?.recordId?JSON.stringify([x.source.origin,x.source.recordId]):String(x.local.id);
+        if(seen.has(extKey))continue;
+        seen.add(extKey);
+        const isCardio=String(x.local.id||'').startsWith('cardio:');
+        const kindLabel=isCardio?'Cardio':x.local.kind==='martial_arts'?'Muay Thai':x.local.kind==='strength'?'Musculação':x.local.kind==='cardio'?'Cardio':'Atividade';
+        const mins=Number.isFinite(x.source?.end)&&Number.isFinite(x.source?.start)&&x.source.end>x.source.start?Math.round((x.source.end-x.source.start)/60000):null;
+        workoutTotal+=kcal;
+        items.push({id:x.local.id,label:kindLabel,kcal,minutes:mins});
+      }
     }
-    return items.length?{day,totalKcal:Math.round(total*10)/10,items}:null;
+    const activeTotal=dailyActive?.day===day&&Number.isFinite(dailyActive.totalKcal)?dailyActive.totalKcal:0;
+    const total=Math.max(workoutTotal,activeTotal);
+    const rest=Math.round((total-workoutTotal)*10)/10;
+    if(rest>0.5)items.push({id:'daily-active',label:'Atividade diária (Samsung Health)',kcal:rest,minutes:null});
+    return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items}:null;
   }
   function renderDailyEnergy(day){
     const summary=dailyEnergySummary(day);
@@ -318,7 +344,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Samsung Health</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}return r;}finally{busy=false;}},isBusy:()=>busy});
+  return Object.freeze({diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}if(current(t,d))await syncDailyCalories(t,d);return r;}finally{busy=false;}},isBusy:()=>busy});
 }
 root.ForjaHealthEnrichmentUI={create,KEY};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaHealthEnrichmentUI;

@@ -103,3 +103,17 @@ test('multi-match UI selects by version and indices without exposing IDs',async(
   await settle();const p=f.c.diaryProjection(f.state.nutrition.entries);
   assert.equal(p.external.length,1);assert.equal(p.localEntries.length,0);assert.equal(f.state.nutrition.entries.length,2);
 });
+test('dailyEnergySummary reads and deduplicates daily activeCalories even without linked workouts today',async()=>{
+  const map=new Map(),state={nutrition:{entries:[]}};
+  const plugin={status:async()=>({status:'available',exercise:true,nutrition:true,activeCalories:true}),read:async opt=>{
+    if(opt.kind==='nutrition')return {status:'ok',items:[],readAt:T,windowStart:T-D,windowEnd:T};
+    if(opt.kind==='activeCalories')return {status:'ok',kind:'activeCalories',rows:[{origin,recordId:'ac1',start:T-2*M,end:T-M,kcal:180},{origin,recordId:'ac1',start:T-2*M,end:T-M,kcal:180},{origin,recordId:'ac2',start:T-M,end:T,kcal:125.4}]};
+    return {status:'ok',rows:[]};
+  },connect:async()=>{throw Error('not requested')}};
+  const c=U.create({plugin,host:{getEnrichmentContext:async()=>({ok:true,items:[],locals:[],review:R.empty()})},storage:{get:k=>map.get(k)??null,set:(k,v)=>map.set(k,v)},exclusive:fn=>fn(),allowed:()=>true,today:()=>'2026-12-20',getState:()=>state,render(){},confirmAction:()=>true,now:()=>T});
+  await c.syncFromParent();
+  const s=c.dailyEnergySummary('2026-12-20');
+  assert.equal(s.totalKcal,305.4);
+  assert.equal(s.items.length,1);
+  assert.match(s.items[0].label,/Atividade diária/);
+});
