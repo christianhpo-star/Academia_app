@@ -132,7 +132,7 @@
       const s=privateSnapshot();
       const autoOn=isAutoSyncEnabled();
       const autoRow=unified?`<div class="hc-toggle-row"><span class="fi-label"><span>Sincronização automática</span></span>${button('autosync-toggle',autoOn?'Desativar':'Ativar',`aria-pressed="${autoOn}"`,false)}</div>`:'';
-      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span>${ic('shield','fi-sm')}Permissões, backup e recuperação</span></summary><div class="hc-subfold-body">`+
+      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span class="hc-subfold-title">${ic('shield','fi-sm')}<span>Permissões, backup e recuperação</span></span></summary><div class="hc-subfold-body">`+
         autoRow+
         `<div class="hc-toggle-row"><span class="fi-label"><span>Sessões de treino</span></span>${button('connect','Verificar permissão','',false)}</div>`+
         `${reportMarkup()}`+

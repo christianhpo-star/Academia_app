@@ -77,7 +77,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='Desvincular').click()
         page.wait_for_function('fixture.archive().review.links.length===0')
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
-        tools = page.locator('details:has(> summary:text-is("Permissões, backup e recuperação"))')
+        tools = page.locator('details:has(> summary:has-text("Permissões, backup e recuperação"))')
         if tools.count() and not tools.evaluate('el=>el.open'):
             tools.locator(':scope > summary').click()
         page.locator('summary',has_text='Cópia de sessões').click()
@@ -86,7 +86,7 @@ with sync_playwright() as p:
         assert page.evaluate('fixture.untouched()')
         page.evaluate('fixture.deny()')
         assert page.locator('[data-hc3-private]').count()==0
-        page.get_by_role('button',name='Ver sessões salvas').click()
+        page.locator('[data-cp4-action="hc3-review"]').click()
         page.get_by_text('Permissão de treinos não concedida.',exact=True).first.wait_for()
         assert page.locator('[data-hc3-private]').count()==0
         assert not errors, errors
