@@ -103,3 +103,12 @@ test('returning while automatic sync is paused does not start any reads',async()
     assert.equal(f.calls.length,0);
   }finally{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
 });
+
+test('cold start syncs without pageshow and does not repeat an existing sync',async()=>{
+  const f=fixture();
+  await f.ui.syncOnLaunch();
+  assert.equal(f.calls.length,3);
+  await f.ui.syncOnLaunch();
+  await f.ui.autoSync();
+  assert.equal(f.calls.length,3);
+});

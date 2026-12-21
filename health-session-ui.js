@@ -275,6 +275,13 @@
       enrichment?.invalidate();clear();void run('restore',async t=>{let payload;try{payload=JSON.parse(await file.text());}catch(_){return {ok:false,status:'invalid_backup'};}
         if(t!==epoch||!live())return {ok:false,status:'interrupted'};const r=await host.restoreHealth(payload,true);if(r.ok&&t===epoch&&live())await refresh(t);return r;});return true;
     }
+    // Cold WebView launches may miss pageshow. Run once after the screen is
+    // mounted. A completed sync already covers startup, even with no records.
+    function syncOnLaunch(){
+      if(syncReport?.day===today()||busy||!live()||!isAutoSyncEnabled())return;
+      lastAutoSyncAt=0;
+      return autoSync();
+    }
     async function autoSync(force=false){
       if(!unified||busy||!live())return {ok:false,status:'skipped'};
       if(!force&&!isAutoSyncEnabled())return {ok:false,status:'disabled'};
@@ -285,7 +292,7 @@
       return run('sync',async t=>{await syncAll(t);return null;});
     }
     const isStepsAutoConnected=()=>{try{const st=steps?.getStatus?.();return st==='ok'||st==='empty'||st==='synced';}catch(_){return false;}};
-    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync});
+    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
   }
   let instance;
   function install(options){
@@ -305,6 +312,7 @@
           storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v)},exclusive})||null;
       } catch (_) { enrichment=null; }
       instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
+      root.setTimeout(()=>{if(root.document?.visibilityState==='visible')void instance.syncOnLaunch();},1200);
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
       root.addEventListener('focus',()=>{if(root.document.visibilityState==='visible')void instance.autoSync();});
       root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();else void instance.autoSync();});
