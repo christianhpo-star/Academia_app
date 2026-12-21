@@ -1,4 +1,4 @@
-/* H1A: Health Connect elapsed time by local civil week; no device/storage IO. */
+/* H1A: Health Connect elapsed time by the last seven local dates; no device/storage IO. */
 (function(root){
  'use strict';
  const H=root.ForjaHealthSessions||(typeof require==='function'?require('./health-sessions.js'):null);
@@ -15,11 +15,11 @@
  const result=(status,extra={})=>({status,elapsedMs:null,days:[],byKind:null,coverage:'unknown',source:'health-connect',semantics:'elapsed_recorded_not_active',...extra});
  function weekWindow(anchorDay,now){
   if(!day(anchorDay)||!instant(now)||anchorDay>dateLabel(new Date(now)))return null;
-  const weekday=new Date(anchorDay+'T12:00:00Z').getUTCDay();
-  const monday=civilAdd(anchorDay,-((weekday+6)%7));
-  const dates=Array.from({length:8},(_,i)=>civilAdd(monday,i)),bounds=dates.map(boundary);
+  // Include the anchor and six preceding civil dates, even across DST.
+  const first=civilAdd(anchorDay,-6);
+  const dates=Array.from({length:8},(_,i)=>civilAdd(first,i)),bounds=dates.map(boundary);
   if(bounds.some(t=>!instant(t))||bounds.some((t,i)=>i&&t<=bounds[i-1]))return null;
-  return {fromDay:monday,toDay:dates[6],start:bounds[0],end:Math.min(now,bounds[7]),weekEnd:bounds[7],timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,days:dates.slice(0,7).map((d,i)=>({day:d,start:bounds[i],end:bounds[i+1]}))};
+  return {fromDay:first,toDay:dates[6],start:bounds[0],end:Math.min(now,bounds[7]),weekEnd:bounds[7],timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,days:dates.slice(0,7).map((d,i)=>({day:d,start:bounds[i],end:bounds[i+1]}))};
  }
  const category=k=>['strength','martial_arts'].includes(k)?k:['running','walking','cycling','swimming','cardio'].includes(k)?'cardio':'other';
  const emptyKinds=()=>Object.fromEntries(kinds.map(k=>[k,0]));

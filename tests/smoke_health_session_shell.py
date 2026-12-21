@@ -114,10 +114,10 @@ def run(root, diagnostic=False):
                     raw=page.evaluate("localStorage.getItem('forja_hc3_sessions_v1')");assert raw
                     assert len(json.loads(raw)['items'])==1
                     page.locator('#nav [data-tab="home"]').click()
-                    page.get_by_role('heading',name='Tempo de treino na semana').wait_for()
+                    page.get_by_role('heading',name='Treinos · últimos 7 dias').wait_for()
                     assert page.get_by_text('1 h 0 min',exact=True).is_visible()
                     page.locator('#nav [data-tab="progress"]').click();page.locator('[data-action="evo-view"][data-view="training"]').click()
-                    card=page.get_by_role('region',name='Tempo de treino na semana');card.wait_for()
+                    card=page.get_by_role('region',name='Treinos · últimos 7 dias');card.wait_for()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     if captures: card.screenshot(path=str(Path(captures)/f'weekly-{width}.png'))
                     page.locator('.top-settings').click()
