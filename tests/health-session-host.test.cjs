@@ -287,3 +287,28 @@ test('attached cardio is addressed separately and cannot consume the strength li
  }
  assert.equal(f.archive().review.links.length,2);assert.equal(JSON.stringify(f.getState()),before);untouched(f);
 });
+
+test('near Samsung workout links once to strength, leaves sets alone and respects undo',async()=>{
+  const f=fixture();
+  f.getState().sessions[1].timestamp=new Date(NOW-55*MIN).toISOString();
+  const before=JSON.stringify(f.getState());
+  f.batch.events=[event({kind:'other',sourceType:'58'})];await f.host.sync(true);
+  assert.equal((await f.host.linkNearby(ANCHOR)).count,1);
+  assert.equal((await f.host.linkNearby(ANCHOR)).count,0);
+  assert.equal(f.archive().review.links[0].localId,'workout:target');
+  const [u]=(await f.host.getPending(ANCHOR)).undo;
+  assert.ok((await f.host.applyReview(ANCHOR,{...u,confirmed:true,skipRelink:true})).ok);
+  assert.equal((await f.host.linkNearby(ANCHOR)).count,0);
+  assert.equal(JSON.stringify(f.getState()),before);
+});
+test('distant, missing, competing and revoked observations cannot auto-link',async()=>{
+  for(const mode of ['distant','missing','duplicate','denied']){
+    const f=fixture();
+    if(mode!=='missing')f.getState().sessions[1].timestamp=new Date(NOW-(mode==='distant'?44:59)*MIN).toISOString();
+    if(mode==='duplicate')f.getState().sessions.push({...f.getState().sessions[1],id:'duplicate'});
+    await f.host.sync(true);
+    if(mode==='denied')f.deny();
+    await f.host.linkNearby(ANCHOR);
+    assert.equal(f.archive().review.links.length,0);
+  }
+});

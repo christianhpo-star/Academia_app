@@ -81,7 +81,8 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
 
     // Only the local-day aggregate can be read without a linked workout.
     private boolean needsExercise(String kind, PluginCall call) {
-        return !kind.equals("nutrition") && !(kind.equals("activeCalories") &&
+        return !kind.equals("nutrition") && !((kind.equals("activeCalories") ||
+            (kind.equals("totalCalories") && call.getBoolean("aggregateDay",false))) &&
             call.getString("sessionKey","").matches("daily:[0-9]{4}-[0-9]{2}-[0-9]{2}"));
     }
     private static final String[] OPTIONAL={"steps","exercise","weight","bodyFat","basal","sleep"};
@@ -168,7 +169,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         void begin(){
             handler.postDelayed(timeout,15000);
             try{manager=getContext().getSystemService(HealthConnectManager.class);if(manager==null){finish("unavailable");return;}
-                if(kind.equals("activeCalories")&&!needsExercise(kind,call))dailyTotal();
+                if(!kind.equals("nutrition")&&!needsExercise(kind,call))dailyTotal();
                 else page(Hc5PagePolicy.END);
             }
             catch(RuntimeException ex){finish("error");}
@@ -178,7 +179,9 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         private Double dailyKcal;
         void dailyTotal(){
             if(!active())return;
-            var metric=ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL;
+            // Total energy already includes resting and exercise energy.
+            var metric=kind.equals("totalCalories")?TotalCaloriesBurnedRecord.ENERGY_TOTAL:
+                ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL;
             var range=new TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build();
             var request=new AggregateRecordsRequest.Builder<Energy>(range).addAggregationType(metric).build();
             manager.aggregate(request,getContext().getMainExecutor(),

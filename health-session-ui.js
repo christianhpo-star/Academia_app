@@ -71,9 +71,9 @@
         (row?.activities?.[0]?.name?' · '+String(row.activities[0].name).slice(0,50):''):namespace==='workout'&&row?.planId?`Treino ${row.planId}`:kinds[c.kind]||'Treino';
       const saved=row?.timestamp?new Date(row.timestamp):null;
       const time=saved&&Number.isFinite(saved.getTime())?' · salvo às '+saved.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-      return `${title} · ${c.day.split('-').reverse().join('/')}${time} · opção ${i+1}`;
+      return `${title} · ${c.day.split('-').reverse().join('/')}${time}${Number.isFinite(c.nearMinutes)?' · '+c.nearMinutes+' min do fim':' · opção '+(i+1)}`;
     }
-    const reasonLabels={same_day:'Mesma data e modalidade. Confira antes de vincular.',confirm_muay:'Atividade de artes marciais do Samsung. Confirme para vincular à sua aula de Muay Thai.',source_window_unconfirmed:'Fuso de origem não confirmado. Revise antes de vincular.',review_overlap:'Outra modalidade registrada no mesmo período.',review_external_overlap:'Sessões sobrepostas na origem.',review_match:'Escolha qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
+    const reasonLabels={confirm_strength:'Treino genérico do Samsung. Confira horário e ficha de musculação.',same_day:'Mesma data e modalidade. Confira antes de vincular.',confirm_muay:'Atividade de artes marciais do Samsung. Confirme para vincular à sua aula de Muay Thai.',source_window_unconfirmed:'Fuso de origem não confirmado. Revise antes de vincular.',review_overlap:'Outra modalidade registrada no mesmo período.',review_external_overlap:'Sessões sobrepostas na origem.',review_match:'Escolha qual treino corresponde a esta sessão.',review_link:'O vínculo anterior precisa ser conferido.',suggest_link:'Correspondência de horário e modalidade encontrada.'};
     function observationLabel(d){
       if(!Number.isFinite(d.start)||!Number.isFinite(d.end))return 'Data e duração não disponíveis';
       const format=(t,offset)=>{
@@ -191,6 +191,10 @@
       try{r=await host.sync(true);}catch(_){r={ok:false,status:'error'};}
       if(!current())return;
       results.sessions=r?.ok===true?'observed':Object.hasOwn(outcomes,r?.status)?r.status:'error';
+      if(r?.ok===true&&host.linkNearby){
+        try{await host.linkNearby(day);}catch(_){ /* Keep unmatched sessions available for review. */ }
+        if(!current())return;
+      }
       // A partial read never replaces the archive; attempt to show saved pending items.
       if(r?.ok===true||r?.status==='partial'){
         try{await refresh(token);}catch(_){clear();}
@@ -257,15 +261,17 @@
         if(!rows.length){notify('Selecione pelo menos um vínculo.');return true;}
         if(!confirmAction(`Vincular ${rows.length} pares revisados? As outras sessões continuam pendentes.`))return true;
         const commands=rows.map(d=>({key:d.key,token:d.token,localId:d.candidates[0].id}));
-        enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applySuggested(today(),commands,true);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Correspondências vinculadas.');}return r;});return true;
+        enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applySuggested(today(),commands,true);if(r.ok&&t===epoch&&live()){await refresh(t,false);if(t===epoch&&live())await enrichment?.syncFromParent?.();notify('Correspondências vinculadas.');}return r;});return true;
       }
       const i=Number(btn.dataset.hc3Choice),index=Number(btn.dataset.hc3Index??0),d=action==='undo'?s.undo[i]:s.decisions[index];
       if(!d||!['link','ignore','undo'].includes(action))return true;
       if(action==='link'&&!d.candidates[i]||action==='ignore'&&!d.canIgnore)return true;
       const cmd={key:d.key,token:d.token,action:action==='undo'?d.action:action,localId:action==='link'?d.candidates[i].id:undefined,confirmed:true};
+      if(cmd.action==='unlink')cmd.skipRelink=true;
       if(action==='link'&&d.reason==='confirm_muay')cmd.confirmMuay=true;
-      if(!confirmAction(action==='link'?(cmd.confirmMuay?'Confirmar que esta atividade do Samsung foi de Muay Thai? ':'Vincular esta sessão? ')+observationLabel(d)+' → '+candidateLabel(d.candidates[i],i):action==='ignore'?'Ignorar esta observação? Você pode reconsiderá-la.':'Desfazer esta decisão de conciliação?'))return true;
-      enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,true);notify('Revisão atualizada.');}return r;});return true;
+      if(action==='link'&&d.reason==='confirm_strength')cmd.confirmStrength=true;
+      if(!confirmAction(action==='link'?(cmd.confirmMuay?'Confirmar que esta atividade do Samsung foi de Muay Thai? ':'Vincular como '+(cmd.confirmStrength?'musculação':d.kind==='martial_arts'?'Muay Thai':kinds[d.kind]||'treino')+'? ')+observationLabel(d)+' → '+candidateLabel(d.candidates[i],i):action==='ignore'?'Ignorar esta observação? Você pode reconsiderá-la.':cmd.skipRelink?'Desvincular e pausar novas sugestões para esta sessão? Use Reconsiderar para reativar.':'Desfazer esta decisão de conciliação?'))return true;
+      enrichment?.invalidate();clear(false);void run(action,async t=>{const r=await host.applyReview(today(),cmd);if(r.ok&&t===epoch&&live()){await refresh(t,false);if(t===epoch&&live())await enrichment?.syncFromParent?.();notify('Revisão atualizada.');}return r;});return true;
     }
     function handleFile(input){
       if(input.hasAttribute?.('data-hc5-file'))return !busy&&enrichment?.handleFile(input);
@@ -291,8 +297,17 @@
       clear(false);
       return run('sync',async t=>{await syncAll(t);return null;});
     }
+    // Reuse the existing versioned, confirmed link operation from the Home drawer.
+    function watchLink(key){
+      const s=privateSnapshot(),index=s?.decisions.findIndex(d=>d.key===key)??-1;
+      if(index<0)return '';
+      const d=s.decisions[index],c=d.candidates[0];
+      if(!c||(!Number.isFinite(c.nearMinutes)&&d.candidates.length>1))return '';
+      const type=c.kind==='strength'?'Musculação':c.kind==='cardio'?'Cardio':'Muay Thai';
+      return button('link',type+' · '+candidateLabel(c,0),'data-hc3-version="'+version+'" data-hc3-index="'+index+'" data-hc3-choice="0"');
+    }
     const isStepsAutoConnected=()=>{try{const st=steps?.getStatus?.();return st==='ok'||st==='empty'||st==='synced';}catch(_){return false;}};
-    return Object.freeze({renderTrainingTotals:day=>enrichment?.renderTrainingTotals?.(day)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
+    return Object.freeze({renderTrainingTotals:day=>enrichment?.renderTrainingTotals?.(day,watchLink)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
   }
   let instance;
   function install(options){

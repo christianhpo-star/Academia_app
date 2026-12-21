@@ -146,11 +146,31 @@
         const candidates = (manual||linkActions.includes(d.action)) && sourceWindowCovered && !overlap
           ? d.candidateIds.map(id=>locals.get(id)).filter(b=>b && (manual?H.manualPair(a,b):b.kind===a.kind&&!['other','unknown'].includes(a.kind)) && (!d.linkedLocalId || d.linkedLocalId===b.id) && (!claimed.has(b.id)||claimed.get(b.id)===d.key))
               .map(b=>({id:b.id,kind:b.kind,day:b.day})) : [];
+        // Save time is a hint only. Never invent start/end times for local entries.
+        // Generic Samsung workouts are strength suggestions, not ordinary Muay pairs.
+        if(a.kind==='other'&&a.sourceType==='58'&&!d.linkedLocalId){
+          for(let i=candidates.length-1;i>=0;i--)if(candidates[i].kind!=='strength')candidates.splice(i,1);
+        }
+        const delta=c=>{
+          const prefix=c.id.indexOf(':');
+          const records=c.id.startsWith('muay:')?state.muay?.sessions:state.sessions;
+          const saved=Date.parse(records?.find(x=>String(x.id)===c.id.slice(prefix+1))?.timestamp);
+          return Number.isFinite(saved)?Math.abs(saved-a.end):Infinity;
+        };
+        candidates.sort((x,y)=>delta(x)-delta(y));
+        const nearest=candidates.length&&delta(candidates[0])<=30*60000&&
+          (candidates.length===1||delta(candidates[1])-delta(candidates[0])>=5*60000);
+        if(nearest)candidates[0].nearMinutes=Math.round(delta(candidates[0])/60000);
+        // Only today's unique, typed close-out can be linked by the sync policy.
+        const autoEligible=!!(candidates.length===1&&!d.linkedLocalId&&
+          candidates[0].day===anchorDay&&delta(candidates[0])<=15*60000&&
+          (a.kind===candidates[0].kind||a.kind==='other'&&a.sourceType==='58'&&candidates[0].kind==='strength')&&
+          ![...items.values()].some(b=>b.status==='live'&&key(b)!==d.key&&!ignored.has(key(b))&&a.start<b.end&&b.start<a.end));
         // Expose only the display fields needed to identify this observation, under
         // the same foreground permission checks; never put source identifiers in DOM.
-        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,candidates,canIgnore:!d.linkedLocalId,
+        decisions.push({key:d.key,token:d.token,kind:a.kind,action:d.action,autoEligible,candidates,canIgnore:!d.linkedLocalId,
           start:a.start,end:a.end,startOffset:a.startOffset,endOffset:a.endOffset,
-          reason:!sourceWindowCovered?'source_window_unconfirmed':manual&&candidates.length?(a.kind==='other'?'confirm_muay':'same_day'):d.action,
+          reason:!sourceWindowCovered?'source_window_unconfirmed':manual&&candidates.length?(a.kind==='other'?(candidates[0].kind==='strength'?'confirm_strength':'confirm_muay'):'same_day'):d.action,
           bulkEligible:['suggest_link','review_match'].includes(d.action)&&d.candidateIds.length===1&&candidates.length===1&&
             result.review.decisions.filter(other=>other.candidateIds.includes(d.candidateIds[0])).length===1});
       }
@@ -205,6 +225,30 @@
         if (!result?.ok) return fail(fault?'recovery_required':'review_failed');
         const after = await connection.checkPermission();
         return after.ok ? {ok:true,status:'reviewed'} : after;
+      });
+    }
+    // No caller-supplied pair. Recompute under the foreground lock and never
+    // take an existing link, a disputed observation or an ambiguous candidate.
+    function linkNearby(anchorDay){
+      return run(async()=>{
+        const permission=await connection.checkPermission();
+        if(!permission.ok)return permission;
+        let count=0;
+        for(;;){
+          const p=project(anchorDay);
+          if(!p.ok)return p;
+          const d=p.decisions.find(x=>x.autoEligible&&p.decisions.filter(other=>
+            other.candidates.some(c=>c.id===x.candidates[0].id)).length===1);
+          if(!d)return {ok:true,count};
+          const result=await transaction(()=>runtime.applyReview(p.state,p.window,{
+            key:d.key,token:d.token,localId:d.candidates[0].id,action:'link',
+            confirmed:true,confirmStrength:d.reason==='confirm_strength'
+          }));
+          if(!result?.ok)return fail('review_failed');
+          count++;
+          const after=await connection.checkPermission();
+          if(!after.ok)return after;
+        }
       });
     }
     // Confirm mutually unique candidates as one atomic review, only after explicit
@@ -330,7 +374,7 @@
       });
     }
     return Object.freeze({checkPermission:()=>run(()=>connection.checkPermission()), connect:c=>run(()=>connection.connect(c)),
-      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, getEnrichmentContext, applyReview, applySuggested, exportHealth, restoreHealth,
+      sync:c=>run(()=>connection.sync(c)), getWeekly:day=>run(()=>connection.getWeekly(day)), getPending, getEnrichmentContext, linkNearby, applyReview, applySuggested, exportHealth, restoreHealth,
       inspectRecovery,exportRecovery,resumeRecovery,invalidate});
   }
   // Production shell will install once per boot and inject the same host into

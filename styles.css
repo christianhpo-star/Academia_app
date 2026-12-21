@@ -3413,3 +3413,12 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
 .watch-totals{list-style:none;margin:6px 0;padding:0}
 .watch-totals li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .watch-totals strong{white-space:nowrap;margin-left:auto}
+
+.watch-summary{padding:0 12px}
+.watch-summary>summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:13px;flex-wrap:wrap}
+.watch-summary>summary span{margin-left:auto}
+.watch-summary>summary::after{content:'+';color:var(--red);font-size:18px}
+.watch-summary[open]>summary::after{content:'−'}
+.watch-summary[open]{padding-bottom:12px}
+.watch-summary li button{flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.watch-summary[open] ul{animation:hc-reveal .16s ease-out}}

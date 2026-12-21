@@ -65,11 +65,16 @@
     const label=d.toISOString().slice(0,10);return day(label)?label:null;
   }
   // A civil day alone is not evidence of a time collision. A generic Samsung
-  // record is only eligible for an individually confirmed Muay Thai pairing.
+  // workout (Health Connect type 58) can be confirmed as strength. Preserve
+  // earlier manual martial arts links, including records with no subtype.
+  function samsungStrength(a,b){
+    return a.origin==='com.sec.android.app.shealth'&&a.kind==='other'&&a.sourceType==='58'&&
+      b.kind==='strength'&&b.id.startsWith('workout:');
+  }
   function manualPair(a,b){
     if(b.start!==null||b.end!==null||sourceDay(a.start,a.startOffset)!==b.day||
        sourceDay(a.end-1,a.endOffset)!==b.day)return false;
-    return compatible(a,b)||(a.origin==='com.sec.android.app.shealth'&&a.kind==='other'&&
+    return compatible(a,b)||samsungStrength(a,b)||(a.origin==='com.sec.android.app.shealth'&&a.kind==='other'&&
       b.kind==='martial_arts'&&b.id.startsWith('muay:'));
   }
   function potential(a,b){

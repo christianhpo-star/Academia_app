@@ -110,7 +110,8 @@ public class ForjaHealthSessionsPlugin extends Plugin {
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WEIGHTLIFTING) {
             return "strength";
         }
-        if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_MARTIAL_ARTS) {
+        if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_MARTIAL_ARTS
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_BOXING) {
             return "martial_arts";
         }
         if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING

@@ -161,3 +161,28 @@ test('watch total is separate from active energy and never assigned to an ambigu
   await c.syncFromParent();
   assert.equal(c.renderTrainingTotals(local.date),'');
 });
+
+test('daily total includes activity once, watch disclosure starts closed',async()=>{
+  const plugin={status:async()=>({status:'available',exercise:true,totalCalories:true,activeCalories:true}),
+    read:async opt=>opt.aggregateDay?{status:'ok',totalKcal:2100}:opt.kind==='activeCalories'?{status:'ok',totalKcal:300}:
+      {status:'ok',origin,rows:[{origin,start:event.start,end:event.end,kcal:432}]}};
+  const {c}=fixture({plugin});
+  await c.syncFromParent();
+  const summary=c.dailyEnergySummary(local.date);
+  assert.equal(summary.totalKcal,2100);
+  assert.equal(summary.fullDay,true);
+  assert.match(c.renderTrainingTotals(local.date),/^<details [^>]*><summary>.*60 min/);
+  assert.doesNotMatch(c.renderTrainingTotals(local.date),/<details[^>]* open/);
+  assert.match(c.historyMetrics(locals[0].id,local.date),/432 kcal/);
+});
+
+test('linked workout exposes elapsed time, watch energy and sampled heart rate together',async()=>{
+  const plugin={status:async()=>({status:'available',exercise:true,totalCalories:true,heartRate:true}),
+    read:async opt=>opt.aggregateDay?{status:'ok',totalKcal:1900}:opt.kind==='heartRate'?
+      {...opt,status:'ok',rows:[{origin,recordId:'pulse',time:event.start+M,bpm:124},{origin,recordId:'pulse',time:event.start+2*M,bpm:142}]}:
+      {status:'ok',origin,rows:[{origin,start:event.start,end:event.end,kcal:401}]}};
+  const {c}=fixture({plugin});
+  await c.syncFromParent();
+  const html=c.historyMetrics(locals[0].id,local.date);
+  for(const label of ['60 min','401 kcal','133 bpm','142 bpm'])assert.ok(html.includes(label),label);
+});

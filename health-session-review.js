@@ -28,7 +28,7 @@
     const missingLinks=checked.missingLinks.map(d=>({...d,token:JSON.stringify([linkMap.get(d.key),sourceSnapshot(sources.get(d.key))])}));
     return {decisions,missingLinks,ignored:state.ignored.map(x=>({key:key(x),token:JSON.stringify(x)}))};
   }
-  // The caller must obtain explicit confirmation. Recheck the current review
+  // Caller checks individual consent or the authorized proximity policy. Recheck the current review
   // before any proposed change; never modify either original session archive.
   function change(items,locals,state=empty(),command){
     const r=review(items,locals,state);
@@ -43,7 +43,7 @@
       next={links:state.links.slice(),ignored:state.ignored.filter(x=>key(x)!==command.key)};
     }else if(command.action==='unlink'){
       if(!old||!(d||m)||(d||m).token!==command.token)return error('stale_review');
-      next={links:state.links.filter(x=>key(x)!==command.key),ignored:state.ignored.slice()};
+      next={links:state.links.filter(x=>key(x)!==command.key),ignored:command.skipRelink&&a?[...state.ignored,{origin:a.origin,recordId:a.recordId}]:state.ignored.slice()};
     }else{
       if(!d||!a||d.token!==command.token)return error('stale_review');
       if(command.action==='ignore'){
@@ -52,7 +52,7 @@
       }else if(command.action==='link'){
         const b=locals.find(x=>x.id===command.localId);
         const ignored=new Set(state.ignored.map(key));
-        const manual=b&&H.manualPair(a,b)&&(compatible(a,b)||command.confirmMuay===true);
+        const manual=b&&H.manualPair(a,b)&&(compatible(a,b)||(b.kind==='martial_arts'&&command.confirmMuay===true)||(b.kind==='strength'&&command.confirmStrength===true));
         const eligible=d.action==='review_overlap'?manual:
           ['suggest_link','review_match','review_link'].includes(d.action)&&b&&(compatible(a,b)||manual);
         if(!eligible||!d.candidateIds.includes(b.id)||(old&&old.localId!==b.id)||state.links.some(l=>l.localId===b.id&&key(l)!==command.key)||(items||[]).some(x=>x.status==='live'&&key(x)!==command.key&&!ignored.has(key(x))&&overlaps(a,x)))return error('link_conflict');

@@ -1055,11 +1055,11 @@
     const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
     const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
     const stepsText=current?fmt(current.steps)+' passos':'— passos';
-    const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
+    const kcalText=energy?.fullDay?'≈ '+fmt(energy.totalKcal)+' kcal':'— kcal';
     const rightEl=energy
-      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Ver calorias gastas por sessão hoje">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
+      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Gasto total de hoje: ${esc(kcalText)}. Ver detalhes">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
       : window.ForjaHealthSessionUI?.get()?
-        `<button type="button" class="home-strip-item is-muted" data-action="top-settings-health" aria-label="Sem calorias ativas hoje. Abrir conexões de saúde">${fi('flame','fi-sm')}<strong>— kcal</strong></button>`
+        `<button type="button" class="home-strip-item is-muted" data-action="top-settings-health" aria-label="Total diário indisponível. Abrir conexões de saúde">${fi('flame','fi-sm')}<strong>— kcal</strong></button>`
       : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
     const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
       `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong class="home-steps-total">${esc(stepsText)}</strong></button>`+
@@ -1069,7 +1069,7 @@
       const icName=/Muay/i.test(it.label)?'flame':/Cardio/i.test(it.label)?'activity':'dumbbell';
       const tone=/Muay/i.test(it.label)?'is-amber':/Cardio/i.test(it.label)?'is-blue':'is-green';
       return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
-    }).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
+    }).join('')}</ul><p class="tiny muted mb-0 mt-8">${energy.fullDay?'Estimativa desde a meia-noite. Inclui repouso e atividade. A cobertura pode ser parcial.':'Total diário indisponível. Estes valores mostram apenas atividade física.'}</p></div>`:'';
     const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
     return strip+energyDetail+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day)||'')+manualForm;
   }
@@ -4669,7 +4669,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
   }
   // H1: one foreground controller, installed only on the verified Android bridge.
   const healthSessionUI=window.ForjaHealthSessionUI?.install({today,getState:()=>state,render,notify,
-    allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
+    allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
