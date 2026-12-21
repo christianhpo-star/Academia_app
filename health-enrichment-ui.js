@@ -200,6 +200,38 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     catch(_){if(current(token,day))status='Não foi possível concluir. Dados anteriores preservados.';}
     finally{busy=false;if(live())render();}
   }
+
+  const groups=[
+    ['Dia a dia',{steps:'Passos',activeCalories:'Calorias ativas',nutrition:'Alimentação'}],
+    ['Treinos',{exercise:'Sessões de exercício',heartRate:'Batimentos',distance:'Distância',speed:'Velocidade'}],
+    ['Corpo e descanso',{weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono'}]
+  ];
+  // No preselected categories. Previously granted reads are informational only.
+  function permissionPicker(){
+    if(typeof plugin.connectSelected!=='function')return '';
+    return '<details class="hc-subfold mt-12" data-hc-picker><summary>Escolher dados do Health Connect</summary><div class="hc-subfold-body"><p class="small">Somente leitura. Para ver as kcal do dia, basta escolher Calorias ativas.</p>'+
+      groups.map(([label,options])=>'<fieldset style="min-width:0;border:none;margin:0;padding:0"><legend>'+label+'</legend>'+
+        Object.entries(options).map(([key,text])=>'<label style="display:flex;align-items:center;gap:10px;min-height:44px">'+
+          (grants?.[key]===true?text+' · permitido':'<input type="checkbox" style="width:auto" data-health-read="'+key+'">'+text)+'</label>').join('')+
+        '</fieldset>').join('')+'<p class="small muted">Batimentos, distância e velocidade precisam de sessões de exercício. Para retirar acesso, use o Health Connect.</p>'+
+        button('selected','Autorizar seleção')+'</div></details>';
+  }
+  // Recheck actual grants after the Android dialog, including partial approval.
+  async function connectSelection(btn){
+    const box=btn.closest('[data-hc-picker]');
+    const keys=Array.from(box.querySelectorAll('[data-health-read]:checked'),el=>el.dataset.healthRead);
+    if(!keys.length){const hint=box.querySelector("p");hint.setAttribute("role","status");hint.textContent=box.querySelector("input")?"Escolha pelo menos um dado.":"Todas as leituras já estão permitidas.";box.querySelector("input")?.focus();return;}
+    busy=true;btn.disabled=true;
+    try{
+      const result=await plugin.connectSelected(Object.fromEntries(keys.map(k=>[k,true])));
+      if(!live()||root.document?.visibilityState==='hidden')return;
+      const p=await permissions(epoch,today());
+      if(!p||result?.status!=='available'){status='Não foi possível verificar o acesso. Tente novamente.';return;}
+      const count=keys.filter(k=>p[k]===true).length;
+      status=count===keys.length?'Acesso permitido. Use Atualizar agora.':count+' de '+keys.length+' permitidos. Você pode continuar assim.';
+    }catch(_){status='Não foi possível solicitar acesso. Verifique o Health Connect.';}
+    finally{busy=false;if(live()){render();root.document?.querySelector("[data-hc-picker] > summary")?.focus();}}
+  }
   function renderSettings(parentUnified=true){
     let content='';
     if(live()&&snapshot?.day===today()){
@@ -240,9 +272,9 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
         '</div>';
     }).join('');
     return '<div class="hc-enrichment-group">'+(busy||status?'<p class="small hc-status-line" role="status">'+esc(busy?'Consultando…':status)+'</p>':'')+
-      '<details class="hc-subfold"><summary><span>Permissões de métricas e alimentação</span></summary><div class="hc-subfold-body"><div class="hc-perm-list">'+
+      (typeof plugin.connectSelected==='function'?'':'<details class="hc-subfold"><summary><span>Permissões de métricas e alimentação</span></summary><div class="hc-subfold-body"><div class="hc-perm-list">'+
       permRows+
-      '</div></div></details>'+
+      '</div></div></details>')+
       '<details class="hc-subfold"><summary><span>Métricas e refeições do Samsung</span></summary><div class="hc-subfold-body">'+
       '<div class="hc-hub-actions mb-8">'+(!parentUnified?button('nutrition-sync','Sincronizar alimentação'):'')+button('consult','Consultar salvas')+'</div>'+content+'</div></details>'+
       '<details class="hc-subfold"><summary><span>Cópia de métricas (opcional)</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-8">Arquivo local separado com dados de saúde.</p><div class="hc-hub-actions">'+button('backup','Salvar cópia')+button('restore','Mesclar cópia')+'</div><input type="file" data-hc3-file data-hc5-file hidden accept=".json,application/json"></div></details></div>';
@@ -250,6 +282,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   function handleAction(btn){
     const a=btn.dataset.cp4Action||'';if(!a.startsWith('hc5-'))return false;
     if(busy||!live())return true;
+    if(a==='hc5-selected'){void connectSelection(btn);return true;}
     const index=Number(btn.dataset.hc5Index),v=Number(btn.dataset.hc5Version),kind=btn.dataset.hc5Kind;
     if(a==='hc5-backup'&&confirmAction('Salvar dados de saúde e refeições comparadas em arquivo local sem criptografia?'))void run(backup);
     else if(a==='hc5-restore')btn.closest('details')?.querySelector('[data-hc5-file]')?.click();
@@ -293,7 +326,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
   async function syncDailyCalories(token,day){
-    if(!grants?.exercise||!grants?.activeCalories)return;
+    if(!grants?.activeCalories)return;
     const parts=String(day||'').split('-').map(Number);
     if(parts.length!==3||parts.some(n=>!Number.isInteger(n)))return;
     const startOfDay=new Date(parts[0],parts[1]-1,parts[2],0,0,0,0).getTime();
@@ -313,10 +346,10 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     }catch(_){}
   }
   function dailyEnergySummary(day){
-    if(!grants?.exercise||!grants?.activeCalories||root.document?.visibilityState==='hidden')return null;
+    if(!grants?.activeCalories||root.document?.visibilityState==='hidden')return null;
     const seen=new Set(),items=[];
     let workoutTotal=0;
-    if(snapshot?.day===day){
+    if(grants.exercise&&snapshot?.day===day){
       for(const x of snapshot.workouts||[]){
         if(x?.local?.day!==day)continue;
         const kcal=x.saved?.summary?.activeCaloriesKcal;
@@ -344,7 +377,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Samsung Health</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}if(current(t,d))await syncDailyCalories(t,d);return r;}finally{busy=false;}},isBusy:()=>busy});
+  return Object.freeze({permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today(),r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}if(current(t,d))await syncDailyCalories(t,d);return r;}finally{busy=false;}},isBusy:()=>busy});
 }
 root.ForjaHealthEnrichmentUI={create,KEY};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ForjaHealthEnrichmentUI;

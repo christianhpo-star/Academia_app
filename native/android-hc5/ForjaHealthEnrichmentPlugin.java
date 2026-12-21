@@ -40,6 +40,12 @@ import org.json.JSONObject;
 
 /** Candidate only. No writes, routes, background or history permissions. */
 @CapacitorPlugin(name="ForjaHealthEnrichment", permissions={
+    @Permission(alias="steps",strings={"android.permission.health.READ_STEPS"}),
+    @Permission(alias="exercise",strings={"android.permission.health.READ_EXERCISE"}),
+    @Permission(alias="weight",strings={"android.permission.health.READ_WEIGHT"}),
+    @Permission(alias="bodyFat",strings={"android.permission.health.READ_BODY_FAT"}),
+    @Permission(alias="basal",strings={"android.permission.health.READ_BASAL_METABOLIC_RATE"}),
+    @Permission(alias="sleep",strings={"android.permission.health.READ_SLEEP"}),
     @Permission(alias="nutrition",strings={"android.permission.health.READ_NUTRITION"}),
     @Permission(alias="heartRate",strings={"android.permission.health.READ_HEART_RATE"}),
     @Permission(alias="activeCalories",strings={"android.permission.health.READ_ACTIVE_CALORIES_BURNED"}),
@@ -66,8 +72,34 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
     private boolean exercise(){return getContext().checkSelfPermission("android.permission.health.READ_EXERCISE")==PackageManager.PERMISSION_GRANTED;}
     private boolean foreground(){return getActivity()!=null&&!getActivity().isFinishing()&&!getActivity().isDestroyed()&&getActivity().hasWindowFocus();}
     private void reply(PluginCall c,String status){JSObject o=new JSObject();o.put("status",status);c.resolve(o);}
+
+    // Only the local-day aggregate can be read without a linked workout.
+    private boolean needsExercise(String kind, PluginCall call) {
+        return !kind.equals("nutrition") && !(kind.equals("activeCalories") &&
+            call.getString("sessionKey","").matches("daily:[0-9]{4}-[0-9]{2}-[0-9]{2}"));
+    }
+    private static final String[] OPTIONAL={"steps","exercise","weight","bodyFat","basal","sleep"};
+    private boolean granted(String alias){
+        return getPermissionState(alias)==com.getcapacitor.PermissionState.GRANTED;
+    }
+    // Accept only explicit selections from the existing read-only categories.
+    @PluginMethod public void connectSelected(PluginCall c){
+        if(getActivity()==null){reply(c,"unavailable");return;}
+        getActivity().runOnUiThread(()->{
+            if(!available()){reply(c,"unavailable");return;}
+            if(!foreground()||reading.get()||requesting){reply(c,"busy");return;}
+            java.util.List<String> missing=new java.util.ArrayList<>();
+            for(String k:OPTIONAL)if(c.getBoolean(k,false)&&!granted(k))missing.add(k);
+            for(String k:KINDS)if(c.getBoolean(k,false)&&!permitted(k))missing.add(k);
+            if(missing.isEmpty()){status(c);return;}
+            requesting=true;
+            try{requestPermissionForAliases(missing.toArray(new String[0]),c,"permissionResult");}
+            catch(RuntimeException ex){requesting=false;reply(c,"error");}
+        });
+    }
     @PluginMethod public void status(PluginCall c){
         JSObject o=new JSObject();boolean a=available();o.put("status",a?"available":"unavailable");o.put("exercise",a&&exercise());
+        for(String k:OPTIONAL)o.put(k,a&&granted(k));
         for(String k:KINDS)o.put(k,a&&permitted(k));c.resolve(o);
     }
     @PluginMethod public void connect(PluginCall c){
@@ -90,7 +122,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         if(getActivity()==null){reply(c,"unavailable");return;}
         getActivity().runOnUiThread(()->{
             if(!available()){reply(c,"unavailable");return;}
-            if(!permitted(k)||(!k.equals("nutrition")&&!exercise())){reply(c,"denied");return;}
+            if(!permitted(k)||(needsExercise(k,c)&&!exercise())){reply(c,"denied");return;}
             if(!foreground()||requesting||!reading.compareAndSet(false,true)){reply(c,"busy");return;}
             try{
                 Instant now=Instant.now();ZoneId zone=ZoneId.systemDefault();
@@ -101,6 +133,11 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
                     Long s=c.getLong("start"),e=c.getLong("end"),m=c.getLong("sessionModifiedAt");
                     String id=c.getString("sessionKey","");
                     if(s==null||e==null||m==null||s<earliest.toEpochMilli()||e<=s||e>now.toEpochMilli()||e-s>86400000L||m<0||m>now.toEpochMilli()||id.isEmpty()||id.length()>500)throw new IllegalArgumentException();
+                    if(!needsExercise(k,c)){
+                        java.time.LocalDate today=now.atZone(zone).toLocalDate();
+                        if(!id.equals("daily:"+today)||s!=today.atStartOfDay(zone).toInstant().toEpochMilli())
+                            throw new IllegalArgumentException();
+                    }
                     start=Instant.ofEpochMilli(s);end=Instant.ofEpochMilli(e);
                 }
                 switch(k){
@@ -128,7 +165,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         }
         boolean active(){
             if(done.get())return false;
-            if(!permitted(kind)||(!kind.equals("nutrition")&&!exercise())){finish("denied");return false;}
+            if(!permitted(kind)||(needsExercise(kind,call)&&!exercise())){finish("denied");return false;}
             if(!foreground()||!zone.equals(ZoneId.systemDefault())||!day.equals(LocalDate.now(zone))){finish("partial");return false;}
             return true;
         }
@@ -194,7 +231,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
         void finish(String status){
             if(!done.compareAndSet(false,true))return;
             handler.removeCallbacks(timeout);reading.set(false);
-            if(!permitted(kind)||(!kind.equals("nutrition")&&!exercise()))status="denied";
+            if(!permitted(kind)||(needsExercise(kind,call)&&!exercise()))status="denied";
             else if(!foreground()||!zone.equals(ZoneId.systemDefault())||!day.equals(LocalDate.now(zone)))status="partial";
             JSObject o=new JSObject();o.put("status",status);
             if("ok".equals(status)){

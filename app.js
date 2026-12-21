@@ -1058,6 +1058,8 @@
     const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
     const rightEl=energy
       ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Ver calorias gastas por sessão hoje">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
+      : window.ForjaHealthSessionUI?.get()?
+        `<button type="button" class="home-strip-item is-muted" data-action="top-settings-health" aria-label="Sem calorias ativas hoje. Abrir conexões de saúde">${fi('flame','fi-sm')}<strong>— kcal</strong></button>`
       : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
     const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
       `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong class="home-steps-total">${esc(stepsText)}</strong></button>`+
@@ -3232,9 +3234,8 @@
     finally{const input=document.getElementById('import-health-file');if(input)input.value='';}
   }
   function renderSettings() {
-    return `${headline('Preferências','Seus ajustes.','Dados no próprio aparelho. Sem login, mensalidade ou envio para servidores.')}
-      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences(),false,'bell','amber')}
-      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings(),false,'clock','blue')}
+    return `${headline('Preferências','Ajustes','Seus dados ficam neste aparelho.')}
+      ${settingsFold('health','Conexões de saúde',`${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}<details class="hc-subfold"><summary>${fi('upload','fi-sm')}<span>Importar histórico JSON (legado)</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`,false,'heartPulse','green')}
       ${settingsFold('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
@@ -3243,15 +3244,15 @@
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
-      ${settingsFold('health','Conexões de saúde',`${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}<details class="hc-subfold"><summary>${fi('upload','fi-sm')}<span>Importar histórico JSON (legado)</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`,false,'heartPulse','green')}
+      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences(),false,'bell','amber')}
+      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings(),false,'clock','blue')}
       ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
       <button class="primary full mt-12 btn-with-icon" data-action="export-ai">${fi('download','fi-sm')}<span>Exportar tudo para IA (JSON)</span></button><p class="tiny muted mt-8">Arquivo local para análise em IA confiável. Não serve para restauração.</p><div class="btnrow mt-12"><button class="secondary btn-with-icon" data-action="export-json">${fi('download','fi-sm')}<span>Backup JSON</span></button><button class="secondary" data-action="export-csv">Séries CSV</button><button class="secondary btn-with-icon" data-action="import-json">${fi('upload','fi-sm')}<span>Importar backup</span></button></div>
         <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>`,false,'database','blue')}
-      ${window.ForjaEvidence?.renderLibrary()||''}
-      ${settingsFold('about','Sobre as sugestões e segurança',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      ${settingsFold('about','Sobre as sugestões e segurança',`${window.ForjaEvidence?.renderLibrary()||''}<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
-      <p class="small muted">FORJA · MVP 1.0 · Funciona offline depois do primeiro acesso seguro (HTTPS). Código aberto e armazenamento local.</p>`;
+      <p class="small muted">FORJA · Disponível offline após o primeiro acesso.</p>`;
   }
   function collectDraft(event) {
     const el=event.target;
@@ -3863,7 +3864,7 @@ if(action==='avail-preset'){
       ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;
       render();
       const fold=[...document.querySelectorAll('.settings-fold')].find(el=>/Conexões de saúde/i.test(el.querySelector('summary')?.textContent||''));
-      if(fold){fold.open=true;fold.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+      if(fold){fold.open=true;fold.querySelector("summary")?.focus({preventScroll:true});fold.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
       return;
     }
     if(action==='muscle-open-catalog'){

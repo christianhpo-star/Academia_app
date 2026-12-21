@@ -103,9 +103,9 @@ test('multi-match UI selects by version and indices without exposing IDs',async(
   await settle();const p=f.c.diaryProjection(f.state.nutrition.entries);
   assert.equal(p.external.length,1);assert.equal(p.localEntries.length,0);assert.equal(f.state.nutrition.entries.length,2);
 });
-test('dailyEnergySummary reads and deduplicates daily activeCalories even without linked workouts today',async()=>{
+for(const exercise of [true,false])test('exercise='+exercise+': dailyEnergySummary reads and deduplicates daily activeCalories even without linked workouts today',async()=>{
   const map=new Map(),state={nutrition:{entries:[]}};
-  const plugin={status:async()=>({status:'available',exercise:true,nutrition:true,activeCalories:true}),read:async opt=>{
+  const plugin={status:async()=>({status:'available',exercise,nutrition:exercise,activeCalories:true}),read:async opt=>{
     if(opt.kind==='nutrition')return {status:'ok',items:[],readAt:T,windowStart:T-D,windowEnd:T};
     if(opt.kind==='activeCalories')return {status:'ok',kind:'activeCalories',rows:[{origin,recordId:'ac1',start:T-2*M,end:T-M,kcal:180},{origin,recordId:'ac1',start:T-2*M,end:T-M,kcal:180},{origin,recordId:'ac2',start:T-M,end:T,kcal:125.4}]};
     return {status:'ok',rows:[]};
@@ -116,4 +116,19 @@ test('dailyEnergySummary reads and deduplicates daily activeCalories even withou
   assert.equal(s.totalKcal,305.4);
   assert.equal(s.items.length,1);
   assert.match(s.items[0].label,/Atividade diária/);
+});
+
+test('one selected read request, partial grant and no automatic retry',async()=>{
+  const calls=[];
+  const plugin={connectSelected:async selected=>{calls.push(selected);return {status:'available'};},
+    status:async()=>({status:'available',steps:false,activeCalories:true})};
+  const {c}=fixture({plugin});
+  assert.doesNotMatch(c.permissionPicker(),/ checked/);
+  const choices=['steps','activeCalories'].map(healthRead=>({dataset:{healthRead}}));
+  c.handleAction({dataset:{cp4Action:'hc5-selected'},closest:()=>({querySelectorAll:()=>choices})});
+  await settle();
+  assert.deepEqual(calls,[{steps:true,activeCalories:true}]);
+  assert.match(c.renderSettings(),/1 de 2 permitidos/);
+  assert.doesNotMatch(c.permissionPicker(),/data-health-read="activeCalories"/);
+  assert.match(c.permissionPicker(),/data-health-read="steps"/);
 });

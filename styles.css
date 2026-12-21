@@ -3398,3 +3398,13 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
 .hc-picker-grid>.hc-subfold>summary{font-size:12px;padding:6px 10px;min-height:40px}
 .hc-picker-options{display:flex;flex-wrap:wrap;gap:6px}
 .hc-review-count{font-size:13px;margin:8px 0 6px;color:var(--muted)}
+
+/* Keep read categories legible inside the narrow Android settings panel. */
+[data-hc-picker] legend{color:var(--muted);font-size:14px;font-weight:700;padding:12px 0 4px}
+[data-hc-picker] label{font-size:14px;cursor:pointer}
+[data-hc-picker] input[type=checkbox]{min-width:20px;min-height:20px;accent-color:var(--red)}
+[data-hc-picker] button{width:100%;min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+  [data-hc-picker][open]>.hc-subfold-body{animation:hc-reveal .16s ease-out}
+  @keyframes hc-reveal{from{opacity:.5;transform:translateY(-4px)}}
+}

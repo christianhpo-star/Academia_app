@@ -56,7 +56,11 @@
         picker('kind','Modalidade',kind,kindOpts,x=>kinds[x]||x)+
         picker('day','Data',date,dayOpts,x=>x.split('-').reverse().join('/'))+'</div>';
     }
-    function invalidate(){epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());
+    // Invalidation discards private daily totals. Allow the next enabled foreground
+    // sync to rebuild them even when the previous read was less than five minutes ago.
+    function invalidate(){
+      lastAutoSyncAt=0;
+      epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());
       if(root.document?.querySelector?.('[data-hc5-diary]'))render();}
     const privateSnapshot=()=>live()&&snapshot&&snapshot.day===today()?snapshot:null;
     const button=(action,label,attrs='',primary=false,icon='')=>`<button type="button" class="${primary?'primary':'secondary'} small-button${icon?' btn-with-icon':''}" style="min-height:44px;max-width:100%;white-space:normal" data-cp4-action="hc3-${action}" ${busy?'disabled':''} ${attrs}>${icon?ic(icon,'fi-sm'):''}${esc(label)}</button>`;
@@ -82,11 +86,14 @@
     const suggested=s=>filtered(s).filter(d=>!later.has(d.key)&&d.bulkEligible===true&&d.candidates.length===1);
     function reviewMarkup(s){
       if(!s)return '';
-      const data=version, size=5, list=filtered(s), count=list.length, pages=Math.max(1,Math.ceil(count/size));
+      const data=version, size=5, list=filtered(s).sort((a,b)=>Number(!!a.bulkEligible)-Number(!!b.bulkEligible)), count=list.length, pages=Math.max(1,Math.ceil(count/size));
       page=Math.min(page,pages-1); const start=page*size, safe=suggested(s);
+      // Keep each suggested pair in the batch once, with individual actions available on demand.
       const rows=list.slice(start,start+size).map((d,n)=>{
         const index=s.decisions.indexOf(d), attrs=`data-hc3-version="${data}" data-hc3-index="${index}"`;
-        return `<div class="callout cp4-hc3-card"><strong>${esc(kinds[d.kind]||'Atividade')}</strong><p class="small">${esc(observationLabel(d))}</p><p class="small muted">${esc(reasonLabels[d.reason||d.action]||'Confira a sessão antes de decidir.')}</p><div class="cp4-actions">${d.candidates.map((c,i)=>button('link',candidateLabel(c,i),`${attrs} data-hc3-choice="${i}"`,true)).join('')}${button('later',later.has(d.key)?'Retomar revisão':'Revisar depois',attrs)}${d.canIgnore?button('ignore','Ignorar',attrs):''}</div>${!d.candidates.length?'<p class="tiny muted">Sem vínculo seguro. Você pode manter esta sessão pendente.</p>':''}</div>`;
+        const row=`<div class="callout cp4-hc3-card"><strong>${esc(kinds[d.kind]||'Atividade')}</strong><p class="small">${esc(observationLabel(d))}</p><p class="small muted">${esc(reasonLabels[d.reason||d.action]||'Confira a sessão antes de decidir.')}</p><div class="cp4-actions">${d.candidates.map((c,i)=>button('link',candidateLabel(c,i),`${attrs} data-hc3-choice="${i}"`,true)).join('')}${button('later',later.has(d.key)?'Retomar revisão':'Revisar depois',attrs)}${d.canIgnore?button('ignore','Ignorar',attrs):''}</div>${!d.candidates.length?'<p class="tiny muted">Sem vínculo seguro. Você pode manter esta sessão pendente.</p>':''}</div>`;
+        return safe.length>1&&safe.includes(d)&&typeof host.applySuggested==='function'
+          ? '<details class="hc-subfold"><summary>Outras opções · '+esc(observationLabel(d))+'</summary>'+row+'</details>':row;
       }).join('');
       return `<div data-hc3-private aria-label="Conciliação Health Connect">${s.decisions.length?filters(s,data):''}${count?`<h4 class="hc-review-count">${count} ${count===1?'sessão':'sessões'} para revisar</h4>${safe.length>1&&typeof host.applySuggested==='function'? `<details class="hc-subfold mb-8"><summary><span>Revisar ${safe.length} vínculos sugeridos</span></summary><div class="hc-subfold-body"><p class="small muted">Confira cada par. A data e modalidade não comprovam que se trata do mesmo treino.</p><ul class="mini-list">${safe.map((d,i)=>`<li><label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" style="width:auto" data-hc3-pair="${i}" checked><span>${esc(observationLabel(d))} → ${esc(candidateLabel(d.candidates[0],0))}</span></label></li>`).join('')}</ul>${button('bulk-link','Vincular selecionados',`data-hc3-version="${data}"`,true)}</div></details>`:''}${rows}<div class="cp4-actions">${start>0?button('previous','Anteriores',`data-hc3-version="${data}"`):''}<span class="small" role="status">${start+1}–${Math.min(start+size,count)} de ${count}</span>${start+size<count?button('next','Próximas',`data-hc3-version="${data}"`):''}</div>`:s.decisions.length?'<p class="small muted mt-8" role="status">Nenhuma sessão neste filtro.</p>':'<p class="small muted">Sem sessões pendentes de conciliação.</p>'}${s.undo.length?`<details class="hc-subfold mt-8"><summary><span>Revisões salvas (${s.undo.length})</span></summary><div class="hc-subfold-body">${s.undo.map((d,i)=>`<div class="cp4-alt-row"><span>${esc(kinds[d.kind]||'Atividade')} · ${esc(d.day||'Data não disponível')}</span>${button('undo',d.action==='unlink'?'Desvincular':'Reconsiderar',`data-hc3-version="${data}" data-hc3-choice="${i}"`)}</div>`).join('')}</div></details>`:''}</div>`;
     }
@@ -132,19 +139,22 @@
       const s=privateSnapshot();
       const autoOn=isAutoSyncEnabled();
       const autoRow=unified?`<div class="hc-toggle-row"><span class="fi-label"><span>Sincronização automática</span></span>${button('autosync-toggle',autoOn?'Desativar':'Ativar',`aria-pressed="${autoOn}"`,false)}</div>`:'';
-      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span>${ic('shield','fi-sm')}Permissões, backup e recuperação</span></summary><div class="hc-subfold-body">`+
+      const picker=enrichment?.permissionPicker?.()||'';
+      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span>${ic('shield','fi-sm')}${picker?'Sincronização e backup':'Permissões, backup e recuperação'}</span></summary><div class="hc-subfold-body">`+
         autoRow+
-        `<div class="hc-toggle-row"><span class="fi-label"><span>Sessões de treino</span></span>${button('connect','Verificar permissão','',false)}</div>`+
+        (picker?'':`<div class="hc-toggle-row"><span class="fi-label"><span>Sessões de treino</span></span>${button('connect','Verificar permissão','',false)}</div>`)+
         `${reportMarkup()}`+
         `<details class="hc-subfold mt-8"><summary><span>Cópia de sessões (opcional)</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-8">Arquivo separado do backup habitual.</p><div class="hc-hub-actions">${button('export','Salvar cópia')}${button('restore','Mesclar cópia')}</div><input type="file" data-hc3-file accept="application/json,.json" hidden aria-label="Selecionar cópia de sessões" /></div></details>`+
         `${recoveryMarkup()}</div></details>`;
-      const badge=unified?`<span class="pill ${autoOn?'green':'amber'} hc-auto-pill">${autoOn?'● Auto-sync ativa':'○ Auto-sync pausada'}</span>`:'';
-      return `<section class="card hc-hub-card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><div class="row-between hc-hub-head"><h3 class="section-title fi-label">${unified?ic('heartPulse'):ic('dumbbell')}${unified?'Saúde e atividade':'Sessões de treino'}</h3>${badge}</div>${unified?'':'<p class="small muted mt-8">Health Connect · duração registrada, sem alterar séries ou metas.</p>'}${hubSummaryMarkup(s)}<div class="hc-hub-actions mt-12">${button('sync',unified?'Atualizar agora':'Sincronizar sessões','',true,'refresh')}${button('review',s?.decisions?.length?`Revisar (${s.decisions.length})`:'Ver sessões','',false,'link')}</div>${busy||status?`<p class="small hc-status-line" role="status" ${busy?'data-sync-active="true"':''} ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Sincronizando…':status)}</p>`:''}${reviewMarkup(s)}${tools}${enrichment?.renderSettings(unified)||''}</section>`;
+      const badge=unified?`<span class="pill ${autoOn?'green':'amber'} hc-auto-pill">${autoOn?'● Sincronização ativa':'○ Sincronização pausada'}</span>`:'';
+      return `<section class="card hc-hub-card" aria-label="${unified?'Saúde e atividade':'Sessões de treino'}"><div class="row-between hc-hub-head"><h3 class="section-title fi-label">${unified?ic('heartPulse'):ic('dumbbell')}${unified?'Saúde e atividade':'Sessões de treino'}</h3>${badge}</div>${unified?'':'<p class="small muted mt-8">Health Connect · duração registrada, sem alterar séries ou metas.</p>'}${picker}<div class="hc-hub-actions mt-12">${button('sync',unified?'Atualizar agora':'Sincronizar sessões','',true,'refresh')}${button('review',s?.decisions?.length?`Revisar (${s.decisions.length})`:'Ver sessões','',false,'link')}</div>${busy||status?`<p class="small hc-status-line" role="status" ${busy?'data-sync-active="true"':''} ${syncReport||s?'data-hc3-private':''}>${esc(busy?'Sincronizando…':status)}</p>`:''}${reviewMarkup(s)}<details class="hc-subfold"><summary>Estado da sincronização</summary>${hubSummaryMarkup(s)}</details>${tools}${enrichment?.renderSettings(unified)||''}</section>`;
     }
     function renderHomePending(){
       const s=privateSnapshot();if(!s||!s.decisions.length)return '';
       if(s.homeOpen)return reviewMarkup(s);
-      return `<section class="callout home-pending cp4-hc3-card" data-hc3-private aria-label="Conciliação Health Connect"><strong>${s.decisions.length} ${s.decisions.length===1?'sessão':'sessões'} para revisar</strong><p class="small muted">Health Connect · confirme a correspondência.</p><div class="cp4-actions">${button('review','Revisar agora','',true)}</div></section>`;
+      const batch=typeof host.applySuggested==='function'?s.decisions.filter(d=>d.bulkEligible&&d.candidates.length===1).length:0;
+      const individual=s.decisions.length-(batch>1?batch:0);
+      return `<section class="callout home-pending cp4-hc3-card" data-hc3-private aria-label="Conciliação Health Connect"><strong>${individual?individual+(individual===1?' sessão para revisar':' sessões para revisar'):'Sugestões de vínculo'}</strong><p class="small muted">${batch>1?batch+' sugestões para conferir em lote.':'Health Connect · confirme a correspondência.'}</p><div class="cp4-actions">${button('review','Revisar agora','',true)}</div></section>`;
     }
     async function refresh(token,homeOpen=false){
       const day=today(),p=await host.getPending(day);
@@ -296,6 +306,7 @@
       } catch (_) { enrichment=null; }
       instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
+      root.addEventListener('focus',()=>{if(root.document.visibilityState==='visible')void instance.autoSync();});
       root.document.addEventListener('visibilitychange',()=>{if(root.document.visibilityState!=='visible')instance.invalidate();else void instance.autoSync();});
       return instance;
     }catch(_){return null;}

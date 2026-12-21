@@ -83,3 +83,23 @@ test('dailyEnergySummary and renderDailyEnergy delegate cleanly and fail closed 
   assert.equal(enriched.ui.dailyEnergySummary('2026-12-14').totalKcal,790);
   assert.match(enriched.ui.renderDailyEnergy('2026-12-14'),/Gasto por sessão/);
 });
+
+test('discarded health data can refresh immediately on return, then cooldown resumes',async()=>{
+  const f=fixture();
+  await f.ui.autoSync();
+  f.ui.invalidate();
+  await f.ui.autoSync();
+  assert.equal(f.calls.length,6);
+  assert.equal((await f.ui.autoSync()).status,'recent');
+});
+
+test('returning while automatic sync is paused does not start any reads',async()=>{
+  const original=globalThis.localStorage;
+  try{
+    globalThis.localStorage={getItem:()=> '0'};
+    const f=fixture();
+    f.ui.invalidate();
+    assert.equal((await f.ui.autoSync()).status,'disabled');
+    assert.equal(f.calls.length,0);
+  }finally{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
+});
