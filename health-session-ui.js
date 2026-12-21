@@ -146,7 +146,7 @@
       const autoOn=isAutoSyncEnabled();
       const autoRow=unified?`<div class="hc-toggle-row"><span class="fi-label"><span>Sincronização automática</span></span>${button('autosync-toggle',autoOn?'Desativar':'Ativar',`aria-pressed="${autoOn}"`,false)}</div>`:'';
       const picker=enrichment?.permissionPicker?.()||'';
-      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span>${ic('shield','fi-sm')}${picker?'Sincronização e backup':'Permissões, backup e recuperação'}</span></summary><div class="hc-subfold-body">`+
+      const tools=`<details class="hc-subfold" ${recoveryState?'open':''}><summary><span class="hc-subfold-title">${ic('shield','fi-sm')}<span>${picker?'Sincronização e backup':'Permissões, backup e recuperação'}</span></span></summary><div class="hc-subfold-body">`+
         autoRow+
         (picker?'':`<div class="hc-toggle-row"><span class="fi-label"><span>Sessões de treino</span></span>${button('connect','Verificar permissão','',false)}</div>`)+
         `${reportMarkup()}`+

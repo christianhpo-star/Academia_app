@@ -127,7 +127,7 @@ def run(root, diagnostic=False):
                     page.locator('[data-cp4-action="hc3-sync"]').click()
                     page.get_by_text('Sessões protegidas após uma falha.',exact=False).first.wait_for()
                     assert page.evaluate('fixture.reads()===1')
-                    tools = page.locator('details:has(> summary:text-is("Permissões, backup e recuperação"))')
+                    tools = page.locator('details:has(> summary:has-text("Permissões, backup e recuperação"))')
                     if tools.count() and not tools.evaluate('el=>el.open'):
                         tools.locator(':scope > summary').click()
                     page.get_by_text('Recuperação de sessões',exact=True).click()
