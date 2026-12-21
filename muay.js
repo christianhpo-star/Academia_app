@@ -256,13 +256,13 @@
     return '<p class="muay-legacy-note">Registro da versão anterior: alguns detalhes não foram informados ou a unidade pode estar ambígua. Mantido sem correção automática; edite apenas se souber o que foi realizado.</p>';
   }
 
-  function sessionCard(s,showControls=false,expanded=false){
+  function sessionCard(s,showControls=false,expanded=false,summary=null){
     const items=(s.activities||[]);
     return '<details class="history-entry muay-record" data-history-id="'+esc(s.id)+'"'+(expanded?' open':'')+'>'+
       '<summary class="history-summary"><span class="history-summary-main"><small>'+esc(dateBR(s.day))+' · Muay Thai</small>'+
       '<strong>'+esc(s.homePlanId?homePlan(s.homePlanId)?.title||'Treino em casa':kinds[s.kind]||'Treino de Muay Thai')+'</strong>'+
-      '<span>'+items.length+' atividade(s)'+(s.duration==null?'':' · '+esc(s.duration)+' min')+
-      (s.intensity==null?'':' · esforço '+esc(s.intensity)+'/10')+'</span></span>'+
+      (summary?((s.intensity==null?'':'<span>Esforço '+esc(s.intensity)+'/10</span>')+summary(s)):'<span>'+items.length+' atividade(s)'+(s.duration==null?'':' · '+esc(s.duration)+' min')+
+      (s.intensity==null?'':' · esforço '+esc(s.intensity)+'/10')+'</span>')+'</span>'+
       '<span class="history-chevron" aria-hidden="true">⌄</span></summary>'+
       '<div class="history-content"><p class="small muted">'+esc(places[s.place]||s.place)+'</p>'+
       (s.homePlanId?'<p class="muay-home-history-label">Treino em casa · '+esc(homePlan(s.homePlanId)?.title||s.homePlanId)+'</p>':'')+
@@ -282,10 +282,10 @@
   function sortedSessions(sessions){
     return [...sessions].sort((a,b)=>b.day.localeCompare(a.day)||b.timestamp.localeCompare(a.timestamp));
   }
-  function historySection(sessions,limit=3){
+  function historySection(sessions,limit=3,summary=null){
     const recent=sortedSessions(sessions).slice(0,Math.max(0,limit));
     return '<div class="section-row"><h2 class="section-title">Muay Thai</h2><small>'+sessions.length+' registro(s)</small></div>'+
-      (recent.length?recent.map(s=>sessionCard(s,true)).join(''):'<div class="empty">Nenhum treino de Muay Thai registrado.</div>');
+      (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="empty">Nenhum treino de Muay Thai registrado.</div>');
   }
 
   // Structured academy blocks retain the older activity contract; they never

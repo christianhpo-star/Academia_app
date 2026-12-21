@@ -185,4 +185,13 @@ test('linked workout exposes elapsed time, watch energy and sampled heart rate t
   await c.syncFromParent();
   const html=c.historyMetrics(locals[0].id,local.date);
   for(const label of ['60 min','401 kcal','133 bpm','142 bpm'])assert.ok(html.includes(label),label);
+  assert.deepEqual(c.sessionSummary(locals[0].id,local.date),{minutes:60,bpm:133,kcal:401});
+  assert.equal(c.sessionSummary(locals[0].id,'2026-12-19'),null);
+  const cards=[];
+  c.renderTrainingTotals(local.date,()=>'',row=>{cards.push(row);return 'metrics';});
+  assert.equal(cards[0].sessions,1);
+  assert.equal(cards[1].bpm,133);
+  assert.equal(cards[1].id,locals[0].id);
+  c.invalidate();
+  assert.equal(c.sessionSummary(locals[0].id,local.date),null);
 });

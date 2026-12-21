@@ -307,7 +307,7 @@
       return button('link',type+' · '+candidateLabel(c,0),'data-hc3-version="'+version+'" data-hc3-index="'+index+'" data-hc3-choice="0"');
     }
     const isStepsAutoConnected=()=>{try{const st=steps?.getStatus?.();return st==='ok'||st==='empty'||st==='synced';}catch(_){return false;}};
-    return Object.freeze({renderTrainingTotals:day=>enrichment?.renderTrainingTotals?.(day,watchLink)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
+    return Object.freeze({sessionSummary:(id,day)=>enrichment?.sessionSummary?.(id,day)||null,renderTrainingTotals:(day,stats)=>enrichment?.renderTrainingTotals?.(day,watchLink,stats)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
   }
   let instance;
   function install(options){

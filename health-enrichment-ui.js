@@ -312,6 +312,17 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(p.error)return null;
     return {localEntries:p.localEntries,external:p.external.map(({day,record:r})=>({date:day,mealType:r.mealType,name:r.name,nutrients:r.nutrients})),pending:p.decisions.filter(d=>d.action.startsWith('review_')).length};
   }
+  // Expose only metrics the current foreground view may display. The summary
+  // never combines an attached cardio interval with the strength session.
+  function sessionSummary(id,day){
+    if(!live()||!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
+    const row=snapshot.workouts.find(x=>x.local.id===id&&x.local.day===day);
+    if(!row)return null;
+    const q=row.saved?.summary;
+    return {minutes:Math.round((row.source.end-row.source.start)/60000),
+      kcal:grants.totalCalories?q?.totalKcal:null,
+      bpm:grants.heartRate?q?.heartRate?.meanSampleBpm:null};
+  }
   function historyMetrics(id,day){
     return metricCard(id,day)+(id.startsWith('workout:')?metricCard('cardio:'+id.slice(8),day):'');
   }
@@ -356,15 +367,23 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       trainingTotals={day,entries:entries.sort((a,b)=>b.start-a.start)};
     }catch(_){ /* Optional watch data must not block the active total. */ }
   }
-  function renderTrainingTotals(day,actionFor=()=>''){
+  function renderTrainingTotals(day,actionFor=()=>'',renderStats){
     if(!live()||!grants?.exercise||!grants?.totalCalories||trainingTotals?.day!==day||!trainingTotals.entries.length||root.document?.visibilityState==='hidden')return '';
     const clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     const rows=trainingTotals.entries;
     const minutes=Math.round(rows.reduce((n,x)=>n+x.end-x.start,0)/60000);
     const overlap=rows.some((x,i)=>i&&x.end>rows[i-1].start);
     const kcal=rows.reduce((n,x)=>n+x.kcal,0);
-    return '<details data-hc3-private class="home-energy-drawer watch-summary"><summary><strong>'+rows.length+(rows.length===1?' treino':' treinos')+'</strong><span>'+(overlap?'Horários sobrepostos':minutes+' min · '+fmt(kcal)+' kcal')+'</span></summary><ul class="watch-totals">'+
-      rows.map(x=>'<li><span>'+x.title+' · '+clock(x.start)+'–'+clock(x.end)+'</span> <strong>'+esc(fmt(x.kcal))+' kcal</strong>'+actionFor(x.key)+'</li>').join('')+
+    const summary=overlap?'Horários sobrepostos':minutes+' min · '+fmt(kcal)+' kcal';
+    const stats=x=>{
+      const match=snapshot?.workouts.find(w=>key(w.source)===x.key);
+      return renderStats?.({id:match?.local.id,minutes:Math.round((x.end-x.start)/60000),kcal:x.kcal,
+        bpm:match?sessionSummary(match.local.id,day)?.bpm:null})||'';
+    };
+    const heading=renderStats&&!overlap?renderStats({sessions:rows.length,minutes,kcal}):
+      '<strong>'+rows.length+(rows.length===1?' treino':' treinos')+'</strong><span>'+summary+'</span>';
+    return '<details data-hc3-private class="home-energy-drawer watch-summary"><summary>'+heading+'</summary><ul class="watch-totals">'+
+      rows.map(x=>'<li><span>'+x.title+' · '+clock(x.start)+'–'+clock(x.end)+'</span>'+(stats(x)||'<strong>'+esc(fmt(x.kcal))+' kcal</strong>')+actionFor(x.key)+'</li>').join('')+
       '</ul><p class="tiny muted mb-0">Samsung Health · O gasto dos treinos não é somado novamente ao total diário.</p></details>';
   }
   async function syncDailyCalories(token,day){
@@ -443,7 +462,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
+  return Object.freeze({sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
     // Today's total does not depend on a successful meal or session import.
     if(await permissions(t,d))await syncDailyCalories(t,d);
     if(!current(t,d))return fail('interrupted');

@@ -1048,8 +1048,40 @@
       render();notify(result.confirmed?'Confirmação registrada.':'Confirmação desfeita.');return;
     }
   }
-  // Keep today's entry immediately accessible; past dates use a native disclosure.
-  // The same form and saveHomeSteps handler preserve the existing data contract.
+  // Shared visual summary for the watch disclosure and history. Missing
+  // measurements stay absent; a typed activity count is never a set count.
+  function trainingStats({sessions,id,count,activity=false,minutes,kcal,bpm}){
+    if(id){
+      const isMuay=id.startsWith('muay:');
+      const rows=isMuay?state.muay.sessions:state.sessions;
+      const row=rows.find(x=>String(x.id)===id.slice(id.indexOf(':')+1));
+      if(row&&!id.startsWith('cardio:')){
+        activity=isMuay||CARDIO.isStandalone(row);
+        count=isMuay?row.activities.length:activity?CARDIO.summarize(row.cardio).entries.length:row.entries.length;
+      }
+    }
+    const metrics=[];
+    const add=(icon,label,value,unit='')=>{
+      if(!Number.isFinite(value)||value<=0)return;
+      metrics.push('<span class="training-stat stat-'+icon+'">'+fi(icon,'fi-sm')+
+        '<span><span class="training-stat-label">'+label+'</span><b>'+fmt(Math.round(value))+(unit?' '+unit:'')+'</b></span></span>');
+    };
+    add('dumbbell','Treinos',sessions);
+    add('clock','Duração',minutes,'min');
+    add(activity?'activity':'layers',activity?'Atividades':'Exercícios',count);
+    add('heartPulse','FC média',bpm,'bpm');
+    add('flame','Gasto total',kcal,'kcal');
+    if(!metrics.length)return '';
+    return '<span class="training-stats"'+(sessions||kcal||bpm?' data-hc3-private':'')+'>'+metrics.join('')+'</span>';
+  }
+  function historyStats(row,muay=false){
+    const id=(muay?'muay:':'workout:')+row.id;
+    const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.(id,row.day);
+    const cardioOnly=!muay&&CARDIO.isStandalone(row);
+    const minutes=sensor?.minutes??(muay?row.duration:cardioOnly?CARDIO.summarize(row.cardio).totalMinutes:null);
+    return trainingStats({...sensor,minutes,id});
+  }
+  // The daily strip and manual step form share the existing save contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
     const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
@@ -1071,7 +1103,7 @@
       return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
     }).join('')}</ul><p class="tiny muted mb-0 mt-8">${energy.fullDay?'Estimativa desde a meia-noite. Inclui repouso e atividade. A cobertura pode ser parcial.':'Total diário indisponível. Estes valores mostram apenas atividade física.'}</p></div>`:'';
     const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
-    return strip+energyDetail+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day)||'')+manualForm;
+    return strip+energyDetail+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day,trainingStats)||'')+manualForm;
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -3136,14 +3168,13 @@
         const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&entryHasConfirmedWork(en,session))&&session.kneeNextDay==null;
         const canAssess=Date.now()-new Date(session.timestamp).getTime()>=86400000;
         const kneePrompt=needsDay&&canAssess;
-        const count=session.entries.length;
         const cardioOnly=CARDIO.isStandalone(session);
         const latest=session.id===sessions[0]?.id;
         return `${latest?'<div class="history-record-wrap">':''}<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
           <summary class="history-summary">
             <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
               <strong>${esc(planFor(session.planId).title)}</strong>
-              <span>${cardioOnly?'Somente cardio':count+' exercício(s)'}${session.afterMuayId?' · Após Muay Thai':''} · ${esc(session.energy||'Esforço não informado')}${cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span></span>
+              <span>${cardioOnly?'Somente cardio · ':''}${session.afterMuayId?'Após Muay Thai · ':''}${esc(session.energy||'Esforço não informado')}${!cardioOnly&&cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span>${historyStats(session)}</span>
             <span class="history-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="history-content">
@@ -3175,7 +3206,7 @@
           </div></details>${latest?'<div class="history-share-quick"><button type="button" class="button-inline history-share-action" data-action="share-open" data-id="'+esc(session.id)+'" aria-label="Compartilhar conquista desta sessão">Compartilhar conquista</button></div></div>':''}`;
       }).join(''):`<div class="empty">Nenhum treino de musculação registrado ainda.</div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
-      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
+      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,s=>historyStats(s,true))}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
       </section>`:''}
       <button type="button" class="button-inline history-data-link btn-with-icon" data-action="history-data">${fi('database','fi-sm')}<span>Backup e exportação</span></button>`;
