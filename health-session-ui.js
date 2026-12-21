@@ -292,7 +292,7 @@
       return run('sync',async t=>{await syncAll(t);return null;});
     }
     const isStepsAutoConnected=()=>{try{const st=steps?.getStatus?.();return st==='ok'||st==='empty'||st==='synced';}catch(_){return false;}};
-    return Object.freeze({diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
+    return Object.freeze({renderTrainingTotals:day=>enrichment?.renderTrainingTotals?.(day)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
   }
   let instance;
   function install(options){

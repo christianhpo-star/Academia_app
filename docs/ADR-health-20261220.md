@@ -13,3 +13,7 @@ NÃO EXECUTADO — APK integrado, manifesto final, consentimento e retorno no Sa
 ## Revisão 1.0.15 — Christian autorizou “Sim, corrigir e atualizar o Samsung” em 20/12/2026
 
 Codex verificou na 1.0.14 que o dispositivo registra calorias ativas com origem própria. A restrição de origem Samsung permanece nas sessões. Para o dia local, usar o total de calorias ativas do Health Connect sem filtrar o aplicativo de origem. Nenhuma permissão nova. O total inclui a atividade, portanto não somar novamente os treinos. Não alterar alimentação, importações ou armazenamento.
+
+## 1.0.17 — totais por exercício, 20/12/2026
+
+Autor Codex. Christian aprovou “Sim, incluir as kcal do treino e atualizar”. O Samsung Health registra energia total em intervalos de exercício. Adicionar READ_TOTAL_CALORIES_BURNED como leitura opcional no seletor, restrita ao dia local, origem Samsung, com acesso a exercícios. Exibir em memória apenas pares únicos com os mesmos limites de tempo (tolerância de representação inferior a um segundo), inclusive treinos genéricos. Sem alteração dos vínculos, metas ou soma ao total ativo. A abertura inicia sincronização quando habilitada mesmo se não receber pageshow.

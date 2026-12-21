@@ -12,6 +12,7 @@ import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.DistanceRecord;
+import android.health.connect.datatypes.TotalCaloriesBurnedRecord;
 import android.health.connect.datatypes.HeartRateRecord;
 import android.health.connect.datatypes.IntervalRecord;
 import android.health.connect.datatypes.MealType;
@@ -51,19 +52,21 @@ import org.json.JSONObject;
     @Permission(alias="sleep",strings={"android.permission.health.READ_SLEEP"}),
     @Permission(alias="nutrition",strings={"android.permission.health.READ_NUTRITION"}),
     @Permission(alias="heartRate",strings={"android.permission.health.READ_HEART_RATE"}),
+    @Permission(alias="totalCalories",strings={"android.permission.health.READ_TOTAL_CALORIES_BURNED"}),
     @Permission(alias="activeCalories",strings={"android.permission.health.READ_ACTIVE_CALORIES_BURNED"}),
     @Permission(alias="distance",strings={"android.permission.health.READ_DISTANCE"}),
     @Permission(alias="speed",strings={"android.permission.health.READ_SPEED"})
 })
 public class ForjaHealthEnrichmentPlugin extends Plugin {
     private static final String SAMSUNG="com.sec.android.app.shealth";
-    private static final String[] KINDS={"nutrition","heartRate","activeCalories","distance","speed"};
+    private static final String[] KINDS={"totalCalories","nutrition","heartRate","activeCalories","distance","speed"};
     private final AtomicBoolean reading=new AtomicBoolean();
     private boolean requesting;
     private static String permission(String kind) {
         switch(kind) {
             case "nutrition": return "android.permission.health.READ_NUTRITION";
             case "heartRate": return "android.permission.health.READ_HEART_RATE";
+            case "totalCalories": return "android.permission.health.READ_TOTAL_CALORIES_BURNED";
             case "activeCalories": return "android.permission.health.READ_ACTIVE_CALORIES_BURNED";
             case "distance": return "android.permission.health.READ_DISTANCE";
             case "speed": return "android.permission.health.READ_SPEED";
@@ -136,7 +139,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
                     Long s=c.getLong("start"),e=c.getLong("end"),m=c.getLong("sessionModifiedAt");
                     String id=c.getString("sessionKey","");
                     if(s==null||e==null||m==null||s<earliest.toEpochMilli()||e<=s||e>now.toEpochMilli()||e-s>86400000L||m<0||m>now.toEpochMilli()||id.isEmpty()||id.length()>500)throw new IllegalArgumentException();
-                    if(!needsExercise(k,c)){
+                    if(!needsExercise(k,c)||k.equals("totalCalories")){
                         java.time.LocalDate today=now.atZone(zone).toLocalDate();
                         if(!id.equals("daily:"+today)||s!=today.atStartOfDay(zone).toInstant().toEpochMilli())
                             throw new IllegalArgumentException();
@@ -146,6 +149,7 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
                 switch(k){
                     case "nutrition": new Window<NutritionRecord>(c,k,NutritionRecord.class,start,end,now,zone).begin();break;
                     case "heartRate": new Window<HeartRateRecord>(c,k,HeartRateRecord.class,start,end,now,zone).begin();break;
+                    case "totalCalories": new Window<TotalCaloriesBurnedRecord>(c,k,TotalCaloriesBurnedRecord.class,start,end,now,zone).begin();break;
                     case "activeCalories": new Window<ActiveCaloriesBurnedRecord>(c,k,ActiveCaloriesBurnedRecord.class,start,end,now,zone).begin();break;
                     case "distance": new Window<DistanceRecord>(c,k,DistanceRecord.class,start,end,now,zone).begin();break;
                     case "speed": new Window<SpeedRecord>(c,k,SpeedRecord.class,start,end,now,zone).begin();break;
@@ -254,7 +258,8 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
             // Never prorate an interval that extends outside the linked exercise.
             if(s.isBefore(start)||e.isAfter(end))return false;
             JSObject out=base(m);out.put("start",s.toEpochMilli());out.put("end",e.toEpochMilli());
-            if(record instanceof ActiveCaloriesBurnedRecord)out.put("kcal",((ActiveCaloriesBurnedRecord)record).getEnergy().getInCalories()/1000.0);
+            if(record instanceof TotalCaloriesBurnedRecord)out.put("kcal",((TotalCaloriesBurnedRecord)record).getEnergy().getInCalories()/1000.0);
+            else if(record instanceof ActiveCaloriesBurnedRecord)out.put("kcal",((ActiveCaloriesBurnedRecord)record).getEnergy().getInCalories()/1000.0);
             else if(record instanceof DistanceRecord)out.put("meters",((DistanceRecord)record).getDistance().getInMeters());
             else return false;
             rows.put(out);return true;

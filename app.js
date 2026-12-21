@@ -1071,7 +1071,7 @@
       return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
     }).join('')}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect · não altera a meta alimentar.</p></div>`:'';
     const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
-    return strip+energyDetail+manualForm;
+    return strip+energyDetail+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day)||'')+manualForm;
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();

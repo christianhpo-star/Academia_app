@@ -147,3 +147,17 @@ test('daily platform total accepts phone data independently of Samsung sessions'
   c.invalidate();
   assert.equal(c.dailyEnergySummary(local.date),null);
 });
+
+test('watch total is separate from active energy and never assigned to an ambiguous interval',async()=>{
+  const watch={origin,start:event.start,end:event.end,kcal:432};
+  let rows=[watch];
+  const plugin={status:async()=>({status:'available',exercise:true,totalCalories:true,activeCalories:true}),
+    read:async opt=>opt.kind==='totalCalories'?{status:'ok',origin,rows}:{status:'ok',totalKcal:123}};
+  const {c}=fixture({plugin,host:{getEnrichmentContext:async()=>({ok:true,items,locals:[],review:R.empty()})}});
+  await c.syncFromParent();
+  assert.match(c.renderTrainingTotals(local.date),/432 kcal/);
+  assert.equal(c.dailyEnergySummary(local.date).totalKcal,123);
+  rows=[watch,watch];
+  await c.syncFromParent();
+  assert.equal(c.renderTrainingTotals(local.date),'');
+});

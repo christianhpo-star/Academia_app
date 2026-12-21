@@ -34,11 +34,11 @@ function parse(raw){
 }
 function create({plugin,host,storage,exclusive,allowed,today,getState,render,confirmAction,saveFile,now=Date.now}){
   if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
-  let busy=false,epoch=0,version=0,snapshot=null,dailyActive=null,status='',grants=null,mealPage=0,workoutPage=0;
+  let busy=false,epoch=0,version=0,snapshot=null,dailyActive=null,trainingTotals=null,status='',grants=null,mealPage=0,workoutPage=0;
   const live=()=>allowed()===true;
   const entries=()=>getState()?.nutrition?.entries||[];
   const current=(token,day)=>token===epoch&&live()&&today()===day;
-  function invalidate(){epoch++;version++;snapshot=null;dailyActive=null;status='';grants=null;mealPage=0;workoutPage=0;}
+  function invalidate(){epoch++;version++;snapshot=null;dailyActive=null;trainingTotals=null;status='';grants=null;mealPage=0;workoutPage=0;}
   async function lease(work){return exclusive(async()=>{const raw=storage.get(KEY),archive=parse(raw);return work(archive,raw);});}
   function commit(next,raw){
     const text=JSON.stringify(next);parse(text);
@@ -203,7 +203,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
 
   const groups=[
     ['Dia a dia',{steps:'Passos',activeCalories:'Calorias ativas',nutrition:'Alimentação'}],
-    ['Treinos',{exercise:'Sessões de exercício',heartRate:'Batimentos',distance:'Distância',speed:'Velocidade'}],
+    ['Treinos',{exercise:'Sessões de exercício',totalCalories:'Calorias totais dos treinos',heartRate:'Batimentos',distance:'Distância',speed:'Velocidade'}],
     ['Corpo e descanso',{weight:'Peso',bodyFat:'Gordura corporal',basal:'Metabolismo basal',sleep:'Sono'}]
   ];
   // No preselected categories. Previously granted reads are informational only.
@@ -213,7 +213,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       groups.map(([label,options])=>'<fieldset style="min-width:0;border:none;margin:0;padding:0"><legend>'+label+'</legend>'+
         Object.entries(options).map(([key,text])=>'<label style="display:flex;align-items:center;gap:10px;min-height:44px">'+
           (grants?.[key]===true?text+' · permitido':'<input type="checkbox" style="width:auto" data-health-read="'+key+'">'+text)+'</label>').join('')+
-        '</fieldset>').join('')+'<p class="small muted">Batimentos, distância e velocidade precisam de sessões de exercício. Para retirar acesso, use o Health Connect.</p>'+
+        '</fieldset>').join('')+'<p class="small muted">Calorias dos treinos, batimentos, distância e velocidade precisam de sessões de exercício. Para retirar acesso, use o Health Connect.</p>'+
         button('selected','Autorizar seleção')+'</div></details>';
   }
   // Recheck actual grants after the Android dialog, including partial approval.
@@ -325,6 +325,41 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
     return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
+
+  // A watch may send total energy instead of active energy. Match only a unique
+  // Samsung session for the same interval. Never persist or add it to the day.
+  async function syncTrainingTotals(token,day){
+    trainingTotals=null;
+    if(!grants?.exercise||!grants?.totalCalories)return;
+    const start=new Date(day+'T00:00:00').getTime(),end=now();
+    if(!Number.isFinite(start)||end<=start)return;
+    try{
+      const ctx=await host.getEnrichmentContext(day);
+      if(!ctx?.ok||!current(token,day))return;
+      const sessions=ctx.items.filter(x=>x.status==='live'&&x.origin===SAMSUNG&&x.start>=start&&x.end<=end);
+      if(!sessions.length)return;
+      const b=await plugin.read({kind:'totalCalories',origin:SAMSUNG,start,end,sessionKey:'daily:'+day,sessionModifiedAt:end});
+      if(!current(token,day)||b?.status!=='ok'||b.origin!==SAMSUNG||!Array.isArray(b.rows))return;
+      const same=(a,b)=>Math.abs(a.start-b.start)<1000&&Math.abs(a.end-b.end)<1000;
+      const entries=[];
+      for(const session of sessions){
+        const hits=b.rows.filter(r=>r.origin===SAMSUNG&&same(session,r));
+        if(hits.length!==1||sessions.filter(x=>same(x,hits[0])).length!==1)continue;
+        const kcal=hits[0].kcal;
+        if(!Number.isFinite(kcal)||kcal<=0)continue;
+        const title=session.kind==='strength'?'Musculação':session.kind==='cardio'?'Cardio':session.kind==='martial_arts'?'Artes marciais':'Treino';
+        entries.push({title,kcal,start:session.start,end:session.end});
+      }
+      trainingTotals={day,entries:entries.sort((a,b)=>b.start-a.start)};
+    }catch(_){ /* Optional watch data must not block the active total. */ }
+  }
+  function renderTrainingTotals(day){
+    if(!live()||!grants?.exercise||!grants?.totalCalories||trainingTotals?.day!==day||!trainingTotals.entries.length||root.document?.visibilityState==='hidden')return '';
+    const clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return '<section data-hc3-private class="home-energy-drawer" aria-label="Gasto dos treinos"><strong>Treinos · Samsung Health</strong><ul>'+
+      trainingTotals.entries.map(x=>'<li class="home-energy-row"><span>'+x.title+' · '+clock(x.start)+'–'+clock(x.end)+'</span><strong>'+esc(fmt(x.kcal))+' kcal</strong></li>').join('')+
+      '</ul><p class="tiny muted mb-0">Kcal totais de cada treino. Não somadas às kcal ativas do dia.</p></section>';
+  }
   async function syncDailyCalories(token,day){
     if(!grants?.activeCalories)return;
     const parts=String(day||'').split('-').map(Number);
@@ -385,9 +420,11 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
+  return Object.freeze({renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
     // Today's total does not depend on a successful meal or session import.
     if(await permissions(t,d))await syncDailyCalories(t,d);
+    if(!current(t,d))return fail('interrupted');
+    await syncTrainingTotals(t,d);
     if(!current(t,d))return fail('interrupted');
     const r=await syncNutrition(t,d);if(current(t,d)&&!snapshot)await show(t,d);if(current(t,d)&&grants?.exercise&&grants?.activeCalories&&snapshot?.workouts?.length){const targets=snapshot.workouts.filter(w=>w?.local?.day===d&&w.saved?.summary?.activeCaloriesKcal==null).slice(0,5);for(const w of targets){const idx=snapshot.workouts.indexOf(w);if(idx<0||!current(t,d))break;try{await syncWorkout(idx,version,t,d);}catch(_){}}}return r;}finally{busy=false;}},isBusy:()=>busy});
 }
