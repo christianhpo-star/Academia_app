@@ -103,3 +103,14 @@ test('changing the tracked name cannot relabel a confirmed medication on the sam
  assert.equal(tomorrow.archive.records[0].label,'Medicamento de teste');
  assert.equal(R.status(tomorrow.archive,DAY).items[0].confirmed,false);
 });
+
+test('only due unconfirmed slots are surfaced and tomorrow resets naturally',()=>{
+ const a=configure(),day='2026-12-20';
+ const due=(x,min)=>R.dueItems(R.status(x,day),min).map(s=>s.id);
+ assert.deepEqual(due(a,464),[]);
+ assert.deepEqual(due(a,465),['medication']);
+ const b=R.toggleRecord(a,'medication',day,'2026-12-20T11:00:00.000Z').archive;
+ assert.deepEqual(due(b,480),[]);
+ assert.deepEqual(due(b,555),['supplement']);
+ assert.equal(R.dueItems(R.status(b,'2026-12-21'),480).length,1);
+});

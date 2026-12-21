@@ -161,9 +161,9 @@
         const nearest=candidates.length&&delta(candidates[0])<=30*60000&&
           (candidates.length===1||delta(candidates[1])-delta(candidates[0])>=5*60000);
         if(nearest)candidates[0].nearMinutes=Math.round(delta(candidates[0])/60000);
-        // Only today's unique, typed close-out can be linked by the sync policy.
+        // Only a unique, typed close-out within the current session archive can be linked by the sync policy.
         const autoEligible=!!(candidates.length===1&&!d.linkedLocalId&&
-          candidates[0].day===anchorDay&&delta(candidates[0])<=15*60000&&
+          candidates[0].day>=window.fromDay&&candidates[0].day<=anchorDay&&delta(candidates[0])<=15*60000&&
           (a.kind===candidates[0].kind||a.kind==='other'&&a.sourceType==='58'&&candidates[0].kind==='strength')&&
           ![...items.values()].some(b=>b.status==='live'&&key(b)!==d.key&&!ignored.has(key(b))&&a.start<b.end&&b.start<a.end));
         // Expose only the display fields needed to identify this observation, under

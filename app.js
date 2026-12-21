@@ -30,6 +30,9 @@
   const STICKER = window.ForjaShareSticker;
   // Curated Lucide (ISC License) inline stroke icons — offline-safe, matches FORJA nav grammar.
   const FI_PATHS = Object.freeze({
+    pie:'<path d="M10 3a9 9 0 1 0 11 11H10Z"/><path d="M14 2v8h8a9 9 0 0 0-8-8Z"/>',
+    bars:'<path d="M3 3v18h18M8 16V9m5 7V5m5 11v-4"/>',
+    glove:'<path d="M7 16c-3-1-4-4-4-7 0-4 3-6 7-6h4c4 0 6 3 6 7 0 3-1 5-3 6v5H7zM7 16h10M8 8c-2 1-2 5 3 5"/>',
     footprints:'<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>',
     heartPulse:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
     utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
@@ -863,6 +866,7 @@
     if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
     mountRestTimer();
     if(uniWorkoutUI)main.querySelectorAll('[data-uni-host]').forEach(host=>uniWorkoutUI.attach(host,host.dataset.uniHost,host.dataset.uniName||host.dataset.uniHost));
+    if(ui.tab==='progress'&&!ui.bodyOpen)mountEvolutionCards(main);
     if(ui.tab==='nutrition')diary.mount();
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
@@ -981,7 +985,10 @@
     if(ui.routineHidden)return '';
     const report=ROUTINE.status(state.dailyRoutine,today());
     if(!report.configured)return '';
-    const actions=report.items.map(slot=>{
+    const now=new Date();
+    const due=ROUTINE.dueItems(report,now.getHours()*60+now.getMinutes());
+    if(!due.length)return '';
+    const actions=due.map(slot=>{
       const label=slot.confirmed?'Registrado hoje':'A confirmar';
       return '<div class="routine-row"><span class="routine-icon" aria-hidden="true">'+(slot.kind==='medication'?'◈':'◇')+'</span>'+
         '<div class="routine-details"><strong>'+esc(slot.label)+'</strong><small>'+esc(slot.title)+(slot.time?' · '+slot.time:' · sem horário')+'</small></div>'+
@@ -994,6 +1001,16 @@
       '<button type="button" class="button-inline" data-action="routine-hide">Ocultar nesta abertura</button></div>'+
       actions+'<div class="routine-footer"><button type="button" class="button-inline" data-action="routine-manage">'+
       'Editar rotina e horários'+'</button><details class="routine-info"><summary>Sobre</summary><p class="tiny muted">Registro voluntário. Sem alertas externos ou mudanças automáticas nos treinos e metas.</p></details></div></section>';
+  }
+  // Update just this region at a time boundary. Do not interrupt editors or scroll.
+  function refreshRoutineCard(){
+    const mount=document.getElementById('routine-live');
+    if(!mount||ui.tab!=='home'||document.visibilityState==='hidden')return;
+    const html=ui.routineHidden?'':renderDailyRoutine();
+    if(!html&&!mount.firstElementChild)return;
+    const template=document.createElement('template');template.innerHTML=html;
+    if(mount.firstElementChild?.isEqualNode(template.content.firstElementChild))return;
+    mount.replaceChildren(template.content);
   }
   function renderDailyRoutineSettings(){
     const archive=ROUTINE.normalize(state.dailyRoutine);
@@ -1008,8 +1025,10 @@
         '<label class="routine-check"><input type="checkbox" name="'+slot.id+'Active" '+(slot.active?'checked':'')+'> Incluir na rotina</label></fieldset>';
     }).join('');
     const present=archive.enabled;
+    const todayRows=ROUTINE.status(archive,today()).items.map(item=>'<div class="routine-log"><span>'+esc(item.label)+' · '+esc(item.time||'Sem horário')+'</span><button type="button" class="secondary" data-action="routine-confirm" data-slot="'+item.id+'">'+(item.confirmed?'Desfazer':'Registrei')+'</button></div>').join('');
     return '<section class="card routine-settings" id="routine-settings"><h2 class="section-title">Rotina diária opcional</h2>'+
       '<p class="small muted">Para medicamento, use apenas o nome e o horário prescritos. Não é necessário informar dose. A confirmação é manual e os dados ficam neste dispositivo.</p>'+
+      (todayRows?'<h3>Hoje</h3>'+todayRows:'')+
       '<form id="daily-routine-form">'+fields+'<button class="primary full mt-12" type="submit">Salvar configuração</button></form>'+
       (archive.slots.some(slot=>slot.active&&slot.label.trim())?
         '<button class="secondary full mt-12" type="button" data-action="routine-enable">'+
@@ -1045,7 +1064,12 @@
       if(result.error)return notify(result.error);
       const previous=state.dailyRoutine;state.dailyRoutine=result.archive;
       if(!save()){state.dailyRoutine=previous;return;}
-      render();notify(result.confirmed?'Confirmação registrada.':'Confirmação desfeita.');return;
+      const inHome=ui.tab==='home';
+      if(inHome)refreshRoutineCard();else render();
+      const next=inHome?document.querySelector('.routine-confirm')||document.querySelector('[data-tab="home"]'):
+        document.querySelector('#routine-settings [data-slot="'+btn.dataset.slot+'"]');
+      next?.focus({preventScroll:true});
+      notify(result.confirmed?'Registrado. Para desfazer, abra Ajustes › Rotina diária.':'Confirmação desfeita.');return;
     }
   }
   // Shared visual summary for the watch disclosure and history. Missing
@@ -1165,7 +1189,7 @@
           </details>
         </div>
         ${diary.homeClosing()}
-        ${renderDailyRoutine()}
+        <div id="routine-live" aria-live="polite">${renderDailyRoutine()}</div>
       </section>
       <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
         <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
@@ -2816,6 +2840,50 @@
         '</div>').join('')+'</div>':'<p class="small">Não há regiões com lacuna de séries diretas nos registros recentes.</p>')+
       '<p class="tiny muted">'+esc(report.message)+'</p></section>';
   }
+  // Keep each original chart, input, delegated handler and heading in its own
+  // panel. Preserve the user's open panels across period changes and sync.
+  const evolutionPanels=new Set();
+  function mountEvolutionCards(main){
+    const cards=main.querySelectorAll('.evo-pane > section,.evo-pane > details,.evo-main > [data-health-readings] > section');
+    for(const card of cards){
+      if(card.classList.contains('week-training'))continue;
+      const native=card.matches('details');
+      const heading=card.querySelector('h2,h3');
+      const name=native?card.querySelector('summary')?.textContent:heading?.textContent;
+      if(!name)continue;
+      const key=ui.evolutionView+'-'+(card.id||heading?.id||card.className);
+      const symbol=/muay/i.test(name)?'glove':/distribuição/i.test(name)?'pie':/média/i.test(name)?'bars':
+        /corrigir/i.test(name)?'edit':/recuperação/i.test(name)?'heartPulse':/comida|macro|kcal|nutri/i.test(name)?'utensils':/passos|diário/i.test(name)?'footprints':
+        /pesagem|peso/i.test(name)?'scale':/esteira|recuperação/i.test(name)?'activity':
+        /objetivo/i.test(name)?'target':/força|muay/i.test(name)?'dumbbell':
+        /corpo|mapa/i.test(name)?'layers':/constância/i.test(name)?'calendar':'heartPulse';
+      const fold=native?card:document.createElement('details');
+      if(!native){
+        const summary=document.createElement('summary');summary.textContent=name.trim().replace('macronutrientes','macros').replace('Distribuição de macros','Divisão de macros');
+        card.before(fold);fold.append(summary,card);
+        fold.open=evolutionPanels.has(key);
+        heading.classList.add('evo-fold-heading');
+        fold.addEventListener('toggle',()=>{
+          if(fold.isConnected){if(fold.open)evolutionPanels.add(key);else evolutionPanels.delete(key);}
+        });
+      }
+      fold.classList.add('evo-demand');
+      const summary=fold.querySelector(':scope > summary');
+      // Mede antes do toggle nativo e desloca apenas os cartões que mudaram de posição.
+      summary.addEventListener('click',()=>{
+        if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        const positions=Array.from(fold.parentElement.children,el=>[el,el.getBoundingClientRect()]);
+        requestAnimationFrame(()=>{
+          if(!fold.isConnected)return;
+          for(const [el,old] of positions){
+            const rect=el.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
+            if(dx||dy)el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:180,easing:'ease-out'});
+          }
+        });
+      });
+      summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
+    }
+  }
   function renderProgress(){
     const day=today();
     let content;
@@ -2920,7 +2988,7 @@
       document.getElementById('new-weight')?.focus({preventScroll:true});
     }else if(options.section){
       const target=document.getElementById(options.section);
-      if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+      if(target){const fold=target.closest('.evo-demand');if(fold)fold.open=true;const focus=target.classList.contains('evo-fold-heading')?fold.querySelector('summary'):target;focus.tabIndex=focus.matches('summary')?0:-1;focus.focus({preventScroll:true});focus.scrollIntoView({block:'start'});}
     }else if(options.focusTab){
       document.getElementById('evo-tab-'+view)?.focus({preventScroll:true});
     }else window.scrollTo(0,0);
@@ -4979,8 +5047,10 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
   }
   // Refresh the optional home suggestion when a retained PWA is resumed after
   // the configured hour; never replace an open editor or write a diary entry.
+  setInterval(refreshRoutineCard,30000);
   function refreshClosingPrompt(){
     if(ui.tab!=='home'||document.querySelector('dialog[open]'))return;
+    refreshRoutineCard();
     const nutrition=document.querySelector('.home-nutrition-link');
     if(!nutrition)return;
     const existing=document.querySelector('.home-day-close-card');

@@ -63,6 +63,16 @@
       totalRecords:current.records.length
     };
   }
+  // Local clock controls visibility only. Never infer consumption or modify a record.
+  function dueItems(report,minute){
+    if(!report?.configured||!Number.isInteger(minute)||minute<0||minute>=1440)return [];
+    return report.items.filter(slot=>{
+      if(slot.confirmed)return false;
+      if(!slot.time)return true;
+      const [hour,min]=slot.time.split(':').map(Number);
+      return minute>=hour*60+min-15;
+    });
+  }
   function configure(archive,settings,day){
     if(!valid(archive))return {error:'Dados de rotina incompatíveis.'};
     const current=normalize(archive),next=JSON.parse(JSON.stringify(current));
@@ -126,7 +136,7 @@
     if(!valid(combined))throw Error('Histórico mesclado incompatível');
     return combined;
   }
-  const api={IDS,meta,defaults,valid,normalize,status,configure,setEnabled,toggleRecord,merge,dayOK};
+  const api={IDS,meta,defaults,valid,normalize,status,dueItems,configure,setEnabled,toggleRecord,merge,dayOK};
   root.ForjaDailyRoutine=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

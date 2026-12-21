@@ -163,7 +163,7 @@ test('energia registrada continua um subtotal dos lançamentos',()=>{
  assert.match(html,/nd-meal-preview/);
  assert.match(html,/Itambé morango/);
  assert.match(html,/1 item<\/span>/);
- assert.match(html,/Ver 1 alimento<span/);
+ assert.match(html,/Ver 1 alimento e editar/);
  assert.doesNotMatch(html,/1 itens/);
  assert.doesNotMatch(html,/N[Aa]o registrad[ao].*0 kcal/);
 });

@@ -341,18 +341,20 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   }
 
   // A watch may send total energy instead of active energy. Match only a unique
-  // Samsung session for the same interval. Never persist or add it to the day.
+  // Samsung session for the same interval. Persist only linked totals, never add them to the day.
   async function syncTrainingTotals(token,day){
     trainingTotals=null;
     if(!grants?.exercise||!grants?.totalCalories)return;
-    const start=new Date(day+'T00:00:00').getTime(),end=now();
+    const midnight=new Date(day+'T00:00:00'),end=now();
+    const start=midnight.setDate(midnight.getDate()-27);
     if(!Number.isFinite(start)||end<=start)return;
     try{
       const ctx=await host.getEnrichmentContext(day);
       if(!ctx?.ok||!current(token,day))return;
-      const sessions=ctx.items.filter(x=>x.status==='live'&&x.origin===SAMSUNG&&x.start>=start&&x.end<=end);
+      const ignored=new Set((ctx.review?.ignored||[]).map(key));
+      const sessions=ctx.items.filter(x=>!ignored.has(key(x))&&x.status==='live'&&x.origin===SAMSUNG&&x.start>=start&&x.end<=end);
       if(!sessions.length)return;
-      const b=await plugin.read({kind:'totalCalories',origin:SAMSUNG,start,end,sessionKey:'daily:'+day,sessionModifiedAt:end});
+      const b=await plugin.read({kind:'totalCalories',sessionHistory:true,origin:SAMSUNG,start,end,sessionKey:'history:'+day,sessionModifiedAt:end});
       if(!current(token,day)||b?.status!=='ok'||b.origin!==SAMSUNG||!Array.isArray(b.rows))return;
       const same=(a,b)=>Math.abs(a.start-b.start)<1000&&Math.abs(a.end-b.end)<1000;
       const entries=[];
@@ -367,10 +369,21 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       trainingTotals={day,entries:entries.sort((a,b)=>b.start-a.start)};
     }catch(_){ /* Optional watch data must not block the active total. */ }
   }
+  // Use complete, non-overlapping session intervals only. Never scale partial
+  // energy to fill missing sessions, and never include resting energy for the week.
+  function weeklyEnergy(week){
+    if(!live()||!grants?.exercise||!grants.totalCalories||trainingTotals?.day!==today()||
+       root.document?.visibilityState==='hidden'||!week?.window)return null;
+    const {start,end}=week.window;
+    const rows=trainingTotals.entries.filter(x=>x.start>=start&&x.end<=end);
+    const unique=rows.filter(x=>!rows.some(y=>x!==y&&x.start<y.end&&x.end>y.start));
+    return {count:unique.length,kcal:unique.length?Math.round(unique.reduce((a,x)=>a+x.kcal,0)):null};
+  }
   function renderTrainingTotals(day,actionFor=()=>'',renderStats){
     if(!live()||!grants?.exercise||!grants?.totalCalories||trainingTotals?.day!==day||!trainingTotals.entries.length||root.document?.visibilityState==='hidden')return '';
     const clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    const rows=trainingTotals.entries;
+    const rows=trainingTotals.entries.filter(x=>x.start>=new Date(day+'T00:00:00').getTime());
+    if(!rows.length)return '';
     const minutes=Math.round(rows.reduce((n,x)=>n+x.end-x.start,0)/60000);
     const overlap=rows.some((x,i)=>i&&x.end>rows[i-1].start);
     const kcal=rows.reduce((n,x)=>n+x.kcal,0);
@@ -462,7 +475,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
+  return Object.freeze({weeklyEnergy,sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
     // Today's total does not depend on a successful meal or session import.
     if(await permissions(t,d))await syncDailyCalories(t,d);
     if(!current(t,d))return fail('interrupted');
@@ -473,10 +486,14 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(current(t,d)&&grants?.exercise&&snapshot?.workouts?.length){
       // Refreshing one session rebuilds the view. Resolve the next one by
       // stable IDs, never by object identity or by the old list position.
-      const targets=snapshot.workouts.filter(w=>w.local.day===d&&(
+      const targets=snapshot.workouts.filter(w=>w.local.day<=d&&(
+        (!w.saved&&grants.exercise)||
+        (w.local.day===d&&(
         (grants.totalCalories&&w.saved?.summary?.totalKcal==null)||
         (grants.heartRate&&!w.saved?.summary?.heartRate)||
-        (grants.activeCalories&&w.saved?.summary?.activeCaloriesKcal==null)));
+        (grants.activeCalories&&w.saved?.summary?.activeCaloriesKcal==null)))||
+        (grants.totalCalories&&w.saved?.summary?.totalKcal==null&&trainingTotals?.entries.some(x=>x.key===key(w.source)))
+      )).sort((a,b)=>b.source.start-a.source.start);
       for(const w of targets){
         if(!current(t,d))break;
         const idx=snapshot?.workouts.findIndex(x=>x.local.id===w.local.id&&key(x.source)===key(w.source));

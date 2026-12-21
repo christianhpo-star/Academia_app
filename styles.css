@@ -3446,3 +3446,89 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
   .watch-summary>summary .training-stat-label{font-size:10px}
   .history-summary>.history-summary-main .training-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Weekly view is cooler than the graphite daily strip. */
+.week-training.card{background:#192632;border:1px solid #385974;padding:0 13px;margin:8px 0 12px}
+.week-training .weekly-fold>summary{cursor:pointer;list-style:none;padding:12px 0;display:block}
+.week-training .weekly-fold h2{display:flex;align-items:center;justify-content:space-between;color:#c5e4ff;font-size:14px;margin:0}
+.week-training .weekly-fold h2::after,.evo-demand>summary::after{content:'+';color:#9bd0ff;font-size:18px;margin-left:auto}
+.week-training .weekly-fold[open] h2::after,.evo-demand[open]>summary::after{content:'−'}
+.week-training .training-stats{grid-template-columns:repeat(3,minmax(0,1fr));border-color:#344758;margin-top:10px}
+.week-training .training-stat{align-items:start}
+.week-training .training-stat b{white-space:normal;font-size:13px}
+.week-training .training-stat-label{color:#bdd2e4}
+.week-training .weekly-fold[open]{padding-bottom:12px}
+@media(max-width:460px){.week-training .training-stat{flex-direction:column;gap:4px}}
+#routine-live:empty{display:none}
+.routine-log{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;overflow-wrap:anywhere}
+.routine-log button{min-height:44px}
+.nd-meals>[data-recorded].card{padding:0 12px;background:#211f20}
+[data-recorded] .nd-meal-details>summary{display:flex;align-items:center;min-height:50px;gap:8px;list-style:none;cursor:pointer;font-size:13px;flex-wrap:wrap;padding:5px 0}
+[data-recorded] .nd-meal-details>summary .nd-meal-symbol{width:26px;height:26px;flex:0 0 26px}
+[data-recorded] .nd-meal-details>summary .nd-meal-symbol svg{width:18px;height:18px}
+[data-recorded] .nd-meal-details>summary small{color:#c4beb9;font-size:12px;margin-left:auto}
+.meal-edit{color:#9bd0ff;font-size:12px}
+[data-recorded] .nd-meal-details[open] .meal-edit{font-size:0}
+[data-recorded] .nd-meal-details[open] .meal-edit::after{content:'Fechar';font-size:12px}
+.meal-reopen{padding:6px 0 12px}
+.nd-meals>[data-next-meal].card{border-color:#ab7850;background:#302620}
+.meal-next-label{display:block;font-weight:700;color:#ffd094;margin:0 0 8px;font-size:12px}
+.evo-pane>.evo-demand,.evo-main .health-readings-card{min-width:0}
+.evo-main .evo-demand{background:#262424;border:1px solid var(--line);border-radius:14px;padding:0;margin:0 0 10px;max-width:100%}
+.evo-main .evo-demand>summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none;padding:12px;min-height:56px;font-size:14px;font-weight:700;color:#f6f1ef}
+.evo-main .evo-demand>summary>.fi-badge{flex-shrink:0}
+.evo-main .evo-demand>summary>span[aria-hidden=true]:not(.fi-badge){display:none}
+.evo-main .evo-demand[open]>summary{border-bottom:1px solid var(--line)}
+.evo-main .evo-demand>section{border:0;margin:0;box-shadow:none}
+.evo-main .evo-demand[open]:not(:has(>section)){padding:0 12px 12px}
+.evo-fold-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.evo-demand,.weekly-fold,[data-recorded] .nd-meal-details)>summary:focus-visible{outline:2px solid #9bd0ff;outline-offset:-2px}
+:is(.evo-demand,.weekly-fold,[data-recorded] .nd-meal-details)>summary::-webkit-details-marker{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .evo-demand[open]>section,[data-recorded] .nd-meal-details[open]>.meal-reopen,[data-next-meal],.daily-routine{animation:forja-reveal .18s ease-out}
+  @keyframes forja-reveal{from{opacity:.45;transform:translateY(5px)}}
+}
+
+[data-recorded] .nd-meal-details{border:0;margin:0}
+[data-recorded] .nd-meal-details summary h2{font-size:13px;margin:0;color:#e7e3df}
+[data-recorded] .meal-reopen .nd-meal-info h2,[data-recorded] .meal-reopen .nd-meal-symbol{display:none}
+[data-recorded] .meal-reopen .nd-meal-top{display:flex;align-items:center}
+[data-recorded] .meal-reopen .nd-meal-info{flex:1}
+.evo-main #evo-weight-history.evo-demand>summary{padding:12px;min-height:56px}
+.evo-main .evo-performance.evo-demand>summary>span:not(.fi-badge){display:none}
+.evo-main .evo-demand>summary .fi-badge{min-width:30px}
+
+/* Pair related shortcuts. Expanded content always gets the complete panel. */
+.evo-main .evo-pane,.nutrition-screen.nd-simple .nd-meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.evo-main .evo-pane>*{grid-column:1/-1;min-width:0}
+.evo-main .evo-pane>.evo-demand{margin:0;grid-column:span 1;align-self:stretch}
+.evo-main .evo-pane>.evo-demand[open],.evo-main .evo-pane>.evo-demand:last-child:nth-child(odd){grid-column:1/-1}
+.evo-main .evo-pane>.evo-demand:not([open])>summary{height:100%;min-height:84px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:6px 4px;padding:10px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.evo-main .evo-pane>.evo-demand:not([open])>summary>.fi-badge{grid-row:1;grid-column:1}
+.evo-main .evo-pane>.evo-demand:not([open])>summary::after{grid-column:2;grid-row:1}
+.evo-main .evo-pane>.evo-demand:not([open])>summary>strong{grid-column:1/-1}
+.evo-main .evo-pane>.evo-demand[open]>summary{min-height:56px}
+.evo-main .evo-pane>.week-training{margin:0}
+.evo-main .evo-pane>.evo-demand:not([open]):has(+.evo-demand[open]){grid-column-end:-1}
+.nd-meals>.nd-meal[data-recorded],.nd-meals>.nd-meal[data-next-meal]{grid-column:1/-1}
+.nd-simple .nd-meals .meal-next-label{margin:10px 12px 0;color:#ffd49d}
+.nd-simple .nd-meals .nd-meal[data-next-meal] .nd-meal-top{min-height:70px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]){align-self:stretch}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-symbol{display:none}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-info{grid-column:1/-1}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-info h2{white-space:normal}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) button{width:100%;min-width:44px;height:44px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-calories{display:none}
+@media(min-width:650px){
+  .evo-main .evo-pane>.evo-demand:not([open])>summary{display:flex;min-height:66px;font-size:15px;gap:10px}
+  .nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-top{display:flex;justify-content:space-between}
+  .nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-symbol{display:grid}
+  .nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) button{width:44px}
+  .nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]) .nd-meal-info{flex:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .evo-demand>summary::after,.weekly-fold h2::after{transition:transform .18s ease}
+  .evo-demand[open]>summary::after,.weekly-fold[open] h2::after{transform:rotate(180deg)}
+  .weekly-fold[open]>:not(summary),.evo-demand[open]>:not(summary){animation:forja-reveal .18s ease-out}
+}

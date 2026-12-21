@@ -14,6 +14,7 @@ KEY='forja.academia.v1'
 
 def create_page(ctx,seed,errors):
  page=ctx.new_page()
+ page.clock.set_fixed_time("2026-12-20T15:00:00Z")
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(HTML)
  page.evaluate("""seed=>{
@@ -63,12 +64,15 @@ with sync_playwright() as p:
  page.locator('[data-action="routine-confirm"][data-slot="medication"]').click()
  assert state()['dailyRoutine']['records'][0]['slotId']=='medication'
  assert len(state()['dailyRoutine']['records'])==1
- assert page.locator('[data-action="routine-confirm"][data-slot="medication"]').inner_text()=='Desfazer'
+ assert page.locator('.daily-routine [data-slot="medication"]').count()==0
  assert page.locator('[data-action="routine-confirm"][data-slot="supplement"]').inner_text()=='Registrei'
+ page.locator('.daily-routine [data-action="routine-manage"]').click()
+ assert page.locator('.routine-log [data-slot="medication"]').inner_text()=='Desfazer'
  page.locator('[data-action="routine-confirm"][data-slot="medication"]').click()
  assert state()['dailyRoutine']['records']==[]
  page.locator('[data-action="routine-confirm"][data-slot="supplement"]').click()
  assert len(state()['dailyRoutine']['records'])==1
+ page.locator('#nav [data-tab="home"]').click()
  assert state()['sessions']==saved['sessions']
  assert state()['nutrition']==saved['nutrition']
  # Hide only in the current app opening; it does not infer missed usage.
@@ -78,7 +82,7 @@ with sync_playwright() as p:
  page.close()
  page=create_page(ctx,{KEY:json.dumps(stored)},errors)
  assert page.locator('.daily-routine').count()==1
- assert page.locator('[data-action="routine-confirm"][data-slot="supplement"]').inner_text()=='Desfazer'
+ assert page.locator('.daily-routine [data-slot="supplement"]').count()==0
  # Disable and re-enable in Settings: both operations are reversible.
  page.locator('.top-settings').click()
  if not page.locator('[data-settings-fold="routine"]').evaluate('e=>e.open'):

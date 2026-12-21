@@ -212,7 +212,7 @@
     const rows=p?.localEntries||archive.entries,external=p?.external||[];
     return {rows,external,pending:p?.pending||0,totals:diaryTotals(rows,date,external)};
   }
-  function mealCardHTML(type,label,rows,total,target,date,external=[]){
+  function mealCardHTML(type,label,rows,total,target,date,external=[],next=false){
     const detail=diaryTotals(rows,date,external);
     const populated=rows.length+external.length;
     const energyCount=detail?.counts.energyKcal;
@@ -226,10 +226,12 @@
       (preview?'<small class="nd-meal-preview">'+esc(preview)+'</small>':'')+'</div>'+
       (root.ForjaMealPhotoUI?button('photo-start',root.ForjaMealPhotoUI.camera,'data-meal="'+esc(type)+'" aria-label="Foto de '+esc(label)+'" title="Registrar por foto"','nd-photo-card-button'):'')+
       button('add','+','data-meal="'+esc(type)+'" aria-label="Adicionar ao '+esc(label)+'"','nd-add')+'</div>';
-    const details=populated?
-      '<details class="nd-meal-details"><summary>Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+'<span class="nd-meal-chevron" aria-hidden="true">⌄</span></summary>'+
-      rows.map((e,index)=>entryHTML(e,index)).join('')+external.map(r=>'<article class="nd-entry" data-hc3-private><strong>'+esc(r.name||label)+'</strong><p class="small">Samsung Health · '+(r.nutrients.energyKcal==null?'Energia não informada':fmt(r.nutrients.energyKcal)+' kcal')+'</p></article>').join('')+'</details>':'';
-    return '<section class="card nd-meal">'+main+details+'</section>';
+    if(populated){
+      const entries=rows.map((e,index)=>entryHTML(e,index)).join('')+external.map(r=>'<article class="nd-entry" data-hc3-private><strong>'+esc(r.name||label)+'</strong><p class="small">Samsung Health · '+(r.nutrients.energyKcal==null?'Energia não informada':fmt(r.nutrients.energyKcal)+' kcal')+'</p></article>').join('');
+      return '<section class="card nd-meal" data-recorded><details class="nd-meal-details"><summary>'+mealSymbol(type)+'<h2>'+esc(label)+'</h2><small>'+esc(kcal)+'</small><span class="meal-edit" aria-label="Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+' e editar">Editar</span></summary>'+
+        '<div class="meal-reopen">'+main+entries+'</div></details></section>';
+    }
+    return '<section class="card nd-meal"'+(next?' data-next-meal':'')+'>'+(next?'<small class="meal-next-label">Próxima refeição</small>':'')+main+'</section>';
   }
 
   function recipeSuggestionsHTML(type,rows,presets=PRESETS){
@@ -337,6 +339,7 @@
       return '<div class="nd-quick-macro" data-nutrient="'+k+'"><span>'+esc(nutrients[k])+'</span><strong>'+
         (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong><small class="nd-quick-goal">'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
     }).join('');
+    const nextMeal=isToday?Object.keys(labels).find(type=>type!=='other'&&!daily.some(e=>e.mealType===type)):null;
     return `<div class="nutrition-screen nd-simple" ${external.length||pending?'data-hc5-diary':''}>
       <div class="nd-page-heading"><h1>Alimentação</h1>${button('goals',target?'Metas':'Configurar metas','','ghost nd-head-goals')}</div>
       <div class="nd-date-stick" id="nd-date-stick">
@@ -369,7 +372,7 @@
       <div class="nd-diary-heading"><h2>Refeições</h2>${button('diet','Minha dieta','','button-inline')}</div>
       <div class="nd-meals">${Object.entries(labels).filter(([type])=>type!=='other'||daily.some(e=>e.mealType==='other')).map(([type,label])=>{
         const rows=effective.filter(e=>e.date===date&&e.mealType===type),extra=external.filter(e=>e.date===date&&e.mealType===type),total=diaryTotals(rows,date,extra).totals.energyKcal;
-        return mealCardHTML(type,label,rows,total,target,date,extra);
+        return mealCardHTML(type,label,rows,total,target,date,extra,type===nextMeal);
       }).join('')}</div>
       <details class="nd-more-options"><summary>Mais opções</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('close-day','Revisar sugestões de hoje')}${button('close-day-settings','Configurar fechamento diário')}</div></details>
       <details class="nd-history" id="nd-history"><summary>Histórico alimentar · ${days.length} outros dias</summary><div class="nd-day-list">${days.slice(0,limit).map(d=>button('day',dateBR(d)+' · '+combined.filter(e=>e.date===d).length+' registro(s) <span aria-hidden="true">›</span>',`data-date="${d}" aria-label="Abrir diário de ${dateBR(d)}"`,'button-inline nd-day-link')).join('')}${days.length>limit?button('more','Ver mais dias'):''}</div></details>

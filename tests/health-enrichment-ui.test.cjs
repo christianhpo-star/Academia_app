@@ -195,3 +195,16 @@ test('linked workout exposes elapsed time, watch energy and sampled heart rate t
   c.invalidate();
   assert.equal(c.sessionSummary(locals[0].id,local.date),null);
 });
+
+test('Sunday calories enrich history without leaking into Monday or the new week',async()=>{
+  const reads=[],plugin={status:async()=>({status:'available',exercise:true,totalCalories:true}),
+    read:async opt=>{reads.push(opt);return opt.aggregateDay?{status:'ok',totalKcal:1900}:
+      {status:'ok',origin,rows:[{origin,start:event.start,end:event.end,kcal:401}]}}};
+  const {c}=fixture({plugin,today:()=> '2026-12-21',now:()=>T+D});
+  await c.syncFromParent();
+  assert.ok(reads.some(r=>r.sessionHistory));
+  assert.equal(c.sessionSummary(locals[0].id,local.date).kcal,401);
+  assert.deepEqual(c.weeklyEnergy({window:{start:T-D,end:T+1}}),{count:1,kcal:401});
+  assert.deepEqual(c.weeklyEnergy({window:{start:T+1,end:T+D}}),{count:0,kcal:null});
+  assert.equal(c.renderTrainingTotals('2026-12-21'),'');
+});

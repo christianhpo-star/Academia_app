@@ -312,3 +312,14 @@ test('distant, missing, competing and revoked observations cannot auto-link',asy
     assert.equal(f.archive().review.links.length,0);
   }
 });
+
+test('previous day matches only its own saved workout',async()=>{
+  const f=fixture(),end=NOW-86400000-60*MIN;
+  f.getState().sessions[0].timestamp=new Date(end+MIN).toISOString();
+  const before=JSON.stringify(f.getState());
+  f.batch.events=[event({kind:'other',sourceType:'58',start:end-60*MIN,end,modifiedAt:end})];
+  await f.host.sync(true);
+  assert.equal((await f.host.linkNearby(ANCHOR)).count,1);
+  assert.equal(f.archive().review.links[0].localId,'workout:wrong-day');
+  assert.equal(JSON.stringify(f.getState()),before);
+});

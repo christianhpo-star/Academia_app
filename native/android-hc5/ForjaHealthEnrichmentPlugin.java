@@ -139,10 +139,12 @@ public class ForjaHealthEnrichmentPlugin extends Plugin {
                     if(needsExercise(k,c)&&!SAMSUNG.equals(c.getString("origin","")))throw new IllegalArgumentException();
                     Long s=c.getLong("start"),e=c.getLong("end"),m=c.getLong("sessionModifiedAt");
                     String id=c.getString("sessionKey","");
-                    if(s==null||e==null||m==null||s<earliest.toEpochMilli()||e<=s||e>now.toEpochMilli()||e-s>86400000L||m<0||m>now.toEpochMilli()||id.isEmpty()||id.length()>500)throw new IllegalArgumentException();
+                    // Only the Samsung exercise-total reader uses the session archive window.
+                    boolean history=k.equals("totalCalories")&&needsExercise(k,c)&&c.getBoolean("sessionHistory",false);
+                    if(s==null||e==null||m==null||s<earliest.toEpochMilli()||e<=s||e>now.toEpochMilli()||(!history&&e-s>86400000L)||m<0||m>now.toEpochMilli()||id.isEmpty()||id.length()>500)throw new IllegalArgumentException();
                     if(!needsExercise(k,c)||k.equals("totalCalories")){
                         java.time.LocalDate today=now.atZone(zone).toLocalDate();
-                        if(!id.equals("daily:"+today)||s!=today.atStartOfDay(zone).toInstant().toEpochMilli())
+                        if(!id.equals((history?"history:":"daily:")+today)||s!=(history?earliest:today.atStartOfDay(zone).toInstant()).toEpochMilli())
                             throw new IllegalArgumentException();
                     }
                     start=Instant.ofEpochMilli(s);end=Instant.ofEpochMilli(e);
