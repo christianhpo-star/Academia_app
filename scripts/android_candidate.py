@@ -1,4 +1,4 @@
-"""FORJA 1.0.15 RC (HC5 + daily activeCalories in Hoje energy strip).
+"""FORJA 1.0.17 RC (HC5 + daily activeCalories in Hoje energy strip).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,15 +16,15 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '596728ed53d1d6b0194350fe8d38f768c413aad8'
+WEB = 'd04ed838b86dad6729c4c975e3d6b214ed6dd306'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 16, '1.0.15'
+CODE, VERSION = 17, '1.0.17'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
         ('STEPS','WEIGHT','BODY_FAT','BASAL_METABOLIC_RATE','SLEEP','EXERCISE',
-         'HEART_RATE','ACTIVE_CALORIES_BURNED','DISTANCE','SPEED','NUTRITION')}
+         'HEART_RATE','ACTIVE_CALORIES_BURNED','TOTAL_CALORIES_BURNED','DISTANCE','SPEED','NUTRITION')}
 NAT = 'native/android-1.0.1/'
 
 
@@ -108,13 +108,14 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>16',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.15"')
-    require(re.search(r'(?m)^\s*versionCode\s+16\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>17',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.17"')
+    require(re.search(r'(?m)^\s*versionCode\s+17\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
     for p in ('android.permission.health.READ_EXERCISE','android.permission.health.READ_HEART_RATE',
+              'android.permission.health.READ_TOTAL_CALORIES_BURNED',
               'android.permission.health.READ_ACTIVE_CALORIES_BURNED','android.permission.health.READ_DISTANCE',
               'android.permission.health.READ_SPEED','android.permission.health.READ_NUTRITION',
               'android.permission.POST_NOTIFICATIONS'):
@@ -184,9 +185,9 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,15,CERT,WEB)
+    release.check_identity(APP,CODE,16,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='16' versionName='1\.0\.15'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='17' versionName='1\.0\.17'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
@@ -198,7 +199,7 @@ def inspect(apk,report,signed):
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'90 assets, 18 exclusions, 11 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'90 assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':
