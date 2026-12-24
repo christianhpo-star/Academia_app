@@ -12,13 +12,54 @@
   const fmt=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(v);
   // Local hours, end exclusive. A late entry belongs to a period, not an invented minute.
   const mealWindows={breakfast:[5,11],lunch:[11,15],dinner:[18,22],supper:[21,24]};
-  function mealTiming(entry,today,now=new Date(),retrospective=false){
-    const window=mealWindows[entry.mealType],hour=now.getHours();
-    const current=!retrospective&&entry.date===today&&(!window||(hour>=window[0]&&hour<window[1]));
-    const clock=h=>String(h).padStart(2,'0');
-    return {recordedAt:now.toISOString(),
-      time:current?clock(hour)+':'+clock(now.getMinutes()):null,
-      estimatedPeriod:!current&&window?window.map(h=>clock(h)+':00').join('–'):null};
+  const minuteOfDay=now=>now.getHours()*60+now.getMinutes();
+  const formatMinute=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const weekend=date=>[0,6].includes(new Date(date+'T12:00:00Z').getUTCDay());
+  // Use local observations, never the midpoint of an estimated period. One vote per day.
+  function mealHabit(entries,type,date){
+    if(type==='other')return null;
+    const since=B.shift(date,-56),days=new Map();
+    for(const e of entries){
+      if(e.mealType!==type||e.date>=date||e.date<since)continue;
+      const clock=e.observedLocalTime||(!e.estimatedPeriod&&e.time);
+      if(typeof clock!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))continue;
+      const minute=Number(clock.slice(0,2))*60+Number(clock.slice(3));
+      if(!days.has(e.date))days.set(e.date,new Set());
+      days.get(e.date).add(minute);
+    }
+    // Multiple separate meals of one kind on the same day are ambiguous.
+    const dates=[...days.keys()].filter(d=>days.get(d).size===1).sort().reverse();
+    const isWeekend=weekend(date),similar=dates.filter(d=>weekend(d)===isWeekend);
+    const sample=(similar.length>=4?similar:dates).slice(0,9).map(d=>[...days.get(d)][0]).sort((a,b)=>a-b);
+    if(sample.length<4)return null;
+    const mid=Math.floor(sample.length/2);
+    const center=Math.round((sample[mid]+sample[sample.length-1-mid])/30)*15;
+    if(sample.filter(m=>Math.abs(m-center)<=60).length<Math.ceil(sample.length*.75))return null;
+    return {center,start:Math.max(0,center-60),end:Math.min(1440,center+60)};
+  }
+  function nextMealType(entries,daily,date,now=new Date()){
+    const pending=Object.keys(labels).filter(type=>type!=='other'&&!daily.some(e=>e.mealType===type));
+    const minute=minuteOfDay(now);
+    let best=null,distance=Infinity;
+    for(const type of pending){
+      const habit=mealHabit(entries,type,date);
+      if(!habit||minute<habit.start||minute>=habit.end)continue;
+      const delta=Math.abs(minute-habit.center);
+      if(delta<distance){best=type;distance=delta;}
+    }
+    return best||pending[0];
+  }
+  function mealTiming(entry,today,now=new Date(),retrospective=false,entries=[]){
+    const window=mealWindows[entry.mealType],minute=minuteOfDay(now);
+    const habit=mealHabit(entries,entry.mealType,entry.date);
+    const range=habit?[habit.start,habit.end]:window?.map(h=>h*60);
+    const live=!retrospective&&entry.date===today;
+    const current=live&&(!range||(minute>=range[0]&&minute<range[1]));
+    // Keep a bounded signal for routine changes without learning a breakfast logged at night.
+    const plausible=live&&(!window||minute>=(window[0]-2)*60&&minute<(window[1]+2)*60);
+    return {recordedAt:now.toISOString(),observedLocalTime:plausible?formatMinute(minute):null,
+      time:current?formatMinute(minute):null,
+      estimatedPeriod:!current&&range?range.map(formatMinute).join('–'):null};
   }
   const labels={breakfast:'Café da manhã',lunch:'Almoço',snack:'Lanche',dinner:'Jantar',supper:'Ceia',other:'Outros registros'};
   const nutrients={energyKcal:'Energia',proteinG:'Proteínas',carbsG:'Carboidratos',fatG:'Gorduras',fiberG:'Fibras'};
@@ -349,7 +390,7 @@
       return '<div class="nd-quick-macro" data-nutrient="'+k+'"><span>'+esc(nutrients[k])+'</span><strong>'+
         (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong><small class="nd-quick-goal">'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
     }).join('');
-    const nextMeal=isToday?Object.keys(labels).find(type=>type!=='other'&&!daily.some(e=>e.mealType===type)):null;
+    const nextMeal=isToday?nextMealType(effective,daily,date):null;
     return `<div class="nutrition-screen nd-simple" ${external.length||pending?'data-hc5-diary':''}>
       <div class="nd-page-heading"><h1>Alimentação</h1>${button('goals',target?'Metas':'Configurar metas','','ghost nd-head-goals')}</div>
       <div class="nd-date-stick" id="nd-date-stick">
@@ -653,7 +694,7 @@
     function start(meal,entry=null,repeat=false){
       if(archive().draft&&!confirm('Substituir o rascunho anterior por esta refeição?'))return false;
       photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
-      if(repeat){draft.entry.time=null;delete draft.entry.recordedAt;delete draft.entry.estimatedPeriod;draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
+      if(repeat){draft.entry.time=null;delete draft.entry.recordedAt;delete draft.entry.observedLocalTime;delete draft.entry.estimatedPeriod;draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
       picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
     }
     function resumeDraft(){
@@ -1141,7 +1182,7 @@
         if(archive().entries.some(e=>e.date===closingReview.date&&result.entries.some(row=>row.mealType===e.mealType)))
           return error('Uma refeição já foi registrada. Feche e revise novamente para evitar duplicidade.');
         saving=true;
-        if(transact(a=>{const now=new Date();a.entries.push(...result.entries.map(e=>({...e,...mealTiming(e,today(),now,true)})));})){const count=result.entries.length;close(true);refresh();notify(count+' refeição(ões) confirmada(s) salva(s).');}
+        if(transact(a=>{const now=new Date();a.entries.push(...result.entries.map(e=>({...e,...mealTiming(e,today(),now,true,a.entries)})));})){const count=result.entries.length;close(true);refresh();notify(count+' refeição(ões) confirmada(s) salva(s).');}
         else {saving=false;error('Não foi possível salvar. A revisão foi preservada.');}
       }else if(form.id==='nd-close-settings'){
         const value=String(f.get('closingHour')),hour=value==='off'?null:Number(value);
@@ -1174,10 +1215,10 @@
         saving=true;preview();
         const saved=clone(draft.entry);
         const original=draft.editId&&archive().entries.find(e=>e.id===draft.editId);
-        if(!original&&!saved.time)Object.assign(saved,mealTiming(saved,today()));
+        if(!original&&!saved.time)Object.assign(saved,mealTiming(saved,today(),new Date(),false,archive().entries));
         else if(original&&original.recordedAt&&(original.date!==saved.date||original.mealType!==saved.mealType)){
-          saved.time=null;
-          saved.estimatedPeriod=mealTiming(saved,today(),new Date(),true).estimatedPeriod;
+          saved.time=null;delete saved.observedLocalTime;
+          saved.estimatedPeriod=mealTiming(saved,today(),new Date(),true,archive().entries.filter(e=>e.id!==saved.id)).estimatedPeriod;
         }
         if(transact(a=>{a.entries=draft.editId?a.entries.map(e=>e.id===draft.editId?saved:e):[...a.entries,saved];delete a.draft;})){day=draft.entry.date;close(true);refresh();notify('Refeição salva.');}else {saving=false;preview();error('Não foi possível salvar. O formulário foi preservado.');}
       }else if(form.id==='nd-catalog'){const items=proposedItems(form,id);if(!items)return error('Revise o peso e a quantidade de leite.');addItems(items,false,true);
@@ -1507,5 +1548,5 @@
       [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
         '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
   }
-  const api={mealTiming,importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={mealHabit,nextMealType,mealTiming,importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
