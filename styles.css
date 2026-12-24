@@ -3651,3 +3651,82 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .catalog-advice-body .catalog-volume-context p{margin:0;font-size:13px}
 .catalog-advice-body .catalog-volume-suggestion{order:-1;color:#faf7f3}
 .catalog-advice-body .catalog-volume-context summary{min-height:44px;align-content:center;cursor:pointer}
+
+/* FORJA • catálogo, execução e conferência */
+:root{--forja-white:#fff;--forja-graphite:#343131}
+.catalog-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.catalog-browser-tools,.catalog-hit,.catalog-panels,.variation-group,.free-choice-card,.execution-series,#finish-sheet,.guide-compact,.catalog-detail-card,.catalog-group-tabs,.catalog-style-tabs,.catalog-overview,.catalog-browser-head,.catalog-detail-intro,.workout-exercise-card,.free-exercise-card{
+ --lime:var(--brand-light);--blue:var(--forja-white);--text:var(--forja-white)
+}
+.catalog-group-chip,.catalog-style-chip,.catalog-browser-tools input[type=search],.catalog-body-btn,.catalog-detail-back{color:var(--forja-white)}
+.catalog-group-chip.selected,.catalog-style-chip.selected,.execution-mode button[aria-pressed=true],#finish-sheet [aria-pressed=true]{background:var(--brand);border-color:var(--brand-border);color:var(--forja-white)}
+.catalog-group-chip:not(.selected),.catalog-style-chip:not(.selected),.variation-group [data-variation-step]{background:var(--card2);border-color:var(--line)}
+.catalog-browser-tools input:focus,.catalog-panels summary:focus-visible,.catalog-hit button:focus-visible,.variation-track:focus-visible{outline:2px solid var(--brand-light);outline-offset:-2px}
+.catalog-compact-title,.variation-group header strong,.catalog-hit h3,.free-choice-card strong,#finish-sheet h2,.execution-series .series-heading{color:var(--forja-white)}
+.catalog-browser-head{display:flex;justify-content:space-between;align-items:center;margin:0;position:relative;min-height:44px}
+.catalog-browser-head #catalog-count{font-size:13px;color:var(--muted)}
+.catalog-help summary{display:grid;place-items:center;cursor:pointer;width:44px;height:44px;color:white;margin-left:auto;list-style:none}
+.catalog-help summary::-webkit-details-marker{display:none}
+.catalog-help[open]{width:100%;padding-bottom:8px}
+.catalog-help p{font-size:13px;line-height:1.45;margin:4px 0;color:var(--muted)}
+.catalog-browser-head:has(.catalog-help[open]) #catalog-count{position:absolute;top:12px}
+.catalog-browser-item.catalog-compact-item{background:var(--card);border-color:var(--line);border-radius:16px}
+.catalog-compact-item:focus-within,.catalog-compact-item:hover,.catalog-compact-item:has(.catalog-panels details[open]){border-color:var(--brand-border)}
+.catalog-hit{display:flex;align-items:center;gap:10px;padding:10px 29px 10px 10px;min-height:82px}
+.catalog-hit h3{font-size:15px;line-height:1.3;margin:0;letter-spacing:-.02em}
+.catalog-hit .t1-muscle-thumb,.catalog-hit .t1-muscle-thumb svg{width:52px;height:64px;flex:none}
+.catalog-hit .catalog-view-button,.catalog-compact-item .catalog-view-button{color:var(--forja-white)}
+.catalog-hit .catalog-badges{margin-top:6px}
+.catalog-hit .catalog-browser-header:not(:has(.catalog-badges span)){display:none}
+.catalog-hit :is(.catalog-state.is-active,.catalog-signal-tag.is-history,.catalog-easy-tag,.catalog-signal-tag,.catalog-signal-tag.is-primary){color:var(--forja-white);background:var(--forja-graphite);border:0;font-size:11px}
+.catalog-hit :is(.catalog-recommended-tag,.catalog-signal-tag.is-caution){background:var(--brand-tint);color:var(--forja-white);border:1px solid var(--brand-border)}
+.catalog-panels{position:relative;border-top:1px solid var(--line);padding-top:48px}
+.catalog-panels:empty{display:none}
+.catalog-panels>details{border:0;margin:0 12px}
+.catalog-panels>details>summary{position:absolute;top:0;left:0;width:48%;min-height:48px;justify-content:center;gap:6px;color:var(--text);font-size:13px;list-style:none}
+.catalog-panels>.catalog-recommendation>summary{left:48%;width:52%}
+.catalog-panels>details:only-child>summary{left:0;width:100%}
+.catalog-panels>details>summary::after{display:none}
+.catalog-panels>details>summary .fi{color:var(--brand-light)}
+.catalog-panels>details[open]>summary{box-shadow:inset 0 -2px var(--brand-light);background:var(--brand-tint);color:white}
+.catalog-panels .catalog-muscle-body,.catalog-panels .catalog-advice-body{padding-top:12px}
+.variation-track:has(.catalog-panels details[open]){align-items:flex-start}
+.variation-group [data-variation-step]:not([aria-disabled=true]){color:var(--forja-white)}
+.variation-position{color:var(--muted)}
+.guide-compact.catalog-volume-context,.catalog-advice-body .guide-compact{padding:0;background:none;display:block;border:0;margin:0}
+.guide-compact .guide-metrics{display:grid;grid-template-columns:1fr 1.25fr 1fr;padding:10px 0;margin:0;background:var(--bg);border-radius:12px}
+.guide-metrics div{display:flex;flex-direction:column-reverse;align-items:center;gap:3px}
+.guide-metrics div+div{border-left:1px solid var(--line)}
+.guide-metrics dt{font-size:12px;color:var(--muted)}
+.guide-metrics dd{font-size:21px;line-height:1.2;font-weight:800;margin:0;color:white;letter-spacing:-.03em}
+.guide-compact .guide-warning,.guide-compact .catalog-detail-advice,.catalog-advice-body .guide-compact .catalog-detail-advice{display:flex;gap:8px;align-items:center;padding:9px;margin:8px 0 0;background:var(--brand-tint);border:0;border-left:3px solid var(--brand-light);border-radius:6px;color:white;font-size:13px}
+.guide-compact .guide-warning strong{color:white}
+.guide-compact details summary,.catalog-panels .guide-compact details summary{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:44px;font-size:13px;color:var(--muted);cursor:pointer;list-style:none}
+.catalog-panels .guide-compact details summary::after{display:none}
+.guide-compact details p{color:var(--muted)}
+.free-choice-card,.free-choice-card .free-exercise-choice{background:var(--card);color:white}
+.free-choice-card .free-exercise-choice-add{color:var(--brand-light)}
+.t1-muscle-labels small,.catalog-muscle-body .t1-muscle-labels small{color:var(--text)}
+@media(max-width:365px){
+ .catalog-panels>details>summary{font-size:12px;gap:4px}
+ .catalog-panels>details>summary .fi{width:14px;height:14px}
+ .catalog-hit .t1-muscle-thumb,.catalog-hit .t1-muscle-thumb svg{width:41px;height:54px}
+ .guide-metrics dd{font-size:18px}
+}
+
+.finish-totals{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 0 12px}
+.finish-totals span{display:inline-flex;gap:5px;align-items:center;color:var(--muted);font-size:13px}
+.finish-totals b{font-size:19px;color:white}
+.finish-totals .fi{color:var(--brand-light)}
+.finish-summary .review-issues{margin:0 0 12px}
+.finish-content h3 small{display:inline;font-weight:400}
+#knee-status:empty{display:none}
+#finish-sheet [data-zero][aria-pressed=true]::before{content:"✓  "}
+.free-catalog .free-catalog-expand,.free-catalog .free-custom summary,.free-exercise-head small,.free-exercise-head .section-eyebrow,.catalog-detail .eyebrow,.catalog-detail-back,.workout-exercise-card .section-eyebrow{color:var(--muted)}
+.free-workout-meta .pill.green,.free-catalog .pill,.workout-exercise-card .recommend:not(.protect):not(.warn){background:var(--card2);color:white;border-color:var(--line)}
+.workout-exercise-card .recommend:not(.protect):not(.warn) strong,.execution-series .series-heading span+span,.execution-series .button-inline{color:var(--brand-light)}
+.free-catalog .free-exercise-choice-add,.exercise-note summary::after,.pain-list summary::after{color:var(--brand-light)}
+.catalog-hit .ex-anatomy-thumb{pointer-events:none}
+.catalog-detail-card .catalog-detail-muscles b,.catalog-detail-card .catalog-detail-muscles strong,.catalog-detail-card .catalog-detail-muscles span{color:var(--text)}
+.catalog-panels .guide-metrics dd{font-size:clamp(17px,5vw,21px)}
+.catalog-panels .guide-compact details p{font-size:13px}

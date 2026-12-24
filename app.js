@@ -1331,25 +1331,25 @@
       strengthSessions:state.sessions,muaySessions:state.muay.sessions,settings:state.settings,
       today:today(),draft:ui.draft});
   }
-  function catalogAdviceHtml(ex,adviceContext,recommended,dayGuide){
-    return (recommended?'<div class="catalog-detail-advice"><strong>Recomendado para revisar '+esc(recommended.region.toLowerCase())+'</strong><p>'+
-        esc(recommended.message)+'</p></div>':'')+
-      (dayGuide?'<section class="catalog-volume-context" aria-label="Sugestão conforme objetivo e treinos realizados">'+
-        '<strong>Objetivo: '+esc(adviceContext.goalLabel||'Recomposição corporal')+'</strong>'+
-        '<p>Hoje: '+dayGuide.todayExercises+' exercícios e '+dayGuide.todaySets+' séries efetivas; últimos 7 dias: '+
-        dayGuide.weekExercises+' exercícios e '+dayGuide.weekSets+' séries registradas.</p>'+
-        '<p class="catalog-volume-suggestion"><strong>'+
-        (dayGuide.level==='hold'?'Não recomendamos acrescentar esta região hoje.':dayGuide.level==='reduce'?
-          'Prefira não ampliar o volume; se precisar trocar, use até '+dayGuide.sets+' série.':
-          'Se escolher este exercício: '+dayGuide.sets+' séries · '+dayGuide.low+'–'+dayGuide.high+' '+repsLabel(ex)+' · RIR '+esc(dayGuide.rirTarget))+
-        '</strong></p>'+
-        '<details><summary>Como a sugestão foi calculada?</summary><p>'+esc(dayGuide.reason)+'</p>'+
-        (dayGuide.caution?'<p>'+esc(dayGuide.caution)+'</p>':'')+'</details></section>':'');
+  function catalogAdviceHtml(ex,context,advice,guide){
+    const reason=advice?'<p class="catalog-detail-advice">'+fi('target')+'<span>'+esc(advice.region)+' · '+esc(advice.reason)+'</span></p>':'';
+    if(!guide)return reason;
+    const metric=(value,label)=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>';
+    const timed=SETS.isTimed(ex);
+    const suggestion=guide.level==='hold'||guide.level==='reduce'
+      ? '<p class="catalog-volume-suggestion guide-warning">'+fi('alert')+'<strong>'+
+          (guide.level==='hold'?'Evite acrescentar volume nesta região hoje.':'Evite aumentar o volume. Se substituir, faça no máximo '+guide.sets+' série.')+'</strong></p>'
+      : '<dl class="catalog-volume-suggestion guide-metrics">'+metric(guide.sets,'Séries')+
+          metric(guide.low+'–'+guide.high,timed?'Segundos':'Reps')+
+          metric(String(guide.rirTarget).replace(' (orientativo)',''),'RIR')+'</dl>';
+    return '<section class="catalog-volume-context guide-compact" aria-label="Sugestão para hoje">'+suggestion+
+      (guide.caution?'<p class="guide-warning">'+fi('alert')+esc(guide.caution)+'</p>':'')+reason+
+      '<details><summary>'+fi('info')+' Como foi calculado?</summary><p>'+esc(guide.reason)+'</p></details></section>';
   }
   function catalogRecommendation(ex){
     if(!CRECO?.prescription)return '';
     return '<details class="catalog-recommendation" data-advice-id="'+esc(ex.id)+'">'+
-      '<summary aria-label="Recomendação para '+esc(ex.name)+'">Recomendação</summary>'+
+      '<summary aria-label="Recomendação para '+esc(ex.name)+'">'+fi('target')+'<span>Recomendação</span></summary>'+
       '<div class="catalog-advice-body"></div></details>';
   }
   function fillCatalogRecommendation(panel){
@@ -1413,7 +1413,6 @@
       '<button type="button" class="catalog-detail-back" data-action="catalog-back">← Voltar ao catálogo</button>'+
       '<div class="catalog-detail-intro"><p class="eyebrow">BLOCO '+esc(ex.group)+' · '+esc(status)+'</p>'+
       '<h1 class="page-title" id="catalog-detail-heading" tabindex="-1">'+esc(ex.name)+'</h1>'+
-      '<p class="lead">'+(inSession?'Confira os músculos e a execução antes de escolher.':'Conheça os músculos trabalhados e a execução.')+'</p>'+
       (variant?'<p class="small catalog-variant-caption">'+esc(variant.difficulty==='easy'?'Alternativa simples':'Alternativa')+' · '+esc(variant.tip)+'</p>':'')+
       catalogAdviceHtml(ex,adviceContext,recommended,dayGuide)+'</div>'+
       '<section class="card catalog-detail-card" aria-label="Informações do exercício">'+
@@ -1469,36 +1468,33 @@
     const guide=ANATOMY?.describe(ex.id);
     if(!guide)return '';
     return '<details class="catalog-muscles" data-muscles="'+esc(ex.id)+'">'+
-      '<summary aria-label="Músculos trabalhados em '+esc(ex.name)+'"><span>Músculos trabalhados</span></summary>'+
+      '<summary aria-label="Músculos trabalhados em '+esc(ex.name)+'">'+fi('activity')+'<span>Músculos</span></summary>'+
       '<div class="catalog-muscle-body"></div></details>';
   }
   function renderCatalogCardsHtml(searchResults,known,recommendations,limit){
     return renderVariations(searchResults,(row,idx)=>{
-      const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
+      const ex=row.exercise,existing=known.get(ex.id);
       const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
-      const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
+      const thumb=idx<limit?ANATOMY?.thumbnail?.(ex.id)||'':'';
       const signals=(row.signals||[]).filter(s=>!(recommended&&s.kind==='recommended')).slice(0,3)
         .map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
       return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=limit?'hidden':''}>
-        <div class="catalog-hit"><h3>${esc(ex.name)}</h3>
-        <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
+        <div class="catalog-hit">${thumb}<div class="catalog-identity"><h3>${esc(ex.name)}</h3>
         <div class="catalog-browser-header">
-          <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
           <div class="catalog-badges">${signals}
             ${recommended?'<span class="catalog-recommended-tag" aria-label="Recomendado para revisar '+esc(recommended.region)+'">Recomendado</span>':''}
             ${variant?.difficulty==='easy'?'<span class="catalog-easy-tag">Mais simples</span>':''}
-            <span class="catalog-state ${existing?.active?'is-active':''}">${status}</span>
+            ${existing?.active?'<span class="catalog-state is-active">Na ficha</span>':''}
           </div>
-        </div>
+        </div></div>
         <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
-        </div>${catalogMuscles(ex)}${catalogRecommendation(ex)}
+        </div><div class="catalog-panels">${catalogMuscles(ex)}${catalogRecommendation(ex)}</div>
       </article>`;
     },ui.catalogSearch,limit);
   }
   function renderCatalogActiveFiltersHtml(){
     const parts=[];
     if(ui.catalogMuscle)parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-muscle">Região: '+esc(SEARCH?.regionLabel(ui.catalogMuscle)||ui.catalogMuscle)+' <span aria-hidden="true">✕</span></button>');
-    if(ui.catalogSearch.trim())parts.push('<button type="button" class="catalog-filter-pill" data-action="catalog-clear-search">Busca: '+esc(ui.catalogSearch.trim())+' <span aria-hidden="true">✕</span></button>');
     return parts.join('');
   }
   function renderCatalog() {
@@ -1525,9 +1521,9 @@
     const activeFilters='<div class="catalog-active-filters" id="catalog-active-filters" aria-label="Filtros ativos"'+(activeHtml?'':' hidden')+'>'+activeHtml+'</div>';
     return `${renderCatalogContext()}<h1 class="page-title catalog-compact-title">${inSession?'Escolha um exercício':'Catálogo'}</h1>
       <search class="catalog-browser-tools" aria-label="Pesquisar e filtrar exercícios">
-        <label for="catalog-search">Buscar exercício, músculo ou equipamento</label>
+        <label class="catalog-sr" for="catalog-search">Buscar exercício, músculo ou equipamento</label>
         <div class="catalog-search-row">
-          <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: supino, ombro, parte de trás da coxa..." autocomplete="off" aria-controls="catalog-browser-results" />
+          <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Exercício, músculo ou aparelho" autocomplete="off" aria-controls="catalog-browser-results" />
           ${MUSCLE_BODY?'<button type="button" class="catalog-body-btn'+(ui.catalogMuscle?' is-active':'')+'" data-action="catalog-body-toggle" aria-expanded="'+ui.catalogMuscleOpen+'" aria-label="Filtrar por silhueta corporal" title="Silhueta muscular">'+bodyBtnIcon+'<span>Corpo</span></button>':''}
         </div>
         ${activeFilters}
@@ -1538,31 +1534,31 @@
           `<button type="button" class="catalog-group-chip ${ui.catalogGroup===group?'selected':''}"
              data-action="catalog-filter" data-group="${group}" aria-pressed="${ui.catalogGroup===group}">${label}</button>`).join('')}
       </div>
-      ${ui.catalogGroup==='S'?'<section class="catalog-overview" aria-label="Ombro e trapézio: objetivo e volume registrado">'+
+      ${ui.catalogGroup==='S'?'<details class="catalog-overview"><summary>Volume de ombro e trapézio</summary>'+
         '<div><strong>Ombro e trapézio</strong><p>Objetivo: '+esc(adviceContext.goalLabel||'Recomposição corporal')+
         ' <button type="button" class="button-inline" data-action="goal-open">Alterar em Ajustes</button></p></div>'+
         '<p>Hoje: <strong>'+actual.today.exercises+' exercícios · '+actual.today.sets+
         ' séries</strong>. Últimos 7 dias: <strong>'+actual.week.exercises+' exercícios · '+actual.week.sets+
         ' séries</strong> efetivas registradas.</p>'+
-        '<p class="small muted">Séries de aquecimento e campos não preenchidos não entram no cálculo. Sem registro não significa sem treino.</p></section>'+
+        '<p class="small muted">Séries de aquecimento e campos não preenchidos não entram no cálculo. Sem registro não significa sem treino.</p></details>'+
         '<div class="catalog-style-tabs" role="group" aria-label="Tipo de exercício">'+
         [['all','Todas'],['easy','Mais simples'],['home','Em casa'],['machine','Máquina e polia'],['free','Pesos livres']].map(([key,label])=>
           '<button type="button" class="catalog-style-chip'+(ui.catalogStyle===key?' selected':'')+
           '" data-action="catalog-style" data-style="'+key+'" aria-pressed="'+(ui.catalogStyle===key)+'">'+label+'</button>').join('')+
         '</div>':''}
-      ${adviceContext.ready&&recommendations.size?
-        '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sugestões para sua ficha <span aria-hidden="true">ⓘ</span></summary><p class="small">Recomendado: regiões com pouco trabalho direto registrado em comparação com seu histórico, respeitando o que já foi feito hoje e nos últimos 7 dias. Não significa que deva fazer todos.</p></details>':
-        '<details class="catalog-advice-intro catalog-advice-disclosure"><summary>Sobre as recomendações <span aria-hidden="true">ⓘ</span></summary><p class="small">O selo Recomendado só aparece com histórico suficiente; não são impostas metas de séries.</p></details>'}
       <div class="catalog-browser-head">
-        <h2 class="section-title">Todos os exercícios</h2>
-        <output id="catalog-count" aria-live="polite">Exibindo ${Math.min(count,ui.catalogLimit)} de ${count} encontrados</output>
+        <output id="catalog-count" aria-live="polite">${count>ui.catalogLimit?ui.catalogLimit+' de ':''}${count} ${count===1?'exercício':'exercícios'}</output>
+        <details class="catalog-help"><summary aria-label="Ajuda do catálogo">${fi('info')}</summary>
+          <p>Deslize para comparar variações. Toque no nome para ver detalhes.</p>
+          <p>O selo Recomendado considera seu histórico e o volume recente. A sugestão é opcional.</p>
+        </details>
       </div>
       <div class="catalog-browser-results" id="catalog-browser-results">
         ${renderCatalogCardsHtml(searchResults,known,recommendations,ui.catalogLimit)}
       </div>
       <button type="button" class="secondary full catalog-more" data-action="catalog-more" ${count>ui.catalogLimit?'':'hidden'}>Ver mais exercícios</button>
       <p class="catalog-empty-state" id="catalog-empty-state" ${count?'hidden':''}>Nenhum exercício encontrado. Experimente outro nome, sinônimo ou região corporal.</p>
-      <p class="tiny muted catalog-browser-tip">${inSession?'Abrir detalhes não muda a sessão; somente confirmar uma escolha modifica o rascunho.':'Ver detalhes não altera seus registros. Para incluir ou ativar um exercício, confirme na página do movimento.'}</p>`;
+`;
   }
   function filterCatalogDOM(){
     const list=document.getElementById('catalog-browser-results');
@@ -1577,7 +1573,7 @@
       filtersBox.hidden=!html;
     }
     const output=document.getElementById('catalog-count');
-    if(output)output.textContent='Exibindo '+visible+' de '+matches+' encontrados';
+    if(output)output.textContent=matches===1?'1 exercício':(matches>visible?visible+' de ':'')+matches+' exercícios';
     const more=document.querySelector('[data-action="catalog-more"]');
     if(more)more.hidden=matches<=ui.catalogLimit;
     const empty=document.getElementById('catalog-empty-state');
@@ -2026,15 +2022,18 @@
       return '<div class="free-choice-card"><button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
         '<span><strong>'+esc(ex.name)+'</strong><small>'+esc(ex.muscle||ex.group||'Exercício')+
         (SETS.isTimed(ex)?' · por tempo (s)':SETS.allowsZero(ex)?' · sem carga adicional':' · '+esc(ex.unit||'kg'))+'</small></span>'+
-        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>'+catalogMuscles(ex)+catalogRecommendation(ex)+'</div>';
+        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button><div class="catalog-panels">'+catalogMuscles(ex)+catalogRecommendation(ex)+'</div></div>';
     },typed):'<p class="small muted">'+(typed?'Nenhum exercício encontrado. Experimente outro termo.':
       'Não há mais sugestões de abdômen disponíveis; abra o catálogo completo.')+'</p>';
   }
   function freeCompletionText(draft){
     const stats=FREE.count(draft),cardio=CARDIO.parse(draft?.cardio);
-    return stats.performed+' exercício(s) com séries executadas. '+
-      (cardio.ok?(cardio.totalMinutes?'Cardio: '+fmt(cardio.totalMinutes)+' min. ':''):'Revise o cardio. ')+
-      (FREE.isFree(draft)?'Você pode salvar somente cardio ou combinar com musculação. ':'Mantenha pelo menos uma série efetiva para um bloco da ficha. ')+'Séries em branco não contam.';
+    if(!cardio.ok)return 'Revise o cardio.';
+    const summary=[];
+    if(stats.performed)summary.push(stats.performed+(stats.performed===1?' exercício':' exercícios'));
+    if(stats.sets)summary.push(stats.sets+(stats.sets===1?' série':' séries'));
+    if(cardio.totalMinutes)summary.push(fmt(cardio.totalMinutes)+' min de cardio');
+    return summary.join(' · ')||(FREE.isFree(draft)?'Registre uma série ou cardio.':'Registre uma série efetiva.');
   }
   function renderFreeWorkout(){
     const d=ui.draft,stats=FREE.count(d),editing=FREE.isHistoryEdit(d);
@@ -2047,12 +2046,12 @@
       const completed=SETS.workSets(en).length;
       return '<section class="card free-exercise-card" data-free-exercise="'+esc(ex.id)+'">'+
         '<div class="row-between free-exercise-head"><div><span class="section-eyebrow">EXERCÍCIO '+(i+1)+'</span>'+
-        '<h3>'+esc(ex.name)+'</h3>'+(SETS.flexible.has(ex.id)?'':'<small>'+completed+' série(s) efetiva(s) registrada(s)</small>')+'</div>'+
+        '<h3>'+esc(ex.name)+'</h3>'+(SETS.flexible.has(ex.id)?'':'<small>'+completed+(completed===1?' série':' séries')+'</small>')+'</div>'+
         '<button type="button" class="button-inline" data-action="free-remove" data-ex="'+esc(ex.id)+'" aria-label="Retirar '+esc(ex.name)+'">Retirar</button></div>'+
         (SETS.flexible.has(ex.id)?'':'<p class="small muted">'+(SETS.isTimed(ex)?
-          'Prancha isométrica: informe quantos segundos sustentou com boa postura. 0 kg indica nenhuma carga extra.':
+          'Tempo em segundos · 0 kg sem carga extra.':
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
-          'Informe a carga utilizada; sem carga e repetições, a série não será considerada executada.')+
+          'Preencha carga e repetições.')+
           (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>')+
         modeSwitch(en,ex)+(SETS.flexible.has(en.id)?mixedSeries(en):hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
         '<div class="free-set-table" role="group" aria-label="Séries de '+esc(ex.name)+'">'+
@@ -2084,7 +2083,7 @@
       (editing?(ui.recovered?'Edição recuperada.':'Registro original protegido até salvar.'):(ui.recovered?'Treino livre recuperado.':'Rascunho salvo neste aparelho.'))+'</strong>'+
       '<span class="draft-status" id="draft-status" role="status">'+esc(draftStatusText())+'</span></div>'+
       '<section class="card free-workout-meta"><div class="row-between"><div><strong>'+(editing?esc(planFor(d.planId).title):'Registro avulso')+'</strong>'+
-      '<p class="small muted">'+(editing?'O mesmo treino será atualizado, sem duplicação.':'Pode ser depois do Muay ou em outro momento do dia.')+'</p></div>'+
+      '</div>'+
       '<span class="pill green">'+(editing?'Edição':'Só hoje')+'</span></div>'+
       '<div class="field mt-12"><label for="free-day">Data do treino</label>'+
       '<input id="free-day" type="date" data-free-day value="'+esc(d.day)+'" max="'+today()+'"></div>'+
@@ -2092,13 +2091,12 @@
       '</section>'+
       renderCardio()+
       (editing?'<details class="card free-catalog history-edit-catalog"><summary>Adicionar exercícios ao registro</summary>':'<section class="card free-catalog"><h2 class="section-title">Adicionar exercícios</h2>')+
-      '<p class="small muted">'+(editing?'Adicione exercícios que realmente foram feitos neste treino.':'Selecione pelo nome. Abdominais aparecem primeiro para facilitar registros curtos.')+'</p>'+
-      '<div class="field"><label for="free-search">Buscar no catálogo</label>'+
-      '<input id="free-search" data-free-search type="search" autocomplete="off" placeholder="Ex.: abdominal, crunch, prancha" value="'+esc(ui.freeSearch)+'"></div>'+
+      '<div class="field"><label class="catalog-sr" for="free-search">Buscar no catálogo</label>'+
+      '<input id="free-search" data-free-search type="search" autocomplete="off" placeholder="Buscar exercício" value="'+esc(ui.freeSearch)+'"></div>'+
       '<div id="free-exercise-results" class="free-exercise-results" aria-label="Exercícios disponíveis">'+renderFreeOptions()+'</div>'+
       '<button type="button" class="button-inline free-catalog-expand" data-action="free-expand">'+
       (ui.freeAll?'Ver apenas sugestões rápidas':'Ver catálogo completo')+'</button>'+
-      '<details class="free-custom"><summary>Não encontrou? Criar exercício avulso</summary>'+
+      '<details class="free-custom"><summary>+ Exercício avulso</summary>'+
       '<div class="field mt-12"><label for="free-custom-name">Nome do exercício</label>'+
       '<input id="free-custom-name" maxlength="100" placeholder="Ex.: abdominal com bola"></div>'+
       '<div class="field mt-12"><label for="free-custom-mode">Tipo de carga</label>'+
@@ -2627,10 +2625,10 @@
     const {review,issues}=reviewWarning(ui.draft);
     const cardio=CARDIO.parse(ui.draft?.cardio);
     if(!cardio.ok)issues.push(cardio.error);
-    return `<p class="small muted">${review.exercisesLogged} ${review.exercisesLogged===1?'exercício':'exercícios'} · ${review.effectiveSets} ${review.effectiveSets===1?'série efetiva':'séries efetivas'}</p>
+    return `<div class="finish-totals"><span>${fi('dumbbell')} <b>${review.exercisesLogged}</b> ${review.exercisesLogged===1?'exercício':'exercícios'}</span><span>${fi('layers')} <b>${review.effectiveSets}</b> ${review.effectiveSets===1?'série efetiva':'séries efetivas'}</span></div>
     ${cardio.ok&&cardio.totalMinutes?`<p class="small">Cardio: ${cardio.entries.map(item=>esc(CARDIO.label(item.type))+' · '+fmt(item.minutes)+' min'+(CARDIO.paceLabel(item)?' · '+esc(CARDIO.paceLabel(item)):'')).join(' + ')}.</p>`:''}
     ${issues.length?`<ul class="review-issues">${issues.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:
-    '<p class="small">Sem pendências de preenchimento identificadas.</p>'}`;
+    ''}`;
   }
   function refreshReview() {
     const node=document.querySelector('#workout-review');
@@ -2801,7 +2799,7 @@
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
       ${modeSwitch(en,ex)}
       ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
-      ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
+      ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Tempo em segundos · 0 kg sem carga extra.':elastic?'Elástico sem tensão medida · 0 kg':SETS.allowsZero(ex)?'Carga adicional · 0 kg sem peso extra':'Incremento +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
       ${currentMode(en)==='unilateral'?'':`${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
@@ -2815,8 +2813,8 @@
       <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
       <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
       <div class="quick-log-tools" ${en.sets.some(SETS.paired)?'hidden':''}><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
-      <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
-      <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
+      <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Cargas do último treino</button>
+      <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Carga da série anterior</button></div></div>
       <div class="card-footer"><button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
       </details></div>
     </section>`;
@@ -3672,14 +3670,14 @@
       <div class="finish-content">
         <div class="finish-summary">${renderReviewContent()}</div>
         ${unlogged.length?'<p class="small">Sem série efetiva, a observação não será salva em '+unlogged.map(e=>esc(editExerciseFor(e.id)?.name||e.id)).join(', ')+'.</p>':''}
-        ${knees.length?`<section class="finish-knee"><h3>Sentiu dor no joelho durante este treino?</h3>
+        ${knees.length?`<section class="finish-knee"><h3>Dor no joelho neste treino?</h3>
           <button type="button" class="secondary full" data-zero>Sem dor em todos</button>
           <details class="pain-list" ${knees.some(e=>Number(e.pain)>0)?'open':''}><summary>Avaliar por exercício</summary>
           ${knees.map((e,i)=>`<label>${esc(editExerciseFor(e.id).name)}<select data-knee="${i}">${painOptions(e.pain)}</select></label>`).join('')}</details>
           <small role="status" id="knee-status"></small></section>`:''}
-        <section><h3 id="effort-label">Quanto esforço este treino exigiu de você?</h3>
+        <section><h3 id="effort-label">Esforço neste treino <small>(opcional)</small></h3>
           <div class="effort-choices" role="group" aria-labelledby="effort-label">${options.map(([value,label])=>`<button type="button" data-effort="${value}" aria-pressed="${effort===value}">${label}</button>`).join('')}</div>
-          <small>Opcional · Toque novamente para desmarcar.</small>
+
         </section>
         <details class="exercise-note" ${draft.notes?'open':''}><summary>Observação geral</summary>
           <textarea aria-label="Observação geral do treino" maxlength="1000" rows="2">${esc(draft.notes||'')}</textarea></details>
@@ -3692,7 +3690,7 @@
       if(!knees.length)return;
       const zero=pending()<0&&knees.every(e=>Number(e.pain)===0);
       find('[data-zero]').setAttribute('aria-pressed',String(zero));
-      find('#knee-status').textContent=zero?'Sem dor em todos os exercícios.':pending()<0?'Avaliação registrada por exercício.':'Marque uma opção para cada exercício ou indique que não sentiu dor.';
+      find('#knee-status').textContent=!zero&&pending()<0?'Avaliação individual registrada.':'';
     }
     function saveAnswers(){
       const ok=persistDraft();
@@ -3728,7 +3726,7 @@
         if(i>=0){
           find('.pain-list').open=true;
           find('[data-knee="'+i+'"]').focus();
-          find('#knee-status').textContent='Falta avaliar o joelho. Se não sentiu dor, escolha 0.';
+          find('#knee-status').textContent='Selecione a dor de 0 a 5+.';
           return;
         }
         if(unlogged.length&&!confirm('Salvar sem as observações dos exercícios que ficaram sem série efetiva?'))return;
