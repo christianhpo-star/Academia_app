@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - displayName: string (required, <= 120 chars)
+    //   - email: string (required, <= 254 chars)
+    //   - role: string (required, 'student' on client create; immutable on client update)
+    //   - createdAt: int | timestamp (required, immutable on update)
+    //   - updatedAt: int | timestamp (required)
+    //
+    // Subcollection: users/{uid}/sync
+    // Document ID: 'state' (strictly enforced)
+    // Fields:
+    //   - schema: int (>= 1) | string (1..64 chars) (required)
+    //   - revision: int (required, >= 0)
+    //   - updatedAt: int | timestamp (required)
+    //   - payloadJson: string (required, <= 900000 chars)
+    //
+    // Collection: relationships
+    // Document ID: {relId} == trainerUid + '_' + studentUid
+    // Fields:
+    //   - trainerUid: string (required, 1..128 chars, immutable, != studentUid)
+    //   - studentUid: string (required, 1..128 chars, immutable)
+    //   - status: string (required, 'pending' on create; 'pending' -> 'active' by student, or 'pending'/'active' -> 'revoked' by either)
+    //   - createdAt: int | timestamp (optional, immutable if present)
+    //   - updatedAt: int | timestamp (optional)
+    //
+    // Subcollection: users/{studentUid}/assignedPlans
+    // Document ID: {planId}
+    // Fields:
+    //   - authorUid: string (required, 1..128 chars, == request.auth.uid on create, immutable)
+    //   - title: string (required, 1..120 chars, immutable for student)
+    //   - blocks: list (required, <= 100 items, immutable for student)
+    //   - status: string (required, 'proposed'|'active'|'archived' for trainer; 'accepted'|'archived' for student)
+    //   - createdAt: int | timestamp (optional, immutable if present)
+    //   - updatedAt: int | timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidTimestampOrInt(value) {
+      return value is timestamp || (value is int && value >= 0);
+    }
+
+    function isValidUid(value) {
+      return value is string && value.size() > 0 && value.size() <= 128;
+    }
+
+    function isActiveTrainerForStudent(trainerUid, studentUid) {
+      let relPath = /databases/$(database)/documents/relationships/$(trainerUid + '_' + studentUid);
+      return isAuthenticated() &&
+             exists(relPath) &&
+             get(relPath).data.status == 'active';
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+             data.displayName is string && data.displayName.size() <= 120 &&
+             data.email is string && data.email.size() <= 254 &&
+             data.role in ['student', 'trainer', 'admin'] &&
+             isValidTimestampOrInt(data.createdAt) &&
+             isValidTimestampOrInt(data.updatedAt);
+    }
+
+    function isValidSyncState(data) {
+      return hasOnlyAllowedFields(['schema', 'revision', 'updatedAt', 'payloadJson']) &&
+             hasRequiredFields(['schema', 'revision', 'updatedAt', 'payloadJson']) &&
+             ((data.schema is int && data.schema >= 1) ||
+              (data.schema is string && data.schema.size() > 0 && data.schema.size() <= 64)) &&
+             data.revision is int && data.revision >= 0 &&
+             isValidTimestampOrInt(data.updatedAt) &&
+             data.payloadJson is string && data.payloadJson.size() <= 900000;
+    }
+
+    function isValidRelationship(data) {
+      return hasOnlyAllowedFields(['trainerUid', 'studentUid', 'status', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['trainerUid', 'studentUid', 'status']) &&
+             isValidUid(data.trainerUid) &&
+             isValidUid(data.studentUid) &&
+             data.trainerUid != data.studentUid &&
+             data.status in ['pending', 'active', 'revoked'] &&
+             (!('createdAt' in data) || isValidTimestampOrInt(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
+    }
+
+    function isValidAssignedPlan(data) {
+      return hasOnlyAllowedFields(['authorUid', 'title', 'blocks', 'status', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['authorUid', 'title', 'blocks', 'status']) &&
+             isValidUid(data.authorUid) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+             data.blocks is list && data.blocks.size() <= 100 &&
+             data.status in ['proposed', 'active', 'accepted', 'archived'] &&
+             (!('createdAt' in data) || isValidTimestampOrInt(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles (PII-protected: owner-only get, no list, no role escalation)
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.role == 'student';
+      allow update: if isOwner(uid) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.role == resource.data.role &&
+                       request.resource.data.createdAt == resource.data.createdAt;
+
+      // 2. Private Cloud Sync State (Strictly owner-only, never accessible by trainers)
+      match /sync/{docId} {
+        allow read: if isOwner(uid) && docId == 'state';
+        allow create, update: if isOwner(uid) &&
+                                 docId == 'state' &&
+                                 isValidSyncState(request.resource.data);
+      }
+
+      // 3. Trainer-Assigned Plans (Readable by student or active trainer)
+      match /assignedPlans/{planId} {
+        allow read: if isOwner(uid) ||
+                       isActiveTrainerForStudent(request.auth.uid, uid);
+
+        allow create: if isActiveTrainerForStudent(request.auth.uid, uid) &&
+                         isValidAssignedPlan(request.resource.data) &&
+                         request.resource.data.authorUid == request.auth.uid &&
+                         request.resource.data.status in ['proposed', 'active', 'archived'];
+
+        allow update: if isValidAssignedPlan(request.resource.data) &&
+                         areImmutableFieldsUnchanged(['authorUid', 'createdAt']) &&
+                         (
+                           // Active authoring trainer can update plan content and trainer-controlled statuses
+                           (
+                             isActiveTrainerForStudent(request.auth.uid, uid) &&
+                             resource.data.authorUid == request.auth.uid &&
+                             request.resource.data.status in ['proposed', 'active', 'archived']
+                           ) ||
+                           // Student can only accept or archive and update updatedAt
+                           (
+                             isOwner(uid) &&
+                             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                             request.resource.data.status in ['accepted', 'archived'] &&
+                             request.resource.data.title == resource.data.title &&
+                             request.resource.data.blocks == resource.data.blocks
+                           )
+                         );
+      }
+    }
+
+    // 4. Trainer-Student Relationships
+    match /relationships/{relId} {
+      allow read: if isAuthenticated() &&
+                     (request.auth.uid == resource.data.trainerUid ||
+                      request.auth.uid == resource.data.studentUid);
+
+      allow create: if isAuthenticated() &&
+                       isValidRelationship(request.resource.data) &&
+                       (request.auth.uid == request.resource.data.trainerUid ||
+                        request.auth.uid == request.resource.data.studentUid) &&
+                       relId == request.resource.data.trainerUid + '_' + request.resource.data.studentUid &&
+                       request.resource.data.status == 'pending' &&
+                       exists(/databases/$(database)/documents/users/$(request.resource.data.trainerUid)) &&
+                       get(/databases/$(database)/documents/users/$(request.resource.data.trainerUid)).data.role == 'trainer';
+
+      allow update: if isAuthenticated() &&
+                       isValidRelationship(request.resource.data) &&
+                       (request.auth.uid == resource.data.trainerUid ||
+                        request.auth.uid == resource.data.studentUid) &&
+                       areImmutableFieldsUnchanged(['trainerUid', 'studentUid', 'createdAt']) &&
+                       (
+                         (resource.data.status == 'pending' &&
+                          request.resource.data.status == 'active' &&
+                          request.auth.uid == resource.data.studentUid) ||
+                         (resource.data.status in ['pending', 'active'] &&
+                          request.resource.data.status == 'revoked')
+                       );
+    }
+
+    // 5. Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

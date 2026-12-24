@@ -531,10 +531,18 @@
         } catch (_) { /* never copy a corrupt state into the validated snapshot */ }
       }
       localStorage.setItem(KEY,JSON.stringify(state));
+      cloudSync?.schedulePush?.();
       return true;
     }
     catch (err) { notify('Armazenamento indisponível. Exporte um backup antes de sair.'); return false; }
   }
+  const cloudSync=window.ForjaCloudSync?.create({
+    storage:localStorage,
+    getState:()=>state,
+    applyMergedState:merged=>{state=merged;save();render();},
+    onStatus:()=>{if(ui.tab==='settings')render();}
+  });
+  cloudSync?.init?.();
   function notify(message,trainingConfirmation=false) {
     const el = document.getElementById('toast');
     el.classList.toggle('training-confirmation',trainingConfirmation===true);
@@ -3589,6 +3597,7 @@
     const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
       '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
     return `${settingsMenu()}
+      ${settingsPanel('cloud','Conta e nuvem',window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot())||'<p class="small muted">Módulo de nuvem indisponível.</p>',false,'database','blue')}
       ${settingsPanel('health','Health Connect',health)}
       ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
@@ -4516,6 +4525,17 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     }
     if(action==='rest-exact-alarm'){
       void window.ForjaNotificationsBridge?.openExactAlarmSettings?.();
+      return;
+    }
+    if(action==='cloud-google'){void cloudSync?.signInGoogle?.().then(r=>{if(r?.ok===false)notify('Não foi possível entrar com Google.');});return;}
+    if(action==='cloud-sync'){void cloudSync?.syncNow?.().then(r=>{if(r?.ok)notify('Sincronização concluída.');});return;}
+    if(action==='cloud-signout'){void cloudSync?.signOut?.().then(()=>notify('Conta desconectada neste aparelho.'));return;}
+    if(action==='cloud-signup'){
+      const form=document.getElementById('cloud-email-form');
+      if(form&&form.reportValidity()){
+        const fd=new FormData(form);
+        void cloudSync?.signUpEmail?.(String(fd.get('email')||''),String(fd.get('password')||'')).then(r=>{if(r?.ok===false)notify('Não foi possível criar a conta.');});
+      }
       return;
     }
     if(action==='rest-toggle'){toggleRestTimer();return;}
@@ -5581,6 +5601,10 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     else if(event.target.id==='home-steps-form')saveHomeSteps(event.target);
     else if(event.target.id==='daily-routine-form')saveDailyRoutineSettings(event.target);
     else if(event.target.id==='exercise-form')saveExercise(event.target);
+    else if(event.target.id==='cloud-email-form'){
+      const fd=new FormData(event.target);
+      void cloudSync?.signInEmail?.(String(fd.get('email')||''),String(fd.get('password')||'')).then(r=>{if(r?.ok===false)notify('Não foi possível entrar com e-mail.');});
+    }
     else if(event.target.id==='body-measures-form')saveBodyMeasures(event.target);
     else if(event.target.id==='bio-form')saveBio(event.target);
 
