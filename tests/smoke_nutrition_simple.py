@@ -303,6 +303,12 @@ def main():
         assert '121' in shortcut.inner_text()
         assert page.locator('[data-nd="pick"][data-id="taco:2011:346"]').count() == 1
         shortcut.click()
+        assert shortcut.get_attribute('aria-pressed') == 'true'
+        shortcut.click()
+        assert page.locator('#nd-items .nd-item').count() == 0
+        assert page.locator('.nd-save-sticky button[form="nd-meal"]').is_disabled()
+        shortcut.click()
+        page.locator('#nd-preview').click()
         one_editor(page)
         assert page.locator('#nd-qty-0').input_value() == '121'
         page.locator('#nd-qty-0').fill('123,5')
@@ -345,7 +351,9 @@ def main():
             assert page.locator('#nd-catalog button[type="submit"]').is_disabled(), invalid
             assert page.locator('#nd-items .nd-item').count() == 0, invalid
             assert entries(page) == current
-        page.locator('#nd-count').fill('121')
+        page.locator('#nd-count').fill('111')
+        page.locator('#nd-catalog [data-step="1"]').click()
+        assert page.locator('#nd-count').input_value() == '121'
         assert '234,7 kcal' in page.locator('#nd-food-preview').inner_text()
         page.locator('#nd-catalog button[type="submit"]').click()
         assert page.locator('#nd-items .nd-item').count() == 1

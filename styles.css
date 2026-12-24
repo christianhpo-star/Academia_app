@@ -3730,3 +3730,47 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .catalog-detail-card .catalog-detail-muscles b,.catalog-detail-card .catalog-detail-muscles strong,.catalog-detail-card .catalog-detail-muscles span{color:var(--text)}
 .catalog-panels .guide-metrics dd{font-size:clamp(17px,5vw,21px)}
 .catalog-panels .guide-compact details p{font-size:13px}
+
+/* Diário: seleção rápida e revisão no rodapé */
+.nd-editor #nd-dialog-title,.nd-editor .nd-editor-context strong,.nd-editor .nd-result strong{color:var(--forja-white)}
+.nd-editor .nd-editor-context button,.nd-editor .nd-cancel-pick{color:var(--brand-light)}
+.nd-editor .nd-photo-search-row .field{position:relative}
+.nd-editor .nd-photo-search-row label{position:absolute;left:13px;top:50%;transform:translateY(-50%);display:flex;color:var(--muted);margin:0}
+.nd-editor #nd-search{padding-left:42px;height:48px;background:var(--forja-surface-input);border-radius:14px}
+.nd-editor .nd-photo-search-row .nd-photo-trigger{height:48px;width:50px;padding:0;background:var(--card2);color:white;border-radius:14px}
+.nd-dialog.nd-editor .nd-editor-tabs{border:0;background:none;margin:7px 0;padding:0;gap:5px}
+.nd-dialog.nd-editor .nd-editor-tabs button{background:var(--card2);border-radius:14px;color:var(--muted)}
+.nd-dialog.nd-editor .nd-editor-tabs button[aria-pressed=true]{background:var(--brand);color:white}
+.nd-editor .nd-repeat-last{flex-direction:row;align-items:center;gap:8px;color:white;background:transparent;border-color:var(--line);min-height:48px}
+.nd-editor .nd-repeat-last svg{color:var(--brand-light)}
+.nd-editor .nd-repeat-last span{margin-left:auto;color:var(--muted);font-size:12px}
+.nd-editor .nd-result.nd-food-result{padding:10px 4px;gap:10px;border-color:var(--line)}
+.nd-editor .nd-result .nd-result-copy{gap:3px}
+.nd-editor .nd-result .nd-food-thumb{color:var(--text);background:var(--card2);border-color:var(--line)}
+.nd-editor .nd-result .nd-recent-add{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--card2);color:white;font-size:21px}
+.nd-editor .nd-result[aria-pressed=true] .nd-recent-add{background:var(--brand);font-size:17px}
+.nd-editor .nd-result[aria-pressed=true]{background:var(--brand-tint);border-radius:12px}
+.nd-editor .nd-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:12px}
+.nd-editor .nd-tools>details{background:var(--card2);border-radius:12px;padding:0 10px;margin:0}
+.nd-editor .nd-tools>details[open]{grid-column:1/-1;padding-bottom:12px}
+.nd-editor .nd-tools>details>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--text);font-size:13px;min-height:48px;list-style:none}
+.nd-editor .nd-tools>details>summary:after{content:'+';color:var(--muted);font-size:18px}
+.nd-editor .nd-tools>details[open]>summary:after{content:'−'}
+.nd-editor .nd-save.nd-save-sticky:not([hidden]){display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.nd-editor .nd-save-sticky #nd-preview{display:flex;flex-direction:column;justify-content:center;min-height:46px;margin:0;color:white;font-size:14px;font-weight:700;text-decoration:none}
+.nd-editor .nd-save-sticky #nd-preview:empty{display:none}
+.nd-editor #nd-preview small{color:var(--muted);font-weight:400}
+.nd-editor .nd-save-sticky button{flex:1;width:auto;min-width:0;margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .nd-editor .nd-result:active .nd-recent-add{transform:scale(.88)}
+ .nd-editor .nd-result .nd-recent-add{transition:transform .14s}
+}
+
+.nd-editor .nd-item>details>summary,.nd-editor .nd-item-main>button,.nd-editor .nd-editor-meta>summary{color:var(--muted)}
+.nd-editor .nd-item-main>button{font-size:20px}
+.nd-editor .nd-repeat-last[data-nd="review-items"]{justify-content:space-between}
+.nd-editor #nd-catalog>.field-row{display:grid;grid-template-columns:1fr}
+.nd-editor .nd-steps{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px}
+.nd-editor .nd-steps button{color:white;background:var(--card2);font-size:20px;min-height:46px;padding:0}
+.nd-editor .nd-steps input{text-align:center}
+.nd-editor #nd-food-preview{color:var(--text);line-height:1.55}
