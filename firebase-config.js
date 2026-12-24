@@ -38,6 +38,8 @@
 
   root.ForjaFirebaseAdapter={
     onAuthChanged(cb){
+      const hasSession=Boolean(root.localStorage?.getItem?.('forja.cloud.sync.meta.v1'));
+      if(!hasSession){cb(null);return;}
       void loadSdk().then(({authMod,auth})=>{
         authMod.onAuthStateChanged(auth,u=>cb(mapUser(u)));
       }).catch(()=>{});

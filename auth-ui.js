@@ -43,7 +43,15 @@
     </section>`;
   }
 
-  const api={renderPanel,statusLabels};
+  function renderHomeBanner(snap){
+    if(!snap||!snap.configured||snap.user)return '';
+    return `<section class="card mb-12" aria-label="Entrar na nuvem" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px">
+      <div style="min-width:0"><strong style="font-size:13px">FORJA LAB Online</strong><p class="tiny muted mb-0">Entre para sincronizar seus treinos e dieta na nuvem.</p></div>
+      <button type="button" class="primary small-button" style="flex:none" data-action="cloud-open-settings">Entrar</button>
+    </section>`;
+  }
+
+  const api={renderPanel,renderHomeBanner,statusLabels};
   root.ForjaAuthUI=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

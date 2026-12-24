@@ -1235,7 +1235,9 @@
     const pending=dueKnee(),check=checkin();
     const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcial'):check?'Parcial':'Informar';
     const block=ui.draft?planFor(ui.draft.planId):null;
+    const cloudBanner=window.ForjaAuthUI?.renderHomeBanner?.(cloudSync?.getSnapshot?.())||'';
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
+      ${cloudBanner}
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
@@ -4529,6 +4531,10 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='rest-exact-alarm'){
       void window.ForjaNotificationsBridge?.openExactAlarmSettings?.();
       return;
+    }
+    if(action==='cloud-open-settings'){
+      if(loadFailure)return;
+      ui.editor=null;ui.tab='settings';settingsPage='cloud';ui.catalogContext='browse';ui.catalogSourceId=null;render();window.scrollTo(0,0);return;
     }
     if(action==='cloud-google'){void cloudSync?.signInGoogle?.().then(r=>{if(r?.ok===false)notify('Não foi possível entrar com Google.');});return;}
     if(action==='cloud-sync'){void cloudSync?.syncNow?.().then(r=>{if(r?.ok)notify('Sincronização concluída.');});return;}
