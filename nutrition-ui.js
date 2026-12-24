@@ -10,6 +10,16 @@
   const HEALTH=root.ForjaHealthImport||(typeof require==='function'?require('./health-import.js'):null);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(v);
+  // Local hours, end exclusive. A late entry belongs to a period, not an invented minute.
+  const mealWindows={breakfast:[5,11],lunch:[11,15],dinner:[18,22],supper:[21,24]};
+  function mealTiming(entry,today,now=new Date(),retrospective=false){
+    const window=mealWindows[entry.mealType],hour=now.getHours();
+    const current=!retrospective&&entry.date===today&&(!window||(hour>=window[0]&&hour<window[1]));
+    const clock=h=>String(h).padStart(2,'0');
+    return {recordedAt:now.toISOString(),
+      time:current?clock(hour)+':'+clock(now.getMinutes()):null,
+      estimatedPeriod:!current&&window?window.map(h=>clock(h)+':00').join('–'):null};
+  }
   const labels={breakfast:'Café da manhã',lunch:'Almoço',snack:'Lanche',dinner:'Jantar',supper:'Ceia',other:'Outros registros'};
   const nutrients={energyKcal:'Energia',proteinG:'Proteínas',carbsG:'Carboidratos',fatG:'Gorduras',fiberG:'Fibras'};
   const units={g:'g',ml:'ml',unit:'unidade(s)',spoon:'colher(es)',ladle:'concha(s)',portion:'porção(ões)'};
@@ -643,7 +653,7 @@
     function start(meal,entry=null,repeat=false){
       if(archive().draft&&!confirm('Substituir o rascunho anterior por esta refeição?'))return false;
       photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
-      if(repeat){draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
+      if(repeat){draft.entry.time=null;delete draft.entry.recordedAt;delete draft.entry.estimatedPeriod;draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
       picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
     }
     function resumeDraft(){
@@ -697,9 +707,8 @@
       <section id="nd-photo-panel" class="nd-photo-panel" hidden aria-labelledby="nd-photo-heading"></section><div id="nd-normal-editor"><section class="nd-search-section"><div class="nd-photo-search-row"><div class="field"><label for="nd-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label><input id="nd-search" type="search" value="${esc(search)}" aria-label="Buscar alimento" placeholder="Buscar alimento" autocomplete="off"></div>${photoReview?button('photo-open',root.ForjaMealPhotoUI.camera,'aria-label="Registrar refeição por foto"','secondary nd-photo-trigger'):''}</div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
       ${previous?button('repeat-last','<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9"/></svg>Repetir última<span>'+dateBR(previous.date).slice(0,5)+' · '+previous.items.length+' '+(previous.items.length===1?'alimento':'alimentos')+'</span>','', 'nd-repeat-last'):quick?button('review-items','Ajustar porções <span aria-hidden="true">↓</span>','', 'nd-repeat-last'):''}
       <form id="nd-meal"><details class="nd-editor-meta" hidden><summary>Data e refeição</summary><div class="field-row">${field('mealDate','Data',e.date,`type="date" max="${today()}" required`)}${select('mealType','Refeição',labels,e.mealType)}</div></details><div class="nd-selected-heading" ${e.items.length?'':'hidden'}><h3 tabindex="-1">Selecionados <span>${e.items.length}</span></h3></div><div id="nd-items">${e.items.map(itemEditor).join('')}</div></form>
-      <section class="nd-food-choices"><div id="nd-portion-panel"></div><div id="nd-results"></div></section><div class="nd-tools"><details class="nd-editor-more"><summary>Mais opções</summary><div class="btnrow">${button('mode','Catálogo','data-mode="search"')}${button('mode','Frutas','data-mode="fruits"')}${button('mode','Dividir porção','data-mode="portions"')}</div></details>
-      <details class="nd-entry-options"><summary>Horário e observações</summary>${field('time','Horário',e.time,'type="time" form="nd-meal"')}${field('notes','Observações',e.notes,'maxlength="500" form="nd-meal"')}</details>
-      <details class="nd-manual-details"><summary>Manual ou rótulo</summary><form id="nd-manual">${field('label','Alimento ou preparação','','maxlength="120" required')}<div class="field-row">${field('quantity','Quantidade',1,'type="text" inputmode="decimal" maxlength="12" required')}${select('unit','Unidade',units,'portion')}</div>${field('grams','Peso total equivalente em g (opcional)','','type="text" inputmode="decimal" maxlength="12"')}<details><summary>Informações nutricionais do rótulo</summary>${select('basis','Valores informados por',{'100g':'100 g',serving:'uma porção'},'100g')}<p class="small muted">Por porção: use unidade porção; não converta ml em g. Campos vazios ficam desconhecidos.</p><div class="field-row">${G.KEYS.map(k=>field(k,nutrients[k]+(k==='energyKcal'?' (kcal)':' (g)'),' ',`type="number" min="0" max="${k==='energyKcal'?1200:100}" step="any"`)).join('')}</div></details><button type="submit" class="secondary full mt-12">Adicionar à refeição</button></form></details><details><summary>Rascunho</summary>${button('discard','Descartar rascunho','','ghost full')}</details></div></div></div><div class="nd-save nd-save-sticky"><a data-nd="review-items" id="nd-preview" aria-live="polite"></a><button type="submit" form="nd-meal" class="primary full" ${e.items.length?'':'disabled'}>Salvar refeição</button></div>`;
+      <section class="nd-food-choices"><div id="nd-portion-panel"></div><div id="nd-results"></div></section><div class="nd-tools"><details class="nd-editor-more nd-entry-options"><summary>Mais opções</summary><div class="btnrow">${button('mode','Catálogo','data-mode="search"')}${button('mode','Frutas','data-mode="fruits"')}${button('mode','Dividir porção','data-mode="portions"')}</div>${field('notes','Observações',e.notes,'maxlength="500" form="nd-meal"')}${button('discard','Descartar rascunho','','ghost full')}</details>
+      <details class="nd-manual-details"><summary>Manual ou rótulo</summary><form id="nd-manual">${field('label','Alimento ou preparação','','maxlength="120" required')}<div class="field-row">${field('quantity','Quantidade',1,'type="text" inputmode="decimal" maxlength="12" required')}${select('unit','Unidade',units,'portion')}</div>${field('grams','Peso total equivalente em g (opcional)','','type="text" inputmode="decimal" maxlength="12"')}<details><summary>Informações nutricionais do rótulo</summary>${select('basis','Valores informados por',{'100g':'100 g',serving:'uma porção'},'100g')}<p class="small muted">Por porção: use unidade porção; não converta ml em g. Campos vazios ficam desconhecidos.</p><div class="field-row">${G.KEYS.map(k=>field(k,nutrients[k]+(k==='energyKcal'?' (kcal)':' (g)'),' ',`type="number" min="0" max="${k==='energyKcal'?1200:100}" step="any"`)).join('')}</div></details><button type="submit" class="secondary full mt-12">Adicionar à refeição</button></form></details></div></div></div><div class="nd-save nd-save-sticky"><a data-nd="review-items" id="nd-preview" aria-live="polite"></a><button type="submit" form="nd-meal" class="primary full" ${e.items.length?'':'disabled'}>Salvar refeição</button></div>`;
       portion();preview();
       photoReview?.mount(dialog.querySelector('#nd-photo-panel'));photoView(!!photoReview?.isActive());
       for(const [name,value] of Object.entries(draft.pending||{})){const input=dialog.querySelector('#nd-manual')?.elements.namedItem(name);if(input)input.value=value;}
@@ -1132,7 +1141,7 @@
         if(archive().entries.some(e=>e.date===closingReview.date&&result.entries.some(row=>row.mealType===e.mealType)))
           return error('Uma refeição já foi registrada. Feche e revise novamente para evitar duplicidade.');
         saving=true;
-        if(transact(a=>{a.entries.push(...result.entries);})){const count=result.entries.length;close(true);refresh();notify(count+' refeição(ões) confirmada(s) salva(s).');}
+        if(transact(a=>{const now=new Date();a.entries.push(...result.entries.map(e=>({...e,...mealTiming(e,today(),now,true)})));})){const count=result.entries.length;close(true);refresh();notify(count+' refeição(ões) confirmada(s) salva(s).');}
         else {saving=false;error('Não foi possível salvar. A revisão foi preservada.');}
       }else if(form.id==='nd-close-settings'){
         const value=String(f.get('closingHour')),hour=value==='off'?null:Number(value);
@@ -1158,12 +1167,19 @@
         if(!validEditor(true))return;
         if(picked||sharedPicked)return error('Adicione o alimento em edição à seleção ou toque em Alterar antes de salvar.');
         if(draft.pending&&Object.values(draft.pending).some(v=>String(v).trim()))return error('Há um alimento manual em preenchimento. Adicione-o à refeição antes de salvar ou limpe os campos preenchidos.');
-        draft.entry.date=f.get('mealDate');draft.entry.mealType=f.get('mealType');draft.entry.time=f.get('time')||null;draft.entry.notes=f.get('notes')||'';
+        draft.entry.date=f.get('mealDate');draft.entry.mealType=f.get('mealType');draft.entry.notes=f.get('notes')||'';
         if(!N.validEntry(draft.entry)||draft.entry.date>today())return error('Revise a data, as quantidades e adicione pelo menos um alimento.');
         if(draft.editId&&!archive().entries.some(e=>e.id===draft.editId))return error('Registro original não encontrado.');
         if(!draft.editId&&archive().entries.some(e=>e.id===draft.entry.id))return error('Esta refeição já foi salva. Feche o editor para conferir.');
         saving=true;preview();
-        if(transact(a=>{a.entries=draft.editId?a.entries.map(e=>e.id===draft.editId?clone(draft.entry):e):[...a.entries,clone(draft.entry)];delete a.draft;})){day=draft.entry.date;close(true);refresh();notify('Refeição salva.');}else {saving=false;preview();error('Não foi possível salvar. O formulário foi preservado.');}
+        const saved=clone(draft.entry);
+        const original=draft.editId&&archive().entries.find(e=>e.id===draft.editId);
+        if(!original&&!saved.time)Object.assign(saved,mealTiming(saved,today()));
+        else if(original&&original.recordedAt&&(original.date!==saved.date||original.mealType!==saved.mealType)){
+          saved.time=null;
+          saved.estimatedPeriod=mealTiming(saved,today(),new Date(),true).estimatedPeriod;
+        }
+        if(transact(a=>{a.entries=draft.editId?a.entries.map(e=>e.id===draft.editId?saved:e):[...a.entries,saved];delete a.draft;})){day=draft.entry.date;close(true);refresh();notify('Refeição salva.');}else {saving=false;preview();error('Não foi possível salvar. O formulário foi preservado.');}
       }else if(form.id==='nd-catalog'){const items=proposedItems(form,id);if(!items)return error('Revise o peso e a quantidade de leite.');addItems(items,false,true);
       }else if(form.id==='nd-shared'){
         const out=proposedShared(form,id);
@@ -1222,7 +1238,6 @@
       }
       if(el.name==='mealDate')draft.entry.date=el.value;
       if(el.name==='mealType')draft.entry.mealType=el.value;
-      if(el.name==='time')draft.entry.time=el.value||null;
       if(el.name==='notes')draft.entry.notes=el.value;
       if(el.closest('#nd-meal')||el.form?.id==='nd-meal'){editorContext();preview();if(validEditor()&&N.validDraft(draft))saveDraft();if(el.name==='mealType'||el.dataset.index!==undefined&&quickSources.has(draft.entry.items[Number(el.dataset.index)]))results();}
     }
@@ -1492,5 +1507,5 @@
       [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
         '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
   }
-  const api={importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={mealTiming,importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -105,25 +105,25 @@ def draft_recovery(context, stored, errors):
         discard(page)
         page.close()
 
-    # A time or a note is meaningful draft work even without selected foods.
-    for field, value in (('time', '19:35'), ('notes', 'Jantar depois do treino')):
-        page = launch(stored)
-        page.locator('.nd-meal-top [data-nd="add"][data-meal="dinner"]').click()
-        page.locator('.nd-entry-options > summary').click()
-        page.locator('#nd-' + field).fill(value)
-        page.locator('[data-nd="close"]').click()
-        assert page.locator('dialog[open]').count() == 0
-        assert entries(page) == baseline
-        saved = snapshot(page)
-        page.close()
-        page = launch(saved)
-        page.locator('[data-nd="resume"]').click()
-        page.locator('.nd-entry-options > summary').click()
-        assert page.locator('#nd-' + field).input_value() == value
-        assert page.locator('#nd-items .nd-item').count() == 0
-        assert page.locator('.nd-save-sticky button[form="nd-meal"]').is_disabled()
-        discard(page)
-        page.close()
+    # Optional notes survive without asking for a time.
+    page = launch(stored)
+    page.locator('.nd-meal-top [data-nd="add"][data-meal="dinner"]').click()
+    assert page.locator('#nd-time').count() == 0
+    page.locator('.nd-entry-options > summary').click()
+    page.locator('#nd-notes').fill('Jantar depois do treino')
+    page.locator('[data-nd="close"]').click()
+    assert page.locator('dialog[open]').count() == 0
+    assert entries(page) == baseline
+    saved = snapshot(page)
+    page.close()
+    page = launch(saved)
+    page.locator('[data-nd="resume"]').click()
+    page.locator('.nd-entry-options > summary').click()
+    assert page.locator('#nd-notes').input_value() == 'Jantar depois do treino'
+    assert page.locator('#nd-items .nd-item').count() == 0
+    assert page.locator('.nd-save-sticky button[form="nd-meal"]').is_disabled()
+    discard(page)
+    page.close()
 
     # Rejected additions preserve the manual form while the user fixes the
     # other item or frees a slot; they must not erase the pending food silently.
