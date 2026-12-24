@@ -1,7 +1,7 @@
 /* FORJA offline shell: prefer current network assets; use cache only when offline. */
 const CACHE = 'forja-shell-v100-20261220-forja109';
 const APP_FILES = [
-  './', './index.html', './styles.css?v=20261220-forja109', './body-measures.js?v=20261220-forja109', './activity.js?v=20261220-forja109', './health-import.js?v=20261220-forja109', './nutrition-goals.js?v=20261220-forja109', './goal-planner.js?v=20261220-forja109', './reminders.js?v=20261220-forja109', './daily-routine.js?v=20261220-forja109', './nutrition-plan-contract.js?v=20261220-forja109', './nutrition.js?v=20261220-forja109', './nutrition-catalog.js?v=20261220-forja109', './nutrition-photo.js?v=20261220-forja109', './nutrition-photo-ui.js?v=20261220-forja109', './nutrition-prescription.json?v=20261220-forja109', './nutrition-prescription-data.js?v=20261220-forja109', './nutrition-presets.js?v=20261220-forja109', './nutrition-balance.js?v=20261220-forja109', './nutrition-ui.js?v=20261220-forja109', './evolution-dashboard.js?v=20261220-forja109', './performance-trends.js?v=20261220-forja109', './exercise-anatomy.js?v=20261220-forja109', './muscle-history.js?v=20261220-forja109', './muscle-body.js?v=20261220-forja109', './muscle-map.js?v=20261220-forja109', './exercise-search.js?v=20261220-forja109', './training-balance.js?v=20261220-forja109', './catalog-recommendations.js?v=20261220-forja109', './share-summary.js?v=20261220-forja109', './share-sticker.js?v=20261220-forja109', './pr-engine.js?v=20261220-forja109', './exercise-visuals.js?v=20261220-forja109',  './evidence-library.js?v=20261220-forja109', './health-sessions.js?v=20261220-forja109', './health-session-review.js?v=20261220-forja109', './health-session-archive.js?v=20261220-forja109', './health-session-store.js?v=20261220-forja109', './health-session-runtime.js?v=20261220-forja109', './health-weekly-training.js?v=20261220-forja109', './health-weekly-connection.js?v=20261220-forja109', './health-session-host.js?v=20261220-forja109', './health-enrichment.js?v=20261220-forja109', './health-enrichment-ui.js?v=20261220-forja109', './health-session-ui.js?v=20261220-forja109', './consultive-planner.js?v=20261220-forja109', './consultive-onboarding.js?v=20261220-forja109', './consultive-coverage.js?v=20261220-forja109', './consultive-history.js?v=20261220-forja109', './consultive-prescription.js?v=20261220-forja109', './consultive-ui.js?v=20261220-forja109', './unilateral-bootstrap.js?v=20261220-forja109', './unilateral-storage.js?v=20261220-forja109', './unilateral-editor.js?v=20261220-forja109', './unilateral-workout-ui.js?v=20261220-forja109', './unilateral-workout.css?v=20261220-forja109', './weekly-planner.js?v=20261220-forja109', './plan-store.js?v=20261220-forja109', './plan-templates.js?v=20261220-forja109', './firebase-config.js?v=20261220-forja109', './cloud-sync.js?v=20261220-forja109', './auth-ui.js?v=20261220-forja109', './app.js?v=20261220-forja109', './data.js?v=20261220-forja109',
+  './', './index.html', './styles.css?v=20261220-forja109', './body-measures.js?v=20261220-forja109', './activity.js?v=20261220-forja109', './health-import.js?v=20261220-forja109', './nutrition-goals.js?v=20261220-forja109', './goal-planner.js?v=20261220-forja109', './reminders.js?v=20261220-forja109', './daily-routine.js?v=20261220-forja109', './nutrition-plan-contract.js?v=20261220-forja109', './nutrition.js?v=20261220-forja109', './nutrition-catalog.js?v=20261220-forja109', './nutrition-photo.js?v=20261220-forja109', './nutrition-photo-ui.js?v=20261220-forja109', './nutrition-prescription.json?v=20261220-forja109', './nutrition-prescription-data.js?v=20261220-forja109', './nutrition-presets.js?v=20261220-forja109', './nutrition-balance.js?v=20261220-forja109', './nutrition-ui.js?v=20261220-forja109', './evolution-dashboard.js?v=20261220-forja109', './performance-trends.js?v=20261220-forja109', './exercise-anatomy.js?v=20261220-forja109', './muscle-history.js?v=20261220-forja109', './muscle-body.js?v=20261220-forja109', './muscle-map.js?v=20261220-forja109', './exercise-search.js?v=20261220-forja109', './training-balance.js?v=20261220-forja109', './catalog-recommendations.js?v=20261220-forja109', './share-summary.js?v=20261220-forja109', './share-sticker.js?v=20261220-forja109', './pr-engine.js?v=20261220-forja109', './plate-calculator.js?v=20261220-forja109', './muay-timer.js?v=20261220-forja109', './exercise-visuals.js?v=20261220-forja109',  './evidence-library.js?v=20261220-forja109', './health-sessions.js?v=20261220-forja109', './health-session-review.js?v=20261220-forja109', './health-session-archive.js?v=20261220-forja109', './health-session-store.js?v=20261220-forja109', './health-session-runtime.js?v=20261220-forja109', './health-weekly-training.js?v=20261220-forja109', './health-weekly-connection.js?v=20261220-forja109', './health-session-host.js?v=20261220-forja109', './health-enrichment.js?v=20261220-forja109', './health-enrichment-ui.js?v=20261220-forja109', './health-session-ui.js?v=20261220-forja109', './consultive-planner.js?v=20261220-forja109', './consultive-onboarding.js?v=20261220-forja109', './consultive-coverage.js?v=20261220-forja109', './consultive-history.js?v=20261220-forja109', './consultive-prescription.js?v=20261220-forja109', './consultive-ui.js?v=20261220-forja109', './unilateral-bootstrap.js?v=20261220-forja109', './unilateral-storage.js?v=20261220-forja109', './unilateral-editor.js?v=20261220-forja109', './unilateral-workout-ui.js?v=20261220-forja109', './unilateral-workout.css?v=20261220-forja109', './weekly-planner.js?v=20261220-forja109', './plan-store.js?v=20261220-forja109', './plan-templates.js?v=20261220-forja109', './firebase-config.js?v=20261220-forja109', './cloud-sync.js?v=20261220-forja109', './auth-ui.js?v=20261220-forja109', './coach-ui.js?v=20261220-forja109', './app.js?v=20261220-forja109', './data.js?v=20261220-forja109',
   './cardio.js?v=20261220-forja109', './training-sets.js?v=20261220-forja109', './unilateral-sets.js?v=20261220-forja109', './unilateral-entry.js?v=20261220-forja109', './engine.js?v=20261220-forja109', './muay-visuals.js?v=20261220-forja109', './muay.js?v=20261220-forja109', './calendar.js?v=20261220-forja109', './flex.js?v=20261220-forja109', './free-workout.js?v=20261220-forja109', './catalog-session.js?v=20261220-forja109', './dose.js?v=20261220-forja109', './focus.js?v=20261220-forja109', './catalog-advice.js?v=20261220-forja109', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
@@ -17,7 +17,39 @@ const VISUAL_FILES = [
   "./assets/muay/leg-raise-start.webp?v=20261220-forja109",
   "./assets/muay/leg-raise-end.webp?v=20261220-forja109",
   "./assets/muay/adductors-start.webp?v=20261220-forja109",
-  "./assets/muay/adductors-end.webp?v=20261220-forja109"
+  "./assets/muay/adductors-end.webp?v=20261220-forja109",
+  "./assets/brand/forja-mascote-pr.webp",
+  "./assets/brand/forja-mascote-convite.webp",
+  "./assets/brand/forja-mascote-offline.webp",
+  "./assets/brand/forja-mascote-recuperacao.webp",
+  "./assets/brand/forja-mascote-muaythai.webp",
+  "./assets/brand/forja-mascote-muaythai-f.webp",
+  "./assets/exercises/forja_3d_agachamento.webp",
+  "./assets/exercises/forja_3d_agachamento_start.webp",
+  "./assets/exercises/forja_3d_muay_bloqueio.webp",
+  "./assets/exercises/forja_3d_muay_chute.webp",
+  "./assets/exercises/forja_3d_muay_chute_start.webp",
+  "./assets/exercises/forja_3d_muay_clinch.webp",
+  "./assets/exercises/forja_3d_muay_cruzado.webp",
+  "./assets/exercises/forja_3d_muay_cruzado_longo.webp",
+  "./assets/exercises/forja_3d_muay_cruzado_longo_start.webp",
+  "./assets/exercises/forja_3d_muay_cruzado_start.webp",
+  "./assets/exercises/forja_3d_muay_gancho.webp",
+  "./assets/exercises/forja_3d_muay_gancho_start.webp",
+  "./assets/exercises/forja_3d_muay_guarda.webp",
+  "./assets/exercises/forja_3d_muay_jab.webp",
+  "./assets/exercises/forja_3d_muay_joelhada.webp",
+  "./assets/exercises/forja_3d_muay_saco.webp",
+  "./assets/exercises/forja_3d_muay_soco.webp",
+  "./assets/exercises/forja_3d_muay_upper.webp",
+  "./assets/exercises/forja_3d_muay_upper_start.webp",
+  "./assets/exercises/forja_3d_stiff_end.webp",
+  "./assets/exercises/forja_3d_stiff_start.webp",
+  "./assets/exercises/forja_3d_supino.webp",
+  "./assets/exercises/forja_3d_supino_start.webp",
+  "./assets/exercises/forja_3d_supino_top.webp",
+  "./assets/exercises/forja_3d_terra_end.webp",
+  "./assets/exercises/forja_3d_terra_start.webp"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(

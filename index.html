@@ -55,6 +55,8 @@
   <script defer src="./share-summary.js?v=20261220-forja109"></script>
   <script defer src="./share-sticker.js?v=20261220-forja109"></script>
   <script defer src="./pr-engine.js?v=20261220-forja109"></script>
+  <script defer src="./plate-calculator.js?v=20261220-forja109"></script>
+  <script defer src="./muay-timer.js?v=20261220-forja109"></script>
   <script defer src="./exercise-visuals.js?v=20261220-forja109"></script>
   <script defer src="./evidence-library.js?v=20261220-forja109"></script>
   <script defer src="./health-sessions.js?v=20261220-forja109"></script>
@@ -84,6 +86,7 @@
   <script defer src="./firebase-config.js?v=20261220-forja109"></script>
   <script defer src="./cloud-sync.js?v=20261220-forja109"></script>
   <script defer src="./auth-ui.js?v=20261220-forja109"></script>
+  <script defer src="./coach-ui.js?v=20261220-forja109"></script>
   <script defer src="./app.js?v=20261220-forja109"></script>
 </head>
 <body>
@@ -91,9 +94,15 @@
     <header class="topbar">
       <div class="brandmark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="27" fill="#A61E22"/><g fill="#F3EDE3"><path d="M43.4 33.5H86.7L75.4 46.6H54.6L50.3 56.9H66.1L55.6 69H45.5L37.3 89.1H22.6Z"/><path d="M62.6 81.8L82.4 61.7H72.8L85 49.2H101.6V65.7L89.3 78.4V68.1L73.5 84.4Z"/></g></svg></div>
       <div class="brandcopy"><strong>FORJA</strong><span>FORÇA EM CONSTRUÇÃO</span></div>
-      <button type="button" class="top-settings" data-action="top-settings" aria-label="Abrir ajustes" title="Ajustes">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.7 2.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-2.7-2.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.3 7l2.7-2.7.1.1A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      </button>
+      <div class="topbar-actions">
+        <button type="button" class="top-theme" data-action="toggle-theme" aria-label="Alternar tema claro ou escuro" title="Alternar tema">
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button type="button" class="top-settings" data-action="top-settings" aria-label="Abrir ajustes" title="Ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.7 2.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-2.7-2.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.3 7l2.7-2.7.1.1A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
       <span class="header-badge"><small class="forja-build">DIÁRIO · 20261115</small></span>
     </header>
     <main id="screen" tabindex="-1" aria-live="off"><p class="loading">Preparando seu painel...</p></main>

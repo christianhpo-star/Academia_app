@@ -65,3 +65,47 @@ test('renderCelebrationCard renders KPIs and PR badges safely', () => {
   assert.match(html, /Supino &lt;Reto&gt;/);
   assert.match(html, /Compartilhar resumo/);
 });
+
+test('exerciseStats aggregates bestLoad, best1RM and recent sessions cleanly', () => {
+  const exercises = [{ id: 'supino', name: 'Supino', unit: 'kg', timed: false }];
+  const sessions = [
+    { id: 's1', day: '2026-12-01', entries: [{ id: 'supino', sets: [{ load: 60, reps: 10, warmup: false }] }] },
+    { id: 's2', day: '2026-12-08', entries: [{ id: 'supino', sets: [{ load: 70, reps: 8, warmup: false }] }] }
+  ];
+  const st = PR.exerciseStats(sessions, 'supino', exercises[0]);
+  assert.equal(st.bestLoad, 70);
+  assert.equal(st.totalSessions, 2);
+  assert.equal(st.recent[0].day, '2026-12-08');
+});
+
+test('ForjaPlateCalculator computes per-side barbell plates accurately', () => {
+  const PLATES = require('../plate-calculator.js');
+  const res = PLATES.calculatePlates(85, 20);
+  assert.equal(res.ok, true);
+  assert.equal(res.remainder, 0);
+  assert.deepEqual(res.perSide, [
+    { weight: 20, count: 1 },
+    { weight: 10, count: 1 },
+    { weight: 2.5, count: 1 }
+  ]);
+  const barOnly = PLATES.calculatePlates(20, 20);
+  assert.equal(barOnly.ok, true);
+  assert.equal(barOnly.perSide.length, 0);
+});
+
+test('ForjaMuayTimer transitions cleanly through work -> rest -> next round -> done', () => {
+  const MT = require('../muay-timer.js');
+  let st = { ...MT.createState('3x3'), phase: 'work', remainingSec: 1, running: true };
+  st = MT.tick(st);
+  assert.equal(st.phase, 'rest');
+  assert.equal(st.remainingSec, 60);
+  st = { ...st, remainingSec: 1 };
+  st = MT.tick(st);
+  assert.equal(st.phase, 'work');
+  assert.equal(st.round, 2);
+  st = { ...st, round: 3, remainingSec: 1 };
+  st = MT.tick(st);
+  assert.equal(st.phase, 'done');
+  assert.equal(st.running, false);
+  assert.equal(MT.formatClock(125), '02:05');
+});

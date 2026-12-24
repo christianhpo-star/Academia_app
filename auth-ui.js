@@ -33,6 +33,11 @@
             <p class="small muted mb-0">${esc(label)}</p>
           </div>
         </div>
+        <ul class="forja-auth-perks" aria-label="Benefícios da conta">
+          <li>Nuvem Web e Android</li>
+          <li>Backup automático</li>
+          <li>Offline preservado</li>
+        </ul>
         <button type="button" class="forja-google-btn" data-action="cloud-google">${GOOGLE_SVG}<span>Continuar com Google</span></button>
         <div class="forja-auth-divider" aria-hidden="true"><span>ou com e-mail</span></div>
         <div class="forja-auth-tabs" role="tablist" aria-label="Modo de acesso">
@@ -60,6 +65,7 @@
         <span class="pill ${s.status==='synced'?'green':s.status==='error'?'red':'amber'}">${s.status==='synced'?'Online':s.status==='offline'?'Offline':s.status==='syncing'?'Sincronizando':'Conectado'}</span>
       </div>
       <p class="small muted mt-12 mb-0" role="status">${esc(label)}${when?' · '+esc(when):''}</p>
+      <p class="tiny muted mt-8 mb-0">Código de vínculo (UID): <code>${esc(s.user.uid)}</code></p>
       ${s.lastError?`<p class="forja-auth-error mt-8" role="alert">${esc(s.lastError)}</p>`:''}
       <div class="btnrow mt-12">
         <button type="button" class="primary" data-action="cloud-sync">Sincronizar agora</button>

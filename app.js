@@ -26,9 +26,15 @@
   const CRECO = window.ForjaCatalogRecommendations;
   const MUSCLE_BODY = window.ForjaMuscleBody;
   const SEARCH = window.ForjaExerciseSearch;
+  const THEME_KEY = 'forja.theme.v1';
+  try {
+    if (localStorage.getItem(THEME_KEY) === 'light') document.documentElement.dataset.theme = 'light';
+  } catch {}
   const SHARE = window.ForjaShareSummary;
   const STICKER = window.ForjaShareSticker;
   const PR = window.ForjaPrEngine;
+  const PLATES = window.ForjaPlateCalculator;
+  const MUAY_TIMER = window.ForjaMuayTimer;
   const EX_VISUALS = window.ForjaExerciseVisuals;
   // Curated Lucide (ISC License) inline stroke icons — offline-safe, matches FORJA nav grammar.
   const FI_PATHS = Object.freeze({
@@ -1670,7 +1676,7 @@
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
   }
   function renderMuay() {
-    return M.renderPage(state.muay,today(),recoverySettings())+
+    return (MUAY_TIMER?.renderFold(ui.muayTimer,esc)||'')+M.renderPage(state.muay,today(),recoverySettings())+
       (!state.muay.draft?'<section class="card free-after-muay"><h2 class="section-title">Fez exercícios depois do Muay?</h2>'+
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
@@ -2471,7 +2477,7 @@
   }
   function renderRestTimer(){
     return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
-      '<div class="focus-rest-copy"><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div>'+
+      '<div class="focus-rest-copy"><svg class="focus-rest-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="focus-rest-track" cx="18" cy="18" r="15.5"/><circle class="focus-rest-progress" id="focus-rest-progress" cx="18" cy="18" r="15.5"/></svg><div><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div></div>'+
       '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
@@ -2496,6 +2502,12 @@
     const status=panel.querySelector('#focus-rest-status');
     const message=finished?'Descanso concluído.':running?'Descanso em andamento.':'';
     if(status.textContent!==message)status.textContent=message;
+    const ring=panel.querySelector('#focus-rest-progress');
+    if(ring){
+      const total=Math.max(1,Number(ui.restTimer?.seconds||ui.restSeconds||90));
+      const ratio=running?Math.max(0,Math.min(1,remaining/total)):finished?1:0;
+      ring.style.strokeDashoffset=(97.4*(1-ratio)).toFixed(1);
+    }
     panel.classList.toggle('is-running',running);
     panel.classList.toggle('is-finished',finished);
     if(!running)stopRestUpdates();
@@ -2872,8 +2884,10 @@
     return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
-      return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+ (set.warmup?'Aquecimento':'Efetiva')+'</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
-      '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+'>'+ (set.warmup?'Aquecimento':'Efetiva')+' · Alterar</button></div>'+
+      const kindCode=set.warmup?'W':set.failure?'F':'N';
+      const kindLabel=set.warmup?'Aquecimento':set.failure?'Falha':'Efetiva';
+      return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+kindLabel+' ('+kindCode+')</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
+      '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="secondary small-button serie-tipo-badge '+(set.warmup?'is-warmup':set.failure?'is-failure':'is-work')+'" data-action="toggle-warmup"'+attrs+'>'+kindCode+' · '+kindLabel+'</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day,en.id,i,set)+'</div>'+
       '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
       '<label class="focused-number-field"><span>'+esc(countTitle)+'</span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
@@ -2936,7 +2950,9 @@
     const cls=reco.level==='protect'?'protect':['hold','confirm'].includes(reco.level)?'warn':'';
     const completedSets=FOCUS.summary({[en.id]:en}).effectiveSets;
     const elastic=ex.id.endsWith('-elastico');
-    return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
+    const isSuperset=Boolean(ui.draft?.supersets?.[ex.id]);
+    return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''} ${isSuperset?'is-superset':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
+      ${isSuperset?'<div class="superset-pill-row"><span class="pill">Biset / Superset</span></div>':''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
         <p class="workout-exercise-target">${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries nesta sessão')} · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
@@ -2947,6 +2963,33 @@
       ${modeSwitch(en,ex)}
       ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${EX_VISUALS?.renderFold?.(ex.id,ex.name,esc)||''}
+      ${(()=>{
+        const pinned=String(state.settings?.pinnedNotes?.[ex.id]||'').trim();
+        const pinOpen=Boolean(ui.pinEditOpen?.[ex.id]);
+        const histOpen=Boolean(ui.exHistoryOpen?.[ex.id]);
+        const plateOpen=Boolean(ui.plateCalcOpen?.[ex.id]);
+        const canPlates=PLATES&&!SETS.allowsZero(ex)&&!SETS.isTimed(ex)&&ex.unit==='kg';
+        const activeIdx=Number.isInteger(ui.focusedSetByExercise?.[en.id])?ui.focusedSetByExercise[en.id]:0;
+        const activeLoad=en.sets?.[activeIdx]?.load??en.sets?.[0]?.load??0;
+        const stats=histOpen&&PR?PR.exerciseStats(state.sessions,ex.id,ex):null;
+        return `<div class="ex-quick-bar">
+          <button type="button" class="secondary small-button" data-action="ex-history-toggle" data-ex="${esc(ex.id)}" aria-expanded="${histOpen}">Histórico / PRs</button>
+          ${canPlates?`<button type="button" class="secondary small-button" data-action="plate-calc-toggle" data-ex="${esc(ex.id)}" aria-expanded="${plateOpen}">Anilhas</button>`:''}
+          <button type="button" class="secondary small-button" data-action="pin-note-toggle" data-ex="${esc(ex.id)}" aria-expanded="${pinOpen}">${pinned?'Editar ajuste':'Fixar ajuste'}</button>
+          <button type="button" class="secondary small-button ${isSuperset?'is-selected':''}" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-pressed="${isSuperset}">Biset</button>
+        </div>
+        ${pinned&&!pinOpen?`<div class="ex-pinned-note"><strong>Ajuste fixo:</strong> <span>${esc(pinned)}</span></div>`:''}
+        ${pinOpen?`<div class="ex-pin-editor"><label class="tiny muted" for="pin-input-${esc(ex.id)}">Nota fixa deste exercício (banco, pegada, polia):</label><div class="ex-pin-row"><input id="pin-input-${esc(ex.id)}" type="text" maxlength="140" value="${esc(pinned)}" placeholder="Ex.: Banco furo 4 · pegada média"/><button type="button" class="primary small-button" data-action="pin-note-save" data-ex="${esc(ex.id)}">Salvar</button></div></div>`:''}
+        ${plateOpen&&canPlates?PLATES.renderPanel(ex.id,activeLoad,ui.plateBarByEx?.[ex.id]??20,esc):''}
+        ${histOpen&&stats?`<div class="ex-history-drawer" role="region" aria-label="Histórico do exercício">
+          <div class="kpi-row pr-kpis">
+            <div class="kpi"><strong>${stats.bestLoad!=null?esc(fmt(stats.bestLoad))+' '+esc(ex.unit):'—'}</strong><span>Melhor carga</span></div>
+            <div class="kpi"><strong>${stats.best1RM!=null?esc(fmt(stats.best1RM))+' '+esc(ex.unit):'—'}</strong><span>1RM est.</span></div>
+            <div class="kpi"><strong>${stats.totalSessions}</strong><span>Sessões</span></div>
+          </div>
+          ${stats.recent.length?`<ul class="mini-list">${stats.recent.map(r=>`<li><span>${esc(dateBR(r.day))} · ${r.workSets} séries</span><strong>${r.topLoad!=null?esc(fmt(r.topLoad))+' '+esc(ex.unit):'—'}</strong></li>`).join('')}</ul>`:'<p class="tiny muted mb-0">Ainda sem sessões registradas para este exercício.</p>'}
+        </div>`:''}`;
+      })()}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Tempo em segundos · 0 kg sem carga extra.':elastic?'Elástico sem tensão medida · 0 kg':SETS.allowsZero(ex)?'Carga adicional · 0 kg sem peso extra':'Incremento +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
@@ -3609,7 +3652,7 @@
     const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
       '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
     return `${settingsMenu()}
-      ${settingsPanel('cloud','Conta e nuvem',window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>',false,'database','blue')}
+      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState)||''),false,'database','blue')}
       ${settingsPanel('health','Health Connect',health)}
       ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
@@ -4647,6 +4690,96 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       }
       notify('Série registrada no rascunho automático.');return;
     }
+    if(action==='toggle-theme'){
+      const next=document.documentElement.dataset.theme==='light'?'dark':'light';
+      if(next==='light')document.documentElement.dataset.theme='light';
+      else delete document.documentElement.dataset.theme;
+      try{localStorage.setItem(THEME_KEY,next);}catch{}
+      return notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
+    }
+    if(action==='coach-refresh'||action==='coach-accept-rel'||action==='coach-revoke-rel'||action==='coach-accept-plan'||action==='coach-archive-plan'){
+      const snap=cloudSync?.getSnapshot?.();
+      const adapter=window.ForjaFirebaseAdapter;
+      if(!snap?.user?.uid||!adapter)return notify('Entre na sua conta para gerenciar vínculos e fichas.');
+      ui.coachState={...(ui.coachState||{}),loading:true,feedback:''};render();
+      void (async()=>{
+        try{
+          if(action==='coach-accept-rel')await adapter.updateRelationshipStatus(btn.dataset.id,'active');
+          else if(action==='coach-revoke-rel')await adapter.updateRelationshipStatus(btn.dataset.id,'revoked');
+          else if(action==='coach-accept-plan')await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');
+          else if(action==='coach-archive-plan')await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'archived');
+          const [relationships,assignedPlans]=await Promise.all([
+            adapter.listStudentRelationships(snap.user.uid),
+            adapter.listAssignedPlans(snap.user.uid)
+          ]);
+          ui.coachState={loading:false,relationships,assignedPlans,feedback:'Atualizado com a nuvem.'};
+        }catch(err){
+          ui.coachState={...(ui.coachState||{}),loading:false,feedback:'Não foi possível atualizar agora.'};
+        }
+        render();
+      })();
+      return;
+    }
+    if(action==='ex-history-toggle'){
+      ui.exHistoryOpen=ui.exHistoryOpen||{};
+      ui.exHistoryOpen[btn.dataset.ex]=!ui.exHistoryOpen[btn.dataset.ex];
+      render();return;
+    }
+    if(action==='plate-calc-toggle'){
+      ui.plateCalcOpen=ui.plateCalcOpen||{};
+      ui.plateCalcOpen[btn.dataset.ex]=!ui.plateCalcOpen[btn.dataset.ex];
+      render();return;
+    }
+    if(action==='plate-bar'){
+      ui.plateBarByEx=ui.plateBarByEx||{};
+      ui.plateBarByEx[btn.dataset.ex]=Number(btn.dataset.bar);
+      render();return;
+    }
+    if(action==='pin-note-toggle'){
+      ui.pinEditOpen=ui.pinEditOpen||{};
+      ui.pinEditOpen[btn.dataset.ex]=!ui.pinEditOpen[btn.dataset.ex];
+      render();return;
+    }
+    if(action==='pin-note-save'){
+      const id=btn.dataset.ex,inp=document.getElementById('pin-input-'+id);
+      if(!inp)return;
+      const text=String(inp.value||'').trim().slice(0,140);
+      state.settings.pinnedNotes=state.settings.pinnedNotes||{};
+      if(text)state.settings.pinnedNotes[id]=text;
+      else delete state.settings.pinnedNotes[id];
+      ui.pinEditOpen=ui.pinEditOpen||{};ui.pinEditOpen[id]=false;
+      if(!save())return notify('Não foi possível salvar a nota fixa.');
+      render();return notify(text?'Ajuste fixo salvo no exercício.':'Ajuste fixo removido.');
+    }
+    if(action==='superset-toggle'){
+      if(!ui.draft)return;
+      ui.draft.supersets=ui.draft.supersets||{};
+      const id=btn.dataset.ex;
+      if(ui.draft.supersets[id])delete ui.draft.supersets[id];
+      else ui.draft.supersets[id]=true;
+      persistDraft();render();return;
+    }
+    if(action==='muay-timer-preset'||action==='muay-timer-toggle'||action==='muay-timer-reset'){
+      if(!MUAY_TIMER)return;
+      if(ui.muayTimerInterval){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;}
+      const cur=ui.muayTimer||MUAY_TIMER.createState('3x3');
+      if(action==='muay-timer-preset'){ui.muayTimer=MUAY_TIMER.createState(btn.dataset.preset);render();return;}
+      if(action==='muay-timer-reset'){ui.muayTimer=MUAY_TIMER.createState(cur.presetId);render();return;}
+      const next=cur.phase==='done'?MUAY_TIMER.createState(cur.presetId):{...cur};
+      next.running=!cur.running;
+      if(next.running&&next.phase==='ready')next.phase='work';
+      ui.muayTimer=next;
+      if(next.running){
+        ui.muayTimerInterval=setInterval(()=>{
+          ui.muayTimer=MUAY_TIMER.tick(ui.muayTimer);
+          const clk=document.getElementById('muay-round-clock');
+          if(clk)clk.textContent=MUAY_TIMER.formatClock(ui.muayTimer.remainingSec);
+          else render();
+          if(!ui.muayTimer.running){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;render();notify('Rounds do Muay Thai concluídos!');}
+        },1000);
+      }
+      render();return;
+    }
     if(action==='dismiss-celebration'){ui.lastSavedCelebration=null;render();return;}
     if(action==='use-previous-set'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
@@ -5120,7 +5253,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         en.sets.length===Number(exerciseFor(btn.dataset.ex)?.sets))delete ui.draft.extraChoice;
       persistDraft();render();
     }}
-    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar para aquecimento.');if(set){if(SETS.flexible.has(btn.dataset.ex))ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);set.warmup=!set.warmup;persistDraft();render();}}
+    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar o tipo da série.');if(set){if(SETS.flexible.has(btn.dataset.ex))ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);if(!set.warmup&&!set.failure){set.warmup=true;set.failure=false;}else if(set.warmup){set.warmup=false;set.failure=true;}else{set.warmup=false;set.failure=false;}persistDraft();render();}}
     else if(action==='apply-reco'){
       const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex];
       if(!ex||!en||hasSideSeries(en))return;
@@ -5290,6 +5423,13 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
+  document.querySelector('.top-theme')?.addEventListener('click',()=>{
+    const next=document.documentElement.dataset.theme==='light'?'dark':'light';
+    if(next==='light')document.documentElement.dataset.theme='light';
+    else delete document.documentElement.dataset.theme;
+    try{localStorage.setItem(THEME_KEY,next);}catch{}
+    notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
+  });
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
     if(ui.tab==='settings'&&settingsPage){document.querySelector('.pref-panel:not([hidden]) .pref-back')?.click();return;}
     if (loadFailure) return;

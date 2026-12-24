@@ -170,10 +170,33 @@
     </section>`;
   }
 
+  function exerciseStats(sessions, exerciseId, exercise) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    let bestLoad = null, best1RM = null, bestVolume = 0;
+    const recent = [];
+    const sorted = list
+      .filter(s => s && Array.isArray(s.entries) && s.entries.some(e => e && e.id === exerciseId))
+      .sort((a, b) => String(b.timestamp || b.day || '').localeCompare(String(a.timestamp || a.day || '')));
+
+    for (const s of sorted) {
+      const entry = s.entries.find(e => e && e.id === exerciseId);
+      const m = entryMetrics(entry, exercise);
+      if (!m.workSets) continue;
+      if (m.topLoad !== null && (bestLoad === null || m.topLoad > bestLoad)) bestLoad = m.topLoad;
+      if (m.best1RM !== null && (best1RM === null || m.best1RM > best1RM)) best1RM = m.best1RM;
+      if (m.totalVolume > bestVolume) bestVolume = m.totalVolume;
+      if (recent.length < 4) {
+        recent.push({ day: s.day, topLoad: m.topLoad, best1RM: m.best1RM, workSets: m.workSets, totalVolume: m.totalVolume });
+      }
+    }
+    return { bestLoad, best1RM, bestVolume, totalSessions: sorted.length, recent };
+  }
+
   const api = Object.freeze({
     estimated1RM,
     entryMetrics,
     detectSessionPRs,
+    exerciseStats,
     prBadgeLabel,
     renderCelebrationCard
   });

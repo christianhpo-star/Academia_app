@@ -129,6 +129,25 @@
     async writeState(uid,doc){
       const {fsMod,db}=await loadSdk();
       await fsMod.setDoc(fsMod.doc(db,'users',uid,'sync','state'),doc);
+    },
+    async listStudentRelationships(uid){
+      const {fsMod,db}=await loadSdk();
+      const q=fsMod.query(fsMod.collection(db,'relationships'),fsMod.where('studentUid','==',uid));
+      const snap=await fsMod.getDocs(q);
+      return snap.docs.map(d=>({id:d.id,...d.data()}));
+    },
+    async updateRelationshipStatus(relId,status){
+      const {fsMod,db}=await loadSdk();
+      await fsMod.updateDoc(fsMod.doc(db,'relationships',relId),{status,updatedAt:Date.now()});
+    },
+    async listAssignedPlans(uid){
+      const {fsMod,db}=await loadSdk();
+      const snap=await fsMod.getDocs(fsMod.collection(db,'users',uid,'assignedPlans'));
+      return snap.docs.map(d=>({id:d.id,...d.data()}));
+    },
+    async updateAssignedPlanStatus(uid,planId,status){
+      const {fsMod,db}=await loadSdk();
+      await fsMod.updateDoc(fsMod.doc(db,'users',uid,'assignedPlans',planId),{status,updatedAt:Date.now()});
     }
   };
 })(typeof globalThis!=='undefined'?globalThis:this);
