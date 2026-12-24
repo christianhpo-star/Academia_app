@@ -16,7 +16,7 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = 'dca621a6b03710eba6e6d2909239307d34b8c0ac'
+WEB = 'e9cc4afc4a4b9e3fc111f60e4c6aba60b40c4204'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
 CODE, VERSION = 21, '1.0.21'
@@ -72,7 +72,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==85 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==86 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
@@ -196,14 +196,14 @@ def inspect(apk,report,signed):
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==90,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==91,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'90 assets, 18 exclusions, 12 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'91 assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':
