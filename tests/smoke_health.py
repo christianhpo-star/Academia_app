@@ -52,6 +52,8 @@ with sync_playwright() as p:
     assert len(after['healthWeightReports'])==1
     assert after['weights'][-1]['date']=='2026-11-10'
     assert len(after['sessions'])==0 and len(after['muay']['sessions'])==0
+    assert page.locator('[data-settings-fold="health"]').is_visible()
+    page.locator('.hc-subfold:has([data-action="import-health"]) > summary').click()
     assert 'mês parcial' in page.locator('.health-month-row').last.inner_text()
     # Re-import should be idempotent.
     page.locator('#import-health-file').set_input_files({'name':'synthetic-health.json','mimeType':'application/json','buffer':json.dumps(payload).encode('utf-8')})

@@ -1,5 +1,7 @@
 # FORJA | Passagem para o Antigravity · 24/12/2026
 
+**Atualização de 24/12** — A 1.0.22 já foi instalada. Consulte [resultados e limites](docs/qa-android-1.0.22.md) antes de repetir qualquer etapa. O roteiro abaixo descreve a preparação original.
+
 Continue nesta pasta e na branch `qa/antigravity-20261224`. Finalize os testes, corrija regressões, gere e verifique o APK, faça a atualização no aparelho de teste do responsável preservando dados e entregue o relatório. Sem merge na main, publicação ou envio externo do APK. Leia AGENTS.md, docs/AI_WORKFLOW.md e docs/android-web-baseline-approved.md.
 
 ## Origem e código

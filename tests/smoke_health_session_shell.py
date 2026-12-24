@@ -47,6 +47,7 @@ def run(root, diagnostic=False):
         for name in missing:
             index=re.sub(r'  <script defer src="\./'+re.escape(name)+r'\?[^" ]+"></script>\n','',index)
     bridge=(root/'native/android-hc3/forja-health-sessions.js').read_bytes()
+    bridge=bridge.replace(b'\r\n',b'\n')
     assert git_hash(bridge)==BRIDGE_SHA
     anchor=re.search(r'  <script defer src="\./health-session-ui\.js\?[^" ]+"></script>',index)
     assert anchor
@@ -115,7 +116,7 @@ def run(root, diagnostic=False):
                     assert len(json.loads(raw)['items'])==1
                     page.locator('#nav [data-tab="home"]').click()
                     page.get_by_role('heading',name='Treinos · últimos 7 dias').wait_for()
-                    assert page.get_by_text('1 h 0 min',exact=True).is_visible()
+                    assert page.locator('.weekly-fold > summary').get_by_text('1 h 0 min',exact=True).is_visible()
                     page.locator('#nav [data-tab="progress"]').click();page.locator('[data-action="evo-view"][data-view="training"]').click()
                     card=page.get_by_role('region',name='Treinos · últimos 7 dias');card.wait_for()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

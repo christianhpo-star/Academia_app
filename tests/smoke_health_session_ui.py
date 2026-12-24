@@ -59,6 +59,7 @@ with sync_playwright() as p:
         check_layout(page)
         page.evaluate("fixture.view('progress')")
         assert page.get_by_text('1 h 0 min',exact=True).count()>=1
+        page.locator('.weekly-fold > summary').click()
         assert page.get_by_text('cobertura não confirmada',exact=False).is_visible()
         check_layout(page)
         output=os.environ.get('FORJA_H1_CAPTURES')
@@ -80,6 +81,10 @@ with sync_playwright() as p:
         page.locator('summary',has_text='Revisões salvas').click()
         page.get_by_role('button',name='Desvincular').click()
         page.wait_for_function('fixture.archive().review.links.length===0')
+        # Unlink pauses suggestions until the user explicitly reconsiders.
+        page.locator('summary',has_text='Revisões salvas').click()
+        assert page.locator('[data-cp4-action="hc3-link"]').count()==0
+        page.get_by_role('button',name='Reconsiderar').click()
         page.locator('details:has([data-cp4-action="hc3-link"]) > summary').last.click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
         tools = page.locator('details:has(> summary:has-text("Permissões, backup e recuperação"))')

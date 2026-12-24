@@ -48,7 +48,9 @@ with sync_playwright() as p:
     assert '7h 00min de sono' in loaded.locator('.health-sleep-context').inner_text()
     baseline=snapshot(loaded)
     loaded.locator('#nav [data-tab="progress"]').click()
+    loaded.locator('#evo-tab-weight').click()
     card=loaded.locator('.health-readings-card')
+    loaded.locator('details:has(> .health-readings-card) > summary').click()
     assert card.is_visible()
     assert card.locator('.health-reading-group').count()==3
     card.locator('.health-reading-group').last.locator('summary').click()

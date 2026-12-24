@@ -3,7 +3,8 @@ from playwright.sync_api import sync_playwright
 from smoke_muscle_history import ROOT, open_app, snapshot
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+    import os
+    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), headless=True, args=["--no-sandbox"])
     context = browser.new_context(viewport={"width": 390, "height": 844}, locale="pt-BR")
     errors = []
     page = open_app(context, {}, errors)
@@ -15,10 +16,10 @@ with sync_playwright() as p:
     assert "Exercício 1 de" in toolbar.locator(".focus-mode-row strong").inner_text()
     assert toolbar.locator(".focus-step [data-action='focus-cardio']").count() == 1
     assert page.locator("[data-action='focus-cardio']").count() == 1
-    active = page.locator(".focused-series[open]")
+    active = page.locator(".execution-series:has([aria-expanded=true].series-heading)")
     assert active.count() == 1
-    assert active.locator(".focused-number-field").count() == 2
-    assert active.locator(".focused-rir-field").is_visible()
+    assert active.locator("[data-field=load],[data-field=reps]").count() == 2
+    assert active.locator("[data-field=rir]").is_visible()
     tools = page.locator(".focus-exercise-tools")
     assert tools.count() == 1
     assert not tools.evaluate("el => el.open")

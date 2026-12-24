@@ -56,7 +56,7 @@ with sync_playwright() as p:
     page.locator('[data-action="focus-toggle"]').click()
     page.evaluate('scrollTo(0,0)')
     page.screenshot(path=str(shots/'mobile-ergonomics-focus.png'))
-    active=page.locator('.focused-series[open]')
+    active=page.locator('.focused-exercise-card')
     active.locator('[data-field="load"]').fill('55')
     reps=active.locator('[data-field="reps"]');reps.fill('10')
     for h in (460,360):
@@ -71,8 +71,9 @@ with sync_playwright() as p:
     assert page.locator('#nav').is_visible()
     page.locator('[data-action="focus-next"]').click()
     page.locator('[data-action="focus-prev"]').click()
-    assert page.locator('.focused-series[open] [data-field="load"]').input_value()=='55'
-    assert page.locator('.focused-series[open] [data-field="reps"]').input_value()=='10'
+    page.locator('.focused-exercise-card [data-action="open-series"][data-index="0"]').click()
+    assert page.locator('.focused-exercise-card [data-field="load"]').input_value()=='55'
+    assert page.locator('.focused-exercise-card [data-field="reps"]').input_value()=='10'
     assert page.locator('[data-action="finish"]').is_visible()
     picker=page.locator('.focus-exercise-list')
     picker.locator('summary').click()

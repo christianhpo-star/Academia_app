@@ -192,6 +192,7 @@ with sync_playwright() as playwright:
         assert_evolution_selected(page, expected, focused=True)
     assert page.locator('.evo-body-chart').count() == 1
     assert page.locator('.progress-steps-card, .evo-volume-card, .progress-strength-card').count() == 0
+    page.locator('details:has(> section [data-action="body-explore-mode"]) > summary').first.click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     assert page.locator('#evo-measure-field').count()==0
     assert page.locator('#body-explorer .body-indicator-history').count()==1
@@ -280,7 +281,7 @@ with sync_playwright() as playwright:
     exercise = page.locator('[data-exercise="supino-halteres"]')
     exercise.locator('[data-field="load"]').first.fill('24')
     exercise.locator('[data-field="reps"]').first.fill('11')
-    exercise.locator('[data-field="rir"]').first.select_option('2')
+    exercise.locator('[data-field="rir"]').first.fill('2')
     exercise.locator('[data-field="rir"]').first.press('Tab')
     draft_before = readonly_baseline(page)
     navigate(page, 'home')
@@ -293,12 +294,18 @@ with sync_playwright() as playwright:
     page.locator('.training-draft-notice [data-to="plans"]').click()
     expand_workout(page)
     assert_readonly(page, draft_before)
+    first=exercise.locator('[data-action="open-series"][data-index="0"]')
+    if first.get_attribute('aria-expanded')!='true':
+        first.click()
     for field, value in [('load', '24'), ('reps', '11'), ('rir', '2')]:
         assert exercise.locator(f'[data-field="{field}"]').first.input_value() == value
     saved = snapshot(page)
     page.close()
     page = open_app(context, saved, errors)
     exercise = page.locator('[data-exercise="supino-halteres"]')
+    first=exercise.locator('[data-action="open-series"][data-index="0"]')
+    if first.get_attribute('aria-expanded')!='true':
+        first.click()
     for field, value in [('load', '24'), ('reps', '11'), ('rir', '2')]:
         assert exercise.locator(f'[data-field="{field}"]').first.input_value() == value
     assert json.loads(snapshot(page)[KEY])['sessions'] == json.loads(before[KEY])['sessions']
