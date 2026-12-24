@@ -52,7 +52,7 @@ with sync_playwright() as p:
         page.locator('[data-cp4-action="hc3-review"]').click()
         page.locator('details:has([data-cp4-action="hc3-link"]) > summary').last.click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
-        assert page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).is_visible()
+        assert page.get_by_text('1 sessão lida no período.',exact=True).is_visible()
         assert page.evaluate('fixture.reads()===1')
         assert 'fixture-1' not in page.locator('#screen').inner_html()
         assert 'synthetic-wrong' not in page.locator('#screen').inner_html()
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         page.evaluate("fixture.view('progress')")
         assert page.get_by_text('1 h 0 min',exact=True).count()>=1
         page.locator('.weekly-fold > summary').click()
-        assert page.get_by_text('cobertura não confirmada',exact=False).is_visible()
+        assert page.get_by_text('limites do período nos detalhes',exact=False).is_visible()
         check_layout(page)
         output=os.environ.get('FORJA_H1_CAPTURES')
         if output:

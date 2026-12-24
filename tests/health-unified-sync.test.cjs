@@ -39,18 +39,18 @@ test('a thrown steps bridge does not prevent other independent reads',async()=>{
 });
 test('invalidation stops later sources and keeps report private',async()=>{
   let finish;const f=fixture({steps:{getStatus:()=> 'checking',refresh:()=>new Promise(r=>finish=r)}});
-  f.click();f.ui.invalidate();finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura recebida/);
+  f.click();f.ui.invalidate();finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura concluída/);
 });
 test('civil day change stops later sources and avoids success status',async()=>{
   let finish;const f=fixture({steps:{getStatus:()=> 'checking',refresh:()=>new Promise(r=>finish=r)}});
-  f.click();f.setDay('2026-12-15');finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura recebida/);
+  f.click();f.setDay('2026-12-15');finish(true);await settle();assert.deepEqual(f.calls,[]);assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|Leitura concluída/);
 });
 test('absent metric adapter preserves existing sessions-only flow',async()=>{
   const f=fixture({metrics:null});assert.match(f.ui.renderSettings(),/Sincronizar sessões/);f.click();await settle();assert.deepEqual(f.calls,[['sessions',true]]);
 });
 test('successful sessions report does not claim complete coverage',async()=>{
   const f=fixture({host:{sync:async()=>({ok:true,received:0}),getPending:async()=>({ok:true,decisions:[],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}}});
-  f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/Última tentativa/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
+  f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/Última tentativa/);assert.match(html,/Sessões de treino<\/span><strong>Leitura concluída/);assert.match(html,/Período: últimos 28 dias/);assert.doesNotMatch(html,/treino zero|sem treino/i);
 });
 test('autoSync runs once, respects cooldown, and supports force refresh',async()=>{
   const f=fixture();

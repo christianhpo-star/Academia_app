@@ -2460,6 +2460,7 @@
       '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
+      (window.ForjaNotificationsBridge?.openExactAlarmSettings?'<button type="button" class="button-inline" id="rest-exact-alarm" style="grid-column:1/-1" data-action="rest-exact-alarm" hidden>'+fi('clock','fi-sm')+' Permitir alarme exato (tela bloqueada)</button>':'')+
       '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
   }
   function syncRestTimer(){
@@ -2491,6 +2492,8 @@
     if(!panel)return;
     const opt=panel.querySelector('#rest-opt-in');
     if(opt)void window.ForjaNotificationsBridge.status().then(r=>{opt.hidden=r.status!=='denied';});
+    const exactBtn=panel.querySelector('#rest-exact-alarm');
+    if(exactBtn&&window.ForjaNotificationsBridge?.canScheduleExactAlarms)void window.ForjaNotificationsBridge.canScheduleExactAlarms().then(r=>{exactBtn.hidden=r.status!=='denied';});
     const duration=panel.querySelector('#focus-rest-duration');
     duration.onchange=()=>{
       const seconds=Number(duration.value);
@@ -2514,6 +2517,7 @@
         if(ui.restTimer!==timer)return;
         if(result.status==='denied')notify('Ative as notificações para receber o aviso fora do FORJA.');
         else if(result.status==='blocked')notify('Ative o canal Fim do descanso nos ajustes do Android.');
+        else if(result.status==='limited'){const eb=document.getElementById('rest-exact-alarm');if(eb)eb.hidden=false;notify('Para aviso pontual com tela bloqueada, ative Alarmes e lembretes para o FORJA.');}
         else if(result.status!=='scheduled')notify('Aviso externo indisponível. O cronômetro continua no app.');
       });
     }
@@ -4508,6 +4512,10 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         }
         notify('Avisos de descanso ativados.');
       });
+      return;
+    }
+    if(action==='rest-exact-alarm'){
+      void window.ForjaNotificationsBridge?.openExactAlarmSettings?.();
       return;
     }
     if(action==='rest-toggle'){toggleRestTimer();return;}

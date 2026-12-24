@@ -73,7 +73,21 @@
     }catch(_){return {status:'unavailable'};}
   }
 
-  const api = { status, requestPermission, syncContextual, scheduleRest, cancelRest, isGranted:()=>granted };
+  async function canScheduleExactAlarms(){
+    try{
+      const p=plugin();
+      if(!p||typeof p.canScheduleExactAlarms!=='function')return {status:'unavailable'};
+      return await p.canScheduleExactAlarms();
+    }catch(_){return {status:'unavailable'};}
+  }
+  async function openExactAlarmSettings(){
+    try{
+      const p=plugin();
+      if(!p||typeof p.openExactAlarmSettings!=='function')return {status:'unavailable'};
+      return await p.openExactAlarmSettings();
+    }catch(_){return {status:'unavailable'};}
+  }
+  const api = { status, requestPermission, syncContextual, scheduleRest, cancelRest, canScheduleExactAlarms, openExactAlarmSettings, isGranted:()=>granted };
   root.ForjaNotificationsBridge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

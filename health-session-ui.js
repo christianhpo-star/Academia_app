@@ -26,8 +26,8 @@
     };
     const sourceIcons={Calorias:'activity',nutrition:'utensils',steps:'footprints',weight:'scale',bodyFat:'activity',basal:'flame',sleep:'moon',sessions:'dumbbell',Treinos:'dumbbell',Alimentação:'utensils',Passos:'footprints','Peso e medidas':'scale',Sono:'moon'};
     const ic=(name,cls='')=>iconPaths[name]?`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${iconPaths[name]}</svg>`:'';
-    const receivedLabel=n=>(n===1?'1 sessão recebida':n+' sessões recebidas')+'. Cobertura integral não confirmada.';
-    const outcomes={ok:'Leitura recebida',empty:'Sem novos dados na leitura',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta',observed:'Leitura recebida · cobertura não confirmada',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
+    const receivedLabel=n=>(n===1?'1 sessão lida':n+' sessões lidas')+' no período.';
+    const outcomes={ok:'Leitura concluída',empty:'Sem novos dados no período',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta (parcial)',observed:'Leitura concluída',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null,lastAutoSyncAt=0;
     const AUTO_SYNC_COOLDOWN_MS=5*60*1000,AUTO_SYNC_KEY='forja_hc_autosync_v1';
     const isAutoSyncEnabled=()=>{try{return root.localStorage?.getItem(AUTO_SYNC_KEY)!=='0';}catch(_){return true;}};
@@ -113,7 +113,7 @@
       const stat=(icon,label,value)=>'<span class="training-stat">'+ic(icon,'fi-sm')+'<span><span class="training-stat-label">'+label+'</span><b>'+esc(value)+'</b></span></span>';
       const number=Number.isInteger(w.recordCount)&&(w.recordCount||w.status==='zero_recorded')?String(w.recordCount):'—';
       const total=energy?.kcal!=null?energy.kcal.toLocaleString('pt-BR')+' kcal':'—';
-      return `<section class="card week-training" data-hc3-private aria-label="Treinos · últimos 7 dias"><details class="weekly-fold"><summary><h2 class="section-title">Treinos · últimos 7 dias</h2><span class="training-stats">${stat('dumbbell','Treinos',number)}${stat('clock','Duração',Number.isFinite(w.elapsedMs)?duration(w.elapsedMs):'—')}${stat('flame',partial?'Gasto parcial':'Gasto',total)}</span></summary><p class="small muted">${energy?.count?'Calorias de '+energy.count+' de '+w.recordCount+' treinos.':'Sem calorias de treino confirmadas.'} Hoje e os seis dias anteriores.</p><p class="small muted mt-8">Health Connect · tempo registrado${w.coverage==='complete_read'?'':' · cobertura não confirmada'}</p>${rows?`<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px" aria-label="Duração registrada por dia">${rows}</div><p class="tiny muted">— sem dado confirmado</p>`:''}${w.byKind?`<ul class="mini-list">${Object.entries(w.byKind).filter(([,ms])=>ms>0).map(([kind,ms])=>`<li><span>${esc(labels[kind]||'Outra atividade')}</span><strong>${esc(duration(ms))}</strong></li>`).join('')}</ul>`:''}</details></section>`;
+      return `<section class="card week-training" data-hc3-private aria-label="Treinos · últimos 7 dias"><details class="weekly-fold"><summary><h2 class="section-title">Treinos · últimos 7 dias</h2><span class="training-stats">${stat('dumbbell','Treinos',number)}${stat('clock','Duração',Number.isFinite(w.elapsedMs)?duration(w.elapsedMs):'—')}${stat('flame',partial?'Gasto parcial':'Gasto',total)}</span></summary><p class="small muted">${energy?.count?'Calorias de '+energy.count+' de '+w.recordCount+' treinos.':'Sem calorias de treino confirmadas.'} Hoje e os seis dias anteriores.</p><p class="small muted mt-8">Health Connect · tempo registrado · ${w.coverage==='complete_read'?'leitura concluída (7 dias)':'limites do período nos detalhes'}</p>${rows?`<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px" aria-label="Duração registrada por dia">${rows}</div><p class="tiny muted">— sem dado confirmado</p>`:''}${w.byKind?`<ul class="mini-list">${Object.entries(w.byKind).filter(([,ms])=>ms>0).map(([kind,ms])=>`<li><span>${esc(labels[kind]||'Outra atividade')}</span><strong>${esc(duration(ms))}</strong></li>`).join('')}</ul>`:''}</details></section>`;
     }
     function recoveryMarkup(){
       const label={healthy:'Arquivo válido; nenhuma interrupção pendente.',valid_interrupted:'Arquivo legível. Você pode preservar uma cópia local e retomar sem modificá-lo.',unreadable:messages.unreadable,missing_archive:messages.missing_archive,unknown_marker:messages.unknown_marker};
@@ -126,6 +126,15 @@
     function hubSummaryMarkup(){
       if(!unified)return '';
       const r=syncReport&&live()&&syncReport.day===today()?syncReport.results:{};
+      const meta=syncReport&&live()&&syncReport.day===today()?(syncReport.audit||{}):{};
+      const periodNote={
+        Treinos:'Período: últimos 28 dias · limites: itens ausentes não indicam exclusão.',
+        Alimentação:'Período: últimos 28 dias · limites: depende da origem Samsung Health.',
+        Passos:'Período: dia civil atual ('+today().split('-').reverse().join('/')+').',
+        Calorias:'Período: dia civil atual · sem alteração automática da meta.',
+        'Peso e medidas':'Período: leitura mais recente disponível.',
+        Sono:'Período: última janela de sono registrada.'
+      };
       const groups=[
         ['Treinos',['sessions']],
         ...(enrichment?[['Alimentação',['nutrition']]]:[]),
@@ -147,7 +156,12 @@
         const level=energy?0:Math.max(...keys.map(k=>priority[r[k]]??2));
         const state=['received','empty','waiting','warning','failed'][level];
         const [color,path]=icons[state];
-        const info=name==='Calorias'?[energy?(energy.fullDay?'Gasto total recebido':'Apenas calorias ativas'):'Sem leitura disponível']:keys.map(k=>(keys.length>1?sources[k]+' · ':'')+(outcomes[r[k]]||'Aguardando leitura'));
+        const info=name==='Calorias'?[energy?(energy.fullDay?'Gasto total: leitura concluída':'Calorias ativas: leitura concluída'):'Sem leitura disponível']:keys.map(k=>{
+          const statusLabel=outcomes[r[k]]||'Aguardando leitura';
+          const count=k==='sessions'&&Number.isInteger(meta.sessionsReceived)?` (${meta.sessionsReceived} ${meta.sessionsReceived===1?'registro':'registros'})`:'';
+          return (keys.length>1?sources[k]+' · ':'')+statusLabel+count;
+        });
+        if(periodNote[name])info.push(periodNote[name]);
         return '<details class="hc-reading" data-state="'+state+'"><summary aria-label="'+esc(name+'. '+info.join('. '))+'">'+
           '<span class="hc3-source-label">'+ic(sourceIcons[name],'fi-sm')+esc(name)+'</span>'+
           '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="'+path+'"/></svg></summary>'+
@@ -232,8 +246,8 @@
         try{const nutrition=await enrichment.syncFromParent({reuseEnergy:true});if(!current())return;results.nutrition=nutrition?.ok?'observed':Object.hasOwn(outcomes,nutrition?.status)?nutrition.status:'error';}
         catch(_){if(!current())return;results.nutrition='error';}
       }
-      syncReport={day,results,at:Date.now()};
-      status=r?.ok===true?(Number.isInteger(r.received)?receivedLabel(r.received):'Leitura de sessões recebida. Cobertura integral não confirmada.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
+      syncReport={day,results,at:Date.now(),audit:{sessionsReceived:Number.isInteger(r?.received)?r.received:null}};
+      status=r?.ok===true?(Number.isInteger(r.received)?receivedLabel(r.received):'Leitura concluída.'):(messages[r?.status]||'Sessões não atualizadas. Dados preservados.');
       syncReport.message=status;
       return null;
     }
@@ -245,7 +259,7 @@
         if(token!==epoch||!live()||day!==today())return;
         if(result&&!result.ok){clear();recoveryState=null;status=messages[result.status]||'Não foi possível concluir a operação. Dados preservados.';notify(status);}
         else if(action==='connect')status='Conexão autorizada. Você pode sincronizar.';
-        else if(action==='sync'&&!status)status='Leitura recebida. Confira as sessões registradas; cobertura integral não confirmada.';
+        else if(action==='sync'&&!status)status='Leitura concluída. Confira as sessões registradas.';
         else if(action==='restore'&&!status)status='Cópia de sessões mesclada.';
       }catch(_){if(token===epoch&&live()&&day===today()){clear();status='Operação não concluída. Confira a conexão.';notify(status);}}
       finally{busy=false;if(live())render();}

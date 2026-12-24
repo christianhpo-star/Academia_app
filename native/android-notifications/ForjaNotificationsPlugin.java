@@ -7,7 +7,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
@@ -64,8 +66,8 @@ public class ForjaNotificationsPlugin extends Plugin {
     private static void deliver(Context context, long deadline) {
         if (deadline <= 0 || context.getSharedPreferences(REST_CHANNEL, 0).getLong("deadline", 0L) != deadline) return;
         clearRest(context);
-        // Avoid notifying a stale interval after prolonged system sleep.
-        if (android.os.SystemClock.elapsedRealtime() - deadline > 60000L) return;
+        // Avoid notifying a stale interval after prolonged sleep, while still delivering Doze-delayed fallbacks.
+        if (android.os.SystemClock.elapsedRealtime() - deadline > 300000L) return;
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         if (!manager.areNotificationsEnabled()) return;
         Intent open = new Intent(context, MainActivity.class)
@@ -87,6 +89,25 @@ public class ForjaNotificationsPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("status", value);
         call.resolve(out);
+    }
+
+    @PluginMethod public void canScheduleExactAlarms(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 31) { result(call, "granted"); return; }
+        AlarmManager alarms = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        result(call, alarms != null && alarms.canScheduleExactAlarms() ? "granted" : "denied");
+    }
+
+    @PluginMethod public void openExactAlarmSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 31) { result(call, "unsupported"); return; }
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            result(call, "opened");
+        } catch (RuntimeException err) {
+            result(call, "unavailable");
+        }
     }
 
     @PluginMethod public void cancelRest(PluginCall call) {
@@ -121,6 +142,8 @@ public class ForjaNotificationsPlugin extends Plugin {
                 PendingIntent pending = alarmIntent(app, deadline);
                 if (Build.VERSION.SDK_INT >= 31 && !alarms.canScheduleExactAlarms()) {
                     alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, pending);
+                    result(call, "limited");
+                    return;
                 } else if (Build.VERSION.SDK_INT >= 23) {
                     alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, pending);
                 } else {
