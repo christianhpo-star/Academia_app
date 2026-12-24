@@ -16,7 +16,7 @@ evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.j
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
 muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
 nutrition-photo.js nutrition-plan-contract.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js
-performance-trends.js reminders.js share-sticker.js share-summary.js training-balance.js training-sets.js
+performance-trends.js reminders.js share-sticker.js share-summary.js pr-engine.js training-balance.js training-sets.js
 health-sessions.js health-session-review.js health-session-archive.js health-session-store.js
 health-session-runtime.js health-weekly-training.js health-weekly-connection.js health-session-host.js
 health-session-ui.js health-enrichment.js health-enrichment-ui.js consultive-planner.js consultive-onboarding.js consultive-coverage.js

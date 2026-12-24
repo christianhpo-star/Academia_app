@@ -1,4 +1,4 @@
-"""FORJA 1.0.23 RC (SCHEDULE_EXACT_ALARM rest timer + Health Connect 'Leitura concluída' + Firebase online sync).
+"""FORJA 1.0.25 RC (Wave 1 fluid player + Wave 2 PR/1RM engine + Native Android Google Sign-In).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '51302c3e1c71a25e5db8c8b3c40c6ac189c7aa21'
+WEB = '698337f81e6761b059cdbf4a6a967d32496b6de8'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 23, '1.0.23'
+CODE, VERSION = 25, '1.0.25'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -72,7 +72,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==89 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==90 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
@@ -108,9 +108,11 @@ def project(out):
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
     brand.apply(work,mark)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
-    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>23',text)
-    text=replace(text,'versionName "1.0.2"','versionName "1.0.23"')
-    require(re.search(r'(?m)^\s*versionCode\s+23\s*$',text),'Wrong version code')
+    text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',r'\g<1>25',text)
+    text=replace(text,'versionName "1.0.2"','versionName "1.0.25"')
+    text=replace(text,"implementation project(':capacitor-android')",
+        "implementation project(':capacitor-android')\n    implementation 'com.google.android.gms:play-services-auth:21.2.0'")
+    require(re.search(r'(?m)^\s*versionCode\s+25\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
     fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
@@ -134,9 +136,10 @@ def project(out):
     activity.with_name('Hc5PagePolicy.java').write_bytes(blob(WEB,'native/android-hc5/Hc5PagePolicy.java'))
     activity.with_name('ForjaHealthEnrichmentPlugin.java').write_bytes(blob(WEB,'native/android-hc5/ForjaHealthEnrichmentPlugin.java'))
     activity.with_name('ForjaNotificationsPlugin.java').write_bytes(notifications)
+    activity.with_name('ForjaGoogleAuthPlugin.java').write_bytes(blob(WEB,'native/android-google-auth/ForjaGoogleAuthPlugin.java'))
     source=blob(NATIVE,NAT+'MainActivity.java').decode()
     activity.write_bytes(replace(source,'super.onCreate(savedInstanceState);',
-        'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaHealthEnrichmentPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
+        'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaHealthEnrichmentPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        registerPlugin(ForjaGoogleAuthPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
     recipe=json.loads(blob(NATIVE,NAT+'patches.json'))['patches']
     require(set(recipe)==OVERLAY and sum(map(len,recipe.values()))==22,'Unexpected native edits')
     payload={}
@@ -189,21 +192,21 @@ def inspect(apk,report,signed):
     aapt=bt/('aapt.exe' if os.name=='nt' else 'aapt')
     analyzer=sdk/'cmdline-tools/latest/bin'/('apkanalyzer.bat' if os.name=='nt' else 'apkanalyzer')
     original=sha(apk.read_bytes())
-    release.check_identity(APP,CODE,22,CERT,WEB)
+    release.check_identity(APP,CODE,24,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='23' versionName='1\.0\.23'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='25' versionName='1\.0\.25'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==94,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==95,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'94 assets, 18 exclusions, 12 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'95 assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':
