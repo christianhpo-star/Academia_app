@@ -50,3 +50,19 @@ test('One-tap diary ignores old history and tied portion patterns',()=>{
  a.entries=a.entries.slice(0,3);
  assert.deepEqual(usualMeals(a,'2027-02-01'),[]);
 });
+
+test('Inline changes scale portions without modifying history or nutrition sources',()=>{
+ const {adjustUsual,foodTitle}=require('../nutrition-ui.js');
+ const original=[{...food('a','Café (referência TACO)',1),unit:'portion',grams:200},food('b','bread',50)];
+ const changed=adjustUsual(original,[{value:'1,5'},{removed:true}]);
+ assert.equal(changed.items.length,1);
+ assert.equal(changed.items[0].grams,300);
+ assert.equal(changed.items[0].quantity,1.5);
+ assert.equal(original[0].grams,200);
+ assert.equal(foodTitle(changed.items[0].label),'Café');
+ assert.equal(changed.items[0].label,original[0].label);
+ assert.deepEqual(changed.items[0].source,original[0].source);
+ assert.equal(foodTitle('Carne (sem gordura)'),'Carne (sem gordura)');
+ assert.deepEqual(adjustUsual(original,[{removed:true},{removed:true}]).items,[]);
+ for(const value of ['','0','-3','1,2,3','1e2','51'])assert.equal(adjustUsual(original,[{value}]).invalid,0);
+});
