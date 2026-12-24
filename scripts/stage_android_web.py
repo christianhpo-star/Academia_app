@@ -16,7 +16,7 @@ evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.j
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
 muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
 nutrition-photo.js nutrition-plan-contract.js nutrition-prescription-data.js nutrition-presets.js nutrition-ui.js nutrition.js
-performance-trends.js reminders.js share-sticker.js share-summary.js pr-engine.js training-balance.js training-sets.js
+performance-trends.js reminders.js share-sticker.js share-summary.js pr-engine.js exercise-visuals.js training-balance.js training-sets.js
 health-sessions.js health-session-review.js health-session-archive.js health-session-store.js
 health-session-runtime.js health-weekly-training.js health-weekly-connection.js health-session-host.js
 health-session-ui.js health-enrichment.js health-enrichment-ui.js consultive-planner.js consultive-onboarding.js consultive-coverage.js
@@ -28,6 +28,22 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/muay/{name}-{phase}.webp'
     for name in ('adductors', 'leg-raise', 'reverse-lunge', 'rope-march', 'thoracic')
     for phase in ('start', 'end')
+} | {
+    f'assets/brand/forja-mascote-{name}.webp'
+    for name in ('pr', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
+} | {
+    f'assets/exercises/{name}.webp'
+    for name in (
+        'forja_3d_agachamento', 'forja_3d_agachamento_start',
+        'forja_3d_muay_bloqueio', 'forja_3d_muay_chute', 'forja_3d_muay_chute_start',
+        'forja_3d_muay_clinch', 'forja_3d_muay_cruzado', 'forja_3d_muay_cruzado_longo',
+        'forja_3d_muay_cruzado_longo_start', 'forja_3d_muay_cruzado_start',
+        'forja_3d_muay_gancho', 'forja_3d_muay_gancho_start', 'forja_3d_muay_guarda',
+        'forja_3d_muay_jab', 'forja_3d_muay_joelhada', 'forja_3d_muay_saco',
+        'forja_3d_muay_soco', 'forja_3d_muay_upper', 'forja_3d_muay_upper_start',
+        'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
+        'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
+    )
 }
 
 

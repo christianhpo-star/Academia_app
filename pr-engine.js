@@ -145,11 +145,15 @@
     const esc = escFn || (v => String(v ?? ''));
     const mins = summary.durationSec ? Math.max(1, Math.round(summary.durationSec / 60)) : null;
     const prs = summary.prs || [];
+    const mascot = prs.length ? './assets/brand/forja-mascote-pr.webp' : './assets/brand/forja-mascote-recuperacao.webp';
     return `<section class="card pr-celebration-card" aria-label="Resumo da sessão concluída">
       <div class="row-between">
-        <div>
-          <span class="eyebrow">${prs.length ? 'Novo recorde pessoal' : 'Treino concluído'}</span>
-          <h2 class="section-title">${esc(sessionTitle || 'Sessão salva')}</h2>
+        <div class="pr-hero-head">
+          <img class="pr-mascot-badge" src="${mascot}" alt="" width="52" height="52" loading="lazy" decoding="async"/>
+          <div>
+            <span class="eyebrow">${prs.length ? 'Novo recorde pessoal' : 'Treino concluído'}</span>
+            <h2 class="section-title">${esc(sessionTitle || 'Sessão salva')}</h2>
+          </div>
         </div>
         <button type="button" class="button-inline" data-action="dismiss-celebration" aria-label="Fechar resumo">Fechar</button>
       </div>
