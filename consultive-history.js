@@ -35,7 +35,7 @@
     // A present-day catalogue label cannot establish historical comparability.
     // Do not estimate load, infer historical units/variants, or use isometry,
     // bodyweight or assistance as ordinary external-load progression.
-    const compare=work.length===e.sets.filter(st=>!st.warmup).length&&day(s.day)&&['kg','kg/halter'].includes(e.unit)&&token(e.variant)&&!S.isTimed(e)&&!S.allowsZero(e)&&!['graviton-barra','graviton-paralelas'].includes(e.id)&&e.assistance!==true&&meta?.assistance!==true&&e.loadDirection!=='decrease'&&meta?.loadDirection!=='decrease'&&!(meta?.knee===true||e.knee===true)&&!(Number(e.pain)>0||Number(s.kneeNextDay)>0);
+    const compare=!work.some(S.paired)&&work.length===e.sets.filter(st=>!st.warmup).length&&day(s.day)&&['kg','kg/halter'].includes(e.unit)&&token(e.variant)&&!S.isTimed(e)&&!S.allowsZero(e)&&!['graviton-barra','graviton-paralelas'].includes(e.id)&&e.assistance!==true&&meta?.assistance!==true&&e.loadDirection!=='decrease'&&meta?.loadDirection!=='decrease'&&!(meta?.knee===true||e.knee===true)&&!(Number(e.pain)>0||Number(s.kneeNextDay)>0);
     if(!compare){unclassified++;reviewIds.add(e.id);continue;}
     const rs=work.map(st=>rir(st.rir)),loads=work.map(st=>Number(st.load)),reps=work.map(st=>Number(st.reps));
     const key=JSON.stringify([e.id,e.unit,e.variant]);

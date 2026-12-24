@@ -40,7 +40,7 @@
   const numeric = value => (typeof value === 'number' ||
     (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value));
   const setsFor = (entry, dose) => dose.workSets({id: entry?.id, sets: (Array.isArray(entry?.sets) ? entry.sets : [])
-    .filter(set => set && numeric(set.load) && numeric(set.reps))});
+    .filter(set => set && (set.execution==='unilateral' || (numeric(set.load) && numeric(set.reps))))});
   const uniqueRegions = values => [...new Set((Array.isArray(values) ? values : [])
     .filter(id => regionIds.has(id)))];
   const levelFor = relative => relative <= 0 ? 0 : relative <= 1 / 3 ? 1 : relative <= 2 / 3 ? 2 : 3;

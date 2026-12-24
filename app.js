@@ -583,6 +583,9 @@
     const q=window.ForjaUnilateralEntry?.counts(en,'saved');
     return !!q?.ok&&q.logicalWorkSlots>0;
   }
+  function savedNote(en){
+    return en.note?'<p class="saved-note">'+esc(en.note)+'</p>':'';
+  }
   function renderSavedSideEntry(en,ex,session){
     const skipped=new Set((Array.isArray(session?.skipped)?session.skipped:[]).map(x=>typeof x==='string'?x:x?.id));
     const conflict=en.skipped===true||en.status==='skipped'||skipped.has(en.id)||session.entries.filter(e=>e?.id===en.id).length!==1;
@@ -598,7 +601,7 @@
       return (s.warmup?'Aquecimento · ':'')+load+' × '+s.result+(c.resultKind==='seconds'?' s':' rep.')+(s.rir===null?'':' · RIR '+s.rir);
     };
     return '<li><div class="history-exercise" data-side-history><strong>'+name+'</strong><br><span>'+stats.completePairs+' pares completos · '+stats.partialPairs+' parciais</span>'+
-      (en.pain!=null?'<p class="small muted">Joelho: '+esc(en.pain)+'/5+</p>':'')+
+      savedNote(en)+(en.pain!=null?'<p class="small muted">Joelho: '+esc(en.pain)+'/5+</p>':'')+
       '<details class="history-details"><summary>Ver séries por lado</summary><ol>'+en.sideSeries.map(r=>'<li><div><strong>'+labels[0]+':</strong> '+esc(describe(r.left))+'</div><div><strong>'+labels[1]+':</strong> '+esc(describe(r.right))+'</div></li>').join('')+'</ol></details></div></li>';
   }
   function nextDisplay(next){
@@ -625,8 +628,8 @@
     if(review.unconfirmedSides)issues.push(review.unconfirmedSides+' lado(s) com valores ainda não confirmados.');
     if(review.partialSideSlots)issues.push(review.partialSideSlots+' série(s) por lado parcial(is), sem execução bilateral presumida.');
     if(review.partialSets)issues.push(review.partialSets+' série(s) com repetições, mas sem carga válida; revise antes de salvar');
-    if(review.missingRir)issues.push(review.missingRir+' série(s) sem RIR; serão salvas, mas reduzem a precisão das recomendações');
-    if(review.skipped)issues.push(review.skipped+' exercício(s) ainda sem execução: serão marcados como pulados');
+    if(review.missingRir)issues.push('RIR não informado em '+review.missingRir+(review.missingRir===1?' série.':' séries.'));
+    if(review.skipped)issues.push(review.skipped+(review.skipped===1?' exercício sem registro.':' exercícios sem registro.'));
     return {review,issues};
   }
   function renderRecoveryCheckin() {
@@ -2014,14 +2017,14 @@
       const completed=SETS.workSets(en).length;
       return '<section class="card free-exercise-card" data-free-exercise="'+esc(ex.id)+'">'+
         '<div class="row-between free-exercise-head"><div><span class="section-eyebrow">EXERCÍCIO '+(i+1)+'</span>'+
-        '<h3>'+esc(ex.name)+'</h3><small>'+completed+' série(s) efetiva(s) registrada(s)</small></div>'+
+        '<h3>'+esc(ex.name)+'</h3>'+(SETS.flexible.has(ex.id)?'':'<small>'+completed+' série(s) efetiva(s) registrada(s)</small>')+'</div>'+
         '<button type="button" class="button-inline" data-action="free-remove" data-ex="'+esc(ex.id)+'" aria-label="Retirar '+esc(ex.name)+'">Retirar</button></div>'+
-        '<p class="small muted">'+(SETS.isTimed(ex)?
+        (SETS.flexible.has(ex.id)?'':'<p class="small muted">'+(SETS.isTimed(ex)?
           'Prancha isométrica: informe quantos segundos sustentou com boa postura. 0 kg indica nenhuma carga extra.':
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
           'Informe a carga utilizada; sem carga e repetições, a série não será considerada executada.')+
-          (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>'+
-        (hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
+          (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>')+
+        modeSwitch(en,ex)+(SETS.flexible.has(en.id)?mixedSeries(en):hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
         '<div class="free-set-table" role="group" aria-label="Séries de '+esc(ex.name)+'">'+
         '<div class="free-set-labels"><span>Série</span><span>Carga '+(SETS.allowsZero(ex)?'extra':'')+' ('+esc(ex.unit||'kg')+')</span>'+
         '<span>'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+
@@ -2036,10 +2039,8 @@
           '" step="1" inputmode="numeric" placeholder="'+(SETS.isTimed(ex)?'Seg':'Reps')+'" value="'+esc(set.reps)+'">'+
           '<input aria-label="Série '+(index+1)+', RIR de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="rir" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.rir)+'">'+
-          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+'</div>').join('')+'</div>')+
-        (ex.knee?'<div class="field mt-12"><label for="free-knee-'+esc(ex.id)+'">Dor no joelho durante este exercício (0–5+)</label>'+
-          '<select id="free-knee-'+esc(ex.id)+'" data-ex-pain="'+esc(ex.id)+'">'+
-          painOptions(en.pain)+'</select></div>':'')+
+          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+drops(set,en.id,index)+'</div>').join('')+'</div>')+
+        exerciseNote(en)+
         (hasSideSeries(en)?'':'<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
           (en.sets.length>=12?'disabled':'')+'>+ Série</button>'+
         '<button type="button" class="button-inline" data-action="remove-set" data-ex="'+esc(ex.id)+'" '+
@@ -2081,24 +2082,117 @@
       '</section>'+
       '<section class="card free-completion"><h2 class="section-title">'+(editing?'Salvar correção':'Concluir registro')+'</h2>'+
       '<p id="free-completion-status" class="small muted">'+esc(freeCompletionText(d))+'</p>'+
-      '<div class="field mt-12"><label for="free-session-notes">Observações (opcional)</label>'+
-      '<textarea id="free-session-notes" maxlength="1000" data-draft-meta="notes" placeholder="Ex.: abdominal depois da aula de Muay">'+esc(d.notes)+'</textarea></div>'+
-      '<details class="free-optional-effort mt-12"><summary>Esforço percebido (opcional)</summary>'+
-      '<div class="field mt-12"><label for="free-energy">Como foi a sessão?</label>'+
-      '<select id="free-energy" data-draft-meta="energy">'+
-      [['','Não informar'],['leve','Leve'],['normal','Moderada'],['intenso','Intensa']].map(([v,label])=>
-        '<option value="'+v+'"'+(d.energy===v?' selected':'')+'>'+label+'</option>').join('')+
-      '</select></div></details>'+
       (editing&&(d.kneeNextDay!==''||entries.some(en=>editExerciseFor(en.id)?.knee))?
         '<div class="field mt-12"><label for="edit-knee-next-day">Joelho no dia seguinte (se avaliado)</label><select id="edit-knee-next-day" data-draft-meta="kneeNextDay">'+painOptions(d.kneeNextDay)+'</select></div>':'')+
-      '<div class="free-completion-actions"><button type="button" class="primary full" data-action="finish">'+(editing?'Salvar alterações':'Salvar treino livre')+'</button>'+
+      '<div class="free-completion-actions"><button type="button" class="primary full" data-action="finish">'+(editing?'Conferir alterações':'Conferir treino')+'</button>'+
       '<button type="button" class="button-inline" data-action="cancel">'+(editing?'Cancelar edição':'Descartar rascunho')+'</button></div></section></div>';
   }
 
+  function currentMode(en){
+    return en.nextMode || (SETS.paired(en.sets.at(-1))?'unilateral':'bilateral');
+  }
+  function modeSwitch(en,ex){
+    if(!SETS.flexible.has(ex.id)||hasSideSeries(en))return '';
+    const mode=currentMode(en);
+    const buttons=['bilateral','unilateral'].map(m=>
+      '<button type="button" data-action="execution-mode" data-ex="'+esc(ex.id)+'" data-mode="'+m+'" aria-pressed="'+(mode===m)+'">'+(m==='bilateral'?'Bilateral':'Unilateral')+'</button>').join('');
+    const sides=mode==='unilateral'?['left','right'].map(key=>E.recommend({...ex,example:null},state.sessions,key)):[];
+    const reference=sides.some(r=>r.last)?'<details class="side-reference"><summary>Último treino · '+sides.map((r,i)=>(i?'D ':'E ')+esc(r.lastSets?.length?fmt(Math.max(...r.lastSets.map(s=>s.load)))+' kg':'—')).join(' · ')+'</summary>'+sides.map((r,i)=>'<p><strong>'+(i?'Direito':'Esquerdo')+' · '+esc(r.last||'—')+'</strong><br>'+esc(r.title)+' · '+esc(r.explanation)+'</p>').join('')+'</details>':'';
+    return '<div class="execution-progress" data-progress-id="'+esc(en.id)+'">'+executionProgress(en)+'</div><div class="execution-mode" role="group" aria-label="Execução das próximas séries">'+buttons+'</div>'+reference;
+  }
+  function nextSeries(ex,mode,index,warmup=false){
+    const side=mode==='unilateral';
+    const last=E.historyOf(state.sessions,ex.id,side?'left':undefined).find(h=>!h.session.adjustedIds?.includes(ex.id));
+    const source=last?.session.entries.find(e=>e.id===ex.id);
+    const rows=source?.sets.filter(s=>SETS.paired(s)===side&&!!s.warmup===warmup)||[];
+    const ref=rows[index]||rows.at(-1);
+    return side?SETS.blankPair(ref,warmup):{load:ref?.load??'',reps:'',rir:'',warmup};
+  }
+  function changeMode(en,ex,mode){
+    if(!SETS.flexible.has(ex.id)||mode===currentMode(en))return;
+    if(mode==='unilateral'&&SETS.conditional.has(ex.id)&&!en.compatible&&
+      !confirm('O aparelho e a pegada permitem executar este exercício de um lado por vez?'))return;
+    const locked=en.sets.findLastIndex(SETS.started);
+    if(locked>=11)return notify('Limite de 12 séries atingido.');
+    if(mode==='unilateral')en.compatible=true;
+    const kept=en.sets.slice(0,locked+1);
+    const pending=en.sets.slice(locked+1);
+    if(!pending.length)pending.push({});
+    for(const row of pending){
+      const n=kept.filter(s=>SETS.paired(s)===(mode==='unilateral')&&!!s.warmup===!!row.warmup).length;
+      kept.push(nextSeries(ex,mode,n,!!row.warmup));
+    }
+    en.sets=kept;
+    en.nextMode=mode;
+    ui.focusedSetByExercise[ex.id]=locked+1;
+    persistDraft();render();
+  }
+  function executionFields(row,id,i,drop=-1){
+    const pair=SETS.paired(row);
+    const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'" data-drop="'+drop+'"';
+    return SETS.parts(row).map((v,k)=>{
+      const label=pair?(k?'Direito':'Esquerdo'):'';
+      return '<div class="execution-fields"><b>'+label.charAt(0)+'</b>'+['load','reps','rir'].map((f,j)=>
+        '<input type="number" min="'+(j===1?1:0)+'" step="'+(j?1:'any')+'" inputmode="'+(j?'numeric':'decimal')+'"'+attrs+' data-part="'+k+'" data-field="'+f+'" aria-label="Série '+(i+1)+' '+(drop>=0?'drop '+(drop+1):'')+' '+label+' '+['carga em kg','repetições','RIR opcional'][j]+'" value="'+esc(v?.[f]??'')+'">').join('')+'</div>';
+    }).join('');
+  }
+  function copySidesButton(row,attrs,j=-1){
+    return SETS.paired(row)?'<button type="button" class="button-inline copy-side" data-action="copy-side" data-drop="'+j+'"'+attrs+'>⇄ Igualar lados</button>':'';
+  }
+  function drops(row,id,i){
+    if(row.warmup||SETS.isTimed(id)||SETS.allowsZero(id)||id.startsWith('graviton-'))return '';
+    const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'"';
+    return '<div class="execution-drops">'+(row.drops||[]).map((d,j)=>
+      '<div class="drop-step"><div class="row-between"><strong>Drop '+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
+      '<button type="button" class="button-inline" data-action="add-drop"'+attrs+'>+ Drop</button></div>';
+  }
+  function compactResult(r,id){
+    if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
+    return SETS.parts(r).map((v,k)=>(SETS.paired(r)?(k?'D ':'E '):'')+fmt(v.load)+' kg × '+Number(v.reps)).join(' · ')+(r.drops?.length?' · '+r.drops.length+' drop'+(r.drops.length>1?'s':''):'');
+  }
+  function mixedSeries(en){
+    let active=ui.focusedSetByExercise[en.id];
+    if(!Number.isInteger(active)||active>=en.sets.length)active=en.sets.findIndex(r=>!SETS.normalizeSeries(r,en));
+    return en.sets.map((r,i)=>{
+      const attrs=' data-ex="'+esc(en.id)+'" data-index="'+i+'"';
+      const open=i===active;
+      const summary='<button type="button" class="series-heading" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span>Série '+(i+1)+' · '+(SETS.paired(r)?'Unilateral':'Bilateral')+(r.warmup?' · Aquecimento':'')+'</span><span aria-hidden="true">'+(open?'⌃':(SETS.normalizeSeries(r,en)?'✓  ':'')+'⌄')+'</span>'+
+        (open?'':'<small>'+esc(compactResult(r,en))+'</small>')+'</button>';
+      return '<section class="execution-series">'+summary+(open?
+        '<div class="row-between">'+(copySidesButton(r,attrs)||'<small>RIR opcional</small>')+'<button type="button" class="button-inline" data-action="toggle-warmup"'+attrs+'>'+(r.warmup?'Aquecimento':'Efetiva')+' ▾</button></div>'+
+        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span>Carga (kg)</span><span>Reps</span><span>RIR (op.)</span></div>'+
+        executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
+    }).join('');
+  }
+  function executionProgress(en){
+    const work=en.sets.filter(r=>!r.warmup);
+    const done=work.filter(r=>SETS.normalizeSeries(r,en)).length;
+    return '<progress max="'+(work.length||1)+'" value="'+done+'" aria-label="Séries efetivas"></progress> '+done+' de '+work.length+' séries';
+  }
+  function seriesHistory(row,ex){
+    const values=r=>SETS.parts(r).map((s,k)=>(SETS.paired(r)?(k?'D ':'E '):'')+esc(loadLabel(s.load,ex))+' × '+esc(s.reps)+' '+resultUnit(ex)+(s.rir==null?'':' · RIR '+esc(s.rir))).join(' / ');
+    const label=SETS.paired(row)?'Unilateral':SETS.flexible.has(ex.id)?'Bilateral':'';
+    return '<li>'+[row.warmup?'Aquecimento':'',label].filter(Boolean).join(' · ').concat(!label&&!row.warmup?'Efetiva':'')+' · '+values(row)+(row.drops||[]).map((d,i)=>'<br>↳ Drop '+(i+1)+' · '+values(d)).join('')+'</li>';
+  }
+
+  function lastMode(ex){
+    if(!SETS.flexible.has(ex.id))return 'bilateral';
+    const entry=latestSessions().find(s=>s.entries.some(e=>e.id===ex.id&&e.sets?.length))?.entries.find(e=>e.id===ex.id);
+    return SETS.paired(entry?.sets.at(-1))?'unilateral':'bilateral';
+  }
   function seedSets(ex) {
+    if(lastMode(ex)==='unilateral'){
+      const warmup=ex.warmupFirst===true||!!ex.example?.[0]?.warmup;
+      return Array.from({length:ex.sets},(_,i)=>nextSeries(ex,'unilateral',warmup?Math.max(0,i-1):i,warmup&&i===0));
+    }
+
     const h=history(ex.id).filter(x=>!Array.isArray(x.session.adjustedIds)||!x.session.adjustedIds.includes(ex.id));
     if(h.length){
       const s=h[0].entry.sets;
+      if(h[0].session.entries.find(e=>e.id===ex.id)?.sets.some(SETS.paired)){
+        const warmup=ex.warmupFirst===true||!!ex.example?.[0]?.warmup;
+        return Array.from({length:ex.sets},(_,i)=>nextSeries(ex,'bilateral',warmup?Math.max(0,i-1):i,warmup&&i===0));
+      }
       return s.map(item=>({load:item.load,reps:'',rir:'',warmup:!!item.warmup}));
     }
     if(ex.example&&!E.hasSideHistory(state.sessions,ex.id)) return copy(ex.example);
@@ -2173,6 +2267,7 @@
     const editing=FREE.isHistoryEdit(ui.draft);
     const result=FREE.add(ui.draft,exercise);
     if(result.error)return notify(result.error);
+    if(!editing&&SETS.flexible.has(exercise.id))result.draft.entries[exercise.id].sets=[nextSeries(exercise,lastMode(exercise),0)];
     if(isNew&&state.exercises.length+(editing?ui.draft.editExercises.length:0)>=200)return notify('O catálogo pessoal atingiu o limite de exercícios.');
     if(isNew&&editing){
       const staged={...exercise,active:false};
@@ -2317,14 +2412,9 @@
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
-      ${!ui.focusedMode?renderCardio()+`<details class="card focused-session-options workout-fold workout-analysis" data-workout-fold="analysis" ${ui.workoutFoldOpen.analysis?'open':''}><summary>Análise e recomendações</summary><p class="small muted">Hoje: ${workToday.today.exercises} exercícios · ${workToday.today.sets} séries. Últimos 7 dias: ${workToday.week.exercises} exercícios · ${workToday.week.sets} séries.</p><p class="small muted">${p.type==='lower'?'Registre dor no joelho durante os exercícios e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</p>${renderSessionBalance()}${renderDosePanel(true)}</details>`:''}
-      <details class="card focused-session-options workout-fold focus-finish-options" data-workout-fold="finish" ${ui.workoutFoldOpen.finish?'open':''}><summary>Conferência e observações</summary>
-        <div id="workout-review" aria-live="polite">${renderReviewContent()}</div>
-        <div class="field mt-12"><label for="session-energy">Como foi a sessão?</label>
-      <select id="session-energy" data-draft-meta="energy"><option value="leve" ${ui.draft.energy==='leve'?'selected':''}>Leve / sobrou energia</option><option value="normal" ${ui.draft.energy==='normal'?'selected':''}>Normal / esforço esperado</option><option value="intenso" ${ui.draft.energy==='intenso'?'selected':''}>Intensa / muita fadiga</option></select></div>
-      <div class="field mt-12"><label for="session-notes">Observações (opcional)</label><textarea id="session-notes" data-draft-meta="notes" placeholder="Ex.: sono, dor, execução, Muay Thai no mesmo dia">${esc(ui.draft.notes)}</textarea></div></details>
+      ${!ui.focusedMode?renderCardio()+`<details class="card focused-session-options workout-fold workout-analysis" data-workout-fold="analysis" ${ui.workoutFoldOpen.analysis?'open':''}><summary>Análise e recomendações</summary><p class="small muted">Hoje: ${workToday.today.exercises} exercícios · ${workToday.today.sets} séries. Últimos 7 dias: ${workToday.week.exercises} exercícios · ${workToday.week.sets} séries.</p><p class="small muted">${p.type==='lower'?'Avalie o joelho ao conferir o treino e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</p>${renderSessionBalance()}${renderDosePanel(true)}</details>`:''}
       <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
-        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Salvar treino</button>
+        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Conferir treino</button>
         <details class="t1-session-menu"><summary aria-label="Mais opções da sessão">Mais opções</summary><button type="button" class="ghost" data-action="cancel">Cancelar</button></details></div></div>`;
   }
   function balanceReport(draft=ui.draft){
@@ -2507,7 +2597,7 @@
     const {review,issues}=reviewWarning(ui.draft);
     const cardio=CARDIO.parse(ui.draft?.cardio);
     if(!cardio.ok)issues.push(cardio.error);
-    return `<p class="small muted">${review.exercisesLogged} exercício(s) com séries · ${review.effectiveSets} série(s) efetiva(s)</p>
+    return `<p class="small muted">${review.exercisesLogged} ${review.exercisesLogged===1?'exercício':'exercícios'} · ${review.effectiveSets} ${review.effectiveSets===1?'série efetiva':'séries efetivas'}</p>
     ${cardio.ok&&cardio.totalMinutes?`<p class="small">Cardio: ${cardio.entries.map(item=>esc(CARDIO.label(item.type))+' · '+fmt(item.minutes)+' min'+(CARDIO.paceLabel(item)?' · '+esc(CARDIO.paceLabel(item)):'')).join(' + ')}.</p>`:''}
     ${issues.length?`<ul class="review-issues">${issues.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:
     '<p class="small">Sem pendências de preenchimento identificadas.</p>'}`;
@@ -2614,10 +2704,14 @@
       '<label class="focused-number-field"><span>'+esc(countTitle)+'</span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
       '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
-      '<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
+      drops(set,en.id,i)+'<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
     }).join('')+'</div>';
   }
   function refreshWorkoutProgress(){
+    document.querySelectorAll('[data-progress-id]').forEach(node=>{
+      const en=ui.draft?.entries[node.dataset.progressId];
+      if(en)node.innerHTML=executionProgress(en);
+    });
     const progress=FOCUS.summary(ui.draft?.entries);
     const status=document.querySelector('.focus-progress-label');
     if(status)status.textContent=progress.completed+' de '+progress.total+' exercícios concluídos · '+progress.effectiveSets+(progress.effectiveSets===1?' série efetiva registrada':' séries efetivas registradas')+(progress.partialSideSlots?' · '+progress.partialSideSlots+' parcial(is) por lado':'');
@@ -2659,7 +2753,7 @@
           '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
           ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
           (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day)+'</div>':'')+
-          '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>';
+          '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>'+drops(set,en.id,i);
       }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
   }
   function renderExercise(en,index=0,total=1) {
@@ -2667,8 +2761,6 @@
     const cls=reco.level==='protect'?'protect':['hold','confirm'].includes(reco.level)?'warn':'';
     const completedSets=FOCUS.summary({[en.id]:en}).effectiveSets;
     const elastic=ex.id.endsWith('-elastico');
-    // Required pain input stays outside optional tools in both views.
-    const kneeField=ex.knee?`<div class="field mt-12"><label for="pain-${esc(ex.id)}">Dor no joelho durante o exercício (0–5+)</label><select id="pain-${esc(ex.id)}" data-ex-pain="${esc(ex.id)}" required>${painOptions(en.pain)}</select><span class="field-help">Informe 0 quando não sentiu dor. Este registro é necessário para salvar uma série efetiva deste exercício.</span></div>`:'';
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
@@ -2677,20 +2769,22 @@
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
         <span class="workout-exercise-kind">${elastic?'Elástico':SETS.allowsZero(ex)?'Peso do corpo':ex.mode==='pyramid'?'Pirâmide':'Séries'}</span></div>
+      ${modeSwitch(en,ex)}
       ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Prancha: registre segundos realmente sustentados com alinhamento; 0 kg significa sem carga adicional.':elastic?'Elástico: registre 0 kg quando a tensão não for mensurada; informe repetições executadas e RIR.':SETS.allowsZero(ex)?'Carga extra: 0 kg = peso do corpo. Registre apenas o peso adicionado.':'Ajuste de carga: +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
-      ${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
+      ${currentMode(en)==='unilateral'?'':`${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
       <details class="recommend ${cls} focused-recommend" ${(cls||reco.level==='increase')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
       ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
-      ${ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
-      ${kneeField}
+      `}
+      ${SETS.flexible.has(en.id)?mixedSeries(en):ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
+      ${exerciseNote(en)}
       <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
       <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
-      <div class="quick-log-tools"><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
+      <div class="quick-log-tools" ${en.sets.some(SETS.paired)?'hidden':''}><span class="small muted">Preparo rápido · confirme ${SETS.isTimed(ex)?'o tempo sustentado':'as repetições'} depois de executar</span>
       <div class="quick-log-buttons"><button type="button" class="secondary small-button" data-action="quick-previous" data-ex="${esc(ex.id)}">Repetir cargas da última sessão</button>
       <button type="button" class="secondary small-button" data-action="quick-current" data-ex="${esc(ex.id)}">Repetir carga da série anterior</button></div></div>
       <div class="card-footer"><button class="button-inline" data-action="remove-set" data-ex="${esc(ex.id)}" ${en.sets.length<=1?'disabled':''}>− Última série</button><button class="button-inline" data-action="catalog-session-open" data-mode="replace" data-source="${esc(ex.id)}" ${F.hasRecordedReps(en)?'disabled title="Este exercício já tem repetições registradas"':''}>Substituir</button><button class="button-inline" data-action="flex-withdraw" data-ex="${esc(ex.id)}">Retirar só hoje</button></div>
@@ -3242,7 +3336,7 @@
           <summary class="history-summary">
             <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
               <strong>${esc(planFor(session.planId).title)}</strong>
-              <span>${cardioOnly?'Somente cardio · ':''}${session.afterMuayId?'Após Muay Thai · ':''}${esc(session.energy||'Esforço não informado')}${!cardioOnly&&cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span>${historyStats(session)}</span>
+              <span>${cardioOnly?'Somente cardio · ':''}${session.afterMuayId?'Após Muay Thai · ':''}${esc(({leve:'Esforço leve',normal:'Esforço moderado',intenso:'Esforço intenso'})[session.energy]||'Esforço não informado')}${!cardioOnly&&cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span>${historyStats(session)}</span>
             <span class="history-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="history-content">
@@ -3257,8 +3351,7 @@
               const top=E.topSet(en);
               return `<li><div class="history-exercise"><strong>${esc(ex?.name||en.id)}</strong><br>
                 <span>${E.workSets(en).length} séries efetivas${en.pain!=null?' · joelho '+en.pain+'/5+':''}</span>
-                <details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>
-                  `<li>${set.warmup?'Aquecimento':'Efetiva'}: ${esc(loadLabel(set.load,ex||en))} × ${set.reps} ${resultUnit(ex)}${set.rir==null?'':` · RIR ${set.rir}`}</li>`).join('')}</ol></details>
+                ${savedNote(en)}<details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>seriesHistory(set,ex||en)).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
             }).join('')}</ul>
             ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
@@ -3365,13 +3458,19 @@
       updateCardioSummary();refreshReview();return;
     }
     if(el.dataset.draftMeta) {ui.draft[el.dataset.draftMeta]=el.value;persistDraft();return;}
-    if(el.dataset.exPain && ui.draft.entries[el.dataset.exPain]) {
-      ui.draft.entries[el.dataset.exPain].pain=el.value;persistDraft();return;
+    if(el.dataset.exNote&&ui.draft.entries[el.dataset.exNote]){
+      const en=ui.draft.entries[el.dataset.exNote];
+      en.note=el.value.slice(0,1000);
+      el.closest('details').querySelector('summary').textContent=en.note.trim()?'Editar observação':'+ Observação';
+      persistDraft();return;
     }
     if(el.dataset.ex && el.dataset.field && el.dataset.index !== undefined) {
       const row=ui.draft.entries[el.dataset.ex]?.sets[Number(el.dataset.index)];
       if(row) {
-        row[el.dataset.field]=el.value;
+        const segment=Number(el.dataset.drop)>=0?row.drops[Number(el.dataset.drop)]:row;
+        const target=SETS.parts(segment)[Number(el.dataset.part||0)];
+        target[el.dataset.field]=el.value;
+        if(el.dataset.field==='load'&&SETS.flexible.has(el.dataset.ex))target.editedLoad=el.value!=='';
         if(!FREE.isEditor(ui.draft)&&ui.draft.entries[el.dataset.ex])ui.focusedExercise=el.dataset.ex;
         persistDraft();
         refreshReview();
@@ -3518,6 +3617,101 @@
     }
     notify(message);
   }
+  function exerciseNote(en){
+    return '<details class="exercise-note"><summary>'+(en.note?'Editar observação':'+ Observação')+'</summary>'+
+      '<textarea rows="2" maxlength="1000" aria-label="Observação do exercício" data-ex-note="'+esc(en.id)+'" placeholder="Ex.: banco na posição 3">'+esc(en.note||'')+'</textarea></details>';
+  }
+  function openWorkoutReview(){
+    if(!ui.draft||document.getElementById('finish-sheet'))return;
+    if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores por lado antes de conferir.');
+    const draft=ui.draft,editing=FREE.isHistoryEdit(draft);
+    const entries=Object.values(draft.entries);
+    const logged=entries.filter(en=>hasSideSeries(en)?
+      window.ForjaUnilateralEntry.counts(en,'draft').logicalWorkSlots>0:SETS.workSets(en).length>0);
+    const cardio=CARDIO.parse(draft.cardio);
+    if(!logged.length&&!(FREE.isFree(draft)&&cardio.ok&&cardio.totalMinutes>0))return finishWorkout();
+    const knees=logged.filter(en=>editExerciseFor(en.id)?.knee);
+    const unlogged=entries.filter(en=>en.note?.trim()&&!logged.includes(en));
+    const dialog=document.createElement('dialog');
+    dialog.id='finish-sheet';
+    dialog.setAttribute('aria-labelledby','finish-title');
+    const effort=draft.finalEffort??(editing?draft.energy:'');
+    const options=[['leve','Leve'],['normal','Moderado'],['intenso','Intenso']];
+    dialog.innerHTML=`<header><h2 id="finish-title">${editing?'Conferir alterações':'Conferir treino'}</h2>
+      <button type="button" class="button-inline" data-back aria-label="Voltar ao treino">×</button></header>
+      <div class="finish-content">
+        <div class="finish-summary">${renderReviewContent()}</div>
+        ${unlogged.length?'<p class="small">Sem série efetiva, a observação não será salva em '+unlogged.map(e=>esc(editExerciseFor(e.id)?.name||e.id)).join(', ')+'.</p>':''}
+        ${knees.length?`<section class="finish-knee"><h3>Sentiu dor no joelho durante este treino?</h3>
+          <button type="button" class="secondary full" data-zero>Sem dor em todos</button>
+          <details class="pain-list" ${knees.some(e=>Number(e.pain)>0)?'open':''}><summary>Avaliar por exercício</summary>
+          ${knees.map((e,i)=>`<label>${esc(editExerciseFor(e.id).name)}<select data-knee="${i}">${painOptions(e.pain)}</select></label>`).join('')}</details>
+          <small role="status" id="knee-status"></small></section>`:''}
+        <section><h3 id="effort-label">Quanto esforço este treino exigiu de você?</h3>
+          <div class="effort-choices" role="group" aria-labelledby="effort-label">${options.map(([value,label])=>`<button type="button" data-effort="${value}" aria-pressed="${effort===value}">${label}</button>`).join('')}</div>
+          <small>Opcional · Toque novamente para desmarcar.</small>
+        </section>
+        <details class="exercise-note" ${draft.notes?'open':''}><summary>Observação geral</summary>
+          <textarea aria-label="Observação geral do treino" maxlength="1000" rows="2">${esc(draft.notes||'')}</textarea></details>
+      </div>
+      <footer><button type="button" class="secondary" data-back>Voltar</button>
+      <button type="button" class="primary" data-save>${editing?'Salvar alterações':'Salvar treino'}</button></footer>`;
+    const find=s=>dialog.querySelector(s);
+    const pending=()=>knees.findIndex(e=>e.pain==null||e.pain==='');
+    function updatePain(){
+      if(!knees.length)return;
+      const zero=pending()<0&&knees.every(e=>Number(e.pain)===0);
+      find('[data-zero]').setAttribute('aria-pressed',String(zero));
+      find('#knee-status').textContent=zero?'Sem dor em todos os exercícios.':pending()<0?'Avaliação registrada por exercício.':'Marque uma opção para cada exercício ou indique que não sentiu dor.';
+    }
+    function saveAnswers(){
+      const ok=persistDraft();
+      if(!ok)find('.finish-summary').textContent='Não foi possível salvar as respostas. Confira o armazenamento.';
+      return ok;
+    }
+    dialog.addEventListener('input',event=>{
+      if(event.target.matches('textarea')){draft.notes=event.target.value;saveAnswers();}
+    });
+    dialog.addEventListener('change',event=>{
+      if(!event.target.matches('[data-knee]'))return;
+      knees[Number(event.target.dataset.knee)].pain=event.target.value;
+      updatePain();saveAnswers();
+    });
+    dialog.addEventListener('click',event=>{
+      const btn=event.target.closest('button');
+      if(!btn)return;
+      if(btn.hasAttribute('data-back'))return dialog.close();
+      if(btn.hasAttribute('data-zero')){
+        if(knees.some(e=>Number(e.pain)>0)&&!confirm('Substituir as avaliações de dor já preenchidas por zero?'))return;
+        knees.forEach(e=>e.pain='0');
+        dialog.querySelectorAll('[data-knee]').forEach(s=>s.value='0');
+        find('.pain-list').open=false;
+        updatePain();saveAnswers();
+      }
+      if(btn.dataset.effort){
+        draft.finalEffort=btn.getAttribute('aria-pressed')==='true'?'':btn.dataset.effort;
+        dialog.querySelectorAll('[data-effort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.effort===draft.finalEffort)));
+        saveAnswers();
+      }
+      if(btn.hasAttribute('data-save')){
+        const i=pending();
+        if(i>=0){
+          find('.pain-list').open=true;
+          find('[data-knee="'+i+'"]').focus();
+          find('#knee-status').textContent='Falta avaliar o joelho. Se não sentiu dor, escolha 0.';
+          return;
+        }
+        if(unlogged.length&&!confirm('Salvar sem as observações dos exercícios que ficaram sem série efetiva?'))return;
+        if(!saveAnswers())return;
+        dialog.close();
+        finishWorkout();
+      }
+    });
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    updatePain();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
   function finishWorkout() {
     const hasSide=Object.values(ui.draft?.entries||{}).some(hasSideSeries);
     let sideReview=null, discardConfirmed=false;
@@ -3557,12 +3751,20 @@
       const originalEntry=editing?original.entries.find(row=>row.id===raw.id):null;
       if(originalEntry&&JSON.stringify(originalEntry)===JSON.stringify(raw)){result.push(copy(originalEntry));continue;}
       for (const row of raw.sets) {
+        if(SETS.paired(row)||row.drops?.length){
+          if(!SETS.started(row))continue;
+          const saved=SETS.normalizeSeries(row,ex);
+          if(!saved)return showWorkoutIssue(raw.id,'Confira '+ex.name+'. Complete os dois lados nas séries unilaterais e reduza a carga em cada drop.');
+          sets.push(saved);continue;
+        }
         const load=E.cleanNumber(row.load),reps=E.cleanNumber(row.reps),rir=E.cleanNumber(row.rir);
         if (reps===null) continue; // cargas sugeridas sem execucao nao viram historico
         if (!SETS.performed(row,ex)||
           (rir!==null && (!Number.isInteger(rir)||rir<0||rir>10)))
           return showWorkoutIssue(raw.id,`Confira carga, ${SETS.isTimed(ex)?'segundos':'repetições'} e RIR opcional de ${ex.name}.`);
-        sets.push({...(editing?row:{}),load,reps,rir,warmup:!!row.warmup});
+        const saved={...(editing?row:{}),load,reps,rir,warmup:!!row.warmup};
+        delete saved.editedLoad;
+        sets.push(saved);
       }
       if (!sets.some(s=>!s.warmup)) continue;
       const hasPain=raw.pain!==''&&raw.pain!=null;
@@ -3572,11 +3774,15 @@
         return showWorkoutIssue(raw.id,'Confira a avaliação de dor no joelho em '+ex.name+'.');
       result.push({...(editing&&originalEntry?originalEntry:{}),id:ex.id,sets,pain:ex.knee?(hasPain?Number(raw.pain):null):(editing?originalEntry?.pain??null:null)});
     }
+    for(const entry of result){
+      const note=String(ui.draft.entries[entry.id]?.note||'').trim().slice(0,1000);
+      if(note)entry.note=note;else delete entry.note;
+    }
     if(!result.length && !(free&&cardio.totalMinutes>0)) return notify(free?
       'Registre pelo menos uma série efetiva ou um cardio com duração maior que zero.':
       'Registre pelo menos uma série efetiva. Na prancha, informe segundos sustentados; nos outros exercícios, repetições e carga. Com peso do corpo, use 0 kg adicionais.');
     if(editing){
-      const revised=FREE.updateSession(original,ui.draft,result,cardio.entries,today(),state.muay.sessions);
+      const revised=FREE.updateSession(original,{...ui.draft,energy:ui.draft.finalEffort??ui.draft.energy},result,cardio.entries,today(),state.muay.sessions);
       if(revised.error)return notify(revised.error);
       const additions=(ui.draft.editExercises||[]).filter(ex=>result.some(en=>en.id===ex.id)&&!exerciseFor(ex.id));
       if(additions.some(ex=>!validExercise(ex)||ex.active!==false)||state.exercises.length+additions.length>200)
@@ -3597,7 +3803,7 @@
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
       ...(ui.draft.adjustedIds?{adjustedIds:ui.draft.adjustedIds}:{}),
       plannedIds:free?[]:[...ui.draft.plannedIds],skipped:free?[]:F.skippedForSave(ui.draft,result),
-      energy:ui.draft.energy,notes:ui.draft.notes.trim().slice(0,1000),
+      energy:ui.draft.finalEffort??'',notes:ui.draft.notes.trim().slice(0,1000),
       ...(cardio.entries.length?{cardio:cardio.entries}:{})};
     if(hasSide||state.version===2){
       if(!uniStorage)return notify('Trava exclusiva necessária para finalizar treino v2.');
@@ -3722,8 +3928,8 @@
           });
         });
       }else{
-        en.sets.forEach((set,i)=>rows.push([
-          s.day,s.planId,name,i+1,'Bilateral',set.warmup?'sim':'não',set.load,unit,set.reps,measure,set.rir??'',en.pain??'',s.kneeNextDay??'']));
+        en.sets.forEach((set,i)=>[set,...(set.drops||[])].forEach((part,j)=>SETS.parts(part).forEach((v,k)=>rows.push([
+          s.day,s.planId,name,i+1,(SETS.paired(part)?(k?'Direito':'Esquerdo'):'Bilateral')+(j?' · Drop '+j:''),set.warmup?'sim':'não',v.load,unit,v.reps,measure,v.rir??'',en.pain??'',s.kneeNextDay??'']))));
       }
     }));
     download(`forja-series-${today()}.csv`,'\ufeff'+rows.map(row=>row.map(csvSafe).join(';')).join('\r\n'),'text/csv;charset=utf-8');
@@ -4135,9 +4341,59 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       if(!id||!ui.draft.entries[id])return;
       ui.focusedExercise=id;render();document.querySelector('.workout-focus-bar')?.scrollIntoView({block:'start'});return;
     }
+    if(['open-series','complete-series','copy-side'].includes(action)){
+      const id=btn.dataset.ex,i=Number(btn.dataset.index),en=ui.draft.entries[id],row=en.sets[i];
+      let next=i;
+      if(action==='open-series')next=btn.getAttribute('aria-expanded')==='true'?-1:i;
+      if(action==='complete-series'){
+        if(!SETS.normalizeSeries(row,en))return notify('Confira carga, repetições e RIR. Cada drop precisa reduzir a carga.');
+        next=en.sets.findIndex((s,k)=>k>i&&!SETS.normalizeSeries(s,en));
+        if(next<0)next=en.sets.findIndex(s=>!SETS.normalizeSeries(s,en));
+      }
+      if(action==='copy-side'){
+        const j=Number(btn.dataset.drop),part=j<0?row:row.drops[j];
+        const valid=s=>SETS.normalizeSeries(s,en);
+        if(!valid(part.left)&&!valid(part.right))return notify('Preencha carga e repetições de um lado primeiro.');
+        const from=valid(part.left)?'left':'right',to=from==='left'?'right':'left';
+        const src=part[from],dst=part[to];
+        if(['load','reps','rir'].some(k=>dst[k]!=null&&dst[k]!==''&&String(src[k]??'')!==String(dst[k]))&&
+           !confirm(from==='left'?'Copiar o lado esquerdo e substituir os valores do direito?':'Copiar o lado direito e substituir os valores do esquerdo?'))return;
+        part[to]=copy(src);
+      }
+      if(!persistDraft())return notify('Não foi possível salvar o rascunho.');
+      ui.focusedSetByExercise[id]=next;
+      render();
+      const headings=[...document.querySelectorAll('.series-heading')].filter(b=>b.dataset.ex===id);
+      const target=headings[next<0?i:next];
+      const focus=action==='copy-side'?target?.parentElement.querySelector('[data-action="copy-side"][data-drop="'+btn.dataset.drop+'"]'):target;
+      focus?.focus({preventScroll:true});
+      focus?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(action==='execution-mode'){
+      const id=btn.dataset.ex;
+      return changeMode(ui.draft.entries[id],editExerciseFor(id),btn.dataset.mode);
+    }
+    if(action==='add-drop'||action==='remove-drop'){
+      const id=btn.dataset.ex,i=Number(btn.dataset.index),row=ui.draft.entries[id].sets[i];
+      if(action==='add-drop'){
+        if(!SETS.normalizeSeries(row,id))return notify('Complete a série e confira se cada drop reduz a carga.');
+        (row.drops??=[]).push(SETS.paired(row)?SETS.blankPair():{load:'',reps:'',rir:''});
+      }else{
+        const j=Number(btn.dataset.drop);
+        if(SETS.parts(row.drops[j]).some(s=>[s.load,s.reps,s.rir].some(v=>v!=null&&v!==''))&&!confirm('Remover o drop '+(j+1)+' preenchido?'))return;
+        row.drops.splice(j,1);
+      }
+      ui.focusedSetByExercise[id]=i;
+      persistDraft();render();
+      const actionButton=[...document.querySelectorAll('[data-action="add-drop"]')].find(b=>b.dataset.ex===id&&Number(b.dataset.index)===i);
+      actionButton?.scrollIntoView({block:'nearest'});
+      return;
+    }
     if(action==='quick-set-confirm'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
       if(!row)return;
+      if(row.drops?.length&&!SETS.normalizeSeries(row,en))return notify('Confira as cargas e repetições de cada drop.');
       if(!FOCUS.performed(row,en.id))return notify('Informe a carga e as repetições realmente executadas nesta série.');
       if(ui.focusedMode&&btn.closest('.focused-series')){
         const ex=exerciseFor(en.id),warning=focusedSetWarning(row,en,ex);
@@ -4166,7 +4422,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='quick-previous' || action==='quick-current'){
       if(!ui.draft)return;
       const en=ui.draft.entries[btn.dataset.ex];if(!en)return;
-      if(hasSideSeries(en)||(action==='quick-previous'&&E.hasSideHistory(state.sessions,en.id)))return notify('Consulte o histórico por lado antes de copiar cargas.');
+      if(en.sets.some(SETS.paired)||hasSideSeries(en)||(action==='quick-previous'&&E.hasSideHistory(state.sessions,en.id)))return notify('Consulte o histórico por lado antes de copiar cargas.');
       const prev=history(en.id)[0]?.entry?.sets||[];
       let copied=0;
       const original=copy(en.sets);
@@ -4594,25 +4850,26 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='navigate') {ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
     else if(action==='select-plan') {ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
-    else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push({load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode)ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}
+    else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode||SETS.flexible.has(en.id))ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}
     else if(action==='remove-set'){const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length>1){
-      if(FREE.isHistoryEdit(ui.draft)&&!confirm('Retirar a última série deste registro?'))return;
-      en.sets.pop();
+      if((FREE.isHistoryEdit(ui.draft)||SETS.started(en.sets.at(-1)))&&!confirm('Retirar a última série deste registro?'))return;
+      en.sets.pop();delete en.nextMode;
       if(ui.draft.extraChoice?.kind==='set'&&ui.draft.extraChoice.id===btn.dataset.ex &&
         en.sets.length===Number(exerciseFor(btn.dataset.ex)?.sets))delete ui.draft.extraChoice;
       persistDraft();render();
     }}
-    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set){set.warmup=!set.warmup;persistDraft();render();}}
+    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar para aquecimento.');if(set){if(SETS.flexible.has(btn.dataset.ex))ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);set.warmup=!set.warmup;persistDraft();render();}}
     else if(action==='apply-reco'){
       const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex];
       if(!ex||!en||hasSideSeries(en))return;
       const rec=E.recommend(ex,state.sessions);
       if(rec.level==='increase'){
-        const work=en.sets.filter(s=>!s.warmup);const heaviest=work.reduce((best,s)=> Number(s.load)>=Number(best?.load??-1)?s:best,null);
+        const work=en.sets.filter(s=>!s.warmup&&!SETS.paired(s)&&!SETS.started(s));const heaviest=work.reduce((best,s)=> Number(s.load)>=Number(best?.load??-1)?s:best,null);
+        if(!heaviest)return notify('Não há série bilateral pendente para aplicar a carga.');
         if(heaviest) {heaviest.load=rec.next;persistDraft();render();notify('Carga sugerida aplicada à série mais pesada. Ajuste conforme sua execução.');}
       }
     }
-    else if(action==='finish')finishWorkout();
+    else if(action==='finish')openWorkoutReview();
     else if(action==='evo-view'){
       openProgress(btn.dataset.view,{focusTab:true});return;
     }

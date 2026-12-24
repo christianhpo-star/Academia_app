@@ -82,9 +82,9 @@
           logged=true;
           if(!set.warmup) {
             report.effectiveSets++;
-            if(set.rir==null||set.rir==='')report.missingRir++;
+            if(SETS.parts(set).some(v=>v.rir==null||v.rir===''))report.missingRir++;
           }
-        }else if(set.reps!==''&&set.reps!=null && Number(set.reps)>0)report.partialSets++;
+        }else if(SETS.paired(set)?SETS.started(set):set.reps!==''&&set.reps!=null && Number(set.reps)>0)report.partialSets++;
       }
       if(logged)report.exercisesLogged++;else report.skipped++;
     }

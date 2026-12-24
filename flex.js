@@ -173,7 +173,7 @@
   // Until the side-aware editor is installed, no legacy withdrawal or
   // replacement can hide a sideSeries inside skipped.entry or erase it.
   const hasRecordedReps = entry => hasSideEntry(entry) || (entry?.sets || []).some(set =>
-    set && set.reps !== '' && set.reps != null && Number(set.reps) > 0);
+    SETS.started(set) || set && set.reps !== '' && set.reps != null && Number(set.reps) > 0);
   const hasWork = entry => entryCounts(entry).logical > 0;
   const effectiveSets = entry => entryCounts(entry).complete ?? 0;
   function withdraw(draft,id) {
@@ -233,7 +233,7 @@
     const term=normalize(query);
     return [...merged.values()].filter(item=>!active.has(item.id) &&
       (group==='all' || item.group===group) &&
-      (!term || [item.name,item.muscle,item.equipment,...(item.aliases||[])].some(v=>normalize(v).includes(term))))
+      (!term || item.id===term || [item.name,item.muscle,item.equipment,...(item.aliases||[])].some(v=>normalize(v).includes(term))))
       .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
   }
   // Exercícios sem repetições são explicitamente pulados ao finalizar uma sessão

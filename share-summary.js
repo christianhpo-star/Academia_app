@@ -78,6 +78,7 @@
       const bodyweight = !!SETS?.allowsZero?.(entry);
       for (let j = 0; j < sets.length; j++) {
         const set = sets[j];
+        if(SETS.paired(set))continue;
         const load = Number(set.load);
         loadChoices.push({key: String(i) + ':' + String(j), exerciseId: entry.id,
           name: short(ex?.name || entry.id), load, reps: Number(set.reps),

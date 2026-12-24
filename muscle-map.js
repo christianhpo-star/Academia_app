@@ -73,7 +73,8 @@
         if(!ids.has(entry?.id)||entry.skipped===true||entry.status==='skipped'||skipped.has(entry.id)||
           SETS.allowsZero(entry)||SETS.isTimed(entry)||/^graviton(?:-|$)/i.test(entry.id))continue;
         for(const set of SETS.workSets(entry)){
-          const reps=Number(set.reps),load=Number(set.load);
+          if(SETS.paired(set))continue;
+        const reps=Number(set.reps),load=Number(set.load);
           if(reps>12||load<=0)continue;
           if(!result.has(entry.id))result.set(entry.id,new Map());
           const byRep=result.get(entry.id);

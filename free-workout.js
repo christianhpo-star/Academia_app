@@ -65,7 +65,7 @@
     const entry=draft.entries[id];
     if(F.hasSideEntry(entry))
       return {error:'O editor por lado ainda precisa revisar este registro. Nenhuma série foi removida.'};
-    if(!(isHistoryEdit(draft)&&confirmed)&&(entry?.sets||[]).some(row=>row?.reps!==''&&row?.reps!=null))
+    if(!(isHistoryEdit(draft)&&confirmed)&&(entry?.sets||[]).some(row=>SETS.started(row)||row?.reps!==''&&row?.reps!=null))
       return {error:'O exercício possui repetições preenchidas. Limpe as séries antes de removê-lo.'};
     const next=clone(draft);
     delete next.entries[id];

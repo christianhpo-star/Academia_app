@@ -7,11 +7,17 @@
   const hasSideHistory = (sessions,id) => (sessions || []).some(s => (s?.entries || []).some(e => e?.id === id && hasSide(e)));
   // Scalar consumers must never project a side record to a single load/reps.
   const workSets = entry => hasSide(entry) ? [] : SETS.workSets(entry);
-  const historyOf = (sessions, id) => hasSideHistory(sessions,id) ? [] : [...(sessions || [])]
-    .filter(s => (s.entries || []).some(e => e.id === id && workSets(e).length))
-    .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
-    .map(s => ({ session: s, entry: s.entries.find(e => e.id === id) }));
-  const topSet = (entry) => workSets(entry).reduce((best, item) => {
+  const historyOf = (sessions, id, side) => hasSideHistory(sessions,id) ? [] : [...(sessions || [])]
+    .map(session=>{
+      const entry=session.entries?.find(e=>e.id===id);
+      if(!entry || (!side&&!entry.sets?.some(SETS.paired)))return {session,entry};
+      const sets=(entry.sets||[]).filter(r=>SETS.paired(r)===!!side)
+        .map(r=>side?{...r[side],warmup:r.warmup}:r);
+      return {session,entry:{...entry,sets}};
+    })
+    .filter(item=>item.entry&&workSets(item.entry).length)
+    .sort((a,b)=>(b.session.timestamp||'').localeCompare(a.session.timestamp||''));
+  const topSet = (entry) => workSets(entry).filter(s=>!SETS.paired(s)).reduce((best, item) => {
     if (!best || Number(item.load) > Number(best.load) ||
       (Number(item.load) === Number(best.load) && Number(item.reps) > Number(best.reps))) return item;
     return best;
@@ -39,13 +45,13 @@
     // Falta de relato explicito, mesmo com joelheira, nunca libera aumento automatico.
     return item.entry.pain === 0 && item.session.kneeNextDay === 0;
   }
-  function recommend(ex, sessions) {
+  function recommend(ex, sessions, side) {
     if (hasSideHistory(sessions,ex.id)) return {
       level:'protect', title:'Revise a execução por lado', last:null, next:null,
       lastSets:[], lastDate:null, sideReviewRequired:true,
       explanation:'Há registros por lado. Não use uma carga escalar antiga para os dois lados; consulte o histórico individual antes de ajustar.',
     };
-    const h = historyOf(sessions, ex.id);
+    const h = historyOf(sessions, ex.id, side);
     if (SETS.allowsZero(ex)) {
       const elastic=ex.id.endsWith('-elastico'),timed=SETS.isTimed(ex);
       if (!h.length) return {

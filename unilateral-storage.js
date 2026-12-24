@@ -37,6 +37,12 @@
    }else{
     const sets=[];
     for(const row of raw.sets){
+     if(S.paired(row)||row.drops?.length){
+      if(!S.started(row))continue;
+      const saved=S.normalizeSeries(row,ex);
+      if(!saved)return issue('invalid_execution');
+      sets.push(saved);continue;
+     }
      const load=numeric(row.load),reps=numeric(row.reps),rir=numeric(row.rir);
      if(row.reps===null||row.reps===undefined||row.reps==='')continue;
      if(!S.performed(row,ex)||(row.rir!==null&&row.rir!==undefined&&row.rir!==''&&rir===null)||(rir!==null&&(!Number.isInteger(rir)||rir<0||rir>10)))return issue('invalid_scalar_set');
@@ -48,6 +54,7 @@
    const painPresent=raw.pain!==''&&raw.pain!=null;
    if(ex.knee&&hasWork&&!painPresent)return issue('pain_required');
    if(ex.knee&&painPresent&&(!Number.isInteger(Number(raw.pain))||Number(raw.pain)<0||Number(raw.pain)>5))return issue('invalid_pain');
+   if(typeof raw.note==='string'&&raw.note.trim())result.note=raw.note.trim().slice(0,1000);
    result.pain=ex.knee&&painPresent?Number(raw.pain):null;
    entries.push(result);if(hasWork)work++;
   }
