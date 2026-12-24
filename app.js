@@ -873,8 +873,11 @@
     const row=(id,title,icon,tone='',hint='')=>`<button data-action="pref-open" data-pref="${id}">${fiBadge(icon,tone)}<span>${title}${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">›</b></button>`;
     const toggle=(label,icon,on,attr)=>`<button ${attr} role="switch" aria-checked="${on}">${fiBadge(icon,'amber')}<span>${label}</span><i aria-hidden="true"></i></button>`;
     const group=(title,items)=>`<section><h2>${title}</h2><div class="pref-list">${items}</div></section>`;
+    const cloudSnap=cloudSync?.getSnapshot?.();
+    const cloudHint=cloudSnap?.user?(cloudSnap.user.displayName||cloudSnap.user.email||'Conectado'):'Entrar';
     return `<div class="pref-menu" ${settingsPage?'hidden':''}><h1>Ajustes</h1>`+
-      group('Pessoal',row('goal','Perfil e objetivos','target','',state.settings.targetWeight?fmt(state.settings.targetWeight)+' kg':'')+
+      group('Pessoal',row('cloud','Conta e nuvem','database','blue',cloudHint)+
+        row('goal','Perfil e objetivos','target','',state.settings.targetWeight?fmt(state.settings.targetWeight)+' kg':'')+
         toggle('Lembretes','bell',state.reminderPrefs?.enabled!==false,'data-action="reminder-toggle"')+
         (window.ForjaNotificationsBridge?row('reminders','Notificações no aparelho','bell','amber'):'')+
         row('routine','Rotina diária','clock','blue'))+
