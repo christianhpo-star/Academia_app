@@ -1326,6 +1326,42 @@
   function catalogBadge(ex,context,preferred=null){
     return preferred||CRECO?.forExercise?.(ex,context)||null;
   }
+  function catalogDayGuide(ex,adviceContext){
+    return CRECO?.prescription?.({exercise:ex,context:adviceContext,
+      strengthSessions:state.sessions,muaySessions:state.muay.sessions,settings:state.settings,
+      today:today(),draft:ui.draft});
+  }
+  function catalogAdviceHtml(ex,adviceContext,recommended,dayGuide){
+    return (recommended?'<div class="catalog-detail-advice"><strong>Recomendado para revisar '+esc(recommended.region.toLowerCase())+'</strong><p>'+
+        esc(recommended.message)+'</p></div>':'')+
+      (dayGuide?'<section class="catalog-volume-context" aria-label="Sugestão conforme objetivo e treinos realizados">'+
+        '<strong>Objetivo: '+esc(adviceContext.goalLabel||'Recomposição corporal')+'</strong>'+
+        '<p>Hoje: '+dayGuide.todayExercises+' exercícios e '+dayGuide.todaySets+' séries efetivas; últimos 7 dias: '+
+        dayGuide.weekExercises+' exercícios e '+dayGuide.weekSets+' séries registradas.</p>'+
+        '<p class="catalog-volume-suggestion"><strong>'+
+        (dayGuide.level==='hold'?'Não recomendamos acrescentar esta região hoje.':dayGuide.level==='reduce'?
+          'Prefira não ampliar o volume; se precisar trocar, use até '+dayGuide.sets+' série.':
+          'Se escolher este exercício: '+dayGuide.sets+' séries · '+dayGuide.low+'–'+dayGuide.high+' '+repsLabel(ex)+' · RIR '+esc(dayGuide.rirTarget))+
+        '</strong></p>'+
+        '<details><summary>Como a sugestão foi calculada?</summary><p>'+esc(dayGuide.reason)+'</p>'+
+        (dayGuide.caution?'<p>'+esc(dayGuide.caution)+'</p>':'')+'</details></section>':'');
+  }
+  function catalogRecommendation(ex){
+    if(!CRECO?.prescription)return '';
+    return '<details class="catalog-recommendation" data-advice-id="'+esc(ex.id)+'">'+
+      '<summary aria-label="Recomendação para '+esc(ex.name)+'">Recomendação</summary>'+
+      '<div class="catalog-advice-body"></div></details>';
+  }
+  function fillCatalogRecommendation(panel){
+    const id=panel.dataset.adviceId;
+    const ex=F.options([...state.exercises,...(ui.draft?.editExercises||[])]).find(item=>item.id===id);
+    if(!ex)return;
+    const context=catalogAdviceContext();
+    const guide=catalogDayGuide(ex,context);
+    const recommendation=catalogBadge(ex,context);
+    panel.querySelector('.catalog-advice-body').innerHTML=catalogAdviceHtml(ex,context,recommendation,guide)||
+      '<p class="small muted">Ainda não há uma sugestão para este exercício.</p>';
+  }
   function renderCatalogDetail(ex){
     const current=state.exercises.find(item=>item.id===ex.id);
     const guide=ANATOMY?.describe(ex.id);
@@ -1343,9 +1379,7 @@
       : '<p class="small muted">Grupo indicado na ficha: '+esc(ex.muscle||'Não informado')+'. Sem divisão anatômica revisada.</p>';
     const adviceContext=catalogAdviceContext(),recommended=catalogBadge(ex,adviceContext);
     const variant=CRECO?.variant?.(ex);
-    const dayGuide=CRECO?.prescription?.({exercise:ex,context:adviceContext,
-      strengthSessions:state.sessions,muaySessions:state.muay.sessions,settings:state.settings,
-      today:today(),draft:ui.draft});
+    const dayGuide=catalogDayGuide(ex,adviceContext);
     const confirmation=ui.catalogConfirmId===ex.id;
     const status=current?.active?'Na minha ficha':current?'Inativo na ficha':'Disponível';
     const mode=catalogContext(),inSession=mode!=='browse';
@@ -1381,19 +1415,7 @@
       '<h1 class="page-title" id="catalog-detail-heading" tabindex="-1">'+esc(ex.name)+'</h1>'+
       '<p class="lead">'+(inSession?'Confira os músculos e a execução antes de escolher.':'Conheça os músculos trabalhados e a execução.')+'</p>'+
       (variant?'<p class="small catalog-variant-caption">'+esc(variant.difficulty==='easy'?'Alternativa simples':'Alternativa')+' · '+esc(variant.tip)+'</p>':'')+
-      (recommended?'<div class="catalog-detail-advice"><strong>Recomendado para revisar '+esc(recommended.region.toLowerCase())+'</strong><p>'+
-        esc(recommended.message)+'</p></div>':'')+
-      (dayGuide?'<section class="catalog-volume-context" aria-label="Sugestão conforme objetivo e treinos realizados">'+
-        '<strong>Objetivo: '+esc(adviceContext.goalLabel||'Recomposição corporal')+'</strong>'+
-        '<p>Hoje: '+dayGuide.todayExercises+' exercícios e '+dayGuide.todaySets+' séries efetivas; últimos 7 dias: '+
-        dayGuide.weekExercises+' exercícios e '+dayGuide.weekSets+' séries registradas.</p>'+
-        '<p class="catalog-volume-suggestion"><strong>'+
-        (dayGuide.level==='hold'?'Não recomendamos acrescentar esta região hoje.':dayGuide.level==='reduce'?
-          'Prefira não ampliar o volume; se precisar trocar, use até '+dayGuide.sets+' série.':
-          'Se escolher este exercício: '+dayGuide.sets+' séries · '+dayGuide.low+'–'+dayGuide.high+' '+repsLabel(ex)+' · RIR '+esc(dayGuide.rirTarget))+
-        '</strong></p>'+
-        '<details><summary>Como a sugestão foi calculada?</summary><p>'+esc(dayGuide.reason)+'</p>'+
-        (dayGuide.caution?'<p>'+esc(dayGuide.caution)+'</p>':'')+'</details></section>':'')+'</div>'+
+      catalogAdviceHtml(ex,adviceContext,recommended,dayGuide)+'</div>'+
       '<section class="card catalog-detail-card" aria-label="Informações do exercício">'+
       illustration+
       '<div class="catalog-detail-muscles">'+muscleInfo+'</div>'+
@@ -1469,7 +1491,7 @@
           </div>
         </div>
         <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
-        </div>${catalogMuscles(ex)}
+        </div>${catalogMuscles(ex)}${catalogRecommendation(ex)}
       </article>`;
     },ui.catalogSearch,limit);
   }
@@ -2004,7 +2026,7 @@
       return '<div class="free-choice-card"><button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
         '<span><strong>'+esc(ex.name)+'</strong><small>'+esc(ex.muscle||ex.group||'Exercício')+
         (SETS.isTimed(ex)?' · por tempo (s)':SETS.allowsZero(ex)?' · sem carga adicional':' · '+esc(ex.unit||'kg'))+'</small></span>'+
-        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>'+catalogMuscles(ex)+'</div>';
+        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>'+catalogMuscles(ex)+catalogRecommendation(ex)+'</div>';
     },typed):'<p class="small muted">'+(typed?'Nenhum exercício encontrado. Experimente outro termo.':
       'Não há mais sugestões de abdômen disponíveis; abra o catálogo completo.')+'</p>';
   }
@@ -5091,8 +5113,9 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(!track.matches?.('.variation-track'))return;
     const {index,last}=variationPosition(track),group=track.parentElement;
     const output=group.querySelector('.variation-position');
-    const openMap=track.querySelector('.catalog-muscles[open]');
-    if(openMap&&!track.children[index]?.contains(openMap))openMap.open=false;
+    track.querySelectorAll('.catalog-muscles[open],.catalog-recommendation[open]').forEach(panel=>{
+      if(!track.children[index]?.contains(panel))panel.open=false;
+    });
     const text=(index+1)+' de '+(last+1);
     if(output.textContent===text)return;
     output.textContent=text;
@@ -5119,16 +5142,22 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
 
   screen.addEventListener('toggle',event=>{
     const disclosure=event.target;
-    if(disclosure.matches?.('.catalog-muscles')&&disclosure.open&&disclosure.isConnected){
+    if(disclosure.open&&disclosure.isConnected&&disclosure.matches?.('.catalog-muscles,.catalog-recommendation')){
+      const card=disclosure.closest('.variation-track,.catalog-compact-item,.free-choice-card');
+      card?.querySelectorAll('.catalog-muscles[open],.catalog-recommendation[open]').forEach(panel=>{
+        if(panel!==disclosure)panel.open=false;
+      });
+      if(disclosure.matches('.catalog-recommendation')){
+        fillCatalogRecommendation(disclosure);
+        disclosure.scrollIntoView({block:'nearest',inline:'nearest'});
+        return;
+      }
       const id=disclosure.dataset.muscles;
       const body=disclosure.querySelector('.catalog-muscle-body');
       if(!body.childElementCount){
         body.innerHTML='<div class="catalog-muscle-views" aria-hidden="true">'+
           ANATOMY.thumbnail(id,'front')+ANATOMY.thumbnail(id,'back')+'</div>'+ANATOMY.muscleLabels(id);
       }
-      disclosure.closest('.variation-track')?.querySelectorAll('.catalog-muscles[open]').forEach(panel=>{
-        if(panel!==disclosure)panel.open=false;
-      });
     }
     // Toggle events are asynchronous; opening is handled synchronously on summary activation.
     if(event.target.matches?.('.focused-series')&&event.target.isConnected&&event.target.open){

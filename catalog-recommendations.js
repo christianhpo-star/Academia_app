@@ -254,8 +254,8 @@
     return {exerciseId:ex.id,regionId:alert.id,region:alert.label,reason:alert.reason,
       movement:movementRelation(ex,context),evidence:evidenceBasis(ex),
       direct30:alert.direct30,indirect30:alert.indirect30,rank:alert.rank,
-      message:'Trabalha '+alert.label.toLowerCase()+', com '+alert.reason.toLowerCase()+
-        '. Comparação apenas de séries registradas, sem garantia de resultado.'};
+      message:alert.reason.charAt(0).toUpperCase()+alert.reason.slice(1)+
+        '. A comparação considera apenas as séries registradas.'};
   }
   function ranked(exercises,context,maxPerRegion=3) {
     const counts=new Map(),recommended=new Map(),families=new Set();

@@ -3630,15 +3630,24 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .catalog-hit{position:relative;padding:12px 36px 10px 12px}
 .free-choice-card{min-width:0;background:#322f2e;border:1px solid #5b5857;border-radius:12px;overflow:hidden}
 .free-choice-card .free-exercise-choice{width:100%;border:0}
-.variation-track:has(.catalog-muscles[open]){align-items:flex-start}
-.catalog-muscles{border-top:1px solid #514b49;margin:0 12px}
-.catalog-muscles summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;font-weight:650;font-size:13px;color:#b7def8}
-.catalog-muscles summary::-webkit-details-marker{display:none}
-.catalog-muscles summary::after{content:"";width:7px;height:7px;margin-right:5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.catalog-muscles[open] summary::after{transform:rotate(225deg)}
+.variation-track:has(:is(.catalog-muscles,.catalog-recommendation)[open]){align-items:flex-start}
+:is(.catalog-muscles,.catalog-recommendation){border-top:1px solid #514b49;margin:0 12px}
+:is(.catalog-muscles,.catalog-recommendation) summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;font-weight:650;font-size:13px;color:#b7def8}
+:is(.catalog-muscles,.catalog-recommendation) summary::-webkit-details-marker{display:none}
+:is(.catalog-muscles,.catalog-recommendation) summary::after{content:"";width:7px;height:7px;margin-right:5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+:is(.catalog-muscles,.catalog-recommendation)[open]>summary::after{transform:rotate(225deg)}
 .catalog-muscle-body{padding-bottom:14px}
 .catalog-muscle-views{display:flex;justify-content:center;gap:4px;border-radius:10px;background:#1b1919;margin-bottom:10px}
 .catalog-muscle-views .t1-muscle-thumb,.catalog-muscle-views .t1-muscle-thumb svg{width:100%;max-width:128px;height:150px;min-width:0;flex:1}
 .catalog-muscle-body .t1-muscle-labels small{font-size:13px;line-height:1.5;color:#ede7e2}
-.catalog-muscles summary:focus-visible{outline:2px solid #83ceff;outline-offset:-2px}
-@media(prefers-reduced-motion:no-preference){.catalog-muscles[open] .catalog-muscle-body{animation:answerIn .18s ease-out}}
+:is(.catalog-muscles,.catalog-recommendation) summary:focus-visible{outline:2px solid #83ceff;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){:is(.catalog-muscles,.catalog-recommendation)[open] :is(.catalog-muscle-body,.catalog-advice-body){animation:answerIn .18s ease-out}}
+
+.catalog-recommendation>summary{color:#c3edac}
+.catalog-recommendation{scroll-margin-block:14px 96px}
+.catalog-advice-body{padding:0 0 12px;overflow-wrap:anywhere}
+.catalog-advice-body .catalog-detail-advice{margin:0 0 8px;padding:10px}
+.catalog-advice-body .catalog-volume-context{display:flex;flex-direction:column;gap:6px;background:none;border:0;margin:0;padding:0}
+.catalog-advice-body .catalog-volume-context p{margin:0;font-size:13px}
+.catalog-advice-body .catalog-volume-suggestion{order:-1;color:#faf7f3}
+.catalog-advice-body .catalog-volume-context summary{min-height:44px;align-content:center;cursor:pointer}
