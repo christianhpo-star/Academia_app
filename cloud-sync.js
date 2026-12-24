@@ -80,6 +80,7 @@
   }
 
   function create({storage=root.localStorage,getState,applyMergedState,onStatus=()=>{},adapter=null,now=Date.now}={}){
+    adapter=adapter||root.ForjaFirebaseAdapter||null;
     let user=null,status='unconfigured',lastError='',revision=0,pendingTimer=null,lastSyncAt=null;
     const readMeta=()=>safeParse(storage?.getItem?.(META_KEY))||{};
     const writeMeta=next=>{try{storage?.setItem?.(META_KEY,JSON.stringify(next));}catch(_){}};
