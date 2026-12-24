@@ -91,3 +91,16 @@ test('AuthUI renders unconfigured, signed-out and signed-in panels safely',()=>{
   assert.match(signedIn,/&lt;Aluno&gt;/);
   assert.match(signedIn,/Sincronizado na nuvem/);
 });
+
+test('ForjaFirebaseAdapter prevents broken popup inside native Capacitor WebView when plugin is absent',async()=>{
+  const prevCap=global.window?global.window.Capacitor:undefined;
+  const ctx={localStorage:{getItem:()=>null}};
+  ctx.Capacitor={isNativePlatform:()=>true,Plugins:{}};
+  const fs=require('node:fs');
+  const vm=require('node:vm');
+  vm.runInNewContext(fs.readFileSync(require('node:path').resolve(__dirname,'../firebase-config.js'),'utf8'),ctx);
+  const res=await ctx.ForjaFirebaseAdapter.signInGoogle();
+  assert.equal(res.ok,false);
+  assert.match(res.error,/versão atualizada/);
+  if(global.window)global.window.Capacitor=prevCap;
+});

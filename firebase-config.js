@@ -10,7 +10,8 @@
     storageBucket:'forja-lab-app.firebasestorage.app',
     apiKey:'AIzaSyBtv_d3J84mgoni0EQhFNMOeHMEfoeJn7g',
     authDomain:'forja-lab-app.firebaseapp.com',
-    messagingSenderId:'309952135309'
+    messagingSenderId:'309952135309',
+    googleWebClientId:'309952135309-13jhal25tr95h7ff583tls67ngrqgfuq.apps.googleusercontent.com'
   };
   root.FORJA_FIREBASE_CONFIG=CONFIG;
 
@@ -57,6 +58,21 @@
     },
     async signInGoogle(){
       try{
+        const nativePlugin=root.Capacitor?.Plugins?.ForjaGoogleAuth;
+        const isNative=Boolean(root.Capacitor?.isNativePlatform?.());
+        if(nativePlugin&&typeof nativePlugin.signIn==='function'){
+          const nativeRes=await nativePlugin.signIn({clientId:CONFIG.googleWebClientId});
+          if(!nativeRes?.ok){
+            return {ok:false,error:nativeRes?.cancelled?'Login com Google cancelado.':'Não foi possível entrar com Google no aparelho.'};
+          }
+          const {authMod,auth}=await loadSdk();
+          const cred=authMod.GoogleAuthProvider.credential(nativeRes.idToken);
+          const res=await authMod.signInWithCredential(auth,cred);
+          return {ok:true,user:mapUser(res.user)};
+        }
+        if(isNative){
+          return {ok:false,error:'Login com Google requer a versão atualizada do app. Use E-mail e senha.'};
+        }
         const {authMod,auth}=await loadSdk();
         const res=await authMod.signInWithPopup(auth,new authMod.GoogleAuthProvider());
         return {ok:true,user:mapUser(res.user)};
@@ -78,6 +94,10 @@
       }catch(err){return {ok:false,error:friendlyAuthError(err)};}
     },
     async signOut(){
+      const nativePlugin=root.Capacitor?.Plugins?.ForjaGoogleAuth;
+      if(nativePlugin&&typeof nativePlugin.signOut==='function'){
+        await nativePlugin.signOut({clientId:CONFIG.googleWebClientId}).catch(()=>{});
+      }
       const {authMod,auth}=await loadSdk();
       await authMod.signOut(auth);
     },
