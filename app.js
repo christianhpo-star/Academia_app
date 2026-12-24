@@ -1443,6 +1443,13 @@
       : shown.filter(ex=>catalogSearchText(ex).includes(ui.catalogSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim())).map(ex=>({exercise:ex,signals:[],regionMatch:null}));
     return {context,inSession,known,adviceContext,actual,recommendations,searchResults};
   }
+  function catalogMuscles(ex){
+    const guide=ANATOMY?.describe(ex.id);
+    if(!guide)return '';
+    return '<details class="catalog-muscles" data-muscles="'+esc(ex.id)+'">'+
+      '<summary aria-label="Músculos trabalhados em '+esc(ex.name)+'"><span>Músculos trabalhados</span></summary>'+
+      '<div class="catalog-muscle-body"></div></details>';
+  }
   function renderCatalogCardsHtml(searchResults,known,recommendations,limit){
     return renderVariations(searchResults,(row,idx)=>{
       const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
@@ -1451,7 +1458,7 @@
       const signals=(row.signals||[]).filter(s=>!(recommended&&s.kind==='recommended')).slice(0,3)
         .map(s=>'<span class="catalog-signal-tag '+(s.kind==='primary'?'is-primary':s.kind==='history'?'is-history':s.kind==='caution'?'is-caution':'')+'">'+esc(s.label)+'</span>').join('');
       return `<article class="catalog-browser-item catalog-compact-item" data-catalog-item data-ex="${esc(ex.id)}" ${idx>=limit?'hidden':''}>
-        <h3>${esc(ex.name)}</h3>
+        <div class="catalog-hit"><h3>${esc(ex.name)}</h3>
         <p class="catalog-browser-description">${esc(description)}${ex.reviewIds?' · '+ex.reviewIds.length+' cadastros':''}</p>
         <div class="catalog-browser-header">
           <span class="catalog-group-code">Bloco ${esc(ex.group)}</span>
@@ -1462,6 +1469,7 @@
           </div>
         </div>
         <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
+        </div>${catalogMuscles(ex)}
       </article>`;
     },ui.catalogSearch,limit);
   }
@@ -1993,10 +2001,10 @@
     return pool.length?renderVariations(pool,({exercise:ex})=>{
       const core=ex.complement==='abdomen'||/abdom|core|obl[ií]qu|dead.bug/i.test(
         [ex.name,ex.muscle,...(ex.aliases||[])].join(' '));
-      return '<button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
+      return '<div class="free-choice-card"><button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
         '<span><strong>'+esc(ex.name)+'</strong><small>'+esc(ex.muscle||ex.group||'Exercício')+
         (SETS.isTimed(ex)?' · por tempo (s)':SETS.allowsZero(ex)?' · sem carga adicional':' · '+esc(ex.unit||'kg'))+'</small></span>'+
-        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>';
+        '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>'+catalogMuscles(ex)+'</div>';
     },typed):'<p class="small muted">'+(typed?'Nenhum exercício encontrado. Experimente outro termo.':
       'Não há mais sugestões de abdômen disponíveis; abra o catálogo completo.')+'</p>';
   }
@@ -5083,6 +5091,8 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(!track.matches?.('.variation-track'))return;
     const {index,last}=variationPosition(track),group=track.parentElement;
     const output=group.querySelector('.variation-position');
+    const openMap=track.querySelector('.catalog-muscles[open]');
+    if(openMap&&!track.children[index]?.contains(openMap))openMap.open=false;
     const text=(index+1)+' de '+(last+1);
     if(output.textContent===text)return;
     output.textContent=text;
@@ -5101,13 +5111,25 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     const delta=event.key==='ArrowRight'?1:-1;
     if(track===event.target)moveVariation(track,delta);
     else{
-      const card=event.target.closest('[data-catalog-item],.free-exercise-choice');
+      const card=event.target.closest('[data-catalog-item],.free-choice-card');
       const next=delta>0?card?.nextElementSibling:card?.previousElementSibling;
       if(next)(next.querySelector('button')||next).focus();
     }
   });
 
   screen.addEventListener('toggle',event=>{
+    const disclosure=event.target;
+    if(disclosure.matches?.('.catalog-muscles')&&disclosure.open&&disclosure.isConnected){
+      const id=disclosure.dataset.muscles;
+      const body=disclosure.querySelector('.catalog-muscle-body');
+      if(!body.childElementCount){
+        body.innerHTML='<div class="catalog-muscle-views" aria-hidden="true">'+
+          ANATOMY.thumbnail(id,'front')+ANATOMY.thumbnail(id,'back')+'</div>'+ANATOMY.muscleLabels(id);
+      }
+      disclosure.closest('.variation-track')?.querySelectorAll('.catalog-muscles[open]').forEach(panel=>{
+        if(panel!==disclosure)panel.open=false;
+      });
+    }
     // Toggle events are asynchronous; opening is handled synchronously on summary activation.
     if(event.target.matches?.('.focused-series')&&event.target.isConnected&&event.target.open){
       const panel=event.target;
