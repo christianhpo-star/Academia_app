@@ -88,6 +88,15 @@ details[open] > *:not(summary){animation:forjaDisclosure 140ms ease-out}
 .home-chip-btn:active{background:#363333}
 .home-reason-compact{margin-top:6px;text-align:center}
 .home-reason-compact>summary{justify-content:center;display:inline-flex;align-items:center;gap:5px;min-height:32px;font-size:11.5px}
+.focused-reference-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.focused-use-prev{min-height:32px;padding:5px 10px;font-size:11.5px}
+.focus-rest.is-running{border-color:var(--brand-border);background:#2D1D1E}
+.pr-celebration-card{border-color:var(--brand-border);background:linear-gradient(145deg,#2B1E1F,#222121 70%)}
+.pr-kpis{margin:12px 0}
+.pr-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.pr-list li{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--card2);border:1px solid var(--line);border-radius:12px}
+.pr-list li strong{display:block;font-size:13px}
+.pr-list li small{display:block;font-size:11px;color:var(--muted)}
 .home-energy-row .fi.is-amber{color:#F2C36B}
 .home-energy-row .fi.is-green{color:#8BD6A5}
 .home-energy-row .fi.is-blue{color:#9BD0FF}
