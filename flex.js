@@ -4,7 +4,30 @@
     ? require('./training-sets.js') : root.ForjaTrainingSets;
   // Curated offline catalogue. Stable IDs prevent changing the identity of
   // an exercise when an individual workout or a future template is edited.
+  const searchNames = {
+    'agachamento-hack': ["agachamento no hack"],
+    'stiff': ["stiff barra reta","stiff com barra reta"],
+    'gluteo-cabo': ["coice na polia","coice no cabo","glúteo na polia"],
+    'abdominal-solo': ["supra com carga","abdominal supra","supra"],
+    'desenvolvimento-halter': ["desenvolvimento de ombro halteres","desenvolvimento de ombros com halteres"],
+    'voador': ["voador frontal","peck deck frontal"],
+    'pullover-polia': ["pulldown","pulldown braços estendidos","pulldown na polia"],
+    'agachamento-goblet': ["agachamento taça","agachamento em taça"],
+    'extensora-unilateral': ["cadeira extensora uni","extensora uni"],
+    'abdominal-inverso': ["abs infra","abdominal infra","infra"],
+    'cadeira-adutora': ["adução","adução de quadril"],
+    'agachamento-sumo-halter': ["agachamento sumô"],
+    'rosca-w': ["rosca direta"],
+  };
   const catalog = [
+    ["afundo-estatico","Afundo estático com halteres","C","Halteres","Quadríceps / glúteos",3,8,12,2.5,"kg/halter",true,["afundo","afundo parado","passada estacionária","split squat"]],
+    ["avanco-halteres","Avanço com halteres","C","Halteres","Quadríceps / glúteos",3,8,12,2.5,"kg/halter",true,["avanço","passada à frente","afundo à frente","passada para frente"]],
+    ["panturrilha-hack","Panturrilha no hack","C","Máquina hack","Panturrilhas",3,10,20,5,"kg",false,["panturrilha hack","elevação de panturrilha no hack"]],
+    ["abdutora-inclinada","Cadeira abdutora com tronco inclinado","D","Máquina","Abdutores",3,10,15,5,"kg",false,["cadeira abdutora (tronco inclinado)","abdutora inclinada","abdutora tronco inclinado"]],
+    ["puxada-estribo","Puxada alta com estribo","A","Polia alta / estribo","Costas",3,8,12,2.5,"kg",false,["puxada no estribo","puxada estribo","puxada com estribos"]],
+    ["triceps-polia-w","Tríceps na polia com barra W","B","Polia alta / barra W","Tríceps",3,10,15,2.5,"kg",false,["tríceps na polia barra w","tríceps barra w","tríceps polia w"]],
+    ["remada-curvada-pronada","Remada curvada com barra · pegada pronada","A","Barra reta","Costas",3,8,12,2.5,"kg",false,["remada curvada pegada pronada barra","remada curvada pronada","remada pronada com barra"]],
+    ["remada-baixa-triangulo","Remada baixa com triângulo","A","Polia baixa / triângulo","Costas",3,8,12,5,"kg",false,["remada baixa triângulo","remada triângulo","remada baixa pegada neutra"]],
     // Graviton: dois padrões distintos; a carga é CONTRAPESO (assistência), não resistência.
     ['graviton-barra', 'Graviton · barra fixa assistida', 'A', 'Graviton / barra assistida', 'Costas / bíceps', 3, 6, 12, 5, 'kg assistência', false,
       ['graviton','barra assistida','barra fixa assistida','pull up assistido','chin up assistido']],
@@ -136,7 +159,7 @@
   ].map(([id,name,group,equipment,muscle,sets,low,high,step,unit='kg',knee=false,aliases=[]]) =>
     ({id,name,group,equipment,muscle,sets,low,high,step,unit,knee,aliases,mode:'double',active:false,
       ...(['graviton-barra','graviton-paralelas'].includes(id)?{assistance:true,loadDirection:'decrease'}:{}),
-      ...(['pallof-press','abdominal-bicicleta','flexao-lateral-polia','dead-bug','woodchop-polia','passada-lateral-halter'].includes(id)?{repPerSide:true}:{}),
+      ...(['afundo-estatico','avanco-halteres','pallof-press','abdominal-bicicleta','flexao-lateral-polia','dead-bug','woodchop-polia','passada-lateral-halter'].includes(id)?{repPerSide:true}:{}),
       ...(['prancha-frontal','prancha-joelhos','prancha-lateral'].includes(id)?
         {mode:'isometric',bodyweight:true,timeBased:true}:{}),
       ...(['prancha-lateral'].includes(id)?{repPerSide:true}:{}),
@@ -228,6 +251,11 @@
       const previous=merged.get(item.id);
       merged.set(item.id,{...previous,...item,equipment:previous?.equipment||item.equipment||'Ficha pessoal',
         muscle:previous?.muscle||item.muscle||({A:'Costas / bíceps',B:'Peito / ombros / tríceps',C:'Quadríceps',D:'Posteriores / glúteos'}[item.group]||'Outro')});
+    }
+    // Include current search names even on devices with a previously saved catalog.
+    for(const item of merged.values()){
+      const names=searchNames[item.id];
+      if(names)item.aliases=[...new Set([...(item.aliases||[]),...names])];
     }
     const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
     const term=normalize(query);

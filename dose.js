@@ -21,8 +21,8 @@
   const map = (ids, direct, indirect=[]) => {
     for (const id of ids.split(' ')) MAP[id] = { direct, indirect };
   };
-  map('pulley-aberto pulley-fechado puxada-neutra', ['costas'], ['biceps']);
-  map('remada-baixa remada-cavalinho remada-unilateral-halter remada-articulada', ['costas'], ['biceps']);
+  map('pulley-aberto pulley-fechado puxada-neutra puxada-estribo', ['costas'], ['biceps']);
+  map('remada-baixa remada-baixa-triangulo remada-curvada-pronada remada-cavalinho remada-unilateral-halter remada-articulada', ['costas'], ['biceps']);
   map('pullover-polia', ['costas']);
   map('face-pull face-pull-alto face-pull-elastico', ['ombros'], ['costas']);
   map('encolhimento-halteres encolhimento-barra encolhimento-smith encolhimento-polia elevacao-y-inclinada elevacao-y-elastico', ['ombros'], ['costas']);
@@ -40,23 +40,23 @@
   map('elevacao-lateral desenvolvimento-halter remada-alta', ['ombros'], ['triceps']);
   map('elevacao-lateral-polia', ['ombros']);
   map('desenvolvimento-maquina', ['ombros'], ['triceps']);
-  map('triceps-testa triceps-corda triceps-maquina triceps-frances', ['triceps']);
+  map('triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances', ['triceps']);
   map('triceps-unilateral-polia triceps-coice-halter', ['triceps']);
   map('agachamento-hack agachamento-livre leg-press agachamento-goblet', ['quadriceps'], ['gluteos']);
   map('agachamento-smith leg-press-horizontal', ['quadriceps'], ['gluteos']);
-  map('bulgaro passada-reversa step-up-baixo', ['quadriceps'], ['gluteos']);
+  map('bulgaro passada-reversa avanco-halteres afundo-estatico step-up-baixo', ['quadriceps'], ['gluteos']);
   map('extensora extensora-d', ['quadriceps']);
   map('extensora-unilateral', ['quadriceps']);
   map('flexora-c flexora-d flexora-sentada', ['posteriores']);
   map('flexora-unilateral flexora-em-pe', ['posteriores']);
-  map('panturrilha-leg panturrilha-banco panturrilha-em-pe', ['panturrilhas']);
+  map('panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-hack', ['panturrilhas']);
   map('panturrilha-unilateral-pe', ['panturrilhas']);
   map('stiff terra-romeno-halter', ['posteriores'], ['gluteos']);
   map('elevacao-pelvica gluteo-cabo ponte-gluteo', ['gluteos']);
   map('hip-thrust-maquina', ['gluteos']);
   map('pull-through-polia', ['gluteos'], ['posteriores']);
   map('sumo-maquina', ['gluteos'], ['quadriceps','adutores']);
-  map('abdutora', ['abdutores']);
+  map('abdutora abdutora-inclinada', ['abdutores']);
   map('abducao-polia', ['abdutores']);
   map('cadeira-adutora', ['adutores']);
   map('aducao-polia', ['adutores']);

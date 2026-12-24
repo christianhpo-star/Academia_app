@@ -28,6 +28,7 @@
 
   // Require confirmation for machines and cable stations. Dumbbells are direct.
   const conditional = new Set([
+    'puxada-estribo', 'panturrilha-hack', 'abdutora-inclinada',
     'extensora', 'extensora-d', 'flexora-c', 'remada-articulada',
     'supino-maquina', 'supino-inclinado-maquina', 'desenvolvimento-maquina', 'desenvolvimento-maquina-neutro',
     'elevacao-lateral-maquina', 'voador', 'voador-inverso', 'triceps-maquina',

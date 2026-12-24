@@ -796,7 +796,7 @@
     "reviewedAt": "2026-12-07",
     "baseCommit": "528760c88cbd275e02dff31561604afdcc981566",
     "scope": "Catálogo padrão; ficha personalizada e histórico local não acessados.",
-    "catalogCount": 114,
+    "catalogCount": 122,
     "familyCount": 32,
     "decisionLegend": {
       "consolidar-proposta": "Possível duplicidade",
@@ -822,7 +822,8 @@
           "puxada-neutra",
           "puxada-unilateral-polia",
           "pulley-aberto",
-          "pulley-fechado"
+          "pulley-fechado",
+          "puxada-estribo"
         ],
         "decision": "alternativas",
         "summary": "Padronizar pegada, largura e assistência. Pulley aberto, fechado e neutro são alternativas; uma variante principal pode bastar por sessão. Graviton registra contrapeso, não carga resistiva.",
@@ -845,7 +846,9 @@
           "remada-articulada",
           "remada-peito-apoiado",
           "remada-baixa",
-          "remada-cavalinho"
+          "remada-cavalinho",
+          "remada-curvada-pronada",
+          "remada-baixa-triangulo"
         ],
         "decision": "alternativas",
         "summary": "Baixa e cavalinho podem coexistir se direção e finalidade diferirem. Se similares, avaliar substituição em vez de somar. Preservar variantes de apoio e equipamento.",
@@ -1130,7 +1133,8 @@
           "triceps-coice-halter",
           "triceps-testa",
           "triceps-corda",
-          "triceps-maquina"
+          "triceps-maquina",
+          "triceps-polia-w"
         ],
         "decision": "especificar",
         "summary": "Distinguir braço acima da cabeça, neutro, testa e coice. Corda é implemento, não posição. Considerar a versão acima da cabeça para hipertrofia se confortável; testa e francês não são automaticamente sinônimos.",
@@ -1251,7 +1255,9 @@
           "bulgaro",
           "passada-reversa",
           "step-up-baixo",
-          "passada-lateral-halter"
+          "passada-lateral-halter",
+          "afundo-estatico",
+          "avanco-halteres"
         ],
         "decision": "manter",
         "summary": "Direção, apoio e posição diferem. Escolher conforme objetivo, tolerância e recuperação.",
@@ -1336,7 +1342,8 @@
           "panturrilha-em-pe",
           "panturrilha-unilateral-pe",
           "panturrilha-smith",
-          "panturrilha-sentada-maquina"
+          "panturrilha-sentada-maquina",
+          "panturrilha-hack"
         ],
         "decision": "especificar",
         "summary": "Panturrilha sentada/em pé no D precisa ser desambiguada. Manter joelho estendido e flexionado. Leg press e em pé podem ter estímulo semelhante, mas cargas distintas.",
@@ -1375,7 +1382,8 @@
         "title": "Abdução",
         "exerciseIds": [
           "abdutora",
-          "abducao-polia"
+          "abducao-polia",
+          "abdutora-inclinada"
         ],
         "decision": "alternativas",
         "summary": "Cadeira e polia variam posição e resistência; não impor ambas.",
@@ -2036,6 +2044,46 @@
         "id": "woodchop-polia",
         "name": "Woodchop na polia (diagonal)",
         "group": "B"
+      },
+      {
+        "id": "afundo-estatico",
+        "name": "Afundo estático com halteres",
+        "group": "C"
+      },
+      {
+        "id": "avanco-halteres",
+        "name": "Avanço com halteres",
+        "group": "C"
+      },
+      {
+        "id": "panturrilha-hack",
+        "name": "Panturrilha no hack",
+        "group": "C"
+      },
+      {
+        "id": "abdutora-inclinada",
+        "name": "Cadeira abdutora com tronco inclinado",
+        "group": "D"
+      },
+      {
+        "id": "puxada-estribo",
+        "name": "Puxada alta com estribo",
+        "group": "A"
+      },
+      {
+        "id": "triceps-polia-w",
+        "name": "Tríceps na polia com barra W",
+        "group": "B"
+      },
+      {
+        "id": "remada-curvada-pronada",
+        "name": "Remada curvada com barra · pegada pronada",
+        "group": "A"
+      },
+      {
+        "id": "remada-baixa-triangulo",
+        "name": "Remada baixa com triângulo",
+        "group": "A"
       }
     ],
     "caveat": "Agrupamento visual de um par de nomes coincidentes, sem consolidar identidade. Demais decisões consultivas. Nenhuma alteração automática de ficha, IDs, cargas, histórico, rascunhos ou motor de recomendações.",

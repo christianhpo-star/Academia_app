@@ -8,8 +8,8 @@ const pair=(left,right)=>({execution:'unilateral',left:set(left),right:set(right
 const session=(timestamp,...sets)=>({timestamp,day:timestamp,entries:[{id:ex.id,sets}]});
 
 test('catalog eligibility distinguishes equipment checks and fixed exercises',()=>{
-  assert.equal(S.flexible.size,52);
-  assert.equal(S.conditional.size,36);
+  assert.equal(S.flexible.size,55);
+  assert.equal(S.conditional.size,39);
   assert.ok(S.conditional.has('extensora'));
   assert.ok(!S.flexible.has('supino-barra'));
   assert.ok(!S.flexible.has('flexora-d'));

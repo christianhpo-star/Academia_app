@@ -10,11 +10,11 @@ const lowerIds=all.filter(ex=>['C','D'].includes(ex.group)).map(ex=>ex.id);
 const description=svg=>(svg.match(/<desc\b[^>]*>([\s\S]*?)<\/desc>/)||[])[1]||'';
 const title=svg=>(svg.match(/<title\b[^>]*>([\s\S]*?)<\/title>/)||[])[1]||'';
 
-test('anatomical guidance covers the 75 upper/core and 39 lower movements with stable IDs',()=>{
+test('anatomical guidance covers the 79 upper/core and 43 lower movements with stable IDs',()=>{
   assert.equal(A.VERSION,4);
-  assert.equal(upperIds.length,75);
-  assert.equal(lowerIds.length,39);
-  assert.equal(A.coveredIds.length,114);
+  assert.equal(upperIds.length,79);
+  assert.equal(lowerIds.length,43);
+  assert.equal(A.coveredIds.length,122);
   assert.equal(new Set(A.coveredIds).size,A.coveredIds.length);
   assert.ok(ids.every(id=>!!A.describe(id)),ids.filter(id=>!A.describe(id)).join(', '));
   assert.ok(A.coveredIds.every(id=>ids.includes(id)));
@@ -58,7 +58,7 @@ test('abdominal guides distinguish trunk flexion from anti-rotation and stay in 
 
 test('leg variants are mapped by movement rather than by their training block',()=>{
   const groups=[
-    {ids:'agachamento-hack agachamento-livre bulgaro leg-press agachamento-goblet passada-reversa step-up-baixo agachamento-smith leg-press-horizontal',view:'front',main:['quadriceps'],assist:['glutes']},
+    {ids:'agachamento-hack agachamento-livre bulgaro leg-press agachamento-goblet passada-reversa afundo-estatico avanco-halteres step-up-baixo agachamento-smith leg-press-horizontal',view:'front',main:['quadriceps'],assist:['glutes']},
     {ids:'extensora extensora-d extensora-unilateral',view:'front',main:['quadriceps'],assist:[]},
     {ids:'cadeira-adutora aducao-polia',view:'front',main:['adductors'],assist:[]},
     {ids:'flexora-c flexora-d flexora-sentada flexora-unilateral flexora-em-pe',view:'back',main:['hamstrings'],assist:[]},
@@ -66,10 +66,10 @@ test('leg variants are mapped by movement rather than by their training block',(
     {ids:'elevacao-pelvica gluteo-cabo ponte-gluteo hip-thrust-maquina',view:'back',main:['glutes'],assist:[]},
     {ids:'pull-through-polia',view:'back',main:['glutes'],assist:['hamstrings']},
     {ids:'sumo-maquina agachamento-sumo-halter',view:'back',main:['glutes'],assist:['quadriceps','adductors']},
-    {ids:'abdutora abducao-polia',view:'back',main:['hipAbductors'],assist:[]},
+    {ids:'abdutora abdutora-inclinada abducao-polia',view:'back',main:['hipAbductors'],assist:[]},
     {ids:'extensao-lombar-45 extensao-lombar-horizontal',view:'back',main:['glutes','hamstrings'],assist:[]},
     {ids:'passada-lateral-halter',view:'back',main:['hipAbductors','glutes'],assist:['quadriceps']},
-    {ids:'panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-unilateral-pe panturrilha-smith panturrilha-sentada-maquina',view:'back',main:['calves'],assist:[]}
+    {ids:'panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-hack panturrilha-unilateral-pe panturrilha-smith panturrilha-sentada-maquina',view:'back',main:['calves'],assist:[]}
   ];
   const checked=[];
   for(const expected of groups){

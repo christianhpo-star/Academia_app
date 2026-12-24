@@ -144,13 +144,51 @@
     }
    }else if(Array.isArray(en.sets)){
     const done=en.sets.find(r=>!r.warmup&&SETS?.performed?.(r,exId));
+    if(done?.execution==='unilateral')return {day:s.day,load:null,label:'E '+done.left.load+' kg · D '+done.right.load+' kg'};
     if(done)return {day:s.day,load:done.load,label:done.load+' kg'};
    }
   }
   return null;
  }
 
- function search({exercises=[],query='',region=null,role='all',state=null,recommendations=null,underworkedRegions=null,cautionRegions=null}={}){
+ // Bounded optimal string alignment: adjacent key swaps count as one edit.
+ function spellingDistance(a,b){
+  let prev=Array.from({length:b.length+1},(_,i)=>i),older;
+  for(let i=1;i<=a.length;i++){
+   const row=[i];
+   for(let j=1;j<=b.length;j++){
+    row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+Number(a[i-1]!==b[j-1]));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],older[j-2]+1);
+   }
+   older=prev;prev=row;
+  }
+  return prev[b.length];
+ }
+ function correctQuery(query,exercises){
+  const raw=norm(query);
+  if(raw.length>96)return raw;
+  const words=new Set(norm(exercises.flatMap(e=>[e.name,e.muscle,e.equipment,...(e.aliases||[])]).concat(Object.values(REGION_ALIASES).flat()).join(' ')).split(/[\s/-]+/));
+  return raw.replace(/[a-z]+/g,word=>{
+   if(word.length<4||word.length>24||words.has(word))return word;
+   const limit=word.length>=8?2:1;
+   let best=limit+1,choice=word;
+   for(const candidate of words){
+    if(candidate.length<4||Math.abs(word.length-candidate.length)>limit||candidate.startsWith(word))continue;
+    const dist=spellingDistance(word,candidate);
+    if(dist<best){best=dist;choice=candidate;}
+    else if(dist===best)choice=word;
+   }
+   return choice;
+  });
+ }
+ function search(params={}){
+  const exact=rank(params);
+  if(exact.length||!params.query)return exact;
+  const corrected=correctQuery(params.query,params.exercises||[]);
+  if(corrected===norm(params.query))return exact;
+  return rank({...params,query:corrected}).map(row=>({...row,corrected}));
+ }
+ function rank({exercises=[],query='',region=null,role='all',state=null,recommendations=null,underworkedRegions=null,cautionRegions=null}={}){
   const q=expandQuery(query);
   const sessions=state?.sessions||[];
   const underworked=new Set(underworkedRegions||[]);
@@ -200,6 +238,7 @@
 
    const score=textScore
     +(regionMatch==='primary'?60:regionMatch==='secondary'?20:0)
+    +(q.raw&&ex.active===true?4:0)
     +(hist?15:0)
     +(reco?(q.raw||region?12:Math.max(12,1000-(reco.rank??999))):isUnderworked?8:0)
     -(hasCaution?3:0);

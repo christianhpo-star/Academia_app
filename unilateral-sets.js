@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const SETS=root.ForjaTrainingSets||(typeof require==='function'?require('./training-sets.js'):null);
-  const groups={limb:['remada-unilateral-halter','puxada-unilateral-polia','elevacao-lateral-polia','elevacao-lateral-unilateral-polia','triceps-unilateral-polia','extensora-unilateral','flexora-unilateral','panturrilha-unilateral-pe','bulgaro','passada-reversa','step-up-baixo','passada-lateral-halter','prancha-lateral'],direction:['pallof-press','flexao-lateral-polia','woodchop-polia'],alternating:['abdominal-bicicleta','dead-bug']};
+  const groups={limb:['remada-unilateral-halter','puxada-unilateral-polia','elevacao-lateral-polia','elevacao-lateral-unilateral-polia','triceps-unilateral-polia','extensora-unilateral','flexora-unilateral','panturrilha-unilateral-pe','bulgaro','passada-reversa','afundo-estatico','avanco-halteres','step-up-baixo','passada-lateral-halter','prancha-lateral'],direction:['pallof-press','flexao-lateral-polia','woodchop-polia'],alternating:['abdominal-bicicleta','dead-bug']};
   const sides=['left','right'];
   const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
   const exact=(x,keys)=>obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));

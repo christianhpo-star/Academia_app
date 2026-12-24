@@ -1444,7 +1444,7 @@
     return {context,inSession,known,adviceContext,actual,recommendations,searchResults};
   }
   function renderCatalogCardsHtml(searchResults,known,recommendations,limit){
-    return searchResults.map((row,idx)=>{
+    return renderVariations(searchResults,(row,idx)=>{
       const ex=row.exercise,existing=known.get(ex.id),status=existing?(existing.active?'Na ficha':'Inativo'):'Disponível';
       const recommended=recommendations.get(ex.id),variant=CRECO?.variant?.(ex);
       const description=[ex.muscle,ex.equipment].filter(Boolean).join(' · ');
@@ -1463,7 +1463,7 @@
         </div>
         <button type="button" class="button-inline catalog-view-button" data-action="catalog-view" data-ex="${esc(ex.id)}" ${ex.reviewIds?'data-review-ids="'+esc(ex.reviewIds.join(" "))+'"':''} aria-label="Ver detalhes de ${esc(ex.name)}"><span aria-hidden="true">›</span></button>
       </article>`;
-    }).join('');
+    },ui.catalogSearch,limit);
   }
   function renderCatalogActiveFiltersHtml(){
     const parts=[];
@@ -1497,7 +1497,7 @@
       <search class="catalog-browser-tools" aria-label="Pesquisar e filtrar exercícios">
         <label for="catalog-search">Buscar exercício, músculo ou equipamento</label>
         <div class="catalog-search-row">
-          <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: ombro, graviton, parte de trás da coxa..." autocomplete="off" aria-controls="catalog-browser-results" />
+          <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Ex.: supino, ombro, parte de trás da coxa..." autocomplete="off" aria-controls="catalog-browser-results" />
           ${MUSCLE_BODY?'<button type="button" class="catalog-body-btn'+(ui.catalogMuscle?' is-active':'')+'" data-action="catalog-body-toggle" aria-expanded="'+ui.catalogMuscleOpen+'" aria-label="Filtrar por silhueta corporal" title="Silhueta muscular">'+bodyBtnIcon+'<span>Corpo</span></button>':''}
         </div>
         ${activeFilters}
@@ -1988,16 +1988,16 @@
   function renderFreeOptions(){
     const typed=ui.freeSearch.trim();
     const pool=typed&&SEARCH
-      ? SEARCH.search({exercises:F.options([...state.exercises,...(ui.draft?.editExercises||[])],FREE.isHistoryEdit(ui.draft)?{...ui.draft,skipped:[]}:ui.draft),query:typed,state}).slice(0,25).map(r=>r.exercise)
-      : FREE.options([...state.exercises,...(ui.draft?.editExercises||[])],ui.draft,ui.freeSearch,ui.freeAll);
-    return pool.length?pool.map(ex=>{
+      ? SEARCH.search({exercises:F.options([...state.exercises,...(ui.draft?.editExercises||[])],FREE.isHistoryEdit(ui.draft)?{...ui.draft,skipped:[]}:ui.draft),query:typed,state}).slice(0,25)
+      : FREE.options([...state.exercises,...(ui.draft?.editExercises||[])],ui.draft,ui.freeSearch,ui.freeAll).map(exercise=>({exercise}));
+    return pool.length?renderVariations(pool,({exercise:ex})=>{
       const core=ex.complement==='abdomen'||/abdom|core|obl[ií]qu|dead.bug/i.test(
         [ex.name,ex.muscle,...(ex.aliases||[])].join(' '));
       return '<button type="button" class="free-exercise-choice" data-action="free-add" data-ex="'+esc(ex.id)+'">'+
         '<span><strong>'+esc(ex.name)+'</strong><small>'+esc(ex.muscle||ex.group||'Exercício')+
         (SETS.isTimed(ex)?' · por tempo (s)':SETS.allowsZero(ex)?' · sem carga adicional':' · '+esc(ex.unit||'kg'))+'</small></span>'+
         '<span class="free-exercise-choice-add" aria-hidden="true">+</span></button>';
-    }).join(''):'<p class="small muted">'+(typed?'Nenhum exercício encontrado. Experimente outro termo.':
+    },typed):'<p class="small muted">'+(typed?'Nenhum exercício encontrado. Experimente outro termo.':
       'Não há mais sugestões de abdômen disponíveis; abra o catálogo completo.')+'</p>';
   }
   function freeCompletionText(draft){
@@ -5042,6 +5042,71 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     render();const workoutScroll=document.querySelector('.t1-session-scroll');if(workoutScroll)workoutScroll.scrollTop=0;window.scrollTo(0,0);
   });
   const screen=document.getElementById('screen');
+  // Group only matching, visible rows. Preserve ranking, filters and exercise IDs.
+  function renderVariations(rows,draw,query,limit=rows.length){
+    if(!query.trim())return rows.map(draw).join('');
+    const families=new Map();
+    const groups=[];
+    rows.forEach((row,index)=>{
+      const title=row.exercise.name.match(/^(Supino|Agachamento|Remada|Rosca|Panturrilha|Puxada|Desenvolvimento|Prancha|Tríceps|Crucifixo|Elevação lateral|Elevação frontal|Cadeira extensora|Cadeira abdutora|Encolhimento)\b/i)?.[0];
+      const key=index<limit&&title?.toLowerCase();
+      if(key&&families.has(key))families.get(key).items.push({row,index});
+      else{
+        const group={title,items:[{row,index}]};
+        groups.push(group);
+        if(key)families.set(key,group);
+      }
+    });
+    const correction=rows[0]?.corrected;
+    return (correction?'<p class="search-match" role="status">Resultados para <strong>'+esc(correction)+'</strong></p>':'')+groups.map(({title,items})=>{
+      const cards=items.map(({row,index})=>draw(row,index)).join('');
+      if(items.length<2)return cards;
+      return `<section class="variation-group" aria-label="Variações de ${esc(title)}">
+        <header><strong>${esc(title)}</strong><span class="variation-position" aria-live="polite">1 de ${items.length}</span>
+          <button type="button" data-variation-step="-1" aria-label="Variação anterior de ${esc(title)}" aria-disabled="true">‹</button>
+          <button type="button" data-variation-step="1" aria-label="Próxima variação de ${esc(title)}" aria-disabled="false">›</button>
+        </header>
+        <div class="variation-track" tabindex="0" aria-label="Variações de ${esc(title)}" role="group">${cards}</div>
+      </section>`;
+    }).join('');
+  }
+  function variationPosition(track){
+    const step=track.children[1].offsetLeft-track.children[0].offsetLeft;
+    return {step,index:Math.round(track.scrollLeft/step),last:track.children.length-1};
+  }
+  function moveVariation(track,delta){
+    const {step,index,last}=variationPosition(track);
+    track.scrollTo({left:step*Math.max(0,Math.min(last,index+delta)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  screen.addEventListener('scroll',event=>{
+    const track=event.target;
+    if(!track.matches?.('.variation-track'))return;
+    const {index,last}=variationPosition(track),group=track.parentElement;
+    const output=group.querySelector('.variation-position');
+    const text=(index+1)+' de '+(last+1);
+    if(output.textContent===text)return;
+    output.textContent=text;
+    const buttons=group.querySelectorAll('[data-variation-step]');
+    buttons[0].setAttribute('aria-disabled',String(index===0));
+    buttons[1].setAttribute('aria-disabled',String(index===last));
+  },true);
+  screen.addEventListener('click',event=>{
+    const button=event.target.closest('[data-variation-step]');
+    if(button)moveVariation(button.closest('.variation-group').querySelector('.variation-track'),Number(button.dataset.variationStep));
+  });
+  screen.addEventListener('keydown',event=>{
+    const track=event.target.closest('.variation-track');
+    if(!track||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    const delta=event.key==='ArrowRight'?1:-1;
+    if(track===event.target)moveVariation(track,delta);
+    else{
+      const card=event.target.closest('[data-catalog-item],.free-exercise-choice');
+      const next=delta>0?card?.nextElementSibling:card?.previousElementSibling;
+      if(next)(next.querySelector('button')||next).focus();
+    }
+  });
+
   screen.addEventListener('toggle',event=>{
     // Toggle events are asynchronous; opening is handled synchronously on summary activation.
     if(event.target.matches?.('.focused-series')&&event.target.isConnected&&event.target.open){

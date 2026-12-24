@@ -146,8 +146,8 @@
   assign('facePull','face-pull face-pull-alto face-pull-elastico');
   assign('assistedDip','graviton-paralelas');
   assign('declineCrunch','abdominal-inclinado');
-  assign('latPull','graviton-barra pulley-aberto pulley-fechado puxada-neutra puxada-unilateral-polia');
-  assign('row','remada-baixa remada-cavalinho remada-unilateral-halter remada-articulada remada-peito-apoiado');
+  assign('latPull','graviton-barra pulley-aberto pulley-fechado puxada-neutra puxada-estribo puxada-unilateral-polia');
+  assign('row','remada-baixa remada-baixa-triangulo remada-curvada-pronada remada-cavalinho remada-unilateral-halter remada-articulada remada-peito-apoiado');
   assign('pullover','pullover-polia');
   assign('curl','rosca-w rosca-scott rosca-inclinada-halter rosca-polia-baixa');
   assign('hammerCurl','rosca-martelo');
@@ -156,7 +156,7 @@
   assign('chestFly','voador crucifixo-cabo crossover-polia crucifixo-inclinado-halter');
   assign('lateralRaise','elevacao-lateral elevacao-lateral-polia elevacao-lateral-maquina elevacao-lateral-sentado elevacao-lateral-unilateral-polia');
   assign('shoulderPress','desenvolvimento-halter desenvolvimento-maquina desenvolvimento-barra desenvolvimento-maquina-neutro desenvolvimento-halter-sentado');
-  assign('triceps','triceps-testa triceps-corda triceps-maquina triceps-frances triceps-unilateral-polia triceps-coice-halter');
+  assign('triceps','triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances triceps-unilateral-polia triceps-coice-halter');
   assign('uprightRow','remada-alta remada-alta-polia');
   assign('crunch','abdominal-solo');
   assign('reverseCrunch','abdominal-inverso');
@@ -172,16 +172,16 @@
   assign('horizontalBackExtension','extensao-lombar-horizontal');
   assign('backExtension','extensao-lombar-45');
   assign('lateralLunge','passada-lateral-halter');
-  assign('squat','agachamento-hack agachamento-livre agachamento-goblet agachamento-smith leg-press leg-press-horizontal bulgaro passada-reversa step-up-baixo');
+  assign('squat','agachamento-hack agachamento-livre agachamento-goblet agachamento-smith leg-press leg-press-horizontal bulgaro passada-reversa avanco-halteres afundo-estatico step-up-baixo');
   assign('kneeExtension','extensora extensora-d extensora-unilateral');
   assign('kneeFlexion','flexora-c flexora-d flexora-sentada flexora-unilateral flexora-em-pe');
   assign('hipHinge','stiff terra-romeno-halter');
   assign('hipExtension','elevacao-pelvica gluteo-cabo ponte-gluteo hip-thrust-maquina');
   assign('pullThrough','pull-through-polia');
   assign('sumo','sumo-maquina agachamento-sumo-halter');
-  assign('hipAbduction','abdutora abducao-polia');
+  assign('hipAbduction','abdutora abdutora-inclinada abducao-polia');
   assign('hipAdduction','cadeira-adutora aducao-polia');
-  assign('calfRaise','panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-unilateral-pe panturrilha-smith panturrilha-sentada-maquina');
+  assign('calfRaise','panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-hack panturrilha-unilateral-pe panturrilha-smith panturrilha-sentada-maquina');
 
   // Original schematic torso, authored as paired vector regions. The two views
   // deliberately omit hidden muscles instead of moving them to the visible side.
