@@ -25,3 +25,28 @@ test('empty history and configuration',()=>{
  assert.equal(closeDayHour({}),20);assert.equal(closeDayHour({closeDayHour:null}),null);
  assert.equal(closeDayHour({closeDayHour:0}),0);assert.equal(closeDayHour({closeDayHour:25}),20);
 });
+test('One-tap diary uses whole meals and matching portions on distinct days',()=>{
+ const {usualMeals}=require('../nutrition-ui.js'),a=N.archive(),today='2026-11-26';
+ const add=(day,g)=>a.entries.push(meal('m'+day,'2026-11-'+day,'lunch',[food('r'+day,'rice',g),food('b'+day,'beans',80)]));
+ add(19,100);add(20,100);add(23,120);
+ assert.deepEqual(usualMeals(a,today),[]);
+ add(24,100);
+ const [row]=usualMeals(a,today);
+ assert.equal(row.portionDays,3);
+ assert.deepEqual(row.items.map(i=>i.quantity),[100,80]);
+ row.items[0].quantity=999;
+ assert.equal(a.entries.at(-1).items[0].quantity,100);
+ assert.deepEqual(usualMeals(a,today,{rows:a.entries,external:[{date:today,mealType:'lunch'}]}),[]);
+ a.draft={entry:a.entries[0]};
+ assert.deepEqual(usualMeals(a,today),[]);
+ delete a.draft;
+ add(26,100);
+ assert.deepEqual(usualMeals(a,today),[]);
+});
+test('One-tap diary ignores old history and tied portion patterns',()=>{
+ const {usualMeals}=require('../nutrition-ui.js'),a=N.archive();
+ a.entries=[16,17,18,19,20,23].map((day,i)=>meal('m'+day,'2026-11-'+day,'breakfast',[food('f'+day,'bread',i<3?50:100)]));
+ assert.deepEqual(usualMeals(a,'2026-11-24'),[]);
+ a.entries=a.entries.slice(0,3);
+ assert.deepEqual(usualMeals(a,'2027-02-01'),[]);
+});

@@ -3774,3 +3774,15 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .nd-editor .nd-steps button{color:white;background:var(--card2);font-size:20px;min-height:46px;padding:0}
 .nd-editor .nd-steps input{text-align:center}
 .nd-editor #nd-food-preview{color:var(--text);line-height:1.55}
+
+/* Diário: a combinação inteira fica visível antes de registrar. */
+.nd-simple .nd-meals .nd-meal:has(.nd-usual):not([data-recorded]){grid-column:1/-1}
+.nd-simple .nd-meals .nd-meal:has(.nd-usual):not([data-recorded]) .nd-meal-calories{display:none}
+.nd-simple .nd-meals .nd-meal:has(.nd-usual):not([data-recorded]) .nd-meal-top{display:flex;align-items:center;gap:6px;padding:8px 12px}
+.nd-simple .nd-meals .nd-meal:has(.nd-usual):not([data-recorded]) .nd-meal-info{flex:1;min-width:0}
+.nd-simple .nd-meals .nd-meal:has(.nd-usual):not([data-recorded]) .nd-meal-top button{width:44px}
+.nd-simple .nd-meals .nd-meal .nd-usual{display:grid;gap:7px;padding:0 12px 12px}
+.nd-usual>span{display:flex;justify-content:space-between;gap:10px;color:var(--text);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.nd-usual b{flex:none;max-width:45%;text-align:right;color:var(--forja-white);font-variant-numeric:tabular-nums}
+.nd-simple .nd-meals .nd-meal .nd-usual button{width:100%;height:auto;min-height:44px;padding:8px;margin:3px 0 0;background:var(--brand);color:white;border-radius:12px;font-size:14px}
+.nd-simple .nd-meals .nd-meal .nd-undo-usual{width:100%;min-height:44px;color:var(--brand-light);font-size:14px}
