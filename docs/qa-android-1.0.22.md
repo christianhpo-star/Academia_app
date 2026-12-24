@@ -24,4 +24,22 @@ No checkout integrado passaram os 10 scripts Python abaixo com py -3.14, PYTHONU
 
 ## Limites
 
-Não há comparação exaustiva de todos os registros pessoais antes e depois. Permissão negada e recuperação de falha foram simuladas. Faltam prova física do alarme de descanso com tela bloqueada, câmera/galeria, restauração em perfil isolado e teste offline prolongado. Na automação de treino foi preciso sair do campo numérico antes de clicar em conferir. Reproduzir com teclado físico/virtual antes de concluir que o primeiro toque sempre funciona.
+Não há comparação exaustiva de todos os registros pessoais antes e depois. Permissão negada e recuperação de falha foram simuladas. A restauração em um segundo perfil Android e o uso offline por períodos superiores a cinco minutos permanecem sem homologação. Na automação de treino foi preciso sair do campo numérico antes de clicar em conferir. Reproduzir com teclado físico/virtual antes de concluir que o primeiro toque sempre funciona.
+
+## Segunda rodada física · Samsung SM-S938B · 24/12/2026
+
+- Offline por cinco minutos. ADB confirmou ausência de rede padrão, inicialização a frio da 1.0.22, Início, abertura do bloco A, modo focado e temporizador. A navegação até Alimentação e abertura do fluxo de foto também funcionaram. Wi-Fi e dados móveis reativados e rede padrão restabelecida.
+- Descanso com tela bloqueada **reprovado em pontualidade**. Início 12:39:56,629, intervalo de 90 s, vencimento esperado 12:41:26,629. O canal forja-rest foi criado e o Android registrou notification_alert para 78241 às 12:42:08,991, cerca de 42 s depois do prazo. O aparelho esteve em Dozing e já aparecia acordado na detecção da notificação. Não se comprovou alerta sonoro durante o bloqueio. Retomada mostrou 00:00 e descanso concluído. O rascunho vazio do teste foi descartado.
+- Em native/android-notifications/ForjaNotificationsPlugin.java, o Handler depende do tempo acordado e a alternativa setAndAllowWhileIdle é inexata. O agendamento observado tinha janela de 67.499 ms. O código suprime avisos atrasados em mais de 60 s. Avaliar uma solução de temporizador compatível com repouso e repetir em bateria e tela bloqueada antes de aprovar. Nenhuma permissão foi ampliada.
+- Câmera abriu a atividade nativa Samsung e retornou com prévia. Galeria abriu o seletor do Android, aceitou o PNG do ícone do Forja e retornou com prévia após o processamento. Fechar durante a foto pediu Voltar primeiro. Voltar e Fechar encerraram a refeição sem lançamento. Arquivo de teste removido após conferir o hash. Reconhecimento automático de alimentos fora do escopo.
+
+## Origem de “cobertura não confirmada”
+
+A sincronização física retornou leitura recebida para treinos e alimentação. A mensagem é produzida pelo Forja e não identifica uma permissão faltante, perda de dados ou erro devolvido pelo Health Connect.
+
+1. Em native/android-hc4/ForjaHealthSessionsPlugin.java, a conclusão da enumeração permite status ok (linha 194), mas coverage continua unknown (263). A política contabiliza sessões ainda em andamento separadamente. health-weekly-connection.js não emite o recibo de intervalo, revisão e instante exigido por health-weekly-training.js para complete_read.
+2. Em native/android-hc5/ForjaHealthEnrichmentPlugin.java, a leitura bem-sucedida também retorna coverage unknown (279). health-enrichment-ui.js valida a origem Samsung e health-enrichment.js incorpora registros por identidade e revisão. Um item ausente da resposta não comprova exclusão.
+3. health-session-ui.js (221, 232) converte sucesso das duas fontes em observed. O aviso aparece inclusive quando todas as páginas da consulta foram lidas. Repetir a sincronização não muda esse contrato. Não foi feita comparação item a item com o Samsung Health.
+4. Próximo ajuste recomendado: mostrar “Leitura concluída” para a operação bem-sucedida e explicar o período e limites nos detalhes. Preservar estados parcial, erro, negado e desconhecido. Não substituir dados ausentes por zero nem afirmar histórico completo sem evidência.
+
+Passaram 63 testes focais em health-unified-sync, health-weekly-connection, health-weekly-training e health-enrichment. Este lote é documental e não substitui o APK instalado.
