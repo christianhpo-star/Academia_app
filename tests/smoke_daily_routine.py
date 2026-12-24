@@ -44,8 +44,10 @@ with sync_playwright() as p:
  assert page.locator('[data-action="routine-manage"]').count()==1
  page.locator('[data-action="routine-manage"]').click()
  assert page.locator('#daily-routine-form').count()==1
+ page.locator('#daily-routine-form summary').nth(0).click()
  page.locator('#routine-medication-label').fill('Medicamento simulado')
  page.locator('#routine-medication-time').fill('08:00')
+ page.locator('#daily-routine-form summary').nth(1).click()
  page.locator('#routine-supplement-label').fill('Suplemento simulado')
  page.locator('#routine-supplement-time').fill('09:30')
  page.locator('#daily-routine-form button[type="submit"]').click()
@@ -85,8 +87,7 @@ with sync_playwright() as p:
  assert page.locator('.daily-routine [data-slot="supplement"]').count()==0
  # Disable and re-enable in Settings: both operations are reversible.
  page.locator('.top-settings').click()
- if not page.locator('[data-settings-fold="routine"]').evaluate('e=>e.open'):
-     page.locator('[data-settings-fold="routine"] > summary').click()
+ page.locator('[data-pref="routine"]:visible').click()
  assert page.locator('[data-action="routine-enable"]').inner_text()=='Desativar cartão de rotina'
  page.locator('[data-action="routine-enable"]').click()
  assert state()['dailyRoutine']['enabled'] is False
@@ -94,12 +95,13 @@ with sync_playwright() as p:
  page.locator('#nav [data-tab="home"]').click()
  assert page.locator('.daily-routine').count()==0
  page.locator('.top-settings').click()
- if not page.locator('[data-settings-fold="routine"]').evaluate('e=>e.open'):
-     page.locator('[data-settings-fold="routine"] > summary').click()
+ page.locator('[data-pref="routine"]:visible').click()
  page.locator('[data-action="routine-enable"]').click()
  assert state()['dailyRoutine']['enabled'] is True
  assert len(state()['dailyRoutine']['records'])==1
+ page.locator('.pref-back:visible').click()
  # Routine is included in on-device backup, no network requests.
+ page.locator('[data-pref="data"]:visible').click()
  with page.expect_download() as download:
   page.locator('[data-action="export-json"]').click()
  backup=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))

@@ -103,6 +103,35 @@
   // An optional rest clock is purely UI state. An absolute deadline avoids drift
   // when Android throttles background JavaScript. No storage or training effects.
   const restDurations=Object.freeze([60,90,120,180]);
+  // Summary only. Never infer performed sets from a timer.
+  function elapsedRest(timer,now=Date.now()){
+    if(!timer||!restDurations.includes(timer.seconds)||!Number.isFinite(timer.endAt))return 0;
+    const elapsed=timer.seconds-restRemaining(timer,now);
+    return elapsed>=5?elapsed:0;
+  }
+  function blockSummary(rows,sessions,planId){
+    const sets=rows.reduce((sum,r)=>sum+r.count,0);
+    const planned=new Map(rows.map(x=>[x.id,x.count]));
+    const comparable=sessions.filter(s=>s.planId===planId&&s.entries?.length===rows.length&&
+      s.entries.every(e=>planned.has(e.id)&&planned.get(e.id)===(e.sideSeries||e.sets)?.length))
+      .sort((a,b)=>String(b.timestamp).localeCompare(String(a.timestamp))).slice(0,5);
+    let restCount=0,restTotal=0;
+    const seconds=[];
+    for(const s of comparable){
+      const t=s.blockTiming;
+      if(!t)continue;
+      if(Number.isInteger(t.restCount)&&t.restCount>0&&Number.isFinite(t.restTotal)&&
+         t.restTotal>=5*t.restCount&&t.restTotal<=180*t.restCount){
+        restCount+=t.restCount;restTotal+=t.restTotal;
+      }
+      if(!s.cardio?.length&&Number.isFinite(t.elapsed)&&t.elapsed>=Math.max(60,sets*10)&&t.elapsed<=14400)
+        seconds.push(t.elapsed);
+    }
+    const rest=restCount?Math.round(restTotal/restCount):90;
+    const active=rows.reduce((sum,r)=>sum+r.count*(r.seconds||45),0);
+    const duration=seconds.length?seconds.reduce((a,b)=>a+b,0)/seconds.length:active+Math.max(0,sets-1)*rest;
+    return {sets,rest,restCount,samples:seconds.length,minutes:sets?Math.max(1,Math.round(duration/60)):0};
+  }
   function startRest(seconds, now=Date.now()) {
     if(!restDurations.includes(seconds)||!Number.isFinite(now))return null;
     return {seconds,endAt:now+seconds*1000};
@@ -111,6 +140,6 @@
     if(!timer||!Number.isFinite(timer.endAt)||!Number.isFinite(now))return 0;
     return Math.max(0,Math.ceil((timer.endAt-now)/1000));
   }
-  root.ForjaFocus={performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
+  root.ForjaFocus={elapsedRest,blockSummary,performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
   if(typeof module!=='undefined' && module.exports)module.exports=root.ForjaFocus;
 })(typeof globalThis !== 'undefined'?globalThis:this);

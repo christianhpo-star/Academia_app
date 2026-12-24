@@ -49,6 +49,8 @@ with sync_playwright() as p:
         assert page.evaluate('fixture.reads()===0')
         check_layout(page)
         page.get_by_role('button',name='Sincronizar sessões',exact=True).click()
+        page.locator('[data-cp4-action="hc3-review"]').click()
+        page.locator('details:has([data-cp4-action="hc3-link"]) > summary').last.click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
         assert page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).is_visible()
         assert page.evaluate('fixture.reads()===1')
@@ -64,7 +66,9 @@ with sync_playwright() as p:
             dest=Path(output);dest.mkdir(parents=True,exist_ok=True)
             page.screenshot(path=str(dest/f'h1-week-{width}.png'))
         page.evaluate("fixture.view('home')")
-        page.get_by_role('button',name='Revisar agora').click()
+        assert page.locator('.hc-review-count').count()==0
+        page.evaluate("fixture.view('settings')")
+        page.locator('details:has([data-cp4-action="hc3-link"]) > summary').last.click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
         check_layout(page)
         if output: page.screenshot(path=str(dest/f'h1-home-{width}.png'))
@@ -76,6 +80,7 @@ with sync_playwright() as p:
         page.locator('summary',has_text='Revisões salvas').click()
         page.get_by_role('button',name='Desvincular').click()
         page.wait_for_function('fixture.archive().review.links.length===0')
+        page.locator('details:has([data-cp4-action="hc3-link"]) > summary').last.click()
         page.get_by_role('button',name='Treino A',exact=False).wait_for()
         tools = page.locator('details:has(> summary:has-text("Permissões, backup e recuperação"))')
         if tools.count() and not tools.evaluate('el=>el.open'):

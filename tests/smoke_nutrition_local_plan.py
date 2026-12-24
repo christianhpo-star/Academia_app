@@ -47,6 +47,7 @@ def backup_file(value):
 
 def export_backup(page, action='export-json'):
     page.locator('.top-settings').click()
+    page.locator('[data-pref="data"]:visible' if action=='export-json' else '[data-pref="export"]:visible').click()
     with page.expect_download() as download:
         page.locator('[data-action="' + action + '"]').click()
     return json.loads(download.value.path().read_text(encoding='utf-8'))
@@ -125,8 +126,7 @@ def backup_roundtrip(context, stored, errors, raw):
     target=open_app(context,{},errors,legacy=False)
     assert KEY not in snapshot(target)
     target.locator('.top-settings').click()
-    if not target.locator('[data-settings-fold="goal"]').evaluate('e=>e.open'):
-        target.locator('[data-settings-fold="goal"] > summary').click()
+    target.locator('[data-pref="goal"]:visible').click()
     for selector in ('#initial-weight','#target-weight','#goal-date'):
         assert target.locator(selector).input_value()==''
     assert 'Não informado' in target.locator('#goal-form').inner_text()

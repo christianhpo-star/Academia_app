@@ -232,8 +232,10 @@ with sync_playwright() as playwright:
     assert page.locator('[data-action="export-json"]').count() == 0
     page.locator('[data-action="history-data"]').click()
     assert page.locator('[data-action="export-json"]').is_visible()
-    assert page.locator('[data-action="export-csv"]').is_visible()
     assert page.locator('[data-action="import-json"]').is_visible()
+    page.locator('.pref-back:visible').click()
+    page.locator('[data-pref="export"]:visible').click()
+    assert page.locator('[data-action="export-csv"]').is_visible()
     assert_readonly(page, before)
 
     # All sections, including the three evolution tabs, fit narrow phone widths.

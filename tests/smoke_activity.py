@@ -92,6 +92,7 @@ with sync_playwright() as p:
     assert state()['bioimpedance'][0]['values']['bodyFatPercent']==21.5
 
     page.locator('.top-settings').click()
+    page.locator('[data-pref="export"]:visible').click()
     with page.expect_download() as downloaded:
         page.locator('[data-action="export-ai"]').click()
     path=downloaded.value.path()

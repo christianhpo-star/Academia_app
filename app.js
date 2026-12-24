@@ -168,6 +168,7 @@
       value.sessions.every(s => typeof s.timestamp === 'string' && typeof s.planId === 'string' && Array.isArray(s.entries)) &&
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
       value.exercises.every(validExercise) &&
+      (!Object.hasOwn(value,'customTemplates')||window.ForjaTemplates?.valid(value.customTemplates,value.exercises)) &&
       (!Object.hasOwn(value,'weeklyAdjustments')||window.ForjaWeeklyPlanner?.validChanges(value.weeklyAdjustments)) &&
       (!Object.hasOwn(value,'weeklyAvailability')||window.ForjaWeeklyPlanner?.validAvailability(value.weeklyAvailability)) &&
       (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
@@ -828,21 +829,60 @@
   }
   let shareRenderVersion=0;
   // Disclosure state is transient UI state, not a new storage contract.
-  const settingsOpened=new Map();
-  function settingsFold(id,title,content,initial=false,icon='',tone=''){
-    const open=settingsOpened.has(id)?settingsOpened.get(id):initial;
-    const label=icon?`<span class="settings-fold-label">${fiBadge(icon,tone)}<span>${title}</span></span>`:title;
-    return `<details class="settings-fold card" data-settings-fold="${id}" ${open?'open':''}><summary>${label}</summary><div class="settings-fold-body">${content}</div></details>`;
+  let settingsPage='',settingsScroll=0;
+  function settingsPanel(id,title,content){
+    return `<section class="pref-panel" data-settings-fold="${id}" ${settingsPage===id?'':'hidden'}>
+      <button class="pref-back" data-action="pref-back"><span aria-hidden="true">‹</span> Ajustes</button>
+      <h1 tabindex="-1">${title}</h1>${content}</section>`;
+  }
+  function showSettingsPage(id,push=false){
+    if(ui.tab!=='settings')return;
+    const menu=document.querySelector('.pref-menu');
+    if(!menu)return;
+    if(id&&![...document.querySelectorAll('.pref-panel')].some(el=>el.dataset.settingsFold===id))return;
+    const previous=settingsPage;
+    if(id&&!previous)settingsScroll=window.scrollY;
+    settingsPage=id;
+    menu.hidden=!!id;
+    document.querySelectorAll('.pref-panel').forEach(el=>el.hidden=el.dataset.settingsFold!==id);
+    if(push&&id){
+      if(window.history.state?.forjaPref)window.history.replaceState({forjaPref:id},'');
+      else window.history.pushState({forjaPref:id},'');
+    }
+    window.scrollTo({top:id?0:settingsScroll,behavior:'instant'});
+    const target=id?document.querySelector('.pref-panel:not([hidden]) h1'):menu.querySelector('[data-pref="'+previous+'"]');
+    target?.focus({preventScroll:true});
   }
   function openSettingsSection(selector){
-    const node=document.querySelector(selector);
-    const fold=node?.closest('details[data-settings-fold]');if(fold)fold.open=true;
-    node?.scrollIntoView({block:'start'});
+    const panel=document.querySelector(selector)?.closest('[data-settings-fold]');
+    if(panel)showSettingsPage(panel.dataset.settingsFold,true);
+  }
+  window.addEventListener('popstate',e=>{
+    if(ui.tab==='settings')showSettingsPage(e.state?.forjaPref||'');
+  });
+  function settingsMenu(){
+    const health=window.ForjaHealthSessionUI?.get();
+    const row=(id,title,icon,tone='',hint='')=>`<button data-action="pref-open" data-pref="${id}">${fiBadge(icon,tone)}<span>${title}${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">›</b></button>`;
+    const toggle=(label,icon,on,attr)=>`<button ${attr} role="switch" aria-checked="${on}">${fiBadge(icon,'amber')}<span>${label}</span><i aria-hidden="true"></i></button>`;
+    const group=(title,items)=>`<section><h2>${title}</h2><div class="pref-list">${items}</div></section>`;
+    return `<div class="pref-menu" ${settingsPage?'hidden':''}><h1>Ajustes</h1>`+
+      group('Pessoal',row('goal','Perfil e objetivos','target','',state.settings.targetWeight?fmt(state.settings.targetWeight)+' kg':'')+
+        toggle('Lembretes','bell',state.reminderPrefs?.enabled!==false,'data-action="reminder-toggle"')+
+        (window.ForjaNotificationsBridge?row('reminders','Notificações no aparelho','bell','amber'):'')+
+        row('routine','Rotina diária','clock','blue'))+
+      group('Saúde',row('health','Health Connect','heartPulse','green',health?.syncSummary?.()||'')+
+        (health?.isAutoSyncEnabled?toggle('Sincronização automática','activity',health.isAutoSyncEnabled(),'data-cp4-action="hc3-autosync-toggle"'):''))+
+      group('Dados e privacidade',row('data','Backup e restauração','database','blue')+row('export','Exportar dados','download','blue')+
+        row('privacy','Privacidade e segurança','shield','green'))+
+      group('Aplicativo',row('science','Base científica','info','blue')+row('about','Sobre o FORJA','info'))+'</div>';
   }
   function render() {
     const main = document.getElementById('screen');
     const previousWorkoutScroll=main.querySelector('.t1-session-scroll')?.scrollTop||0;
-    main.querySelectorAll('details[data-settings-fold]').forEach(node=>settingsOpened.set(node.dataset.settingsFold,node.open));
+    if(ui.tab!=='settings')settingsPage='';
+    const healthOpen=ui.tab==='settings'&&settingsPage==='health'?[...main.querySelectorAll('.hc-hub-card details[open] > summary')].map(el=>el.textContent):[];
+    const selectedReads=ui.tab==='settings'?[...main.querySelectorAll('[data-health-read]:checked')].map(el=>el.dataset.healthRead):[];
+    const drafts=ui.tab==='settings'?[...main.querySelectorAll('form[data-pref-dirty]')]:[];
     if (loadFailure) {
       main.innerHTML = '<section class="card" role="alert" aria-label="Proteção de histórico">'+
         '<h1>Seus dados precisam ser recuperados.</h1>'+
@@ -858,6 +898,13 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    if(selectedReads.length)for(const el of main.querySelectorAll('[data-health-read]')){
+      if(selectedReads.includes(el.dataset.healthRead))el.checked=true;
+    }
+    if(healthOpen.length)for(const node of main.querySelectorAll('.hc-hub-card details > summary')){
+      if(healthOpen.includes(node.textContent))node.parentElement.open=true;
+    }
+    for(const form of drafts)main.querySelector('#'+form.id)?.replaceWith(form);
     // Keep the planned workout's action bar outside its scroll region. Native
     // dialogs, delegated actions and draft fields retain their existing owner.
     const controls=main.querySelector(':scope > .t1-training-controls');
@@ -1019,17 +1066,17 @@
     const archive=ROUTINE.normalize(state.dailyRoutine);
     const fields=archive.slots.map(slot=>{
       const title=ROUTINE.meta[slot.id].title;
-      return '<fieldset class="routine-config-item"><legend>'+title+'</legend>'+
+      return '<details class="hc-subfold mt-12"><summary>'+ (slot.label?esc(slot.label):'Adicionar · '+title)+'</summary><fieldset class="routine-config-item"><legend>'+title+'</legend>'+
         '<label for="routine-'+slot.id+'-label">Nome</label>'+
         '<input id="routine-'+slot.id+'-label" name="'+slot.id+'Label" maxlength="80" placeholder="'+
           (slot.id==='medication'?'Nome do medicamento prescrito':'Nome do suplemento')+'" value="'+esc(slot.label)+'">'+
         '<label for="routine-'+slot.id+'-time">Horário de referência (opcional)</label>'+
         '<input id="routine-'+slot.id+'-time" type="time" name="'+slot.id+'Time" value="'+esc(slot.time)+'">'+
-        '<label class="routine-check"><input type="checkbox" name="'+slot.id+'Active" '+(slot.active?'checked':'')+'> Incluir na rotina</label></fieldset>';
+        '<label class="routine-check"><input type="checkbox" name="'+slot.id+'Active" '+(slot.active?'checked':'')+'> Incluir na rotina</label></fieldset></details>';
     }).join('');
     const present=archive.enabled;
     const todayRows=ROUTINE.status(archive,today()).items.map(item=>'<div class="routine-log"><span>'+esc(item.label)+' · '+esc(item.time||'Sem horário')+'</span><button type="button" class="secondary" data-action="routine-confirm" data-slot="'+item.id+'">'+(item.confirmed?'Desfazer':'Registrei')+'</button></div>').join('');
-    return '<section class="card routine-settings" id="routine-settings"><h2 class="section-title">Rotina diária opcional</h2>'+
+    return '<section class="card routine-settings" id="routine-settings">'+
       '<p class="small muted">Para medicamento, use apenas o nome e o horário prescritos. Não é necessário informar dose. A confirmação é manual e os dados ficam neste dispositivo.</p>'+
       (todayRows?'<h3>Hoje</h3>'+todayRows:'')+
       '<form id="daily-routine-form">'+fields+'<button class="primary full mt-12" type="submit">Salvar configuração</button></form>'+
@@ -1048,7 +1095,7 @@
     if(result.error)return notify(result.error);
     const previous=state.dailyRoutine;state.dailyRoutine=result.archive;
     if(!save()){state.dailyRoutine=previous;return;}
-    render();notify('Configuração salva neste aparelho.');
+    delete form.dataset.prefDirty;render();notify('Configuração salva neste aparelho.');
   }
   function handleDailyRoutineAction(btn){
     const action=btn.dataset.action;
@@ -1114,9 +1161,9 @@
     const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
     const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
     const stepsText=current?fmt(current.steps)+' passos':'— passos';
-    const kcalText=energy?.fullDay?'≈ '+fmt(energy.totalKcal)+' kcal':'— kcal';
+    const kcalText=energy?.fullDay?'≈ '+fmt(energy.totalKcal)+' kcal':energy?fmt(energy.totalKcal)+' kcal ativas':'— kcal';
     const rightEl=energy
-      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" aria-label="Gasto total de hoje: ${esc(kcalText)}. Ver detalhes">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
+      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" data-hc3-private aria-label="${energy.fullDay?'Gasto total':'Calorias ativas'} de hoje: ${esc(kcalText)}. Ver detalhes">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
       : window.ForjaHealthSessionUI?.get()?
         `<button type="button" class="home-strip-item is-muted" data-action="top-settings-health" aria-label="Total diário indisponível. Abrir conexões de saúde">${fi('flame','fi-sm')}<strong>— kcal</strong></button>`
       : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
@@ -1938,17 +1985,44 @@
     notify('Disponibilidade salva',true);
   }
 
+  function plannedMetrics(id){
+    const effect=weeklyEffect(id,today());
+    const rows=currentExercises(id).map(ex=>{
+      const sets=workoutSets(ex,effect);
+      return {id:ex.id,name:ex.name,count:sets.length,warmups:sets.filter(s=>s.warmup).length,
+        seconds:SETS.isTimed(ex)?Math.round((Number(ex.low)+Number(ex.high))/2):45};
+    });
+    return {rows,...FOCUS.blockSummary(rows,state.sessions,id)};
+  }
+  function showPlanMetrics(){
+    const m=plannedMetrics(ui.plan);
+    const dialog=document.createElement('dialog');
+    dialog.className='model-dialog block-detail';
+    dialog.setAttribute('aria-labelledby','block-detail-title');
+    const timing=m.samples?'Média de '+m.samples+' treino(s) semelhantes, do início até salvar, incluindo pausas.':
+      'Estimativa com 45 s por série ou o tempo médio da faixa planejada nas séries por tempo. Inclui uma pausa entre séries, sem pausa final.';
+    const rest=m.restCount?'Média de '+m.restCount+' pausas cronometradas.':'Referência do cronômetro até haver pausas registradas.';
+    dialog.innerHTML='<header><strong id="block-detail-title">Bloco '+esc(ui.plan)+' · '+m.sets+' séries</strong><button aria-label="Fechar">×</button></header>'+
+      '<h3>'+m.minutes+' min · '+(m.samples?'Tempo médio':'Tempo estimado')+'</h3><p class="small muted">'+timing+'</p>'+
+      '<h3>'+m.rest+' s · Descanso</h3><p class="small muted">'+rest+' Consideramos até cinco treinos com os mesmos exercícios e número de séries.</p>'+
+      '<h3>'+m.rows.length+' exercícios</h3>'+m.rows.map(r=>'<div class="model-pair"><div>'+esc(r.name)+'<b>'+r.count+' séries</b></div>'+
+        (r.warmups?'<small>Inclui '+r.warmups+' de aquecimento</small>':'')+'</div>').join('');
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);dialog.showModal();
+  }
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
     const hasLib=Object.hasOwn(state,'planLibrary');
     const resolved=resolveEffectivePlan(today());
     const effective=currentExercises(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
-    const activeCount=effective.length;
+    const activeCount=effective.length,metrics=plannedMetrics(ui.plan);
     const blockAbsent=hasLib&&(resolved?.source==='base'||resolved?.source==='temporary')&&!(resolved.blocks||[]).some(b=>b.id===ui.plan);
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
     return `${resumeBanner()}
+      ${window.ForjaTemplates?'<button type="button" class="model-link model-open" data-action="model-open">'+fi('layers','fi-sm')+' Minhas fichas <span>Escolher ou criar ›</span></button>':''}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
         <details class="workout-queue-compact"><summary><span class="workout-plan-status fi-label">${fi('calendar','fi-sm')}<span><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
           ${renderQueue(next)}</details>
@@ -1959,9 +2033,17 @@
           <span class="plan-choice-code">BLOCO ${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
       }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
-        <div class="workout-main-heading"><div><span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span><h1>${esc(p.title)}</h1></div>
-        <span class="plan-exercises-count">${activeCount} ativos</span></div>
-        ${effective.some(ex=>ex.complement==='abdomen')?`<p class="small muted">Abdômen: ${effective.filter(ex=>ex.complement==='abdomen').map(ex=>esc(ex.name)+' · '+ex.sets+' séries').join('; ')}.</p>`:''}
+        <div class="block-intro">
+          <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
+          <h1>${esc(p.title)}</h1>
+          ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">
+            <span class="block-minutes">${fi('clock','fi-sm')}${metrics.samples?'':'≈'}${metrics.minutes} min</span>
+            <span>${fi('dumbbell','fi-sm')}${activeCount} ex.</span>
+            <span>${fi('layers','fi-sm')}${metrics.sets} séries</span>
+            <span><svg class="fi fi-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg>${metrics.restCount?'':'≈'}${metrics.rest} s</span>
+            ${fi('info','fi-sm')}
+          </button>`:''}
+        </div>
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
         <button class="primary full btn-with-icon" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>${fi('dumbbell')}<span>Iniciar treino ${p.id}</span></button>
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
@@ -1994,7 +2076,7 @@
           const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
           const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
           const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Fichas</span></span><small>'+statusLabel+'</small></summary>'+
+          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Ficha temporária</span></span><small>'+statusLabel+'</small></summary>'+
             '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
             '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
             (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+
@@ -2037,6 +2119,7 @@
   }
   function renderFreeWorkout(){
     const d=ui.draft,stats=FREE.count(d),editing=FREE.isHistoryEdit(d);
+    const model=!editing&&window.ForjaTemplates?.selected(d,state.customTemplates);
     const muay=state.muay.sessions.find(s=>s.id===d.afterMuayId&&s.day===d.day);
     const entries=Object.values(d.entries);
     const last=entries.length?entries.at(-1).id:null;
@@ -2044,10 +2127,12 @@
       const ex=editExerciseFor(en.id);
       if(!ex)return '<p class="callout warn">Exercício ausente do catálogo. O registro original continua protegido.</p>';
       const completed=SETS.workSets(en).length;
+      const target=model&&window.ForjaTemplates.hint(model,ex.id);
       return '<section class="card free-exercise-card" data-free-exercise="'+esc(ex.id)+'">'+
         '<div class="row-between free-exercise-head"><div><span class="section-eyebrow">EXERCÍCIO '+(i+1)+'</span>'+
         '<h3>'+esc(ex.name)+'</h3>'+(SETS.flexible.has(ex.id)?'':'<small>'+completed+(completed===1?' série':' séries')+'</small>')+'</div>'+
         '<button type="button" class="button-inline" data-action="free-remove" data-ex="'+esc(ex.id)+'" aria-label="Retirar '+esc(ex.name)+'">Retirar</button></div>'+
+        (target?'<p class="small model-target">'+esc(target)+'</p>':'')+
         (SETS.flexible.has(ex.id)?'':'<p class="small muted">'+(SETS.isTimed(ex)?
           'Tempo em segundos · 0 kg sem carga extra.':
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
@@ -2078,7 +2163,7 @@
     }).join('');
     return '<div class="free-workout'+(editing?' history-edit-workout':'')+'" aria-label="'+(editing?'Editar treino registrado':'Registro de treino livre')+'">'+
       (editing?headline('Histórico','Editar treino','Corrija somente este registro. A ficha de exercícios não será alterada.'):
-        headline('Registro rápido','Treino livre','Inclua os exercícios e o cardio que fez. Nenhum bloco A/B/C/D será concluído.'))+
+        model?headline('Minhas fichas · Treino livre',model.id+' · '+model.name,model.note||'As duplas estão identificadas nos exercícios.'):headline('Registro rápido','Treino livre','Inclua os exercícios e o cardio que fez. Nenhum bloco A/B/C/D será concluído.'))+
       '<div class="callout workout-status-callout '+(ui.draftSaveOk?'good':'warn')+'"><strong>'+
       (editing?(ui.recovered?'Edição recuperada.':'Registro original protegido até salvar.'):(ui.recovered?'Treino livre recuperado.':'Rascunho salvo neste aparelho.'))+'</strong>'+
       '<span class="draft-status" id="draft-status" role="status">'+esc(draftStatusText())+'</span></div>'+
@@ -2090,7 +2175,7 @@
       (muay?'<p class="free-workout-linked">Após Muay Thai em '+dateBR(muay.day)+'. Os treinos ficam separados no histórico.</p>':'')+
       '</section>'+
       renderCardio()+
-      (editing?'<details class="card free-catalog history-edit-catalog"><summary>Adicionar exercícios ao registro</summary>':'<section class="card free-catalog"><h2 class="section-title">Adicionar exercícios</h2>')+
+      (editing||model?'<details class="card free-catalog history-edit-catalog"><summary>Adicionar exercícios ao registro</summary>':'<section class="card free-catalog"><h2 class="section-title">Adicionar exercícios</h2>')+
       '<div class="field"><label class="catalog-sr" for="free-search">Buscar no catálogo</label>'+
       '<input id="free-search" data-free-search type="search" autocomplete="off" placeholder="Buscar exercício" value="'+esc(ui.freeSearch)+'"></div>'+
       '<div id="free-exercise-results" class="free-exercise-results" aria-label="Exercícios disponíveis">'+renderFreeOptions()+'</div>'+
@@ -2103,7 +2188,7 @@
       '<select id="free-custom-mode"><option value="bodyweight">Peso do corpo (0 kg extra)</option>'+
       '<option value="weight">Com carga (kg)</option></select></div>'+
       '<button type="button" class="secondary full mt-12" data-action="free-custom-add">+ Adicionar exercício avulso</button>'+
-      '<p class="tiny muted">Exercícios personalizados não recebem classificação muscular automática. '+(editing?'O exercício novo só será salvo no catálogo pessoal ao confirmar a edição.':'A opção fica salva no catálogo pessoal, sem ativar fichas.')+'</p></details>'+(editing?'</details>':'</section>')+
+      '<p class="tiny muted">Exercícios personalizados não recebem classificação muscular automática. '+(editing?'O exercício novo só será salvo no catálogo pessoal ao confirmar a edição.':'A opção fica salva no catálogo pessoal, sem ativar fichas.')+ '</p></details>'+(editing||model?'</details>':'</section>')+
       '<section aria-label="Exercícios deste treino"><div class="row-between free-exercises-title"><h2 class="section-title">O que você fez</h2>'+
       '<span id="free-count" class="pill">'+stats.performed+' exercícios · '+stats.sets+' séries</span></div>'+
       (entries.length?setsBody:'<div class="card free-empty">Nenhum exercício adicionado. Escolha um abdominal ou pesquise qualquer exercício.</div>')+
@@ -2273,6 +2358,31 @@
     if(!save()){state.sessions=previous;return notify('Não foi possível excluir. O registro original permanece intacto.');}
     render();notify('Treino excluído. Histórico e evolução atualizados.');
   }
+  function startModel(plan,block){
+    if(ui.draft||state.muay.draft||localStorage.getItem(DRAFT_KEY)!==null)
+      return notify('Guarde o treino em andamento antes de iniciar outro.');
+    const prepared=window.ForjaTemplates.prepare(block,state.exercises,today());
+    if(prepared.error)return notify(prepared.error);
+    const {draft,additions}=prepared;
+    if(!additions.every(validExercise))return notify('Confira o catálogo antes de iniciar.');
+    draft.templateId=plan.id;draft.templateBlock=block.id;
+    draft.notes=window.ForjaTemplates.title(plan,block);
+    const prior=state.exercises;
+    if(additions.length){
+      state.exercises=prior.concat(additions);
+      if(!save()){state.exercises=prior;return;}
+    }
+    ui.draft=draft;
+    if(!persistDraft()){
+      ui.draft=null;
+      if(additions.length){state.exercises=prior;save();}
+      updateDraftIndicator();
+      return notify('Não foi possível salvar o treino. Confira o armazenamento.');
+    }
+    muayMode=false;ui.tab='plans';ui.editor=null;ui.freeSearch='';ui.freeAll=false;
+    ui.focusedMode=false;ui.focusedExercise=null;ui.cardioOpen=false;ui.recovered=false;
+    render();window.scrollTo(0,0);
+  }
   function startFreeWorkout(origin=''){
     if(ui.draft){
       if(FREE.isHistoryEdit(ui.draft))return notify('Conclua ou cancele a edição em andamento antes de começar outro treino.');
@@ -2329,25 +2439,27 @@
     resetRestTimer();
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
-    ui.draft={planId:id,energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
+    ui.draft={planId:id,startedAt:Date.now(),energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     const effect=weeklyEffect(id,today());
     if(effect)ui.draft.adjustedIds=[...new Set([effect.remove&&effect.change.source,effect.add&&effect.change.target].filter(Boolean))];
     planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:workoutSets(ex,effect),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
     render();window.scrollTo(0,0);
   }
-  // Rest is a manual, optional convenience; never changes a set or writes storage.
+  // Timer taps never update exercise records. Only the completed session saves rest totals.
   function stopRestUpdates(){
     if(restInterval!==null){clearInterval(restInterval);restInterval=null;}
   }
   function resetRestTimer(){
-    stopRestUpdates();ui.restTimer=null;ui.restSeconds=90;
+    window.ForjaNotificationsBridge?.cancelRest?.();
+    stopRestUpdates();ui.restTimer=null;ui.restSeconds=90;ui.restLog=[];
   }
   function renderRestTimer(){
     return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
       '<div class="focus-rest-copy"><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div>'+
       '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
+      (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
       '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
   }
   function syncRestTimer(){
@@ -2377,6 +2489,8 @@
     stopRestUpdates();
     const panel=document.getElementById('focus-rest');
     if(!panel)return;
+    const opt=panel.querySelector('#rest-opt-in');
+    if(opt)void window.ForjaNotificationsBridge.status().then(r=>{opt.hidden=r.status!=='denied';});
     const duration=panel.querySelector('#focus-rest-duration');
     duration.onchange=()=>{
       const seconds=Number(duration.value);
@@ -2388,8 +2502,21 @@
   }
   function toggleRestTimer(){
     if(!ui.draft||!ui.focusedMode||!document.getElementById('focus-rest'))return;
-    if(FOCUS.restRemaining(ui.restTimer)>0)ui.restTimer=null;
-    else ui.restTimer=FOCUS.startRest(ui.restSeconds);
+    const stopped=FOCUS.restRemaining(ui.restTimer)>0;
+    const elapsed=FOCUS.elapsedRest(ui.restTimer);
+    if(elapsed)(ui.restLog??=[]).push(elapsed);
+    ui.restTimer=stopped?null:FOCUS.startRest(ui.restSeconds);
+    const bridge=window.ForjaNotificationsBridge;
+    if(stopped)bridge?.cancelRest?.();
+    else if(bridge?.scheduleRest){
+      const timer=ui.restTimer;
+      void bridge.scheduleRest(timer.endAt).then(result=>{
+        if(ui.restTimer!==timer)return;
+        if(result.status==='denied')notify('Ative as notificações para receber o aviso fora do FORJA.');
+        else if(result.status==='blocked')notify('Ative o canal Fim do descanso nos ajustes do Android.');
+        else if(result.status!=='scheduled')notify('Aviso externo indisponível. O cronômetro continua no app.');
+      });
+    }
     mountRestTimer();
   }
   function renderTraining() {
@@ -3454,25 +3581,36 @@
     finally{const input=document.getElementById('import-health-file');if(input)input.value='';}
   }
   function renderSettings() {
-    return `${headline('Preferências','Ajustes','Seus dados ficam neste aparelho.')}
-      ${settingsFold('health','Conexões de saúde',`${window.ForjaHealthSessionUI?.get()?.renderSettings()||''}<details class="hc-subfold"${(state.healthMonthly?.length||state.healthWeightReports?.length)?' open':''}><summary>${fi('upload','fi-sm')}<span>Importar histórico JSON (legado)</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`,false,'heartPulse','green')}
-      ${settingsFold('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
+    const legacy=`<details class="hc-subfold"><summary>${fi('upload','fi-sm')}<span>Importar arquivo do Samsung</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`;
+    const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
+      '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
+    return `${settingsMenu()}
+      ${settingsPanel('health','Health Connect',health)}
+      ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
-      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial de referência (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
+      <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
-      ${settingsFold('reminders','Lembretes opcionais',renderReminderPreferences(),false,'bell','amber')}
-      ${settingsFold('routine','Rotina diária',renderDailyRoutineSettings(),false,'clock','blue')}
-      ${settingsFold('data','Dados e backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
-      <button class="primary full mt-12 btn-with-icon" data-action="export-ai">${fi('download','fi-sm')}<span>Exportar tudo para IA (JSON)</span></button><p class="tiny muted mt-8">Arquivo local para análise em IA confiável. Não serve para restauração.</p><div class="btnrow mt-12"><button class="secondary btn-with-icon" data-action="export-json">${fi('download','fi-sm')}<span>Backup JSON</span></button><button class="secondary" data-action="export-csv">Séries CSV</button><button class="secondary btn-with-icon" data-action="import-json">${fi('upload','fi-sm')}<span>Importar backup</span></button></div>
+      ${settingsPanel('reminders','Lembretes opcionais',renderReminderPreferences())}
+      ${settingsPanel('routine','Rotina diária',renderDailyRoutineSettings())}
+      ${settingsPanel('data','Backup e restauração',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
+      <button class="primary full mt-12 btn-with-icon" data-action="export-json">${fi('download','fi-sm')} Criar backup</button>
+      <button class="secondary full mt-12 btn-with-icon" data-action="import-json">${fi('upload','fi-sm')} Restaurar backup</button>
         <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>`,true,'database','blue')}
-      ${settingsFold('about','Sobre as sugestões e segurança',`${window.ForjaEvidence?.renderLibrary()||''}<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      ${settingsPanel('export','Exportar dados',`<section class="card"><p class="small muted">Arquivos para análise. Para restaurar o histórico, use um backup.</p>
+      <button class="secondary full mt-12" data-action="export-csv">Exportar séries (CSV)</button>
+      <button class="secondary full mt-12" data-action="export-ai">Exportar tudo para IA (JSON)</button><p class="tiny muted mt-8">O arquivo pode conter dados pessoais. Compartilhe apenas com serviços de confiança.</p></section>`)}
+      ${settingsPanel('science','Base científica',(window.ForjaEvidence?.renderLibrary()||'').replace('<details ','<details open '))}
+      ${settingsPanel('about','Sobre o FORJA',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
+      <p class="small muted mt-12">Disponível offline após o primeiro acesso.</p></section>`)}
+      ${settingsPanel('privacy','Privacidade e segurança',`<section class="card"><p>Seus registros ficam neste aparelho.</p><p class="small muted">Antes de apagar os dados, salve uma cópia em um local seguro.</p>
+      <button class="secondary full mt-12" data-action="history-data">Ir para backup</button>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
-      <p class="small muted">FORJA · Disponível offline após o primeiro acesso.</p>`;
+`;
   }
   function collectDraft(event) {
     const el=event.target;
@@ -3615,7 +3753,7 @@
     const old=copy(state.settings);
     Object.assign(state.settings,{startWeight:start,targetWeight:goal,goalDate:deadline,goalMode:mode});
     if(!save()){state.settings=old;return notify('Não foi possível salvar. Sua meta anterior permanece.');}
-    render();notify('Objetivo salvo; nenhuma meta alimentar foi alterada automaticamente.');
+    delete form.dataset.prefDirty;render();notify('Objetivo salvo; nenhuma meta alimentar foi alterada automaticamente.');
   }
   function saveExercise(form) {
     const fd=new FormData(form), existing=ui.editor.id?exerciseFor(ui.editor.id):null;
@@ -3826,7 +3964,10 @@
     }
     const now=new Date();
     const linked=free?state.muay.sessions.find(row=>row.id===ui.draft.afterMuayId&&row.day===sessionDay):null;
-    const newSession={id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
+    const rests=[...(ui.restLog||[]),FOCUS.elapsedRest(ui.restTimer)].filter(Boolean);
+    const blockTiming={elapsed:Math.round((now.getTime()-ui.draft.startedAt)/1000),
+      restCount:rests.length,restTotal:rests.reduce((a,b)=>a+b,0)};
+    const newSession={...(!free&&Number.isFinite(ui.draft.startedAt)?{blockTiming}:{}),id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
       timestamp:now.toISOString(),day:sessionDay,entries:result,kneeNextDay:null,
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
       ...(ui.draft.adjustedIds?{adjustedIds:ui.draft.adjustedIds}:{}),
@@ -3979,6 +4120,7 @@
     if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
     return {
       ...incoming,...current,
+      ...(incoming.customTemplates||current.customTemplates?{customTemplates:window.ForjaTemplates.merge(current.customTemplates,incoming.customTemplates)}:{}),
       ...(incoming.weeklyAdjustments||current.weeklyAdjustments?{weeklyAdjustments:{...incoming.weeklyAdjustments,...current.weeklyAdjustments}}:{}),
       ...(incoming.weeklyAvailability||current.weeklyAvailability?{weeklyAvailability:{...incoming.weeklyAvailability,...current.weeklyAvailability}}:{}),
       version:Math.max(current.version||1,incoming.version||1),
@@ -4121,6 +4263,12 @@
   }
   function handleAction(btn,event=null) {
     const action=btn.dataset.action;
+    if(action==='pref-open'){showSettingsPage(btn.dataset.pref,true);return;}
+    if(action==='pref-back'){
+      if(window.history.state?.forjaPref)window.history.back();
+      else showSettingsPage('');
+      return;
+    }
     if (loadFailure) {
       if (action==='recovery-export-raw' && unreadableOriginal) {
         download('forja-recuperacao-bruta-'+today()+'.json',unreadableOriginal,'application/json;charset=utf-8');
@@ -4196,8 +4344,7 @@ if(action==='avail-preset'){
       if(loadFailure)return;
       ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;
       render();
-      const fold=[...document.querySelectorAll('.settings-fold')].find(el=>/Conexões de saúde/i.test(el.querySelector('summary')?.textContent||''));
-      if(fold){fold.open=true;fold.querySelector("summary")?.focus({preventScroll:true});fold.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+      showSettingsPage('health',true);
       return;
     }
     if(action==='muscle-open-catalog'){
@@ -4347,6 +4494,21 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       ui.fullWorkoutExpanded=!ui.fullWorkoutExpanded;ui.fullExerciseOpen={};
       document.querySelectorAll('.full-exercise-fold').forEach(panel=>{panel.open=ui.fullWorkoutExpanded;});
       btn.textContent=ui.fullWorkoutExpanded?'Recolher todos':'Expandir todos';btn.setAttribute('aria-pressed',String(ui.fullWorkoutExpanded));return;
+    }
+    if(action==='rest-permission'){
+      const bridge=window.ForjaNotificationsBridge;
+      void bridge.requestPermission().then(async result=>{
+        if(result.status!=='granted')return notify('Ative as notificações do FORJA nos ajustes do Android.');
+        btn.hidden=true;
+        const timer=ui.restTimer;
+        if(FOCUS.restRemaining(timer)>0){
+          const response=await bridge.scheduleRest(timer.endAt);
+          if(timer!==ui.restTimer)return;
+          if(response.status!=='scheduled')return notify('Verifique o canal Fim do descanso nos ajustes do Android.');
+        }
+        notify('Avisos de descanso ativados.');
+      });
+      return;
     }
     if(action==='rest-toggle'){toggleRestTimer();return;}
     if(action==='focus-toggle'){
@@ -4732,6 +4894,16 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     }
     if(action==='history-edit'){startHistoryEdit(btn.dataset.id);return;}
     if(action==='history-delete'){deleteHistoryRecord(btn.dataset.id);return;}
+    if(action==='plan-metrics'){showPlanMetrics();return;}
+    if(action==='model-open'){
+      window.ForjaTemplates.open(state.exercises,startModel,state.customTemplates,templates=>{
+        const previous=state;
+        state={...state,customTemplates:templates};
+        if(save())return true;
+        state=previous;return false;
+      });
+      return;
+    }
     if(action==='free-start'){startFreeWorkout(btn.dataset.origin||'');return;}
     if(action==='free-expand'&&FREE.isEditor(ui.draft)){ui.freeAll=!ui.freeAll;render();return;}
     if(action==='free-add'&&FREE.isEditor(ui.draft)){
@@ -5057,6 +5229,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
+    if(ui.tab==='settings'&&settingsPage){document.querySelector('.pref-panel:not([hidden]) .pref-back')?.click();return;}
     if (loadFailure) return;
     ui.editor=null;ui.tab='settings';ui.catalogContext='browse';ui.catalogSourceId=null;render();window.scrollTo(0,0);
   });
@@ -5207,6 +5380,8 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('input',event=>{
+    const pref=event.target.closest('#goal-form,#daily-routine-form');
+    if(pref)pref.dataset.prefDirty='1';
     if(event.target.matches('[data-temp-search]')){
       const fold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
       const query=fold(event.target.value);

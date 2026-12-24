@@ -1,6 +1,7 @@
 package br.com.forja.app;
 
 import android.Manifest;
+import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -18,7 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
-/** Opt-in local contextual notifications. No background alarms or external push. */
+/** Opt-in local contextual notifications. Local rest alarms only, no external push. */
 @CapacitorPlugin(
     name = "ForjaNotifications",
     permissions = {
@@ -27,6 +28,108 @@ import com.getcapacitor.annotation.PermissionCallback;
 )
 public class ForjaNotificationsPlugin extends Plugin {
     private static final String CHANNEL_ID = "forja-contextual";
+
+    private static final String REST_CHANNEL = "forja-rest";
+    private static final int REST_ID = 78241;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Runnable callback;
+
+    // All operations, including broadcast delivery, are serialized on the main thread.
+    private static PendingIntent alarmIntent(Context context, long deadline) {
+        Intent intent = new Intent(context, RestReceiver.class).putExtra("deadline", deadline);
+        return PendingIntent.getBroadcast(context, REST_ID, intent,
+            PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void clearRest(Context context) {
+        if (callback != null) MAIN.removeCallbacks(callback);
+        callback = null;
+        context.getSharedPreferences(REST_CHANNEL, 0).edit().remove("deadline").apply();
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pending = PendingIntent.getBroadcast(context, REST_ID,
+            new Intent(context, RestReceiver.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pending != null) {
+            if (alarms != null) alarms.cancel(pending);
+            pending.cancel();
+        }
+        NotificationManagerCompat.from(context).cancel(REST_ID);
+    }
+
+    public static final class RestReceiver extends android.content.BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            deliver(context, intent.getLongExtra("deadline", 0L));
+        }
+    }
+
+    private static void deliver(Context context, long deadline) {
+        if (deadline <= 0 || context.getSharedPreferences(REST_CHANNEL, 0).getLong("deadline", 0L) != deadline) return;
+        clearRest(context);
+        // Avoid notifying a stale interval after prolonged system sleep.
+        if (android.os.SystemClock.elapsedRealtime() - deadline > 60000L) return;
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        if (!manager.areNotificationsEnabled()) return;
+        Intent open = new Intent(context, MainActivity.class)
+            .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent tap = PendingIntent.getActivity(context, REST_ID, open,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        try {
+            manager.notify(REST_ID, new NotificationCompat.Builder(context, REST_CHANNEL)
+                .setSmallIcon(context.getApplicationInfo().icon)
+                .setContentTitle("Descanso concluído")
+                .setContentText("Toque para voltar ao treino.")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true).setTimeoutAfter(60000L).setContentIntent(tap).build());
+        } catch (SecurityException ignored) { /* Permission was revoked during the countdown. */ }
+    }
+
+    private static void result(PluginCall call, String value) {
+        JSObject out = new JSObject();
+        out.put("status", value);
+        call.resolve(out);
+    }
+
+    @PluginMethod public void cancelRest(PluginCall call) {
+        Context app = getContext().getApplicationContext();
+        MAIN.post(() -> { clearRest(app); result(call, "cancelled"); });
+    }
+
+    @PluginMethod public void scheduleRest(PluginCall call) {
+        Context app = getContext().getApplicationContext();
+        final Long endAt = call.getLong("endAt");
+        MAIN.post(() -> {
+            clearRest(app);
+            long delay = endAt == null ? 0L : endAt - System.currentTimeMillis();
+            if (delay <= 0 || delay > 180000L) { result(call, "expired"); return; }
+            if (!isGranted()) { result(call, "denied"); return; }
+            NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(new NotificationChannel(REST_CHANNEL,
+                    "Fim do descanso", NotificationManager.IMPORTANCE_HIGH));
+                if (manager.getNotificationChannel(REST_CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    result(call, "blocked"); return;
+                }
+            }
+            long deadline = android.os.SystemClock.elapsedRealtime() + delay;
+            app.getSharedPreferences(REST_CHANNEL, 0).edit().putLong("deadline", deadline).apply();
+            // Fast path while the phone is awake. AlarmManager also covers a suspended WebView or process.
+            callback = () -> deliver(app, deadline);
+            MAIN.postDelayed(callback, delay);
+            AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+            try {
+                if (alarms == null) { result(call, "limited"); return; }
+                PendingIntent pending = alarmIntent(app, deadline);
+                if (Build.VERSION.SDK_INT >= 31 && !alarms.canScheduleExactAlarms()) {
+                    alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, pending);
+                } else if (Build.VERSION.SDK_INT >= 23) {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, pending);
+                } else {
+                    alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, pending);
+                }
+                result(call, "scheduled");
+            } catch (SecurityException denied) { result(call, "limited"); }
+        });
+    }
 
     private void ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

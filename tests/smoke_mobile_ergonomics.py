@@ -29,12 +29,13 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':w,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (route,w)
     page.set_viewport_size({'width':390,'height':844})
-    assert page.locator('details[data-settings-fold]').count()==6
+    assert page.locator('.pref-menu [data-pref]').count()>=8
     assert not page.locator('#goal-form').is_visible()
-    assert page.locator('[data-action="export-json"]').is_visible()
+    assert not page.locator('[data-action="export-json"]').is_visible()
     page.evaluate('scrollTo(0,0)')
     page.screenshot(path=str(shots/'mobile-ergonomics-settings.png'),full_page=True)
     baseline=snapshot(page)
+    page.locator('[data-pref="routine"]:visible').click()
     routine=page.locator('[data-settings-fold="routine"]')
     routine.locator('summary').first.click()
     page.locator('#routine-medication-label').fill('Registro simulado')
@@ -42,7 +43,8 @@ with sync_playwright() as p:
     routine.locator('summary').first.click()
     assert page.locator('#routine-medication-label').input_value()=='Registro simulado'
     assert snapshot(page)==baseline
-    page.locator('[data-settings-fold="goal"] > summary').click()
+    page.locator('.pref-back:visible').click()
+    page.locator('[data-pref="goal"]:visible').click()
     page.locator('#goal-mode').select_option('muscle_gain')
     page.locator('#goal-form button[type="submit"]').click()
     assert page.locator('#goal-form').is_visible()

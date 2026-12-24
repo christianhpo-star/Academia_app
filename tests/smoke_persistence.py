@@ -89,6 +89,7 @@ with sync_playwright() as p:
     # Portable backup includes active work even with no completed history.
     page.locator('.top-settings').click()
     assert storage_snapshot(page) == snapshot
+    page.locator('[data-pref="data"]:visible').click()
     with page.expect_download() as exported:
         page.locator('[data-action="export-json"]').click()
     backup=json.loads(exported.value.path().read_text(encoding='utf-8'))

@@ -10,13 +10,13 @@
   async function status() {
     const p = plugin();
     if (!p || typeof p.status !== 'function') return { status: 'unavailable' };
-    try { return await p.status(); } catch (_) { return { status: 'unavailable' }; }
+    try { const r=await p.status();granted=r.status==="granted";return r; } catch (_) { return { status: 'unavailable' }; }
   }
 
   async function requestPermission() {
     const p = plugin();
     if (!p || typeof p.requestPermission !== 'function') return { status: 'unavailable' };
-    try { return await p.requestPermission(); } catch (_) { return { status: 'denied' }; }
+    try { const r=await p.requestPermission();granted=r.status==="granted";return r; } catch (_) { return { status: 'denied' }; }
   }
 
   function alreadySent(day, item) {
@@ -53,7 +53,27 @@
     } catch (_) { return { status: 'error' }; }
   }
 
-  const api = { status, requestPermission, syncContextual };
+  let granted=false;
+  let generation=0;
+  async function cancelRest(){
+    generation++;
+    try{return await plugin().cancelRest();}catch(_){return {status:'unavailable'};}
+  }
+  async function scheduleRest(endAt){
+    const token=++generation;
+    try{
+      const p=plugin();
+      if(!p||typeof p.scheduleRest!=='function')return {status:'unavailable'};
+      if(!Number.isFinite(endAt)||endAt<=Date.now())return {status:'expired'};
+      const response=await p.scheduleRest({endAt});
+      if(token!==generation)return {status:'cancelled'};
+      if(response.status==='denied')granted=false;
+      if(response.status==='scheduled')granted=true;
+      return response;
+    }catch(_){return {status:'unavailable'};}
+  }
+
+  const api = { status, requestPermission, syncContextual, scheduleRest, cancelRest, isGranted:()=>granted };
   root.ForjaNotificationsBridge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

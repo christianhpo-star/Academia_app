@@ -12,22 +12,26 @@ function fixture(overrides={}){
   return {ui,calls,click:()=>ui.handleAction({dataset:{cp4Action:'hc3-sync'}}),setDay:v=>day=v};
 }
 test('unifies independent authorized reads, reports partial and preserves review',async()=>{
-  const f=fixture();assert.match(f.ui.renderSettings(),/Atualizar agora/);
+  const f=fixture();assert.match(f.ui.renderSettings(),/Sincronizar agora/);
   f.click();f.click();await settle();
   assert.deepEqual(f.calls,[['steps',{interactive:false,force:true}],['metrics',{interactive:false,force:true}],['sessions',true]]);
   const html=f.ui.renderSettings();
+  assert.match(html,/data-state="failed"><summary aria-label="Peso e medidas/);
   assert.match(html,/Passos<\/span><strong>Sem permissão/);
   assert.match(html,/Peso<\/span><strong>Registro manual preservado/);
   assert.match(html,/Gordura corporal<\/span><strong>Sem permissão/);
   assert.match(html,/Metabolismo basal<\/span><strong>Falha na leitura/);
   assert.match(html,/Sono<\/span><strong>Sem novos dados/);
   assert.match(html,/Sessões de treino<\/span><strong>Leitura incompleta/);
-  assert.match(html,/1 sessão para revisar/);assert.match(html,/anteriormente salvas preservadas/);
+  assert.match(html,/Histórico de vínculos/);assert.match(html,/anteriormente salvas preservadas/);
   f.ui.invalidate();assert.doesNotMatch(f.ui.renderSettings(),/Resultado por fonte|sessões para revisar/);
 });
 test('busy or skipped bridges cannot turn old successful states into fresh success',async()=>{
   const f=fixture({steps:{getStatus:()=> 'ok',refresh:async()=>false},metrics:{getStates:()=>({weight:'ok',bodyFat:'empty',basal:'conflict',sleep:'ok'}),refresh:async()=>false}});
-  f.click();await settle();assert.equal((f.ui.renderSettings().match(/Atualização não confirmada/g)||[]).length,8);
+  f.click();await settle();const html=f.ui.renderSettings();
+  assert.equal((html.match(/data-state="waiting"/g)||[]).length,3);
+  assert.doesNotMatch(html,/data-state="received"/);
+  assert.match(html,/Passos. Atualização não confirmada/);
 });
 test('a thrown steps bridge does not prevent other independent reads',async()=>{
   const f=fixture({steps:{getStatus:()=> 'checking',refresh:async()=>{throw Error('synthetic failure')}}});
@@ -46,7 +50,7 @@ test('absent metric adapter preserves existing sessions-only flow',async()=>{
 });
 test('successful sessions report does not claim complete coverage',async()=>{
   const f=fixture({host:{sync:async()=>({ok:true,received:0}),getPending:async()=>({ok:true,decisions:[],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),invalidate(){}}});
-  f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/0 sessões recebidas. Cobertura integral não confirmada/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
+  f.click();await settle();const html=f.ui.renderSettings();assert.match(html,/Última tentativa/);assert.match(html,/Sessões de treino<\/span><strong>Leitura recebida · cobertura não confirmada/);assert.doesNotMatch(html,/treino zero|sem treino/i);
 });
 test('autoSync runs once, respects cooldown, and supports force refresh',async()=>{
   const f=fixture();

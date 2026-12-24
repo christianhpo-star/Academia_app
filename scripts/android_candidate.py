@@ -121,6 +121,10 @@ def project(out):
               'android.permission.POST_NOTIFICATIONS'):
         root.insert(0,ET.Element('uses-permission',{A+'name':p}))
     require({e.get(A+'name') for e in root.findall('uses-permission')}==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS'},'Permission drift')
+    # Keep the pinned historical build unchanged. Register the private receiver with timer-enabled sources.
+    notifications=blob(WEB,'native/android-notifications/ForjaNotificationsPlugin.java')
+    if b'class RestReceiver extends' in notifications:
+        ET.SubElement(root.find('application'),'receiver',{A+'name':'.ForjaNotificationsPlugin$RestReceiver',A+'exported':'false'})
     ET.ElementTree(root).write(manifest,encoding='utf-8',xml_declaration=True)
     for cls in ['ForjaNativePlugin','HealthPrivacyActivity','ForjaHealthMetricsPlugin']:
         activity.with_name(cls+'.java').write_bytes(blob(NATIVE,NAT+cls+'.java'))
@@ -129,7 +133,7 @@ def project(out):
     activity.with_name('ForjaHealthSessionsPlugin.java').write_bytes(blob(WEB,'native/android-hc4/ForjaHealthSessionsPlugin.java'))
     activity.with_name('Hc5PagePolicy.java').write_bytes(blob(WEB,'native/android-hc5/Hc5PagePolicy.java'))
     activity.with_name('ForjaHealthEnrichmentPlugin.java').write_bytes(blob(WEB,'native/android-hc5/ForjaHealthEnrichmentPlugin.java'))
-    activity.with_name('ForjaNotificationsPlugin.java').write_bytes(blob(WEB,'native/android-notifications/ForjaNotificationsPlugin.java'))
+    activity.with_name('ForjaNotificationsPlugin.java').write_bytes(notifications)
     source=blob(NATIVE,NAT+'MainActivity.java').decode()
     activity.write_bytes(replace(source,'super.onCreate(savedInstanceState);',
         'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaHealthEnrichmentPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        super.onCreate(savedInstanceState);').encode())

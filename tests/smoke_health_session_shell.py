@@ -100,14 +100,14 @@ def run(root, diagnostic=False):
                         page.reload(wait_until='load');page.locator('#screen h1').wait_for()
                     assert page.evaluate('ForjaHealthSessionUI.get()===undefined')
                     assert page.locator('[data-hc3-private]').count()==0
-                    page.locator('.top-settings').click();page.locator('[data-settings-fold="health"] > summary').click()
+                    page.locator('.top-settings').click();page.locator('[data-pref="health"]').click()
                     assert page.locator('[data-cp4-action^="hc3-"]').count()==0
                     assert page.evaluate("localStorage.getItem('forja_hc3_sessions_v1')")=='{synthetic-invalid}'
                 else:
                     assert page.evaluate('!!ForjaHealthSessionUI.get() && fixture.reads()===0')
                     def keys(): return page.evaluate("[localStorage.getItem('forja.academia.v1'),localStorage.getItem('forja.academia.draft.v1')]")
                     before=keys()
-                    page.locator('.top-settings').click();page.locator('[data-settings-fold="health"] > summary').click()
+                    page.locator('.top-settings').click();page.locator('[data-pref="health"]').click()
                     page.locator('[data-cp4-action="hc3-sync"]').click()
                     page.get_by_text('1 sessão recebida. Cobertura integral não confirmada.',exact=True).wait_for()
                     assert page.evaluate('fixture.reads()===1')
@@ -121,8 +121,7 @@ def run(root, diagnostic=False):
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     if captures: card.screenshot(path=str(Path(captures)/f'weekly-{width}.png'))
                     page.locator('.top-settings').click()
-                    fold=page.locator('[data-settings-fold="health"]')
-                    if not fold.evaluate('el=>el.open'): fold.locator(':scope > summary').click()
+                    page.locator('[data-pref="health"]:visible').click()
                     page.evaluate("localStorage.setItem('forja_hc3_recovery_v1','pending-v1')")
                     page.locator('[data-cp4-action="hc3-sync"]').click()
                     page.get_by_text('Sessões protegidas após uma falha.',exact=False).first.wait_for()

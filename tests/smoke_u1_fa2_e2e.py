@@ -175,10 +175,13 @@ def run():
 
             # Save backup before closing page1 (for U09/U14)
             page.click('.top-settings')
+            page.locator('[data-pref="data"]:visible').click()
             with page.expect_download() as dl_json:
                 page.click('[data-action="export-json"]')
             json_path = EVID / 'forja-u1-backup.json'
             dl_json.value.save_as(str(json_path))
+            page.locator('.pref-back:visible').click()
+            page.locator('[data-pref="export"]:visible').click()
             with page.expect_download() as dl_csv:
                 page.click('[data-action="export-csv"]')
             csv_path = EVID / 'forja-u1-series.csv'

@@ -161,9 +161,18 @@
         const nearest=candidates.length&&delta(candidates[0])<=30*60000&&
           (candidates.length===1||delta(candidates[1])-delta(candidates[0])>=5*60000);
         if(nearest)candidates[0].nearMinutes=Math.round(delta(candidates[0])/60000);
+        // Attached cardio may precede the save of the entire workout.
+        const cardioMatches=c=>{
+          if(!c.id.startsWith('cardio:')||a.kind!=='cardio')return false;
+          const row=state.sessions.find(x=>String(x.id)===c.id.slice(7));
+          if(row?.cardio?.length!==1)return false;
+          const mins=Number(row.cardio[0].minutes),delay=Date.parse(row.timestamp)-a.end;
+          return mins>=5&&delay>=0&&delay<=90*60000&&
+            Math.abs((a.end-a.start)/60000-mins)<=Math.min(3,mins*0.2);
+        };
         // Only a unique, typed close-out within the current session archive can be linked by the sync policy.
         const autoEligible=!!(candidates.length===1&&!d.linkedLocalId&&
-          candidates[0].day>=window.fromDay&&candidates[0].day<=anchorDay&&delta(candidates[0])<=15*60000&&
+          candidates[0].day>=window.fromDay&&candidates[0].day<=anchorDay&&(delta(candidates[0])<=15*60000||cardioMatches(candidates[0]))&&
           (a.kind===candidates[0].kind||a.kind==='other'&&a.sourceType==='58'&&candidates[0].kind==='strength')&&
           ![...items.values()].some(b=>b.status==='live'&&key(b)!==d.key&&!ignored.has(key(b))&&a.start<b.end&&b.start<a.end));
         // Expose only the display fields needed to identify this observation, under

@@ -22,7 +22,7 @@ health-session-runtime.js health-weekly-training.js health-weekly-connection.js 
 health-session-ui.js health-enrichment.js health-enrichment-ui.js consultive-planner.js consultive-onboarding.js consultive-coverage.js
 consultive-history.js consultive-prescription.js consultive-ui.js unilateral-bootstrap.js
 unilateral-storage.js unilateral-editor.js unilateral-workout-ui.js unilateral-workout.css
-weekly-planner.js plan-store.js unilateral-sets.js unilateral-entry.js
+weekly-planner.js plan-store.js plan-templates.js unilateral-sets.js unilateral-entry.js
 icons/icon-192.png icons/icon-512.png'''.split())
 ALLOWED = ROOT_ASSETS | {
     f'assets/muay/{name}-{phase}.webp'

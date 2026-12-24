@@ -10,14 +10,14 @@ test('HC4 shows dates/duration and navigates pending items without erasing or ex
  const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,render(){},notify(){},confirmAction:()=>confirmed,saveFile(){}});
  const click=(action,extra={})=>ui.handleAction({dataset:{cp4Action:'hc3-'+action,...extra}});
  const settle=()=>new Promise(r=>setImmediate(r));
- click('sync');await settle();
- let html=ui.renderSettings();assert.match(html,/48 sessões recebidas/);assert.match(html,/48 sessões para revisar/);assert.match(html,/14\/12\/2026/);assert.match(html,/30 min/);assert.match(html,/1–5 de 48/);assert.doesNotMatch(html,/secret-|private-/);
+ click('sync');await settle();assert.doesNotMatch(ui.renderSettings(),/hc-review-count/);click('review');
+ let html=ui.renderSettings();assert.match(html,/48 sessões recebidas/);assert.match(html,/48 sessões · revisão opcional/);assert.match(html,/14\/12\/2026/);assert.match(html,/30 min/);assert.match(html,/1–5 de 48/);assert.doesNotMatch(html,/secret-|private-/);
  const version=html.match(/data-hc3-version="(\d+)"/)[1];
  click('next',{hc3Version:version});html=ui.renderSettings();assert.match(html,/6–10 de 48/);
  const v=html.match(/data-hc3-version="(\d+)"/)[1];confirmed=true;
  click('ignore',{hc3Version:version,hc3Index:'0'});assert.equal(selected,undefined);
  click('ignore',{hc3Version:v,hc3Index:'5'});await settle();assert.equal(selected.key,'private-5');
- ui.invalidate();assert.doesNotMatch(ui.renderSettings(),/sessões para revisar/);
+ ui.invalidate();assert.doesNotMatch(ui.renderSettings(),/sessões · revisão opcional/);
 });
 test('Muay Thai confirmation identifies the selected local lesson and Samsung interval',async()=>{
  let selected,prompt;
@@ -25,7 +25,7 @@ test('Muay Thai confirmation identifies the selected local lesson and Samsung in
  const host={sync:async()=>({ok:true}),getPending:async()=>({ok:true,decisions:[d],undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),applyReview:async(day,c)=>{selected=c;return {ok:true}},invalidate(){}};
  const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,getState:()=>({muay:{sessions:[{id:'private',duration:50,activities:[{name:'Jab <teste>'}]}]}}),render(){},notify(){},confirmAction:x=>{prompt=x;return true},saveFile(){}});
  ui.handleAction({dataset:{cp4Action:'hc3-sync'}});await new Promise(r=>setImmediate(r));
- const html=ui.renderSettings();assert.match(html,/Vincular Muay Thai · 50 min · Jab &lt;teste&gt;/);assert.doesNotMatch(html,/muay:private/);
+ ui.handleAction({dataset:{cp4Action:'hc3-review'}});const html=ui.renderSettings();assert.match(html,/Vincular Muay Thai · 50 min · Jab &lt;teste&gt;/);assert.doesNotMatch(html,/muay:private/);
  ui.handleAction({dataset:{cp4Action:'hc3-link',hc3Version:html.match(/data-hc3-version="(\d+)"/)[1],hc3Index:'0',hc3Choice:'0'}});
  await new Promise(r=>setImmediate(r));assert.match(prompt,/Samsung.*Muay Thai.*30 min/);assert.equal(selected.confirmMuay,true);assert.equal(selected.localId,'muay:private');
 });
@@ -34,7 +34,7 @@ test('second page survives review and cancellation leaves enrichment intact',asy
  const host={sync:async()=>({ok:true}),getPending:async()=>({ok:true,decisions:list,undo:[]}),getWeekly:async()=>({ok:true,summary:{}}),applyReview:async(day,c)=>{list=list.filter(x=>x.key!==c.key);return {ok:true}}};
  const ui=UI.create({host,today:()=> '2026-12-14',allowed:()=>true,render(){},notify(){},confirmAction:()=>confirm,saveFile(){},enrichment:{isBusy:()=>false,invalidate(){invalidations++},renderSettings:()=>''}});
  const click=async action=>{ui.handleAction({dataset:{cp4Action:'hc3-'+action,hc3Index:'5',hc3Version:ui.renderSettings().match(/data-hc3-version="(\d+)"/)?.[1]}});await new Promise(r=>setImmediate(r))};
- await click('sync');await click('next');await click('ignore');assert.equal(invalidations,1);
+ await click('sync');await click('review');await click('next');await click('ignore');assert.equal(invalidations,1);
  confirm=true;await click('ignore');assert.match(ui.renderSettings(),/6–10 de 47/);
- await click('later');await click('filter-3');assert.match(ui.renderSettings(),/1 sessão para revisar/);assert.equal(list.length,47);
+ await click('later');await click('filter-3');assert.match(ui.renderSettings(),/1 sessão · revisão opcional/);assert.equal(list.length,47);
 });

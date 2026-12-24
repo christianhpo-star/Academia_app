@@ -211,7 +211,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   // No preselected categories. Previously granted reads are informational only.
   function permissionPicker(){
     if(typeof plugin.connectSelected!=='function')return '';
-    return '<details class="hc-subfold mt-12" data-hc-picker><summary>Escolher dados do Health Connect</summary><div class="hc-subfold-body"><p class="small">Somente leitura. Para o gasto do dia, escolha Gasto total do dia e dos treinos.</p>'+
+    return '<details class="hc-subfold mt-12" data-hc-picker><summary>Gerenciar permissões</summary><div class="hc-subfold-body"><p class="small">Somente leitura. Para o gasto do dia, escolha Gasto total do dia e dos treinos.</p>'+
       groups.map(([label,options])=>'<fieldset style="min-width:0;border:none;margin:0;padding:0"><legend>'+label+'</legend>'+
         Object.entries(options).map(([key,text])=>'<label style="display:flex;align-items:center;gap:10px;min-height:44px">'+
           (grants?.[key]===true?text+' · permitido':'<input type="checkbox" style="width:auto" data-health-read="'+key+'">'+text)+'</label>').join('')+
@@ -475,9 +475,12 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
     return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
-  return Object.freeze({weeklyEnergy,sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),syncFromParent:async()=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
+  return Object.freeze({weeklyEnergy,sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),refreshEnergy:async()=>{
+    const t=epoch,d=today();
+    if(!busy&&live()&&await permissions(t,d))await syncDailyCalories(t,d);
+  },syncFromParent:async({reuseEnergy=false}={})=>{if(busy||!live())return fail('busy');busy=true;try{const t=epoch,d=today();
     // Today's total does not depend on a successful meal or session import.
-    if(await permissions(t,d))await syncDailyCalories(t,d);
+    if(await permissions(t,d)&&(!reuseEnergy||!dailyEnergySummary(d)))await syncDailyCalories(t,d);
     if(!current(t,d))return fail('interrupted');
     await syncTrainingTotals(t,d);
     if(!current(t,d))return fail('interrupted');

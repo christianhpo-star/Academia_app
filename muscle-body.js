@@ -174,7 +174,7 @@
       }).join('')+'</g></svg>';
   }
   let sequence=0;
-  function figure({view='front',rows=[],selected=null,cardioRegions=[],muayRegions=[]}={}){
+  function figure({view='front',rows=[],selected=null,cardioRegions=[],muayRegions=[],planned=false}={}){
     view=view==='back'?'back':'front';
     const uid='forja-muscle-body-'+(++sequence),viewLabel=view==='back'?'Costas':'Frente';
     const byId=new Map((Array.isArray(rows)?rows:[]).filter(row=>row&&regionNames[row.id]).map(row=>[row.id,row]));
@@ -185,6 +185,7 @@
       const total=Number.isFinite(rawTotal)&&rawTotal>0?rawTotal:0;
       const rawLevel=Number(row?.level),level=total>0&&Number.isInteger(rawLevel)?Math.max(1,Math.min(3,rawLevel)):0;
       const label=regionNames[id],chosen=selected===id,stairCardio=cardioIds.has(id),muay=muayIds.has(id);
+      if(planned)return '<g fill="'+PALETTE[level]+'" stroke="#91AEC3" stroke-width=".8" stroke-linejoin="round">'+paths(parts)+'</g>';
       const description=label+': '+LABELS[level]+'. '+amount(total)+' séries equivalentes estimadas no período.'+
         (stairCardio?' Escada registrada: participação provável, sem equivalência com séries.':'')+
         (muay?' Muay Thai registrado: participação muscular provável e qualitativa, sem séries adicionais.':'')+' Toque para ver detalhes.';
@@ -204,10 +205,10 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" class="muscle-body-svg" data-muscle-body-view="'+view+'" viewBox="0 0 260 564" '+
       'role="group" aria-labelledby="'+uid+'-title '+uid+'-desc" focusable="false">'+
       '<title id="'+uid+'-title">Mapa do corpo completo · '+viewLabel+'</title>'+
-      '<desc id="'+uid+'-desc">Regiões musculares com volume relativo dos treinos registrados. Selecione uma região para consultar os detalhes. '+
+      (planned?'<desc id="'+uid+'-desc">Séries diretas planejadas por região.</desc>':'<desc id="'+uid+'-desc">Regiões musculares com volume relativo dos treinos registrados. Selecione uma região para consultar os detalhes. '+
       'Regiões hachuradas não são estimadas pelo catálogo. Os lados recebem a mesma cor porque os registros não distinguem direita e esquerda. '+
       'Contornos de Muay Thai (quando presentes) indicam apenas regiões provavelmente envolvidas na atividade, sem alterar as cores das séries. ' +
-      'Localização esquemática; não mede ativação, hipertrofia ou necessidade individual de treino.</desc>'+
+      'Localização esquemática; não mede ativação, hipertrofia ou necessidade individual de treino.</desc>')+
       '<defs><linearGradient id="'+uid+'-skin" x1="0" x2="1" y1="0" y2=".4">'+
       '<stop offset="0" stop-color="#273D50"/><stop offset=".47" stop-color="#41596C"/><stop offset="1" stop-color="#263D50"/>'+
       '</linearGradient><pattern id="'+uid+'-unmapped" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">'+

@@ -49,8 +49,7 @@ with sync_playwright() as p:
     page.locator('#weight-form button[type="submit"]').click()
     assert stored(page)['weights'][-1]['weight']==80
     page.locator('.top-settings').click()
-    fold=page.locator('[data-settings-fold="goal"]')
-    if not fold.evaluate('e=>e.open'):fold.locator('summary').click()
+    page.locator('[data-pref="goal"]:visible').click()
     page.locator('#goal-mode').select_option('muscle_gain')
     page.locator('#goal-form button[type="submit"]').click()
     page.locator('[data-action="nutrition-goals"]').click()

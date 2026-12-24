@@ -234,6 +234,7 @@ def check_cardio(context, seed, errors, folder):
     quad.press('Enter')
     assert 'Escada · atividade complementar' in card.locator('#muscle-map-detail').inner_text()
     page.locator('.top-settings').click()
+    page.locator('[data-pref="data"]:visible').click()
     with page.expect_download() as download_info:
         page.locator('[data-action="export-json"]').click()
     exported = json.loads(Path(download_info.value.path()).read_text(encoding='utf-8'))

@@ -323,3 +323,14 @@ test('previous day matches only its own saved workout',async()=>{
   assert.equal(f.archive().review.links[0].localId,'workout:wrong-day');
   assert.equal(JSON.stringify(f.getState()),before);
 });
+
+test('delayed workout save matches unique attached cardio only with corroborating duration',async()=>{
+ for(const minutes of [10,20]){
+   const f=fixture(),row=f.getState().sessions[1];
+   row.cardio=[{type:'esteira',minutes}];
+   row.timestamp=new Date(NOW-MIN).toISOString();
+   f.batch.events=[event({kind:'cardio',sourceType:'running',start:NOW-72*MIN,end:NOW-61*MIN})];
+   await f.host.sync(true);
+   assert.equal((await f.host.linkNearby(ANCHOR)).count,minutes===10?1:0);
+ }
+});

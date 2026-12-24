@@ -249,6 +249,7 @@ def run():
 
             # FA27: Export JSON containing BOTH compositions (base != temporary) and restore in clean browser context
             page.click('.top-settings')
+            page.locator('[data-pref="data"]:visible').click()
             with page.expect_download() as dl:
                 page.click('[data-action="export-json"]')
             bkp_path = EVID / 'fa2-r3-backup.json'

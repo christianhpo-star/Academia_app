@@ -270,6 +270,7 @@ def check_logging(context, seed, errors, folder):
         card.screenshot(path=str(folder / f'abdomen-map-{width}.png'))
     assert_readonly(page, before)
     page.locator('.top-settings').click()
+    page.locator('[data-pref="data"]:visible').click()
     with page.expect_download() as download_info:
         page.locator('[data-action="export-json"]').click()
     download = download_info.value
