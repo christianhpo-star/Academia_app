@@ -36,6 +36,17 @@
     return u?{uid:u.uid,email:u.email||'',displayName:u.displayName||''}:null;
   }
 
+  function friendlyAuthError(err){
+    const code=String(err?.code||'');
+    if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'E-mail ou senha incorretos.';
+    if(code==='auth/invalid-email')return 'Informe um e-mail válido.';
+    if(code==='auth/email-already-in-use')return 'Este e-mail já possui conta. Use "Entrar".';
+    if(code==='auth/weak-password')return 'A senha deve ter pelo menos 6 caracteres.';
+    if(code==='auth/popup-closed-by-user')return 'Login com Google cancelado.';
+    if(code==='auth/network-request-failed')return 'Sem conexão no momento. Tente novamente online.';
+    return 'Não foi possível concluir o login agora.';
+  }
+
   root.ForjaFirebaseAdapter={
     onAuthChanged(cb){
       const hasSession=Boolean(root.localStorage?.getItem?.('forja.cloud.sync.meta.v1'));
@@ -49,14 +60,14 @@
         const {authMod,auth}=await loadSdk();
         const res=await authMod.signInWithPopup(auth,new authMod.GoogleAuthProvider());
         return {ok:true,user:mapUser(res.user)};
-      }catch(err){return {ok:false,error:err?.code||err?.message||'google_signin_failed'};}
+      }catch(err){return {ok:false,error:friendlyAuthError(err)};}
     },
     async signInEmail(email,password){
       try{
         const {authMod,auth}=await loadSdk();
         const res=await authMod.signInWithEmailAndPassword(auth,email,password);
         return {ok:true,user:mapUser(res.user)};
-      }catch(err){return {ok:false,error:err?.code||err?.message||'email_signin_failed'};}
+      }catch(err){return {ok:false,error:friendlyAuthError(err)};}
     },
     async signUpEmail(email,password,displayName){
       try{
@@ -64,7 +75,7 @@
         const res=await authMod.createUserWithEmailAndPassword(auth,email,password);
         if(displayName&&authMod.updateProfile)await authMod.updateProfile(res.user,{displayName});
         return {ok:true,user:mapUser(res.user)};
-      }catch(err){return {ok:false,error:err?.code||err?.message||'email_signup_failed'};}
+      }catch(err){return {ok:false,error:friendlyAuthError(err)};}
     },
     async signOut(){
       const {authMod,auth}=await loadSdk();

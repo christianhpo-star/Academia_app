@@ -81,9 +81,12 @@ test('initial signInGoogle pushes local state when cloud is empty, and signOut p
 test('AuthUI renders unconfigured, signed-out and signed-in panels safely',()=>{
   assert.match(AuthUI.renderPanel({status:'unconfigured',configured:false}),/aguardando configuração/);
   const signedOut=AuthUI.renderPanel({status:'signed_out',configured:true,user:null});
-  assert.match(signedOut,/Entrar com Google/);
+  assert.match(signedOut,/Continuar com Google/);
   assert.match(signedOut,/Entrar com e-mail/);
   assert.match(signedOut,/Criar conta/);
+  const signup=AuthUI.renderPanel({status:'signed_out',configured:true,user:null},{mode:'signup',feedback:'Erro de teste'});
+  assert.match(signup,/Criar minha conta/);
+  assert.match(signup,/Erro de teste/);
   const signedIn=AuthUI.renderPanel({status:'synced',configured:true,user:{displayName:'<Aluno>',email:'a@b.com'},lastSyncAt:1700000000000});
   assert.match(signedIn,/&lt;Aluno&gt;/);
   assert.match(signedIn,/Sincronizado na nuvem/);
