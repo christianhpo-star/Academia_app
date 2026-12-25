@@ -4181,3 +4181,67 @@ html[data-theme="light"] .muay-academy-record{background:#F7F3EC;border-color:va
 html[data-theme="light"] .muay-academy-mode.selected,
 html[data-theme="light"] .muay-academy-chip.selected{background:rgba(166,30,34,.12);border-color:#A61E22;color:#A61E22;box-shadow:none}
 html[data-theme="light"] .muay-strike-add:hover{border-color:#A61E22}
+
+/* Real-device Samsung Light Theme audit fixes */
+html[data-theme="light"]{--forja-surface-input:#F7F3EC;--forja-border-input:#B9AE9E;--forja-white:#171717;--forja-graphite:#EBE3D6}
+html[data-theme="light"] .catalog-group-chip.selected,
+html[data-theme="light"] .catalog-style-chip.selected,
+html[data-theme="light"] .execution-mode button[aria-pressed=true],
+html[data-theme="light"] #finish-sheet [aria-pressed=true],
+html[data-theme="light"] .catalog-muscle-views button[aria-pressed=true]{background:#A61E22;color:#FFFFFF;border-color:#A61E22}
+html[data-theme="light"] .catalog-muscle-views button:not([aria-pressed=true]){color:#554D45;background:transparent}
+html[data-theme="light"] .catalog-help summary,
+html[data-theme="light"] .catalog-panels>details>summary,
+html[data-theme="light"] .guide-metrics dd,
+html[data-theme="light"] .finish-totals b,
+html[data-theme="light"] .free-choice-card,
+html[data-theme="light"] .free-choice-card .free-exercise-choice{color:#171717}
+html[data-theme="light"] .catalog-panels>details[open]>summary{background:rgba(166,30,34,.09);color:#A61E22;box-shadow:inset 0 -2px #A61E22}
+html[data-theme="light"] .catalog-hit :is(.catalog-recommended-tag,.catalog-signal-tag.is-caution){background:rgba(166,30,34,.1);color:#A61E22;border-color:rgba(166,30,34,.35)}
+html[data-theme="light"] .catalog-hit :is(.catalog-state.is-active,.catalog-signal-tag.is-history,.catalog-easy-tag,.catalog-signal-tag,.catalog-signal-tag.is-primary){background:#EBE3D6;color:#171717}
+html[data-theme="light"] .guide-compact .guide-warning,
+html[data-theme="light"] .guide-compact .catalog-detail-advice,
+html[data-theme="light"] .catalog-advice-body .guide-compact .catalog-detail-advice{background:rgba(166,30,34,.08);color:#171717;border-left-color:#A61E22}
+html[data-theme="light"] .guide-compact .guide-warning strong{color:#A61E22}
+html[data-theme="light"] .catalog-detail-advice{background:#E6F2EA;border-color:#8AB89A;color:#171717}
+html[data-theme="light"] .catalog-detail-advice strong{color:#1B6E3A}
+html[data-theme="light"] .catalog-detail-card .catalog-muscle-map,
+html[data-theme="light"] .catalog-muscle-body>h3,
+html[data-theme="light"] .catalog-detail-card h3{color:#171717}
+html[data-theme="light"] input:not([type=checkbox]):not([type=radio]),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea{background:#F7F3EC;color:#171717;border-color:var(--line)}
+
+html[data-theme="light"] .nd-usual-row,
+html[data-theme="light"] .nd-usual-row>span{color:#171717}
+html[data-theme="light"] .nd-usual-row input{color:#171717;background:#F7F3EC;border-color:var(--line)}
+
+html[data-theme="light"] .history-entry{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .history-entry[open]>.history-summary{background:#F7F3EC;border-bottom-color:var(--line)}
+html[data-theme="light"] .history-summary-main small,
+html[data-theme="light"] .history-summary-main>span{color:#554D45}
+html[data-theme="light"] .history-summary-main strong{color:#171717}
+html[data-theme="light"] .history-chevron{color:#A61E22}
+
+html[data-theme="light"] .execution-mode{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .execution-mode button{color:#554D45}
+html[data-theme="light"] .execution-mode button[aria-pressed=true]{background:#A61E22;color:#FFFFFF}
+html[data-theme="light"] .exercise-last-session{background:#F7F3EC;border-color:var(--line)}
+html[data-theme="light"] .exercise-last-session span{color:#554D45}
+html[data-theme="light"] .exercise-last-session strong{color:#171717}
+html[data-theme="light"] .draft-status,
+html[data-theme="light"] .focused-draft-status{color:#1B6E3A;font-weight:700}
+html[data-theme="light"] .workout-exercise-step,
+html[data-theme="light"] .series-heading small,
+html[data-theme="light"] .workout-exercise-card .recommend p,
+html[data-theme="light"] .ex-anatomy-toggle{color:#554D45}
+html[data-theme="light"] .workout-exercise-card .recommend:not(.protect):not(.warn){background:#F7F3EC;color:#171717;border-color:var(--line)}
+html[data-theme="light"] .workout-exercise-card .recommend:not(.protect):not(.warn) strong,
+html[data-theme="light"] .execution-series .series-heading span+span,
+html[data-theme="light"] .series-heading span+span{color:#A61E22}
+
+html[data-theme="light"] .muay-guidance{background:#FFFFFF;border-color:var(--line);color:#171717}
+html[data-theme="light"] .muay-guidance>summary strong{color:#171717}
+html[data-theme="light"] .muay-guidance>summary small{color:#554D45}
+html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
+.muay-available-visuals>summary::after{display:none}
