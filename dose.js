@@ -68,6 +68,10 @@
   map('agachamento-sumo-halter', ['gluteos'], ['quadriceps','adutores']);
   map('passada-lateral-halter', ['abdutores','gluteos'], ['quadriceps']);
   map('extensao-lombar-45', ['gluteos'], ['posteriores']);
+  map('extensao-lombar-horizontal', ['gluteos','posteriores']);
+  map('graviton-barra', ['costas'], ['biceps']);
+  map('graviton-paralelas', ['peito','triceps'], ['ombros']);
+  map('abdominal-inclinado', ['abdomen']);
 
   const labelFor = id => MUSCLES.find(row=>row[0]===id)?.[1] || id;
   function validDate(day) {
