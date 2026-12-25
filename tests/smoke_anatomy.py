@@ -89,7 +89,7 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.stringify(window.__testStorage)')==before
 
     # A view switch must not remount the current set input or rewrite its draft.
-    reps=first.locator('.set-grid input[data-field="reps"]').first
+    reps=first.locator('input[data-field="reps"]').first
     reps.fill('11')
     reps.evaluate('(node)=>{window.__anatomySetInput=node;}')
     # Complete the edit before the baseline: input and change both save the
@@ -147,7 +147,7 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':height})
         mobile_bounds(page,viewer)
         viewer.screenshot(path=str(folder/f'anatomy-rear-fly-{width}.png'))
-    assert page.locator('[data-exercise="crucifixo-inverso-halter"] .set-grid input').count()>0
+    assert page.locator('[data-exercise="crucifixo-inverso-halter"] input').count()>0
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft.entries["crucifixo-inverso-halter"]!==undefined')
 
     # Independent consultation: the exact bench-press case from the user screenshot.

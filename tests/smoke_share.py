@@ -15,6 +15,8 @@ def saved_share(context, seed, errors, folder):
     exercise.locator('[data-field="load"]').first.fill('43')
     exercise.locator('[data-field="reps"]').first.fill('10')
     exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-action="complete-series"]').click()
+    page.get_by_role('button',name='Conferir treino',exact=True).click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     state=state_of(page)
     assert len(state['sessions']) == 1

@@ -20,6 +20,7 @@ def strength_set(page):
     exercise.locator('[data-field="load"]').first.fill('30')
     exercise.locator('[data-field="reps"]').first.fill('10')
     exercise.locator('[data-field="rir"]').first.fill('2')
+    exercise.locator('[data-action="complete-series"]').click()
     return exercise
 
 
@@ -38,6 +39,13 @@ def add_row(page, kind, value=None):
     if value is not None:
         minutes(page, index).fill(value)
     return index
+
+
+def review_text(page):
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
+    txt = page.locator('#finish-sheet .finish-summary').inner_text()
+    page.locator('#finish-sheet [data-back]').first.click()
+    return txt
 
 
 def check_optional(context, seed, errors):
@@ -62,7 +70,7 @@ def check_optional(context, seed, errors):
     page.locator('.session-cardio > summary').click()
     add_row(page, 'esteira', '10')
     page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     minutes(page, 0).fill('')
@@ -97,11 +105,11 @@ def check_cardio(context, seed, errors, folder):
     speed_unit.select_option('machine_level')
     assert speed.get_attribute('max') == '99'
     speed.fill('7')
-    assert 'nível 7 (máquina)' in page.locator('#workout-review').inner_text()
+    assert 'nível 7 (máquina)' in review_text(page)
     speed_unit.select_option('steps_min')
     assert speed.get_attribute('max') == '240'
     speed.fill('57.5')
-    assert '57,5 degraus/min' in page.locator('#workout-review').inner_text()
+    assert '57,5 degraus/min' in review_text(page)
     first_choice = modality(page, 0)
     first_choice.focus()
     first_choice.select_option('eliptico')
@@ -119,25 +127,26 @@ def check_cardio(context, seed, errors, folder):
     assert add_row(page, 'eliptico') == 3
     assert page.locator('[data-cardio-field="minutes"][required]').count() == 0
     assert page.locator('.cardio-total').inner_text() == '18 min'
-    assert 'Esteira · 10 min · 1,2 km · 7,2 km/h + Escada · 8 min' in page.locator('#workout-review').inner_text()
+    assert 'Esteira · 10 min · 1,2 km · 7,2 km/h + Escada · 8 min' in review_text(page)
     assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'] == original_entries
     for invalid in ('-1', '301'):
         minutes(page, 0).fill(invalid)
         page.get_by_role('button', name='Conferir treino', exact=True).click()
-        page.get_by_role('button', name='Salvar treino', exact=True).click()
+        if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
         assert state_of(page)['sessions'] == []
         assert DRAFT_KEY in snapshot(page)
         assert 'entre 0 e 300' in page.locator('#toast').inner_text()
     minutes(page, 0).fill('10')
     speed.fill('241')
     page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert 'velocidade média da escada' in page.locator('#toast').inner_text()
     speed.fill('57.5')
     distance.fill('1200')
-    page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.get_by_role('button',name='Conferir treino',exact=True).click()
+    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino',exact=True).click()
     assert state_of(page)['sessions']==[]
     assert 'distância da esteira' in page.locator('#toast').inner_text()
     distance.fill('1.2')
@@ -155,7 +164,7 @@ def check_cardio(context, seed, errors, folder):
     for index, kind, value in ((0, 'esteira', '10'), (1, 'escada', '8'), (2, 'bicicleta', '0'), (3, 'eliptico', '')):
         assert modality(page, index).input_value() == kind
         assert minutes(page, index).input_value() == value
-    assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value() == '10'
+    assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries']['pulley-aberto']['sets'][0]['reps'] == '10'
     assert page.locator('#cardio-distance-0').input_value()=='1.2'
     assert page.locator('[data-treadmill-speed="0"]').inner_text()=='7,2 km/h'
     assert page.locator('[data-cardio-field="avgSpeed"][data-cardio-index="1"]').input_value() == '57.5'
@@ -210,11 +219,15 @@ def check_cardio(context, seed, errors, folder):
 
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    if not page.locator('#evo-treadmill').is_visible():
+        page.locator('.evo-demand > summary:has-text("Evolução na esteira")').click()
     treadmill=page.locator('#evo-treadmill')
     assert '7,2' in treadmill.inner_text() and '1,2' in treadmill.inner_text()
     assert treadmill.locator('[data-treadmill-metric]').count()==2
     treadmill.locator('[data-kind="cardio"][data-days="7"]').click()
     assert treadmill.locator('[data-kind="cardio"][data-days="7"]').get_attribute('aria-pressed')=='true'
+    if not page.locator('.muscle-map-card').is_visible():
+        page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     card=page.locator('.muscle-map-card')
     # The compact map keeps minutes visible and puts detailed cadence in the
     # interpretation disclosure. Verify both surfaces and the qualitative key.
@@ -270,10 +283,13 @@ def check_cardio(context, seed, errors, folder):
     corrected=(TODAY-timedelta(days=1)).isoformat()
     restored.locator('#free-day').fill(corrected)
     restored.locator('#free-day').dispatch_event('change')
+    if not restored.locator('[data-free-exercise="pulley-aberto"] [data-field="load"]').count():
+        restored.locator('[data-free-exercise="pulley-aberto"] [data-action="open-series"]').first.click()
     restored.locator('[data-free-exercise="pulley-aberto"] [data-field="load"]').first.fill('32')
     restored.locator('[data-free-exercise="pulley-aberto"] [data-field="reps"]').first.fill('11')
     restored.locator('#cardio-distance-0').fill('1.4')
     assert state_of(restored)==original
+    restored.get_by_role('button',name='Conferir alterações').click()
     restored.get_by_role('button',name='Salvar alterações').click()
     corrected_state=state_of(restored)
     assert len(corrected_state['sessions'])==1
@@ -288,6 +304,8 @@ def check_cardio(context, seed, errors, folder):
     assert restored.evaluate("s=>AcademiaEngine.pendingWorkouts(s.sessions).completed",corrected_state)==['A']
     restored.locator('#nav [data-tab="progress"]').click()
     restored.locator('[data-action="evo-view"][data-view="training"]').click()
+    if not restored.locator('#evo-treadmill').is_visible():
+        restored.locator('.evo-demand > summary:has-text("Evolução na esteira")').click()
     assert '8,4' in restored.locator('#evo-treadmill').inner_text()
     restored.close()
 
