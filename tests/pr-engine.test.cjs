@@ -2,6 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PR = require('../pr-engine.js');
 
+test('1RM chart excludes top loads without a valid estimate',()=>{
+  const recent=[{topLoad:999,best1RM:null},{best1RM:88}];
+  assert.equal(PR.renderHistoryChart(recent,'kg'),'');
+  const chart=PR.renderHistoryChart([...recent,{best1RM:77}],'kg');
+  assert.match(chart,/88 kg/);
+  assert.doesNotMatch(chart,/999/);
+});
+
 test('estimated1RM computes Epley 1RM for valid strength sets and rejects invalid/timed', () => {
   assert.equal(PR.estimated1RM(100, 1), 100);
   assert.equal(PR.estimated1RM(80, 6), 96);

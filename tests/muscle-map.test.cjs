@@ -272,7 +272,10 @@ test('body-only bounded warp preserves marker alignment and training shape',()=>
   assert.ok(a.x<95&&b.x>165);assert.equal(a.y,210);
   const svg=BODY.measurementFigure({shape,baseline:{},markers:[{x:95,y:210,side:'left',labelY:234,known:true}],callouts:true});
   assert.match(svg,/viewBox="-100 0 460 564"/);assert.ok(svg.includes('cx="'+a.x+'" cy="210"'));assert.ok(!svg.includes('NaN'));
-  const training=BODY.figure({view:'front',shape});assert.match(training,/M96 248 C97 234 98 226 94 209/);assert.doesNotMatch(training,/body-anatomy-svg/);
+  const training=BODY.figure({view:'front',shape});
+  const stable=svg=>svg.replace(/forja-muscle-body-\d+/g,'forja-muscle-body');
+  assert.equal(stable(training),stable(BODY.figure({view:'front'})));
+  assert.match(training,/M96 248 C95 235 94 224 89 205/);assert.doesNotMatch(training,/body-anatomy-svg/);
 });
 
 

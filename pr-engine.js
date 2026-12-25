@@ -194,11 +194,11 @@
 
   function renderHistoryChart(recent, unit) {
     const pts = (Array.isArray(recent) ? recent : [])
-      .filter(r => r && (r.best1RM != null || r.topLoad != null))
+      .filter(r => Number.isFinite(r?.best1RM) && r.best1RM > 0)
       .slice(0, 6)
       .reverse();
     if (pts.length < 2) return '';
-    const values = pts.map(p => Number(p.best1RM != null ? p.best1RM : p.topLoad));
+    const values = pts.map(p => p.best1RM);
     const maxV = Math.max(...values, 1);
     const minV = Math.min(...values);
     const span = Math.max(1, maxV - minV * 0.85);

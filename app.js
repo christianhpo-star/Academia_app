@@ -1186,7 +1186,7 @@
       const prCount=(PR.detectSessionPRs(state.sessions,row.id,state.exercises)?.prs||[]).length;
       const extra=(vol>0?'<span class="training-stat"><span class="training-stat-label">Volume</span><b>'+fmt(vol)+' kg</b></span>':'')+
         (prCount>0?'<span class="pill green history-pr-pill">'+prCount+' PR'+(prCount>1?'s':'')+'</span>':'');
-      if(extra)base=base?base.replace('</span>',extra+'</span>'):'<span class="training-stats">'+extra+'</span>';
+      if(extra)base=base?base.replace(/<\/span>$/,extra+'</span>'):'<span class="training-stats">'+extra+'</span>';
     }
     return base;
   }
@@ -1292,8 +1292,10 @@
         ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
         ${(()=>{
           const weekDone=SHARE?.weekDays?.(state,today())??0;
-          const weekGoal=Math.max(1,(state.plans||[]).length||4);
-          return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} treinos"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> treinos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
+          const available=state.weeklyAvailability?.[window.ForjaWeeklyPlanner.weekDates(today())[0]];
+          const weekGoal=available?new Set([...available.availableDays,...available.muayDays]).size:0;
+          if(!weekGoal)return '<div class="home-week-consistency"><span>Dias ativos nesta semana: <strong>'+weekDone+'</strong></span></div>';
+          return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} dias disponíveis"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> dias ativos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
         })()}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
@@ -4756,17 +4758,31 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       const studentUid=document.getElementById('coach-student-uid')?.value?.trim()||'';
       const targetStudent=document.getElementById('coach-target-student')?.value?.trim()||'';
       const planTitle=document.getElementById('coach-plan-title')?.value?.trim()||'Ficha FORJA LAB';
+      if(ui.coachState?.loading)return;
+      let blocks;
+      if(action==='coach-send-plan'||action==='coach-accept-plan'){
+        const sending=action==='coach-send-plan';
+        if(sending&&!ui.coachState?.trainerRelationships?.some(r=>r.status==='active'&&r.studentUid===targetStudent))
+          return notify('Selecione um aluno com vínculo ativo.');
+        const incoming=ui.coachState?.assignedPlans?.find(p=>p.id===btn.dataset.id);
+        blocks=sending?planStoreAPI.activeBlocks(state,today(),DATA.rotation):
+          window.ForjaWeeklyPlanner.previewTemplate(incoming?.blocks,state.exercises).blocks;
+        if(!blocks?.length)return notify(sending?'Confira a ficha ativa antes de enviar.':'Ficha vazia ou incompatível com seu catálogo. Peça uma revisão ao personal.');
+        const preview=blocks.map(b=>b.title+' — '+b.exerciseIds.map(id=>exerciseFor(id).name).join(', ')).join('\n');
+        const question=sending?'Enviar a sequência de exercícios para '+targetStudent+'?':
+          'Confirmar recebimento? Sua ficha de treino continuará como está.';
+        if(!confirm((sending?planTitle:incoming.title)+'\n\n'+preview+'\n\n'+question))return;
+      }
       ui.coachState={...(ui.coachState||{}),loading:true,feedback:''};render();
       void (async()=>{
         try{
           let msg='Atualizado com a nuvem.';
           if(action==='coach-accept-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'active');msg='Vínculo aceito.';}
           else if(action==='coach-revoke-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'revoked');msg='Vínculo encerrado.';}
-          else if(action==='coach-accept-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');msg='Ficha aceita.';}
+          else if(action==='coach-accept-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');msg='Recebimento confirmado. Sua ficha atual foi preservada.';}
           else if(action==='coach-archive-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'archived');msg='Ficha arquivada.';}
           else if(action==='coach-invite-student'){await adapter.inviteStudent(snap.user.uid,studentUid);msg='Convite enviado ao aluno.';}
           else if(action==='coach-send-plan'){
-            const blocks=(state.plans||[]).map(p=>({id:p.id,title:p.title,exerciseIds:(p.exerciseIds||[]).slice()}));
             await adapter.assignPlanToStudent(snap.user.uid,targetStudent,{title:planTitle,blocks});
             msg='Ficha enviada ao aluno!';
           }
@@ -5895,7 +5911,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         window.location.reload();
       }
     });
-    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261220-forja109',{updateViaCache:'none'})
+    const registerOffline=()=>navigator.serviceWorker.register('./sw.js?v=20261220-forja110',{updateViaCache:'none'})
       .catch(err=>console.warn('Offline indisponível',err));
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});

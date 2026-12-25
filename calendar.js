@@ -97,7 +97,7 @@
     }
     const thisMonth=chosen===currentMonth;
     return `<section class="card training-calendar" id="training-calendar" aria-labelledby="calendar-title">
-      <div class="calendar-intro"><h2 id="calendar-title" class="section-title">Calendário de treinos</h2>
+      <div class="calendar-intro"><h2 id="calendar-title" class="section-title" hidden>Calendário de treinos</h2>
       <p class="small muted">Atividades concluídas e salvas neste aparelho. Dias sem registro não são considerados descanso.</p></div>
       <div class="calendar-toolbar">
         <button type="button" class="calendar-nav" data-action="calendar-shift" data-delta="-1" aria-label="Mês anterior">‹</button>

@@ -11,7 +11,7 @@ test('HC4 shows dates/duration and navigates pending items without erasing or ex
  const click=(action,extra={})=>ui.handleAction({dataset:{cp4Action:'hc3-'+action,...extra}});
  const settle=()=>new Promise(r=>setImmediate(r));
  click('sync');await settle();assert.doesNotMatch(ui.renderSettings(),/hc-review-count/);click('review');
- let html=ui.renderSettings();assert.match(html,/48 sessões recebidas/);assert.match(html,/48 sessões · revisão opcional/);assert.match(html,/14\/12\/2026/);assert.match(html,/30 min/);assert.match(html,/1–5 de 48/);assert.doesNotMatch(html,/secret-|private-/);
+ let html=ui.renderSettings();assert.match(html,/48 sessões lidas no período/);assert.match(html,/48 sessões · revisão opcional/);assert.match(html,/14\/12\/2026/);assert.match(html,/30 min/);assert.match(html,/1–5 de 48/);assert.doesNotMatch(html,/secret-|private-/);
  const version=html.match(/data-hc3-version="(\d+)"/)[1];
  click('next',{hc3Version:version});html=ui.renderSettings();assert.match(html,/6–10 de 48/);
  const v=html.match(/data-hc3-version="(\d+)"/)[1];confirmed=true;

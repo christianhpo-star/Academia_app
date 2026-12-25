@@ -4245,3 +4245,26 @@ html[data-theme="light"] .muay-guidance>summary strong{color:#171717}
 html[data-theme="light"] .muay-guidance>summary small{color:#554D45}
 html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
 .muay-available-visuals>summary::after{display:none}
+
+/* Shared controls and nested surfaces in both themes. */
+html .topbar button.top-theme,
+html .workout-exercise-card button:is([data-action="ex-history-toggle"],[data-action="plate-calc-toggle"],[data-action="pin-note-toggle"],[data-action="superset-toggle"]),
+html .forja-coach-card button,
+html button:is([data-action="cloud-mode"],[data-action="share-back"],[data-action="plan-metrics"],[data-action="edit-ex"]){
+  min-width:48px;min-height:48px
+}
+html[data-theme="light"] .plan-exercise-item{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .plan-exercise-item.is-inactive{background:#F7F3EC;border-color:var(--line)}
+html[data-theme="light"] .plan-exercise-item .plan-exercise-index{background:#ECE4D9;color:#443A32}
+html[data-theme="light"] :is(.plan-exercise-detail h3,.training-stat b,.ex-anatomy-view-header strong,.plan-exercise-meta strong){color:#171717}
+html[data-theme="light"] :is(.plan-exercise-meta,.training-stat-label,.ex-anatomy-view-note,.ex-anatomy-cue,.execution-labels),
+html[data-theme="light"] .nd-simple :is(.nd-more-options,#nd-history)>summary,
+html[data-theme="light"] #exercise-form .field label,
+html[data-theme="light"] .workout-exercise-card :is(.ex-anatomy-summary strong,.execution-labels span,.field label){color:#554D45}
+html[data-theme="light"] .workout-banner .block-intro .section-eyebrow{color:#225C46}
+html[data-theme="light"] .ex-anatomy-info :is(.ex-anatomy-legend,.ex-anatomy-legend b,.ex-anatomy-legend-location){color:#F3EDE3}
+html[data-theme="light"] .ex-anatomy-info .ex-anatomy-legend{background:#2C2928;padding:10px;border-radius:12px}
+
+html[data-theme="light"] .workout-exercise-card .workout-exercise-target,
+html[data-theme="light"] .plan-exercise-item .science-inline-hint{color:#414C54}
+html[data-theme="light"] .history-summary .training-stat .fi{color:#365C73}

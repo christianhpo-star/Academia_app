@@ -53,7 +53,15 @@
   const same=JSON.stringify(curNorm)===JSON.stringify(incNorm);
   return {ok:true,planLibrary:curNorm,conflict:!same};
  }
- const api=Object.freeze({normalize,save,resolveActive,mergePlanLibrary});
+ // Send a snapshot of the effective template, never the history or draft.
+ function activeBlocks(state,date,rotation){
+  const blocks=Object.hasOwn(state,'planLibrary')
+   ? resolveActive(state,date,false)?.blocks
+   : rotation.map(id=>({id,title:'Treino '+id,exerciseIds:state.exercises
+      .filter(e=>e.group===id&&e.active).map(e=>e.id)})).filter(b=>b.exerciseIds.length);
+  return planner.previewTemplate(blocks,state.exercises).blocks||[];
+ }
+ const api=Object.freeze({normalize,save,resolveActive,mergePlanLibrary,activeBlocks});
  root.ForjaPlanStore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

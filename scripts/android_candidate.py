@@ -156,7 +156,7 @@ def project(out):
                     # Passos | kcal strip and hides manual input natively when Health Connect is active.
                     continue
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261220-forja109') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20261220-forja110') for v in (before,after)]
                 if name=='app.js' and 'refreshHealthWidgets' in after:
                     after=after.replace('renderHomeWeight()','renderHomeWeight(true)')
                 src=replace(src,before,after)
