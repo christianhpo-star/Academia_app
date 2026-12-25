@@ -4088,3 +4088,96 @@ html[data-theme="light"] .catalog-muscle-views,
 html[data-theme="light"] .forja-auth-tabs{background:#EBE3D6;border-color:var(--line)}
 html[data-theme="light"] .forja-home-cloud-banner{background:linear-gradient(120deg,#F9F1EF,#FFFFFF);border-color:rgba(166,30,34,.28);color:#171717}
 .plans-tools-grid>details:not([open])>summary{padding-right:30px}
+
+/* Light theme fixes: Home badges (Saude / Bloco), Weekly 7-day training card, and History calendar */
+html[data-theme="light"] .home-health-shortcut{background:#E6F2EA;border-color:#8AB89A;color:#1B6E3A}
+html[data-theme="light"] .home-primary .pill.green{background:rgba(166,30,34,.1);border-color:rgba(166,30,34,.35);color:#A61E22}
+html[data-theme="light"] .home-primary .pill.amber{background:#FFF3DC;border-color:#D6A64E;color:#7A5100}
+
+html[data-theme="light"] .week-training.card{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .week-training .weekly-fold h2,
+html[data-theme="light"] .week-training .training-stat b{color:#171717}
+html[data-theme="light"] .week-training .training-stats{border-color:var(--line)}
+html[data-theme="light"] .week-training .training-stat-label{color:#554D45}
+
+html[data-theme="light"] .calendar-nav,
+html[data-theme="light"] .calendar-today{background:#EBE3D6;border-color:var(--line);color:#171717}
+html[data-theme="light"] .calendar-nav:hover,
+html[data-theme="light"] .calendar-today:hover{border-color:#A61E22}
+html[data-theme="light"] .calendar-stats>div{background:#F7F3EC;border-color:var(--line)}
+html[data-theme="light"] .calendar-stats strong{color:#171717}
+html[data-theme="light"] .calendar-stats span,
+html[data-theme="light"] .calendar-weekdays span,
+html[data-theme="light"] .calendar-day-marks small,
+html[data-theme="light"] .calendar-legend span,
+html[data-theme="light"] .calendar-empty-note{color:#554D45}
+html[data-theme="light"] .calendar-day{background:#FFFFFF;border-color:var(--line);color:#171717}
+html[data-theme="light"] .calendar-day:hover{border-color:#A61E22}
+html[data-theme="light"] .calendar-day.has-activity{background:#F3EDE3;border-color:#B8AEA0}
+html[data-theme="light"] .calendar-day.is-today .calendar-day-number{color:#A61E22;font-weight:900}
+html[data-theme="light"] .calendar-day.is-selected{background:rgba(166,30,34,.12);border:2px solid #A61E22;color:#171717}
+html[data-theme="light"] .calendar-selected{border-top-color:var(--line)}
+html[data-theme="light"] .calendar-session{background:#F7F3EC;border-color:var(--line);border-left-color:#1B6E3A}
+html[data-theme="light"] .calendar-session--muay{border-left-color:#A61E22}
+html[data-theme="light"] .calendar-modality{background:#E6F2EA;color:#1B6E3A}
+html[data-theme="light"] .calendar-modality--muay{background:rgba(166,30,34,.12);color:#A61E22}
+html[data-theme="light"] .calendar-exercise-list{color:#171717}
+
+/* Hevy-style live workout KPIs, rest +/-15s controls, and exercise 1RM mini-chart */
+.session-live-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.session-live-kpis>div{padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);display:grid;gap:1px;text-align:center}
+.session-live-kpis strong{font-size:14px;font-variant-numeric:tabular-nums;color:var(--text)}
+.session-live-kpis span{font-size:10.5px;color:var(--muted)}
+.focus-rest-adjust{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+.focus-rest-adjust[hidden]{display:none}
+.ex-history-chart{margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
+.ex-history-chart-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-bottom:4px;color:var(--muted)}
+.ex-history-chart-head strong{color:var(--text);font-size:12px}
+.home-week-consistency{display:grid;gap:5px;margin:8px 0 4px}
+.home-week-consistency>span{font-size:12px;color:var(--muted)}
+.home-week-consistency strong{color:var(--text)}
+.home-week-track{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.home-week-track>span{display:block;height:100%;border-radius:inherit;background:var(--brand)}
+.history-pr-pill{font-size:10.5px;padding:2px 7px;align-self:center}
+.forja-empty-inline{display:flex;align-items:center;gap:10px}
+.forja-empty-inline>div{display:grid;gap:2px;min-width:0}
+.forja-empty-hero{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px}
+.forja-empty-hero>div{min-width:0;display:grid;gap:2px}
+.forja-empty-hero strong{font-size:14px;color:var(--text)}
+.forja-empty-mascot{width:52px;height:52px;object-fit:contain;border-radius:14px;background:var(--brand-tint);border:1px solid var(--brand-border)}
+.forja-empty-mascot-sm{width:40px;height:40px;object-fit:contain;border-radius:10px;background:var(--brand-tint);border:1px solid var(--brand-border);flex:none}
+@media(max-width:420px){
+  .forja-empty-hero{grid-template-columns:48px minmax(0,1fr);gap:10px}
+  .forja-empty-hero>button{grid-column:1/-1;width:100%}
+}
+.muay-strike-add{display:inline-flex;align-items:center;gap:7px;text-align:left}
+.muay-strike-thumb{width:30px;height:30px;border-radius:8px;object-fit:cover;background:#171717;border:1px solid var(--line);flex:none}
+.muay-2d-glyph{width:16px;height:16px;color:var(--brand-light);flex:none}
+html[data-theme="light"] .muay-2d-glyph{color:#A61E22}
+.muay-combo-step-label{display:inline-flex;align-items:center;gap:6px}
+
+/* Light theme full coverage for Muay Thai home plans, academy editor, strike buttons, and visual guides */
+html[data-theme="light"] .muay-home-plan,
+html[data-theme="light"] .muay-home-focus,
+html[data-theme="light"] .muay-academy-editor{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .muay-home-plan>summary,
+html[data-theme="light"] .muay-home-focus>summary,
+html[data-theme="light"] .muay-home-catalog>summary,
+html[data-theme="light"] .muay-academy-form h3{color:#171717}
+html[data-theme="light"] .muay-home-plan>summary>span:last-child,
+html[data-theme="light"] .muay-home-catalog>summary:after,
+html[data-theme="light"] .muay-home-focus>summary:after,
+html[data-theme="light"] .muay-available-visuals>summary span,
+html[data-theme="light"] .muay-home-dose,
+html[data-theme="light"] .muay-home-logged,
+html[data-theme="light"] .muay-home-history-label{color:#A61E22}
+html[data-theme="light"] .muay-home-preview small,
+html[data-theme="light"] .muay-academy-record small{color:#554D45}
+html[data-theme="light"] .muay-academy-mode,
+html[data-theme="light"] .muay-academy-chip,
+html[data-theme="light"] .muay-strike-add,
+html[data-theme="light"] .muay-academy-help,
+html[data-theme="light"] .muay-academy-record{background:#F7F3EC;border-color:var(--line);color:#171717}
+html[data-theme="light"] .muay-academy-mode.selected,
+html[data-theme="light"] .muay-academy-chip.selected{background:rgba(166,30,34,.12);border-color:#A61E22;color:#A61E22;box-shadow:none}
+html[data-theme="light"] .muay-strike-add:hover{border-color:#A61E22}

@@ -1002,7 +1002,9 @@
       '<div class="hc-toggle-row"><span class="fi-label"><span>Lembretes no app</span><span class="pill '+(current?'green':'amber')+' hc-perm-active">'+(current?'● Ativados':'○ Pausados')+'</span></span>'+
       '<button type="button" class="secondary small-button" data-action="reminder-toggle" aria-pressed="'+current+'">'+(current?'Desativar':'Ativar')+'</button></div>'+
       (window.ForjaNotificationsBridge?'<div class="hc-toggle-row"><span class="fi-label"><span>Notificações no aparelho</span>'+(nativeOn?'<span class="pill green hc-perm-active">✓ Ativa</span>':'')+'</span>'+
-      '<button type="button" class="secondary small-button" data-action="reminder-native-permission">'+(nativeOn?'Verificar':'Ativar')+'</button></div>':'')+
+      '<button type="button" class="secondary small-button" data-action="reminder-native-permission">'+(nativeOn?'Verificar':'Ativar')+'</button></div>'+
+      '<div class="hc-toggle-row"><span class="fi-label"><span>Alarme exato (tela bloqueada)</span></span>'+
+      '<button type="button" class="secondary small-button" data-action="reminder-exact-alarm">Configurar</button></div>':'')+
       (report.suppressed?'<p class="tiny muted mt-8 mb-0">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
       '<p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>';
   }
@@ -1021,6 +1023,12 @@
         if(res?.status==='granted'){syncNativeReminders();notify('Notificações no aparelho ativadas.');}
         else notify('Permissão de notificações não concedida.');
       });
+      return;
+    }
+    if(action==='reminder-exact-alarm'){
+      const nb=window.ForjaNotificationsBridge;
+      if(!nb?.openExactAlarmSettings)return notify('Disponível apenas no aplicativo Android.');
+      void nb.openExactAlarmSettings();
       return;
     }
     if(action==='reminder-toggle'){
@@ -1172,7 +1180,15 @@
     const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.(id,row.day);
     const cardioOnly=!muay&&CARDIO.isStandalone(row);
     const minutes=sensor?.minutes??(muay?row.duration:cardioOnly?CARDIO.summarize(row.cardio).totalMinutes:null);
-    return trainingStats({...sensor,minutes,id});
+    let base=trainingStats({...sensor,minutes,id});
+    if(!muay&&!cardioOnly&&PR&&Array.isArray(row.entries)){
+      const vol=Math.round(row.entries.reduce((sum,en)=>sum+(PR.entryMetrics(en,exerciseFor(en.id))?.totalVolume||0),0));
+      const prCount=(PR.detectSessionPRs(state.sessions,row.id,state.exercises)?.prs||[]).length;
+      const extra=(vol>0?'<span class="training-stat"><span class="training-stat-label">Volume</span><b>'+fmt(vol)+' kg</b></span>':'')+
+        (prCount>0?'<span class="pill green history-pr-pill">'+prCount+' PR'+(prCount>1?'s':'')+'</span>':'');
+      if(extra)base=base?base.replace('</span>',extra+'</span>'):'<span class="training-stats">'+extra+'</span>';
+    }
+    return base;
   }
   // The daily strip and manual step form share the existing save contract.
   function homeStepsCard(){
@@ -1274,6 +1290,11 @@
           <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
           ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
         ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
+        ${(()=>{
+          const weekDone=SHARE?.weekDays?.(state,today())??0;
+          const weekGoal=Math.max(1,(state.plans||[]).length||4);
+          return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} treinos"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> treinos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
+        })()}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
           plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('dumbbell')}<span>Iniciar treino ${next.id}</span></button>`:
@@ -2487,6 +2508,7 @@
       '<div class="focus-rest-copy"><svg class="focus-rest-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="focus-rest-track" cx="18" cy="18" r="15.5"/><circle class="focus-rest-progress" id="focus-rest-progress" cx="18" cy="18" r="15.5"/></svg><div><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div></div>'+
       '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
+      '<div class="focus-rest-adjust" id="focus-rest-adjust" hidden><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="-15">-15s</button><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="15">+15s</button><button type="button" class="ghost small-button" data-action="rest-skip">Pular</button></div>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
       (window.ForjaNotificationsBridge?.openExactAlarmSettings?'<button type="button" class="button-inline" id="rest-exact-alarm" style="grid-column:1/-1" data-action="rest-exact-alarm" hidden>'+fi('clock','fi-sm')+' Permitir alarme exato (tela bloqueada)</button>':'')+
       '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
@@ -2506,6 +2528,8 @@
     const label=running?'Parar':'Iniciar';
     if(button.textContent!==label)button.textContent=label;
     button.setAttribute('aria-label',running?'Parar descanso':'Iniciar descanso');
+    const adj=panel.querySelector('#focus-rest-adjust');
+    if(adj)adj.hidden=!running;
     const status=panel.querySelector('#focus-rest-status');
     const message=finished?'Descanso concluído.':running?'Descanso em andamento.':'';
     if(status.textContent!==message)status.textContent=message;
@@ -2578,6 +2602,14 @@
           <button type="button" class="secondary small-button" data-action="focus-toggle" aria-pressed="${ui.focusedMode}">${ui.focusedMode?'Ver ficha completa':'Ativar modo focado'}</button>
         </div>
         <div class="focus-progress" aria-label="${focus.completed} de ${focus.total} exercícios com séries efetivas concluídas"><span style="width:${focus.total?Math.round(focus.completed/focus.total*100):0}%"></span></div>
+        ${(()=>{
+          const liveVol=Math.round(Object.values(entries).reduce((sum,en)=>{
+            const ex=exerciseFor(en.id);
+            return sum+(Array.isArray(en.sets)?en.sets.reduce((s,st)=>(st.type!=='warmup'&&SETS.performed(st,ex)&&Number(st.load)>0&&Number(st.reps)>0?s+Number(st.load)*Number(st.reps):s),0):0);
+          },0));
+          const elapsedMin=ui.draft?.startedAt?Math.max(0,Math.floor((Date.now()-ui.draft.startedAt)/60000)):0;
+          return `<div class="session-live-kpis" aria-label="Resumo ao vivo da sessão"><div><strong>${elapsedMin} min</strong><span>Duração</span></div><div><strong>${liveVol?esc(fmt(liveVol))+' kg':'0 kg'}</strong><span>Volume</span></div><div><strong>${focus.effectiveSets}</strong><span>Séries</span></div></div>`;
+        })()}
         <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}${focus.partialSideSlots?' · '+focus.partialSideSlots+' parcial(is) por lado':''}</p>
         ${ui.focusedMode ? `<div class="focus-step">
           ${selected?`<div class="focus-navigation" role="group" aria-label="Navegar entre exercícios">
@@ -2994,6 +3026,7 @@
             <div class="kpi"><strong>${stats.best1RM!=null?esc(fmt(stats.best1RM))+' '+esc(ex.unit):'—'}</strong><span>1RM est.</span></div>
             <div class="kpi"><strong>${stats.totalSessions}</strong><span>Sessões</span></div>
           </div>
+          ${PR?.renderHistoryChart?.(stats.recent,ex.unit)||''}
           ${stats.recent.length?`<ul class="mini-list">${stats.recent.map(r=>`<li><span>${esc(dateBR(r.day))} · ${r.workSets} séries</span><strong>${r.topLoad!=null?esc(fmt(r.topLoad))+' '+esc(ex.unit):'—'}</strong></li>`).join('')}</ul>`:'<p class="tiny muted mb-0">Ainda sem sessões registradas para este exercício.</p>'}
         </div>`:''}`;
       })()}
@@ -3594,7 +3627,7 @@
               `<p class="small muted mt-12">Amanhã, informe como ficou o joelho antes de progredir cargas de pernas.</p>`):
               session.kneeNextDay!=null?`<p class="small muted mt-12">Joelho no dia seguinte: ${session.kneeNextDay}/5+</p>`:''}
           </div></details>${latest?'<div class="history-share-quick"><button type="button" class="button-inline history-share-action" data-action="share-open" data-id="'+esc(session.id)+'" aria-label="Compartilhar conquista desta sessão">Compartilhar conquista</button></div></div>':''}`;
-      }).join(''):`<div class="empty">Nenhum treino de musculação registrado ainda.</div>`}
+      }).join(''):`<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-pr.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,s=>historyStats(s,true))}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
@@ -4606,6 +4639,18 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='cloud-sync'){void cloudSync?.syncNow?.().then(r=>{if(r?.ok)notify('Sincronização concluída.');});return;}
     if(action==='cloud-signout'){ui.cloudError='';void cloudSync?.signOut?.().then(()=>notify('Conta desconectada neste aparelho.'));return;}
     if(action==='rest-toggle'){toggleRestTimer();return;}
+    if(action==='rest-adjust'){
+      if(!ui.restTimer)return;
+      const deltaMs=(Number(btn.dataset.delta)||0)*1000;
+      const nextEnd=Math.max(Date.now()+1000,Math.min(Date.now()+180000,ui.restTimer.endAt+deltaMs));
+      ui.restTimer={...ui.restTimer,endAt:nextEnd};
+      syncRestTimer();
+      void window.ForjaNotificationsBridge?.scheduleRest?.(nextEnd)?.catch?.(()=>{});
+      return;
+    }
+    if(action==='rest-skip'){
+      resetRestTimer();syncRestTimer();return;
+    }
     if(action==='focus-toggle'){
       if(!ui.draft)return;
       ui.focusedMode=!ui.focusedMode;
@@ -4704,24 +4749,35 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       try{localStorage.setItem(THEME_KEY,next);}catch{}
       return notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
     }
-    if(action==='coach-refresh'||action==='coach-accept-rel'||action==='coach-revoke-rel'||action==='coach-accept-plan'||action==='coach-archive-plan'){
+    if(action==='coach-refresh'||action==='coach-accept-rel'||action==='coach-revoke-rel'||action==='coach-accept-plan'||action==='coach-archive-plan'||action==='coach-invite-student'||action==='coach-send-plan'){
       const snap=cloudSync?.getSnapshot?.();
       const adapter=window.ForjaFirebaseAdapter;
       if(!snap?.user?.uid||!adapter)return notify('Entre na sua conta para gerenciar vínculos e fichas.');
+      const studentUid=document.getElementById('coach-student-uid')?.value?.trim()||'';
+      const targetStudent=document.getElementById('coach-target-student')?.value?.trim()||'';
+      const planTitle=document.getElementById('coach-plan-title')?.value?.trim()||'Ficha FORJA LAB';
       ui.coachState={...(ui.coachState||{}),loading:true,feedback:''};render();
       void (async()=>{
         try{
-          if(action==='coach-accept-rel')await adapter.updateRelationshipStatus(btn.dataset.id,'active');
-          else if(action==='coach-revoke-rel')await adapter.updateRelationshipStatus(btn.dataset.id,'revoked');
-          else if(action==='coach-accept-plan')await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');
-          else if(action==='coach-archive-plan')await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'archived');
-          const [relationships,assignedPlans]=await Promise.all([
+          let msg='Atualizado com a nuvem.';
+          if(action==='coach-accept-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'active');msg='Vínculo aceito.';}
+          else if(action==='coach-revoke-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'revoked');msg='Vínculo encerrado.';}
+          else if(action==='coach-accept-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');msg='Ficha aceita.';}
+          else if(action==='coach-archive-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'archived');msg='Ficha arquivada.';}
+          else if(action==='coach-invite-student'){await adapter.inviteStudent(snap.user.uid,studentUid);msg='Convite enviado ao aluno.';}
+          else if(action==='coach-send-plan'){
+            const blocks=(state.plans||[]).map(p=>({id:p.id,title:p.title,exerciseIds:(p.exerciseIds||[]).slice()}));
+            await adapter.assignPlanToStudent(snap.user.uid,targetStudent,{title:planTitle,blocks});
+            msg='Ficha enviada ao aluno!';
+          }
+          const [relationships,trainerRelationships,assignedPlans]=await Promise.all([
             adapter.listStudentRelationships(snap.user.uid),
+            adapter.listTrainerRelationships?adapter.listTrainerRelationships(snap.user.uid):Promise.resolve([]),
             adapter.listAssignedPlans(snap.user.uid)
           ]);
-          ui.coachState={loading:false,relationships,assignedPlans,feedback:'Atualizado com a nuvem.'};
+          ui.coachState={loading:false,relationships,trainerRelationships,assignedPlans,feedback:msg};
         }catch(err){
-          ui.coachState={...(ui.coachState||{}),loading:false,feedback:'Não foi possível atualizar agora.'};
+          ui.coachState={...(ui.coachState||{}),loading:false,feedback:err?.message||'Não foi possível atualizar agora.'};
         }
         render();
       })();

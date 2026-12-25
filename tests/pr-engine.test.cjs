@@ -76,6 +76,8 @@ test('exerciseStats aggregates bestLoad, best1RM and recent sessions cleanly', (
   assert.equal(st.bestLoad, 70);
   assert.equal(st.totalSessions, 2);
   assert.equal(st.recent[0].day, '2026-12-08');
+  const svg = PR.renderHistoryChart(st.recent, 'kg');
+  assert.ok(svg.includes('<svg') && svg.includes('Tendência 1RM est.'));
 });
 
 test('ForjaPlateCalculator computes per-side barbell plates accurately', () => {

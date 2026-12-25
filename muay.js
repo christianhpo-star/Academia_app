@@ -11,6 +11,18 @@
   const QUICK_LIMBS = Object.freeze({both:'Ambos os lados',left:'Esquerdo',right:'Direito',bilateral:'Bilateral'});
   const COMBO_STRIKES = Object.freeze({jab:'Jab',direto:'Direto',cruzado:'Cruzado',
     chute_d:'Chute direito',chute_e:'Chute esquerdo',joelho_d:'Joelho direito',joelho_e:'Joelho esquerdo'});
+  const STRIKE_MEDIA = Object.freeze({
+    jab:{img:'./assets/exercises/forja_3d_muay_jab.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13m0 0-4-4m4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    direto:{img:'./assets/exercises/forja_3d_muay_cruzado_longo.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    cruzado:{img:'./assets/exercises/forja_3d_muay_cruzado.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c1-6 6-9 13-7m0 0-3-3m3 3-4 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    chute_d:{img:'./assets/exercises/forja_3d_muay_chute.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c5-1 10-5 14-11m0 0-4 1m4-1-1 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    chute_e:{img:'./assets/exercises/forja_3d_muay_chute_start.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18c-5-1-10-5-14-11m0 0 4 1m-4-1 1 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    joelho_d:{img:'./assets/exercises/forja_3d_muay_joelhada.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V8m0 0 4-3m-4 3-4 3m9 6 4-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    joelho_e:{img:'./assets/exercises/forja_3d_muay_joelhada.webp',svg:'<svg class="muay-2d-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19V8m0 0-4-3m4 3 4 3m-9 6-4-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+    soco:{img:'./assets/exercises/forja_3d_muay_soco.webp'},
+    chute:{img:'./assets/exercises/forja_3d_muay_chute.webp'},
+    joelho:{img:'./assets/exercises/forja_3d_muay_joelhada.webp'}
+  });
   const SPARRING_EXCHANGE = Object.freeze({one:'1 por 1',three:'3 golpes',free:'Livre'});
   const SPARRING_RULES = Object.freeze({boxing:'Somente boxe',kicks:'Boxe e chutes'});
   const SPARRING_CONTACT = Object.freeze({technical:'Técnico / sem contato',light:'Contato leve',controlled:'Controlado'});
@@ -285,7 +297,7 @@
   function historySection(sessions,limit=3,summary=null){
     const recent=sortedSessions(sessions).slice(0,Math.max(0,limit));
     return '<div class="section-row"><h2 class="section-title">Muay Thai</h2><small>'+sessions.length+' registro(s)</small></div>'+
-      (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="empty">Nenhum treino de Muay Thai registrado.</div>');
+      (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Pronto para o primeiro round?</strong><p class="small muted mb-0">Registre rounds, exaustão e duração do seu Muay Thai.</p></div><button type="button" class="secondary small-button" data-action="open-muay">Registrar</button></div>');
   }
 
   // Structured academy blocks retain the older activity contract; they never
@@ -539,14 +551,19 @@
         'São <strong>'+ladderSum+' repetições '+(q.movement==='agachamento'?'no total':'por lado selecionado')+
         '</strong> no protocolo completo.</p>':'')+
       '</div>';
-    const strikes=Object.entries(COMBO_STRIKES).map(([key,label])=>
-      '<button type="button" class="muay-strike-add" data-action="muay-combo-add" data-value="'+key+
-      '"'+(q.combo.length>=12?' disabled':'')+' aria-label="Acrescentar '+esc(label)+' à sequência">+ '+esc(label)+'</button>').join('');
+    const strikes=Object.entries(COMBO_STRIKES).map(([key,label])=>{
+      const media=STRIKE_MEDIA[key];
+      const thumb=media?'<img class="muay-strike-thumb" src="'+media.img+'" alt="" width="30" height="30" loading="lazy" decoding="async">'+(media.svg||''):'';
+      return '<button type="button" class="muay-strike-add" data-action="muay-combo-add" data-value="'+key+
+        '"'+(q.combo.length>=12?' disabled':'')+' aria-label="Acrescentar '+esc(label)+' à sequência">'+thumb+'<span>+ '+esc(label)+'</span></button>';
+    }).join('');
     const comboSteps=q.combo.length?
-      '<ol class="muay-combo-steps">'+q.combo.map((id,i)=>
-        '<li><span>'+(i+1)+'. '+esc(COMBO_STRIKES[id])+'</span>'+
+      '<ol class="muay-combo-steps">'+q.combo.map((id,i)=>{
+        const media=STRIKE_MEDIA[id];
+        return '<li><span class="muay-combo-step-label">'+(media?.svg||'')+'<span>'+(i+1)+'. '+esc(COMBO_STRIKES[id])+'</span></span>'+
         '<button type="button" class="button-inline" data-action="muay-combo-remove" data-index="'+i+
-        '" aria-label="Retirar '+esc(COMBO_STRIKES[id])+' da sequência">Retirar</button></li>').join('')+'</ol>':
+        '" aria-label="Retirar '+esc(COMBO_STRIKES[id])+' da sequência">Retirar</button></li>';
+      }).join('')+'</ol>':
       '<p class="muay-combo-empty">Toque nos golpes abaixo na ordem em que foram executados.</p>';
     const combination='<div class="muay-academy-form" aria-label="Bloco de sequência por tempo">'+
       '<div class="field muay-academy-number"><label for="muay-sequence-minutes">Duração da sequência (min)</label>'+

@@ -111,9 +111,13 @@
       minutes: row.minutes, pace: CARDIO.paceLabel(row)}));
     const cardioTop = cardioChoices.slice().sort((a,b) => b.minutes - a.minutes)[0] || null;
     const showWeeks = weekDays(state, session.day);
+    const totalVolume = Math.round(loadChoices.reduce((sum, item) =>
+      sum + (item.load > 0 && item.reps > 0 ? item.load * item.reps : 0), 0));
+    const totalWorkSets = loadChoices.length + sideStats.completePairs;
     return {sessionId: session.id, day: validDate(session.day) ? session.day : '',
       planId: session.planId, loadChoices, largest, cardio: cardioChoices,
       cardioTotal: cardio.totalMinutes, cardioTop, weekDays: showWeeks,
+      totalVolume, totalWorkSets,
       regions: rows, mainRegions: main, mapCoverageMissing: [...missing],
       // The existing sticker does not understand partial-side coverage. Until
       // S1 opts in explicitly, don't export a misleading symmetric map. Side

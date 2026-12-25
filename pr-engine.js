@@ -185,11 +185,39 @@
       if (m.topLoad !== null && (bestLoad === null || m.topLoad > bestLoad)) bestLoad = m.topLoad;
       if (m.best1RM !== null && (best1RM === null || m.best1RM > best1RM)) best1RM = m.best1RM;
       if (m.totalVolume > bestVolume) bestVolume = m.totalVolume;
-      if (recent.length < 4) {
+      if (recent.length < 6) {
         recent.push({ day: s.day, topLoad: m.topLoad, best1RM: m.best1RM, workSets: m.workSets, totalVolume: m.totalVolume });
       }
     }
     return { bestLoad, best1RM, bestVolume, totalSessions: sorted.length, recent };
+  }
+
+  function renderHistoryChart(recent, unit) {
+    const pts = (Array.isArray(recent) ? recent : [])
+      .filter(r => r && (r.best1RM != null || r.topLoad != null))
+      .slice(0, 6)
+      .reverse();
+    if (pts.length < 2) return '';
+    const values = pts.map(p => Number(p.best1RM != null ? p.best1RM : p.topLoad));
+    const maxV = Math.max(...values, 1);
+    const minV = Math.min(...values);
+    const span = Math.max(1, maxV - minV * 0.85);
+    const w = 240, h = 64, padX = 10, barGap = 8;
+    const barW = Math.floor((w - padX * 2 - barGap * (pts.length - 1)) / pts.length);
+    const bars = pts.map((p, i) => {
+      const val = values[i];
+      const barH = Math.max(10, Math.round(((val - minV * 0.85) / span) * 40) + 8);
+      const x = padX + i * (barW + barGap);
+      const y = h - 16 - barH;
+      const isLast = i === pts.length - 1;
+      const label = String(p.day || '').slice(5).split('-').reverse().join('/');
+      return `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="${isLast ? '#A61E22' : 'currentColor'}" opacity="${isLast ? '1' : '0.35'}"/>` +
+        `<text x="${x + barW / 2}" y="${h - 3}" text-anchor="middle" font-size="8" fill="currentColor" opacity="0.72">${label}</text>`;
+    }).join('');
+    const lastVal = fmtNum(values[values.length - 1]);
+    return `<div class="ex-history-chart" aria-label="Evolução de 1RM estimado nas últimas ${pts.length} sessões, último ${lastVal} ${unit || 'kg'}">` +
+      `<div class="ex-history-chart-head"><span>Tendência 1RM est.</span><strong>${lastVal} ${unit || 'kg'}</strong></div>` +
+      `<svg viewBox="0 0 ${w} ${h}" width="100%" height="64" role="img" aria-hidden="true">${bars}</svg></div>`;
   }
 
   const api = Object.freeze({
@@ -198,7 +226,8 @@
     detectSessionPRs,
     exerciseStats,
     prBadgeLabel,
-    renderCelebrationCard
+    renderCelebrationCard,
+    renderHistoryChart
   });
 
   root.ForjaPrEngine = api;

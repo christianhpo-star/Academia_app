@@ -81,6 +81,7 @@ public class ForjaNotificationsPlugin extends Plugin {
                 .setContentText("Toque para voltar ao treino.")
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true).setTimeoutAfter(60000L).setContentIntent(tap).build());
         } catch (SecurityException ignored) { /* Permission was revoked during the countdown. */ }
     }
@@ -125,14 +126,17 @@ public class ForjaNotificationsPlugin extends Plugin {
             if (!isGranted()) { result(call, "denied"); return; }
             NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26) {
-                manager.createNotificationChannel(new NotificationChannel(REST_CHANNEL,
-                    "Fim do descanso", NotificationManager.IMPORTANCE_HIGH));
+                NotificationChannel ch = new NotificationChannel(REST_CHANNEL,
+                    "Fim do descanso", NotificationManager.IMPORTANCE_HIGH);
+                ch.enableVibration(true);
+                ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+                manager.createNotificationChannel(ch);
                 if (manager.getNotificationChannel(REST_CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
                     result(call, "blocked"); return;
                 }
             }
             long deadline = android.os.SystemClock.elapsedRealtime() + delay;
-            app.getSharedPreferences(REST_CHANNEL, 0).edit().putLong("deadline", deadline).apply();
+            app.getSharedPreferences(REST_CHANNEL, 0).edit().putLong("deadline", deadline).commit();
             // Fast path while the phone is awake. AlarmManager also covers a suspended WebView or process.
             callback = () -> deliver(app, deadline);
             MAIN.postDelayed(callback, delay);

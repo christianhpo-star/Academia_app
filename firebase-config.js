@@ -148,6 +148,44 @@
     async updateAssignedPlanStatus(uid,planId,status){
       const {fsMod,db}=await loadSdk();
       await fsMod.updateDoc(fsMod.doc(db,'users',uid,'assignedPlans',planId),{status,updatedAt:Date.now()});
+    },
+    async listTrainerRelationships(uid){
+      const {fsMod,db}=await loadSdk();
+      const q=fsMod.query(fsMod.collection(db,'relationships'),fsMod.where('trainerUid','==',uid));
+      const snap=await fsMod.getDocs(q);
+      return snap.docs.map(d=>({id:d.id,...d.data()}));
+    },
+    async inviteStudent(trainerUid,studentUid){
+      const cleanStudent=String(studentUid||'').trim();
+      if(!cleanStudent||cleanStudent===trainerUid)throw new Error('Código de aluno inválido.');
+      const {fsMod,db}=await loadSdk();
+      const now=Date.now();
+      const relId=trainerUid+'_'+cleanStudent;
+      await fsMod.setDoc(fsMod.doc(db,'relationships',relId),{
+        trainerUid,
+        studentUid:cleanStudent,
+        status:'pending',
+        createdAt:now,
+        updatedAt:now
+      });
+      return relId;
+    },
+    async assignPlanToStudent(trainerUid,studentUid,plan){
+      const cleanStudent=String(studentUid||'').trim();
+      if(!cleanStudent||cleanStudent===trainerUid)throw new Error('Aluno inválido.');
+      const {fsMod,db}=await loadSdk();
+      const now=Date.now();
+      const planId='plan_'+now.toString(36);
+      const blocks=Array.isArray(plan?.blocks)?plan.blocks.slice(0,100):[];
+      await fsMod.setDoc(fsMod.doc(db,'users',cleanStudent,'assignedPlans',planId),{
+        authorUid:trainerUid,
+        title:String(plan?.title||'Ficha FORJA LAB').slice(0,120),
+        blocks,
+        status:'proposed',
+        createdAt:now,
+        updatedAt:now
+      });
+      return planId;
     }
   };
 })(typeof globalThis!=='undefined'?globalThis:this);

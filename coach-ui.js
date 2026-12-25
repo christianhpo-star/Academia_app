@@ -7,10 +7,13 @@
     if (!authSnap || !authSnap.configured || !authSnap.user) return '';
     const loading = Boolean(coachState.loading);
     const rels = Array.isArray(coachState.relationships) ? coachState.relationships : [];
+    const trainerRels = Array.isArray(coachState.trainerRelationships) ? coachState.trainerRelationships : [];
     const plans = Array.isArray(coachState.assignedPlans) ? coachState.assignedPlans : [];
     const msg = coachState.feedback || '';
     const activeRel = rels.filter(r => r.status === 'pending' || r.status === 'active');
     const visiblePlans = plans.filter(p => p.status !== 'archived');
+    const managedStudents = trainerRels.filter(r => r.status === 'pending' || r.status === 'active');
+    const activeStudents = managedStudents.filter(r => r.status === 'active');
 
     return `<section class="card forja-coach-card mt-12" aria-label="Personal e fichas recebidas">
       <div class="row-between">
@@ -23,8 +26,17 @@
       <p class="small muted mt-8 mb-0">Informe seu código de vínculo (<code>${esc(authSnap.user.uid)}</code>) ao seu treinador para receber convites e fichas diretamente no app.</p>
       ${msg ? `<p class="small mt-8 mb-0" role="status">${esc(msg)}</p>` : ''}
       ${activeRel.length ? `<ul class="mini-list mt-8">${activeRel.map(r => `<li><div><strong>Treinador ${esc(String(r.trainerUid || '').slice(0, 8))}…</strong><br><small class="muted">${r.status === 'pending' ? 'Convite pendente' : 'Vínculo ativo'}</small></div><div class="btnrow">${r.status === 'pending' ? `<button type="button" class="primary small-button" data-action="coach-accept-rel" data-id="${esc(r.id)}">Aceitar</button>` : ''}<button type="button" class="ghost small-button" data-action="coach-revoke-rel" data-id="${esc(r.id)}">${r.status === 'pending' ? 'Recusar' : 'Revogar'}</button></div></li>`).join('')}</ul>` :
-        '<p class="tiny muted mt-8 mb-0">Nenhum vínculo ativo com treinador no momento.</p>'}
+        '<div class="forja-empty-inline mt-8"><img class="forja-empty-mascot-sm" src="./assets/brand/forja-mascote-convite.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><div><strong>Sem treinador vinculado</strong><span class="tiny muted">Compartilhe seu código acima para receber fichas.</span></div></div>'}
       ${visiblePlans.length ? `<div class="line"></div><strong class="small">Fichas recebidas</strong><ul class="mini-list mt-8">${visiblePlans.map(p => `<li><div><strong>${esc(p.title || 'Ficha enviada')}</strong><br><small class="muted">${Array.isArray(p.blocks) ? p.blocks.length + ' bloco(s)' : 'Plano'} · ${p.status === 'accepted' ? 'Aceita' : 'Nova'}</small></div><div class="btnrow">${p.status !== 'accepted' ? `<button type="button" class="primary small-button" data-action="coach-accept-plan" data-id="${esc(p.id)}">Aceitar</button>` : ''}<button type="button" class="ghost small-button" data-action="coach-archive-plan" data-id="${esc(p.id)}">Arquivar</button></div></li>`).join('')}</ul>` : ''}
+      <details class="hc-subfold mt-12">
+        <summary>Área do Personal / Treinador (${managedStudents.length})</summary>
+        <div class="mt-8">
+          <div class="field"><label for="coach-student-uid">Código de vínculo do aluno</label><input id="coach-student-uid" type="text" placeholder="Cole o UID do aluno" autocomplete="off"></div>
+          <button type="button" class="secondary small-button mt-8" data-action="coach-invite-student" ${loading ? 'disabled' : ''}>Enviar convite ao aluno</button>
+          ${managedStudents.length ? `<ul class="mini-list mt-8">${managedStudents.map(r => `<li><div><strong>Aluno ${esc(String(r.studentUid || '').slice(0, 8))}…</strong><br><small class="muted">${r.status === 'pending' ? 'Aguardando aceite' : 'Ativo'}</small></div><button type="button" class="ghost small-button" data-action="coach-revoke-rel" data-id="${esc(r.id)}">Encerrar</button></li>`).join('')}</ul>` : ''}
+          ${activeStudents.length ? `<div class="line"></div><div class="field"><label for="coach-target-student">Enviar minha ficha atual (A/B/C/D) para</label><select id="coach-target-student">${activeStudents.map(r => `<option value="${esc(r.studentUid)}">Aluno ${esc(String(r.studentUid).slice(0, 8))}…</option>`).join('')}</select></div><div class="field mt-8"><label for="coach-plan-title">Nome da ficha</label><input id="coach-plan-title" type="text" value="Ficha FORJA LAB" maxlength="120"></div><button type="button" class="primary small-button mt-8" data-action="coach-send-plan" ${loading ? 'disabled' : ''}>Enviar ficha ao aluno</button>` : ''}
+        </div>
+      </details>
     </section>`;
   }
 

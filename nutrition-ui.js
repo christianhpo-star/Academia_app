@@ -405,7 +405,7 @@
       <section class="nd-daily-summary${daily.length?'':' is-empty'}" id="nd-overview" aria-label="Resumo dos registros do dia">
         <div class="nd-daily-energy${daily.length?'':' nd-daily-empty'}">${daily.length?
           '<strong>'+(energyApprox&&kcal!=null?'≈':'')+fmt(kcal)+'</strong><span>'+(goal>0?'/ '+fmt(goal)+' kcal registradas':'kcal registradas · sem meta')+(energyMeta.unknown?' · parcial':'')+'</span>':
-          '<strong>Sem registros '+(isToday?'hoje':'neste dia')+'</strong><span>'+(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+'</span>'}
+          '<div class="forja-empty-inline"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><div><strong>'+(isToday?'Comeu algo?':'Sem registros neste dia')+'</strong><span>'+(goal>0?'Meta: '+fmt(goal)+' kcal':'Toque em uma refeição abaixo')+'</span></div></div>'}
         </div>
         ${progress!=null?'<div class="nd-daily-track" role="img" aria-label="'+esc(fmt(kcal)+' de '+fmt(goal)+' kcal registradas'+(energyApprox?' (valor aproximado ou parcial)':''))+'"><span style="width:'+progress.toFixed(1)+'%"></span></div>':''}
         <div class="nd-quick-macros" aria-label="Macronutrientes registrados">${macroSummary}</div>
