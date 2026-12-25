@@ -72,7 +72,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==127 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==128 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
@@ -206,7 +206,7 @@ def inspect(apk,report,signed):
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'131 assets, 18 exclusions, 12 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'132 assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':
