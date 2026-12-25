@@ -2,7 +2,7 @@ from workout_test_helpers import expand_workout
 """Mobile QA: contextual catalog first, explicit full-list toggle, safety and persistence."""
 import re,os,shutil
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 RAW=(ROOT/'index.html').read_text(encoding='utf-8')
 FILES=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>',RAW)
@@ -77,7 +77,7 @@ with sync_playwright() as p:
     rear.locator('summary:has-text("Músculos")').evaluate('el => el.scrollIntoView({block:"center"})')
     rear.locator('summary:has-text("Músculos")').click()
     assert rear.locator('details').first.evaluate('d => d.open')
-    assert 'Deltoide posterior' in rear.inner_text()
+    expect(rear).to_contain_text('Deltoide posterior')
     assert rear.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').count()==1
     original_store=page.evaluate('JSON.stringify(window.__testStorage)')
     rear.locator('[data-action="catalog-view"]').click()
