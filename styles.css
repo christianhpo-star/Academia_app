@@ -4812,3 +4812,7 @@ body{overflow-x:clip;width:100%;max-width:100%;min-width:0;box-sizing:border-box
 #screen{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:clip}
 #screen>*{max-width:100%;min-width:0;box-sizing:border-box}
 .field,.field label,.field input,.field select,.field textarea{max-width:100%;min-width:0;box-sizing:border-box}
+
+/* Manter barra inferior (#nav) com a mesma largura edge-to-edge dentro e fora do treino */
+.app-shell:has(.t1-session-scroll) .bottom-nav{width:calc(100% + 34px)!important;max-width:none!important;margin-left:-17px!important;margin-right:-17px!important;box-sizing:border-box}
+@media(min-width:720px){.app-shell:has(.t1-session-scroll) .bottom-nav{width:calc(100% + 68px)!important;margin-left:-34px!important;margin-right:-34px!important}}
