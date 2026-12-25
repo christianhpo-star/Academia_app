@@ -64,9 +64,9 @@
       st.phase === 'done' ? 'Treino de rounds concluído' : `Pronto · ${p.rounds} rounds`;
 
     return `<details class="card muay-round-fold" ${st.running || st.phase !== 'ready' ? 'open' : ''}>
-      <summary><span>Timer de rounds (Muay Thai)</span><small>${esc(phaseLabel)}</small></summary>
+      <summary><span>Rounds</span><small>${esc(phaseLabel)}</small></summary>
       <div class="muay-round-body ${st.phase === 'rest' ? 'is-rest' : st.phase === 'work' ? 'is-work' : ''}">
-        <button type="button" class="secondary full" data-action="mat-open">Modo tatame</button>
+
         <div class="muay-round-presets" role="group" aria-label="Formato de rounds">
           ${PRESETS.map(item => `<button type="button" class="secondary small-button ${item.id === p.id ? 'is-selected' : ''}" data-action="muay-timer-preset" data-preset="${esc(item.id)}" ${st.running ? 'disabled' : ''}>${esc(item.label)}</button>`).join('')}
         </div>

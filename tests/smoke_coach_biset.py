@@ -58,7 +58,11 @@ with sync_playwright() as pw:
     assert state()['planLibrary']['temporary'] is None
     assert state()['exercises']==original['exercises']
     action('mode-muay')
-    page.locator('.muay-round-fold summary').click()
+    action('mat-open')
+    page.locator('.forja-mat .muay-round-body').wait_for()
+    page.locator('.forja-mat .mat-close').click()
+    page.locator('.forja-mat').wait_for(state='detached')
+    assert page.locator('.muay-round-fold').evaluate('e=>e.open')
     action('muay-timer-toggle')
     page.evaluate('()=>{const now=Date.now;Date.now=()=>now()+181000}')
     page.locator('.muay-round-body.is-rest').wait_for()
@@ -109,7 +113,7 @@ with sync_playwright() as pw:
     page.locator('[data-tab=history]').click()
     assert 'Biset A1' in page.locator('#screen').text_content()
     history=state()['sessions']
-    page.locator('.history-card > summary').first.click()
+    assert page.locator('.history-share-quick [data-action=history-repeat]').is_visible()
     action('history-repeat')
     preview=page.locator('.repeat-preview')
     assert 'Biset 1' in preview.inner_text()

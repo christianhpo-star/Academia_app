@@ -835,11 +835,11 @@
       const presets=selectedPlan(),local=archive().localMealPlan!==undefined;
       const library=Object.keys(labels).filter(type=>presets.forMeal(type).length).map(type=>recipeSuggestionsHTML(type,[],presets)).join('');
       dialog.querySelector('#nd-dialog-body').innerHTML='<div class="nd-diet-library">'+
-        '<div class="row-between"><strong>'+(local?'Plano local':'Plano disponível')+'</strong>'+button('plan-file','Importar plano','','button-inline')+'</div>'+
+        '<div class="row-between"><strong>'+(local?'Plano local':library?'Plano disponível':'Plano alimentar')+'</strong>'+button('plan-file','Importar plano','','button-inline')+'</div>'+
         '<input type="file" id="nd-local-plan-file" accept=".json,application/json" hidden>'+
         '<p id="nd-local-plan-status" class="small muted" role="status" aria-live="polite"></p>'+
         '<div id="nd-local-plan-preview" hidden><p id="nd-local-plan-summary" class="small"></p><div class="btnrow">'+button('plan-use','Usar plano','','primary')+button('plan-cancel','Cancelar','','ghost')+'</div></div>'+
-        (library?'<p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+library:'<p class="small muted">Nenhum plano disponível. Importe um arquivo ou continue registrando manualmente.</p>')+
+        (library?'<p class="small muted">Escolha uma opção para revisar no registro. Nada é lançado automaticamente.</p>'+library:'<p class="small muted">Nenhum plano disponível. Você pode registrar manualmente.</p>')+
         (presets.recipes.length?button('plan-export','Exportar plano completo','','secondary full'):'')+'</div>';
     }
     function clearPlanPreview(message=''){

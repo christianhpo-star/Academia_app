@@ -4400,3 +4400,72 @@ html .focused-series.is-performed>summary{border-inline-start:4px solid var(--sp
 html .plans-tools-grid>details:not([open])>summary::after{content:'⌄';font-size:18px;color:var(--sport-ink)}
 html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:'⌄'!important;color:var(--sport-ink)!important}
 html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:'⌃'!important}
+
+/* 1.0.31 · Leitura durante o treino e formulários */
+:root{--sport-copy:#e3ddd6;--sport-success:#b6e7c9;--sport-success-bg:#1b322e}
+html[data-theme="light"]{--sport-copy:#51463e;--sport-success:#185438;--sport-success-bg:#e3f3e9}
+html .workout-banner .routine-last{color:var(--sport-copy);opacity:1;font-size:13px}
+html .workout-status-callout.good,html .training-draft-notice{
+  background:var(--sport-success-bg);color:var(--sport-success);border-color:var(--sport-success)
+}
+html .workout-status-callout.good :is(strong,.draft-status),html .training-draft-notice :is(strong,button,span){color:var(--sport-success)}
+html .workout-exercise-card .set-grid .caption{color:var(--sport-copy);font-size:12px}
+html .workout-exercise-card :is(.t1-set-status,.focused-series-result,.focused-series-type span,.focused-rir-field span,.t1-rir-note){color:var(--sport-copy)}
+html .workout-exercise-card :is(.t1-set-status.is-performed,.focused-series.is-performed .focused-series-result){color:var(--sport-success)}
+html[data-theme="light"] :is(.field label,.field>span,.nd-editor label,.nd-editor .field label,.nd-editor .muted,.pref-panel label,.pref-panel .field label,.nd-food-copy small,.muay-quick .muted,.share-howto,.workout-exercise-card .ex-anatomy-summary strong){color:var(--sport-copy)}
+html[data-theme="light"] :is(.field,.nd-editor,.pref-panel) :is(input,textarea)::placeholder{color:#6a6059;opacity:1}
+html[data-theme="light"] .nd-editor .nd-save-sticky{background:var(--sport-card);border-color:var(--line)}
+html[data-theme="light"] .nd-editor .nd-save-sticky button:disabled{color:#594e46;background:#e5ddd4;opacity:1}
+html .plate-bar-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html .plate-bar-choices .small-button{min-height:48px;min-width:0;font-size:14px;padding:5px}
+html .plan-exercise-state{min-height:48px;min-width:48px;justify-content:center;cursor:pointer}
+html .plan-exercise-edit,html .biset-strip button,html .session-catalog-actions button{min-height:48px}
+html .routine-log button{flex:none;min-height:48px;white-space:nowrap;overflow-wrap:normal}
+html .routine-log span{min-width:0}
+html .active-week b{display:flex;align-items:center;justify-content:center;gap:1px}
+html .active-week b:has(svg+svg) svg{width:14px}
+html .week-delta{font-size:14px;line-height:1.4;color:var(--sport-copy);font-variant-numeric:tabular-nums}
+.volume-track>span{color:var(--sport-copy);font-weight:700}
+html .evo-demand>summary::after,html .week-training .weekly-fold h2::after{content:'▾';transform:none;color:var(--sport-ink)}
+html .evo-demand[open]>summary::after,html .week-training .weekly-fold[open] h2::after{content:'▴';transform:none}
+html[data-theme="light"] .ex-anatomy-view-switch{background:#f1eae0;border-color:#b6aa9d}
+html[data-theme="light"] .ex-anatomy-view-button{background:transparent;color:var(--sport-copy)}
+html[data-theme="light"] .ex-anatomy-view-button[aria-pressed="true"]{background:#fff;color:#872024;border-color:#a61e22}
+html[data-theme="light"] .ex-anatomy-canvas{background:radial-gradient(ellipse,#fff,#e8ded3);border-color:var(--line)}
+html[data-theme="light"] .ex-anatomy-info .ex-anatomy-legend{background:#f1eae0}
+html[data-theme="light"] .ex-anatomy-info :is(.ex-anatomy-legend,.ex-anatomy-legend b,.ex-anatomy-legend-location){color:var(--sport-copy)}
+html :is(.muay-academy-chip,.muay-academy-mode).selected{outline:2px solid currentColor;outline-offset:-3px;text-decoration:underline;text-underline-offset:3px}
+html :is(.muay-academy-chip,.muay-academy-mode,.plate-bar-choices button,.ex-anatomy-view-button,.t1-set-grid button):focus-visible{outline:3px solid var(--sport-ink);outline-offset:2px}
+html .focused-exercise-card .ex-anatomy:not([open]) .ex-anatomy-summary{min-height:48px;padding-block:4px}
+html .focused-exercise-card .ex-anatomy:not([open]) .ex-anatomy-thumb{height:48px;width:38px}
+html .t1-set-grid .t1-set-history{margin:4px 0 0;grid-column:1/-1}
+html .t1-set-grid .compact-confirm{font-size:14px;font-weight:750}
+html .t1-set-grid .compact-confirm:focus-visible{outline-offset:-4px}
+@media(max-width:460px){
+  html .plate-bar-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #exercise-form .field-row:has(#ex-step){display:grid;grid-template-columns:1fr}
+  .routine-log{flex-wrap:wrap}
+  html .routine-log>span{flex:1 1 120px}
+}
+html .history-record-wrap .history-share-quick{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 8px}
+html .history-record-wrap .history-share-quick button{flex:1;min-height:48px;font-size:13px;white-space:normal;padding:6px}
+.round-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}
+.round-actions>[data-action=mat-open]{grid-area:1/2;min-height:52px;color:var(--sport-ink);background:var(--sport-soft);border-color:var(--sport-stroke)}
+.round-actions>.muay-round-fold{grid-area:1/1;margin:0;min-width:0}
+.round-actions:has(>details[open])>details{grid-area:2/1/3/-1}
+.round-actions>.muay-round-fold>summary{min-height:48px;flex-wrap:wrap;gap:4px}
+.forja-mat [data-action=muay-timer-reset]{order:3;font-size:14px}
+html .pr-kpis[hidden]{display:none}
+html .nd-date-center input{width:44px;min-width:44px;max-width:44px;height:44px}
+html .nd-date-center label{min-height:44px;display:grid;align-content:center}
+html .nd-diet-library [data-nd=plan-file]{flex-shrink:0;min-height:48px}
+html[data-theme="light"] .nd-editor .nd-result small,
+html[data-theme="light"] .workout-exercise-card :is(.set-history-empty,.exercise-note summary,.ex-anatomy-chevron,.t1-set-status,.cell-label,.ex-anatomy-title small),
+html[data-theme="light"] .nd-simple .nd-food-energy small{color:var(--sport-copy)}
+html[data-theme="light"] .pill.green{background:var(--sport-success-bg);color:var(--sport-success)}
+html .workout-exercise-card .t1-set-grid .cell-label.t1-set-status{color:var(--sport-copy);font-size:13px}
+html .workout-exercise-card .t1-set-grid .t1-set-status.is-performed{color:var(--sport-success);background:var(--sport-success-bg)}
+html .workout-exercise-card [data-action=add-drop]{color:var(--sport-ink);min-height:44px}
+html .exercise-note summary{min-height:44px}
+html .week-delta{margin:4px 0 12px}
+html .biset-picker strong{overflow-wrap:anywhere}
