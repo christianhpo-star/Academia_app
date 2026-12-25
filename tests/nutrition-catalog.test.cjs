@@ -520,3 +520,80 @@ test('doce caseiro e mini coxinha: busca, atalhos de lanche e gramas fracionadas
   assert.equal(sweetCustom.grams,12.5);
   assert.equal(N.recordedBreakdown([entry(sweetCustom)],'2026-11-14').totals.energyKcal,62.5);
 });
+
+test('novas sobremesas, doces de natal/ano novo, cachorro-quente, besteiras e carnes',()=>{
+  const expectedIds=[
+    'recipe:musse-maracuja',
+    'recipe:musse-limao',
+    'recipe:pudim-leite-condensado',
+    'recipe:panetone-frutas',
+    'recipe:chocotone',
+    'recipe:rabanada-frita',
+    'recipe:rabanada-assada',
+    'recipe:pave-chocolate',
+    'recipe:manjar-coco',
+    'tbca:BRC0242A',
+    'tbca:BRC0240A',
+    'recipe:hamburguer-x-burguer',
+    'recipe:x-tudo',
+    'recipe:pizza-mucarela',
+    'recipe:pizza-calabresa',
+    'recipe:pastel-queijo',
+    'recipe:esfirra-carne',
+    'recipe:chocolate-ao-leite',
+    'recipe:sorvete-massa',
+    'recipe:refrigerante-cola',
+    'recipe:alcatra-grelhada',
+    'recipe:file-mignon-grelhado',
+    'recipe:carne-moida-refogada',
+    'recipe:carne-de-panela',
+    'recipe:sobrecoxa-frango-sem-pele',
+    'recipe:peru-assado-natal',
+    'recipe:tender-natalino',
+    'recipe:salmao-grelhado',
+    'recipe:tilapia-grelhada',
+    'recipe:bacalhau-assado',
+    'recipe:ovo-mexido',
+    'recipe:farofa-natal',
+    'recipe:beijinho-coco',
+    'recipe:cajuzinho',
+    'recipe:refrigerante-zero',
+    'recipe:pastel-vento',
+    'recipe:caldo-de-cana',
+    'recipe:kibe-frito',
+    'recipe:bolinha-queijo-frita',
+    'recipe:risoles-presunto-queijo',
+    'recipe:risoles-carne',
+    'recipe:bolinho-bacalhau-frito',
+    'recipe:enroladinho-salsicha-frito',
+    'recipe:croquete-carne-frito',
+    'recipe:bolinho-carne-frito',
+    'recipe:pastel-frango-frito',
+    'recipe:pastel-pizza-frito',
+    'recipe:maminha-assada',
+    'recipe:cupim-assado',
+    'recipe:tulipinha-frango-assada',
+    'recipe:sardinha-em-oleo',
+  ];
+  assert.equal(new Set(C.foods.map(f=>f.id)).size,C.foods.length);
+  for(const foodId of expectedIds){
+    const food=C.find(foodId);
+    assert.ok(food,'missing '+foodId);
+    assert.equal(N.validFood(food),true,foodId);
+    const custom=C.makeItem(foodId,'custom',100,id);
+    assert.ok(custom,'custom 100g failed for '+foodId);
+    assert.equal(N.validEntry(entry(custom)),true,foodId);
+  }
+  assert.ok(C.search('musse de maracuja').some(f=>f.id==='recipe:musse-maracuja'));
+  assert.ok(C.search('musse de maracaju').some(f=>f.id==='recipe:musse-maracuja'));
+  assert.ok(C.search('mousse de limao').some(f=>f.id==='recipe:musse-limao'));
+  assert.ok(C.search('pudim').some(f=>f.id==='recipe:pudim-leite-condensado'));
+  assert.ok(C.search('cachorro quente').some(f=>f.id==='tbca:BRC0242A'));
+  assert.ok(C.search('rabanada').some(f=>f.id==='recipe:rabanada-frita'));
+  assert.ok(C.search('panetone').some(f=>f.id==='recipe:panetone-frutas'));
+  assert.ok(C.search('chocotone').some(f=>f.id==='recipe:chocotone'));
+  assert.ok(C.search('bacalhau').some(f=>f.id==='recipe:bacalhau-assado'));
+  const hotdog=C.makeItem('tbca:BRC0242A','one',1,id);
+  assert.equal(hotdog.grams,150);
+  assert.equal(N.observedTotals([entry(hotdog)],'2026-11-14').totals.energyKcal,306);
+});
