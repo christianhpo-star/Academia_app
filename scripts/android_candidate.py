@@ -1,4 +1,4 @@
-"""FORJA 1.0.27 RC (Light theme full coverage, high-contrast carmine icons, home nutrition mascot empty state).
+"""FORJA 1.0.28 RC (Light theme parity, exact rest alarm, trainer mode, 3D Muay visuals, Hevy live stats & 1RM chart).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = 'f021439f4e44631984b02f3ee481565a478c59db'
+WEB = 'bbca273bf65e45581153d7159bb9d7af0f50a7a1'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 27, '1.0.27'
+CODE, VERSION = 28, '1.0.28'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -194,7 +194,7 @@ def inspect(apk,report,signed):
     original=sha(apk.read_bytes())
     release.check_identity(APP,CODE,25,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='27' versionName='1\.0\.27'",badging,re.M)
+    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='28' versionName='1\.0\.28'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
