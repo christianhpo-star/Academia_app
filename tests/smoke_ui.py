@@ -95,9 +95,23 @@ with sync_playwright() as p:
     page.locator('.plan-editor-accordion > summary').click()
     assert page.locator('.plan-exercise-item').first.is_visible()
     assert page.locator('.plan-exercise-item').count()>0
-    assert page.locator('.plan-exercise-item .plan-exercise-index').first.inner_text()=='01'
-    assert page.locator('.plan-exercise-item h3').first.inner_text()=='Supino reto com halteres'
-    assert 'séries' in page.locator('.plan-exercise-meta').first.inner_text()
+    assert not page.locator('.plan-exercise-index').count()
+    tabs=page.locator('[data-region-choice]')
+    assert tabs.count()>1
+    assert 'Peito' in tabs.first.inner_text()
+    tabs.nth(1).click()
+    assert tabs.nth(1).get_attribute('aria-pressed')=='true'
+    assert not page.locator('.plan-exercise-item').first.is_visible()
+    toggle=page.locator('[data-region-page]:visible input[data-ex-active]').first
+    checked=toggle.is_checked()
+    toggle.click()
+    assert toggle.evaluate('e=>e===document.activeElement')
+    assert toggle.is_checked()!=checked and tabs.nth(1).get_attribute('aria-pressed')=='true'
+    toggle.click()
+    tabs.first.click()
+    assert '+' not in page.locator('.plan-exercise-meta').first.inner_text()
+    assert page.locator('.plan-exercise-item h3').first.inner_text().startswith('Supino reto com halteres')
+    assert '×' in page.locator('.plan-exercise-meta').first.inner_text()
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'plan list overflow at {width}'

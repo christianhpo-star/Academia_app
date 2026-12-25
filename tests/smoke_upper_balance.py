@@ -59,7 +59,9 @@ def verify(context,errors):
     page.locator('#plan-editor > summary').click()
     assert page.locator('#plan-editor [data-ex-active="'+REAR+'"]').is_checked()
     assert not page.locator('#plan-editor [data-ex-active="'+TRAP+'"]').is_checked()
+    page.locator('[data-region-choice="Ombros"]').click()
     assert 'Voador inverso' in page.locator('#plan-editor').inner_text()
+    page.locator('[data-region-choice="Costas"]').click()
     assert 'Encolhimento' in page.locator('#plan-editor').inner_text()
     for width in (320,390,412):
         page.set_viewport_size({'width':width,'height':844})

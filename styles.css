@@ -4469,3 +4469,27 @@ html .workout-exercise-card [data-action=add-drop]{color:var(--sport-ink);min-he
 html .exercise-note summary{min-height:44px}
 html .week-delta{margin:4px 0 12px}
 html .biset-picker strong{overflow-wrap:anywhere}
+
+/* Ficha por região. A seleção não altera a ordem da sessão. */
+.plan-regions{display:flex;position:relative;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin}
+.plan-regions button{display:flex;flex:none;align-items:center;gap:6px;padding:6px 10px;min-height:44px;background:transparent;color:var(--sport-ink);border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:750}
+.plan-regions button[aria-pressed=true]{background:#a61e24;color:white;border-color:#a61e24}
+.plan-regions b{font-size:12px}
+.plan-region-pages{touch-action:pan-y pinch-zoom}
+#plan-editor [data-region-page][hidden]{display:none}
+#plan-editor .plan-exercise-item{grid-template-columns:minmax(0,1fr) 48px;gap:0 6px;padding:5px 7px;align-items:center}
+#plan-editor .plan-exercise-detail h3{margin:0}
+#plan-editor .plan-exercise-edit{display:grid;grid-template-columns:38px minmax(0,1fr) 16px;align-items:center;gap:6px;width:100%;border:0;background:transparent;color:var(--sport-ink);font:inherit;text-align:left;overflow-wrap:anywhere;padding:0}
+#plan-editor .plan-exercise-edit .ex-anatomy-thumb{width:38px;height:48px}
+#plan-editor .ex-anatomy-thumb svg{width:36px;height:46px}
+#plan-editor .plan-exercise-meta{font-weight:500;font-size:12px;margin:2px 0 0}
+#plan-editor .science-inline-hint{grid-column:1/-1;margin:2px 0}
+#plan-editor .plan-regions button{flex-direction:column;justify-content:center;gap:1px;padding:4px 9px}
+#plan-editor .plan-exercise-edit{color:inherit}
+#plan-editor .plan-exercise-item:has(.plan-notice){grid-template-columns:minmax(0,1fr) 44px 48px;gap:0 2px}
+#plan-editor .plan-exercise-item:has(.plan-notice) .plan-exercise-edit{grid-template-columns:38px minmax(0,1fr)}
+#plan-editor .plan-notice{background:transparent;color:var(--sport-ink);border:0;padding:0;display:grid;place-items:center;min-height:44px;width:44px}
+#plan-editor .plan-notice .fi{width:22px;height:22px;background:var(--sport-soft);border-radius:7px;padding:3px;box-sizing:content-box}
+#plan-editor .plan-notice[aria-expanded=false]~.science-inline-hint{display:none}
+#plan-editor .science-inline-hint{padding:6px}
+#plan-editor .science-inline-hint svg{display:none}

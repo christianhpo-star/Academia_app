@@ -111,6 +111,7 @@ def check_migration(context, seed, errors):
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="A"]').click()
     page.locator('#plan-editor > summary').click()
+    page.locator('[data-region-choice="Abdômen"]').click()
     page.locator('[data-action="edit-ex"][data-ex="abdominal-solo"]').click()
     page.locator('#ex-name').fill('Abdominal solo personalizado sintético')
     page.locator('#ex-sets').fill('3')

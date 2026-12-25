@@ -958,7 +958,8 @@
       while(main.firstChild!==controls)scroll.appendChild(main.firstChild);
       main.prepend(scroll);scroll.scrollTop=previousWorkoutScroll;
     }
-    if(main.querySelector('#plan-editor'))ui.planEditorReturn=null;
+    const planEditor=main.querySelector('#plan-editor');
+    if(planEditor){mountPlanPicker(planEditor);ui.planEditorReturn=null;}
     mountRestTimer();
     if(uniWorkoutUI)main.querySelectorAll('[data-uni-host]').forEach(host=>uniWorkoutUI.attach(host,host.dataset.uniHost,host.dataset.uniName||host.dataset.uniHost));
     if(ui.tab==='progress'&&!ui.bodyOpen)mountEvolutionCards(main);
@@ -2159,6 +2160,77 @@
     dialog.onclose=()=>dialog.remove();
     document.body.append(dialog);dialog.showModal();
   }
+  const planRegions={
+    chest:'Peito',lats:'Costas',midTraps:'Costas',upperTraps:'Costas',rhomboids:'Costas',lumbar:'Costas',
+    frontDelts:'Ombros',sideDelts:'Ombros',rearDelts:'Ombros',biceps:'Bíceps',triceps:'Tríceps',
+    forearms:'Antebraços',abs:'Abdômen',obliques:'Abdômen',quadriceps:'Quadríceps',hamstrings:'Posteriores',
+    glutes:'Glúteos',hipAbductors:'Quadril',adductors:'Quadril',calves:'Panturrilhas'
+  };
+  function planNotice(ex,hint){
+    if(!hint)return '';
+    const [icon,label]=({
+      'possivel-duplicidade':['alert','Possível duplicidade'],
+      'entre-blocos':['layers','Outro bloco'],
+      sobreposicao:['layers','Variações semelhantes'],
+      especificar:['sliders','Ajustar exercício']
+    })[hint.kind]||['info','Orientação'];
+    return `<button type="button" class="plan-notice" data-action="plan-notice" aria-expanded="false" aria-label="${label} · ${esc(ex.name)}" title="${label}">${fi(icon)}</button>`;
+  }
+  function planPicker(all,hints){
+    const groups=new Map();
+    for(const ex of all){
+      const region=planRegions[ANATOMY?.describe(ex.id)?.main?.[0]]||'Outros';
+      if(!groups.has(region))groups.set(region,[]);
+      groups.get(region).push(ex);
+    }
+    if(!groups.size)return '';
+    const tabs=[...groups].map(([name,items])=>
+      `<button type="button" data-region-choice="${name}">${name} <b>${items.filter(x=>x.active).length}/${items.length}</b></button>`).join('');
+    return `<div class="plan-regions" role="group" aria-label="Exercícios ativos por região">${tabs}</div>
+      <div class="plan-region-pages">${[...groups].map(([name,items])=>
+        `<section class="plan-exercises-list" aria-label="${name}" data-region-page="${name}">${items.map(ex=>
+          `<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
+           <div class="plan-exercise-detail">
+            <h3><button type="button" class="plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">
+             <span aria-hidden="true">${ANATOMY?.thumbnail(ex.id)||fi('dumbbell')}</span>
+             <span>${esc(ex.name)}<small class="plan-exercise-meta">${ex.sets} × ${ex.low}–${ex.high} ${resultUnit(ex)}${ex.knee?' · Joelho':''}</small></span>
+             ${hints.has(ex.id)?'':fi('edit','fi-sm')}</button></h3>
+           </div>
+           ${planNotice(ex,hints.get(ex.id))}
+           <label class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></label>
+           ${window.ForjaEvidence?.renderPlanHint(hints.get(ex.id))||''}
+          </article>`).join('')}</section>`).join('')}</div>`;
+  }
+  function mountPlanPicker(editor){
+    const pages=editor.querySelector('.plan-region-pages');
+    if(!pages)return;
+    const tabs=[...editor.querySelectorAll('[data-region-choice]')];
+    function select(i){
+      const tab=tabs[i];
+      if(!tab)return;
+      ui.planRegion=tab.dataset.regionChoice;
+      tabs.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        pages.children[j].hidden=j!==i;
+      });
+      const rail=tab.parentElement;
+      rail.scrollLeft=tab.offsetLeft-(rail.clientWidth-tab.offsetWidth)/2;
+    }
+    tabs.forEach((tab,i)=>tab.onclick=()=>select(i));
+    const restore=()=>select(Math.max(0,tabs.findIndex(tab=>tab.dataset.regionChoice===ui.planRegion)));
+    restore();
+    editor.addEventListener('toggle',()=>{if(editor.open)restore()});
+    let start;
+    pages.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+    pages.addEventListener('touchend',e=>{
+      if(!start)return;
+      const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>48&&Math.abs(dx)>2*Math.abs(dy))
+        select(tabs.findIndex(t=>t.dataset.regionChoice===ui.planRegion)-Math.sign(dx));
+    },{passive:true});
+  }
+
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
     const hasLib=Object.hasOwn(state,'planLibrary');
@@ -2205,15 +2277,8 @@
       <div class="plans-tools-grid" aria-label="Ferramentas de treino">
         ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
         <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
-          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+planHints.size+' rev.':''}</small></summary>
-          <div class="plan-exercises-list">${all.map((ex,i)=>`<article class="plan-exercise-item ${ex.active?'':'is-inactive'}">
-            <div class="plan-exercise-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</div>
-            <div class="plan-exercise-detail"><h3>${esc(ex.name)}</h3>
-              <p class="plan-exercise-meta"><strong>${ex.sets} séries</strong><span aria-hidden="true">·</span>${ex.low}–${ex.high} ${repsLabel(ex)}<span aria-hidden="true"> · </span>${SETS.allowsZero(ex)?'Peso do corpo':'+'+fmt(ex.step)+' '+esc(ex.unit)}${ex.knee?' · Joelho':''}</p>
-              ${window.ForjaEvidence?.renderPlanHint(planHints.get(ex.id))||''}
-              <button class="button-inline plan-exercise-edit" data-action="edit-ex" data-ex="${esc(ex.id)}" aria-label="Editar ${esc(ex.name)}">Editar</button></div>
-            <label class="plan-exercise-state"><input class="switch" type="checkbox" aria-label="Ativar ${esc(ex.name)}" data-ex-active="${esc(ex.id)}" ${ex.active?'checked':''}/></label>
-          </article>`).join('')}</div>
+          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+fi('info','fi-sm')+' '+planHints.size:''}</small></summary>
+          ${planPicker(all,planHints)}
           <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
         </details>
         ${renderAvailability()}
@@ -5726,7 +5791,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       const available=resolveEffectivePlan()?.blocks;
       if(btn.dataset.to==='plans'&&available?.length&&!available.some(b=>b.id===ui.plan))ui.plan=available[0].id;
       ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
-    else if(action==='select-plan') {ui.plan=btn.dataset.plan;render();}
+    else if(action==='select-plan') {ui.planRegion=null;ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
     else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode||SETS.flexible.has(en.id))ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}
     else if(action==='remove-set'){const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length>1){
@@ -5811,6 +5876,9 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         if(!clearDraft(true))return notify('Não foi possível descartar o rascunho.');
         if(id)showHistoryRecord(id);else render();
       }
+    }
+    else if(action==='plan-notice'){
+      btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded')!=='true'));
     }
     else if(action==='edit-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.tab='plans';ui.editor={id:btn.dataset.ex};render();window.scrollTo(0,0);}
     else if(action==='add-ex'){if(btn.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ui.editor={id:null,group:btn.dataset.plan};render();window.scrollTo(0,0);}
@@ -6257,7 +6325,15 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       return;
     }
     if(el.dataset.setting){state.settings[el.dataset.setting]=el.value;save();render();}
-    else if(el.dataset.exActive){const ex=exerciseFor(el.dataset.exActive);if(ex){if(el.closest('#plan-editor'))ui.planEditorReturn=ui.plan;ex.active=el.checked;save();render();}}
+    else if(el.dataset.exActive){
+      const ex=exerciseFor(el.dataset.exActive);
+      if(ex){
+        const inEditor=el.closest('#plan-editor');
+        if(inEditor)ui.planEditorReturn=ui.plan;
+        ex.active=el.checked;save();render();
+        if(inEditor)document.querySelector('#plan-editor [data-ex-active="'+CSS.escape(ex.id)+'"]')?.focus({preventScroll:true});
+      }
+    }
   });
   screen.addEventListener('submit',event=>{
     event.preventDefault();
