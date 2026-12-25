@@ -1331,7 +1331,7 @@
           if(!weekGoal)return '<div class="home-week-consistency"><span>Dias ativos nesta semana: <strong>'+weekDone+'</strong></span></div>';
           return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} dias disponíveis"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> dias ativos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
         })()}
-        ${renderActiveWeek(today())}
+
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
           plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('dumbbell')}<span>Iniciar treino ${next.id}</span></button>`:
@@ -1347,6 +1347,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
+        ${renderActiveWeek(today())}
         ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
@@ -2184,7 +2185,7 @@
         <div class="block-intro">
           <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
           <h1>${esc(p.title)}</h1>
-          <p class="routine-last">${fi('calendar','fi-sm')}${lastBlock?'Último treino do bloco · '+dateBR(lastBlock.day):'Bloco ainda sem treino registrado'}</p>
+
           ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">
             <span class="block-minutes">${fi('clock','fi-sm')}${metrics.samples?'':'≈'}${metrics.minutes} min</span>
             <span>${fi('dumbbell','fi-sm')}${activeCount} ex.</span>
@@ -2195,6 +2196,7 @@
         </div>
         ${blockAbsent?'<p class="small muted">Este bloco não faz parte da ficha vigente para hoje.</p>':''}
         <button class="primary full btn-with-icon" data-action="start" data-plan="${p.id}" ${(hasLib&&!effective.length)?'disabled':''}>${fi('dumbbell')}<span>Iniciar treino ${p.id}</span></button>
+          <p class="routine-last">${fi('calendar','fi-sm')}${lastBlock?'Último treino do bloco · '+dateBR(lastBlock.day):'Bloco ainda sem treino registrado'}</p>
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">

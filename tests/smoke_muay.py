@@ -63,6 +63,7 @@ with sync_playwright() as p:
     assert page.locator('[data-muay-prop="quantity"]').first.input_value()=='50'
     assert page.locator('[data-muay-prop="side"]').first.input_value()=='each'
     assert page.locator('[data-muay-field="duration"]').input_value()=='35'
+    page.once('dialog',lambda dialog:dialog.accept())
     page.get_by_role('button',name='Salvar treino').click()
     page.locator('.muay-record > summary').first.click()
     assert 'Polichinelos' in page.locator('#screen').inner_text()
@@ -84,6 +85,7 @@ with sync_playwright() as p:
     page.locator('[data-action="muay-edit"]').click()
     assert page.locator('[data-muay-prop="quantity"]').last.input_value()=='20'
     page.locator('[data-muay-prop="quantity"]').last.fill('25')
+    page.once('dialog',lambda dialog:dialog.accept())
     page.get_by_role('button',name='Salvar treino').click()
     assert len(page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions'))==1
     page.set_viewport_size({'width':320,'height':740})
@@ -125,6 +127,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':320,'height':740})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'guided home overflow'
     page.screenshot(path=str(shots/'muay-guided-home-320.png'),full_page=True)
+    page.once('dialog',lambda dialog:dialog.accept())
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['muay']['sessions'])==2 and state['sessions']==old['sessions']
