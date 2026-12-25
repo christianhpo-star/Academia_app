@@ -108,6 +108,24 @@ with sync_playwright() as pw:
     assert state()['sessions'][-1]['bisets']==[pair[::-1]]
     page.locator('[data-tab=history]').click()
     assert 'Biset A1' in page.locator('#screen').text_content()
+    history=state()['sessions']
+    page.locator('.history-card > summary').first.click()
+    action('history-repeat')
+    preview=page.locator('.repeat-preview')
+    assert 'Biset 1' in preview.inner_text()
+    preview.locator('.secondary').click()
+    key='forja.academia.draft.v1'
+    assert page.evaluate('k=>localStorage.getItem(k)',key) is None
+    action('history-repeat')
+    preview.locator('.primary').click()
+    draft=page.evaluate('k=>JSON.parse(localStorage.getItem(k)).draft',key)
+    assert draft['bisets']==history[-1]['bisets']
+    assert all(row['load']==row['reps']==row['rir']=='' for en in draft['entries'].values() for row in en['sets'])
+    page.locator('[data-tab=history]').click()
+    page.locator('.history-card > summary').first.click()
+    action('history-repeat')
+    assert not preview.count() and state()['sessions']==history
+    assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).draft',key)==draft
     assert not errors,errors
     browser.close()
     print('PASS received plan, rollback, rounds, A1/A2, rest, recovery and history')

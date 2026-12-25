@@ -2510,6 +2510,46 @@
     if(!save()){state.sessions=previous;return notify('Não foi possível excluir. O registro original permanece intacto.');}
     render();notify('Treino excluído. Histórico e evolução atualizados.');
   }
+  function repeatWorkout(id,confirmed=false){
+    if(ui.draft||state.muay.draft||localStorage.getItem(DRAFT_KEY)!==null)
+      return notify('Finalize ou descarte o rascunho atual antes de repetir.');
+    const original=state.sessions.find(s=>s.id===id);
+    if(!original||(!FREE.isFree(original)&&!DATA.rotation.includes(original.planId)))
+      return notify('Bloco indisponível para repetição.');
+    const {draft,error}=FREE.repeatStructure(original,state.exercises,today());
+    if(error)return notify(error);
+    const pairs=FOCUS.pairs(draft);
+    if(pairs.length!==draft.bisets.length)return notify('Revise os pares de Biset antes de repetir.');
+    if(!confirmed){
+      const panel=document.createElement('dialog');
+      panel.className='repeat-preview';
+      panel.setAttribute('aria-labelledby','repeat-heading');
+      panel.innerHTML='<h2 id="repeat-heading">Repetir treino de '+esc(dateBR(original.day))+'?</h2>'+
+        '<p>Hoje, com séries em branco. Apenas exercícios, aquecimentos e pares de Biset serão mantidos.</p>'+
+        '<ol>'+Object.values(draft.entries).map(en=>{
+          const pair=pairs.findIndex(p=>p.includes(en.id));
+          return '<li>'+esc(exerciseFor(en.id).name)+' · '+en.sets.length+(en.sets.length===1?' série':' séries')+
+            (pair<0?'':' · Biset '+(pair+1))+'</li>';
+        }).join('')+'</ol><button type="button" class="primary full">Iniciar novo treino</button>'+
+        '<button type="button" class="secondary full" autofocus>Cancelar</button>';
+      panel.onclose=()=>panel.remove();
+      panel.querySelector('.secondary').onclick=()=>panel.close();
+      panel.querySelector('.primary').onclick=()=>{
+        panel.close();
+        if(state.sessions.find(s=>s.id===id)!==original)return notify('O histórico mudou. Abra a prévia novamente.');
+        repeatWorkout(id,true);
+      };
+      document.body.append(panel);panel.showModal();return;
+    }
+    ui.draft=draft;
+    if(!persistDraft()){ui.draft=null;updateDraftIndicator();return notify('Não foi possível guardar o novo rascunho.');}
+    resetRestTimer();muayMode=false;
+    Object.assign(ui,{tab:'plans',editor:null,focusedMode:false,focusedExercise:null,focusedSetByExercise:{},
+      fullWorkoutExpanded:false,fullExerciseOpen:{},workoutFoldOpen:{},focusToolsOpen:{},bisetPicker:null,
+      cardioOpen:false,recovered:false,balancePending:null,balanceDismissed:false,freeSearch:'',freeAll:false});
+    if(!FREE.isFree(draft))ui.plan=draft.planId;
+    render();window.scrollTo(0,0);
+  }
   function startModel(plan,block){
     if(ui.draft||state.muay.draft||localStorage.getItem(DRAFT_KEY)!==null)
       return notify('Guarde o treino em andamento antes de iniciar outro.');
@@ -3834,6 +3874,7 @@
           <div class="history-content">
             ${cardioOnly?'':sessionComparison(session)}
             <div class="history-record-actions" role="group" aria-label="Ações deste treino">
+              ${!cardioOnly&&session.entries.length?'<button type="button" class="secondary small-button" data-action="history-repeat" aria-haspopup="dialog" data-id="'+esc(session.id)+'">Repetir treino</button>':''}
               ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
               ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
               <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
@@ -5517,6 +5558,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       return;
     }
     if(action==='history-edit'){startHistoryEdit(btn.dataset.id);return;}
+    if(action==='history-repeat'){repeatWorkout(btn.dataset.id);return;}
     if(action==='history-delete'){deleteHistoryRecord(btn.dataset.id);return;}
     if(action==='plan-metrics'){showPlanMetrics();return;}
     if(action==='model-open'){

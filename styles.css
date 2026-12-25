@@ -4388,6 +4388,10 @@ html .nd-editor .nd-steps button,.sport-week{background:var(--sport-soft);color:
 .volume-chart details{overflow-wrap:anywhere}
 html .workout-exercise-card .t1-set-grid :is(input,select,.set-type){min-height:48px}
 html .t1-set-grid .compact-confirm{grid-column:1/-1;min-height:48px;background:var(--sport-soft);color:var(--sport-ink);border:1px solid var(--sport-stroke);border-radius:12px}
+.repeat-preview{width:min(92vw,440px);max-height:88dvh;overflow:auto;background:var(--sport-card);color:var(--text);border:1px solid var(--sport-stroke);border-radius:18px;padding:18px;overflow-wrap:anywhere}
+.repeat-preview::backdrop{background:#0009}
+.repeat-preview li{margin-block:10px}
+.repeat-preview button{min-height:48px;margin-top:8px}
 .session-order-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;gap:6px;margin:8px 0}
 .session-order-row button{height:48px;font-size:20px;padding:0}
 .nd-goal-gap{display:block;margin-block:8px;color:var(--sport-ink);font-weight:700}

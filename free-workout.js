@@ -132,7 +132,26 @@
     }else if(original.kneeNextDay!=null)next.kneeNextDay=null;
     return {session:next};
   }
-  const api=Object.freeze({VERSION:1,PLAN_ID,isFree,isHistoryEdit,isEditor,validDay,create,options,add,custom,remove,linkedMuay,count,fromSession,updateSession});
+  function repeatStructure(session,exercises,day){
+    const rows=session.entries?.filter(e=>!e.skipped&&e.status!=='skipped')||[];
+    const known=new Set(exercises.map(e=>e.id));
+    if(!rows.length||rows.length>limit||new Set(rows.map(e=>e.id)).size!==rows.length)
+      return {error:'Revise a lista de exercícios antes de repetir.'};
+    if(rows.some(e=>!known.has(e.id)))return {error:'Há exercício ausente no catálogo. O treino original foi preservado.'};
+    if(rows.some(e=>e.sideSeries))return {error:'O registro independente por lado exige uma nova configuração. Inicie pela ficha.'};
+    if(rows.some(e=>!Array.isArray(e.sets)||!e.sets.length||e.sets.length>12))
+      return {error:'O número de séries não é compatível com o editor.'};
+    const draft=create({day});
+    if(draft.error)return draft;
+    draft.planId=session.planId;
+    draft.startedAt=Date.now();
+    draft.entries=Object.fromEntries(rows.map(e=>[e.id,{id:e.id,pain:'',sets:e.sets.map(s=>
+      SETS.paired(s)?SETS.blankPair(null,!!s.warmup):{load:'',reps:'',rir:'',warmup:!!s.warmup})}]));
+    if(!isFree(session))draft.plannedIds=rows.map(e=>e.id);
+    draft.bisets=clone(session.bisets||[]);
+    return {draft};
+  }
+  const api=Object.freeze({VERSION:1,PLAN_ID,isFree,isHistoryEdit,isEditor,validDay,create,options,add,custom,remove,linkedMuay,count,fromSession,updateSession,repeatStructure});
   root.ForjaFreeWorkout=api;
   if(node)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
