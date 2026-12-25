@@ -984,16 +984,11 @@
       '<div class="field"><label for="'+prefix+'weight-date">Data</label><input id="'+prefix+'weight-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required /></div></div>'+
       '<button class="primary full mt-12" type="submit">Salvar peso</button></form>';
   }
-  function renderQueue(queue) {
-    if(queue.sideReviewRequired)return '<section class="queue-panel" aria-label="Treinos pendentes da rodada"><p class="small muted" role="status">Revise os registros por lado antes de seguir a sugestão automática.</p><button type="button" class="button-inline" data-action="history-review">Ver histórico</button></section>';
-    return `<section class="queue-panel" aria-label="Treinos pendentes da rodada">
-      <div class="row-between"><strong>Rodada ${queue.completedRounds + 1}</strong><span class="tiny muted">${queue.completed.length} de ${DATA.rotation.length} blocos concluídos</span></div>
-      <div class="queue-chips">${DATA.rotation.map(id => {
-        const pending = queue.pending.includes(id);
-        return `<span class="queue-chip ${pending?'pending':'done'}">${pending?'◦':'✓'} ${esc(id)} · ${esc(planFor(id).title.split(' + ')[0])}${pending?'':' · feito'}</span>`;
-      }).join('')}</div>
-      <p class="tiny muted">Trocar a ordem não apaga os pendentes; repetir um bloco não conclui os demais.</p>
-    </section>`;
+  function blockStatus(queue,id){
+    if(queue.sideReviewRequired)return ['review','Revisão pendente',''];
+    if(queue.completed.includes(id))return ['done','Feito nesta rodada','<path d="m5 12 5 5L20 6"/>'];
+    if(queue.pending[0]===id)return ['next','Próximo','<path d="M4 12h16m-7-7 7 7-7 7"/>'];
+    return ['pending','Pendente','<circle cx="12" cy="12" r="8"/>'];
   }
   function resumeBanner() {
     if (!ui.draft) return '';
@@ -2245,17 +2240,16 @@
     return `${resumeBanner()}
       ${window.ForjaTemplates?'<button type="button" class="model-link model-open" data-action="model-open">'+fi('layers','fi-sm')+' Minhas fichas <span>Escolher ou criar ›</span></button>':''}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
-        <details class="workout-queue-compact"><summary><span class="workout-plan-status fi-label">${fi('calendar','fi-sm')}<span><span>${next.sideReviewRequired?'REVISÃO PENDENTE':'RODADA '+(next.completedRounds+1)}</span><strong>${next.sideReviewRequired?'Confira o histórico':next.completed.length+'/'+DATA.rotation.length+' feitos'}</strong></span></span><span class="workout-queue-label">Sequência <span class="workout-queue-chevron" aria-hidden="true">⌄</span></span></summary>
-          ${renderQueue(next)}</details>
+        ${next.sideReviewRequired?'<button type="button" class="secondary full" data-action="history-review">'+fi('alert')+' Revisar registros por lado</button>':''}
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
-        const label=plan.title.split(" ")[0];
-        return `<button type="button" class="tab-chip plan-block-choice ${ui.plan===plan.id?'selected':''}" data-action="select-plan" data-plan="${plan.id}" aria-pressed="${ui.plan===plan.id}" aria-label="Bloco ${plan.id}: ${esc(label)}">
-          <span class="plan-choice-code">BLOCO ${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
+        const label=plan.title.split(" ")[0], [status,description,path]=blockStatus(next,plan.id);
+        return `<button type="button" class="tab-chip plan-block-choice ${ui.plan===plan.id?'selected':''}" data-action="select-plan" data-plan="${plan.id}" aria-pressed="${ui.plan===plan.id}" data-block-status="${status}" aria-label="Bloco ${plan.id}: ${esc(label)} · ${description}">
+          <span class="plan-choice-code">${path?'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>':''}${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
       }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
         <div class="block-intro">
-          <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
+          <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':!next.sideReviewRequired&&next.completed.includes(p.id)?'JÁ FEITO NESTA RODADA':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
           <h1>${esc(p.title)}</h1>
 
           ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">

@@ -73,6 +73,9 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':800})
         buttons=page.locator('.plan-block-selector .plan-block-choice')
         assert buttons.count()==4
+        assert not page.locator('.workout-queue-compact').count()
+        assert page.locator('[data-block-status=next]').count()==1
+        assert page.locator('[data-block-status=pending], [data-block-status=done]').count()==3
         for index,label in enumerate(labels):
             button=buttons.nth(index)
             assert label in button.inner_text()

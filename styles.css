@@ -4493,3 +4493,8 @@ html .biset-picker strong{overflow-wrap:anywhere}
 #plan-editor .plan-notice[aria-expanded=false]~.science-inline-hint{display:none}
 #plan-editor .science-inline-hint{padding:6px}
 #plan-editor .science-inline-hint svg{display:none}
+.plan-block-selector .plan-choice-code{display:flex;align-items:center;justify-content:center;gap:4px}
+.plan-choice-code svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plan-choice-code svg circle{stroke-width:2}
+html .plan-block-choice[data-block-status=done] .plan-choice-code svg{background:#187346;color:white;border-radius:50%}
+html .plan-block-choice[data-block-status=next] .plan-choice-code svg{color:var(--sport-ink)}
