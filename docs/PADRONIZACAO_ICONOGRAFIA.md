@@ -32,6 +32,12 @@
 | **Barra rápida · Ajuste fixo** | `FI_PATHS.pinNota` | AI Studio `forjaIcons.ts` (`pin-nota`) | Ativo: `--brand-light` | ✅ Aplicado |
 | **Subir carga (recomendação)** | `FI_PATHS.progressoCarga` + botão `Usar X kg` | AI Studio `forjaIcons.ts` (`ui-progresso-carga`) | `--brand` / `--brand-light` | ✅ Aplicado |
 | **Como executar (demonstração 3D)** | `FI_PATHS.duvidaExec` | AI Studio `forjaIcons.ts` (`duvida-execucao`) | `--brand-light` | ✅ Aplicado |
+| **Referência anterior · Carga** | `FI_PATHS.histCarga` | AI Studio `forjaIcons.ts` (`historico-carga`) | `--brand-light` | ✅ Aplicado |
+| **Referência anterior · Reps** | `FI_PATHS.histReps` | AI Studio `forjaIcons.ts` (`historico-repeticoes`) | `--brand-light` | ✅ Aplicado |
+| **Referência anterior · RIR** | `FI_PATHS.rirGauge` | `app.js` (Lucide 24×24) | `--brand-light` | ✅ Aplicado |
+| **Expandir / recolher seção** | `FI_PATHS.expandSec` | AI Studio `forjaIcons.ts` (`expandir-secao`) | Ativo: `--brand-light` · Inativo: `--muted` | ✅ Aplicado |
+| **Expandir card / tela cheia** | `FI_PATHS.expandCard` | AI Studio `forjaIcons.ts` (`expandir-card`) | `--brand-light` | ✅ Disponível |
+| **Série bloqueada (sequencial)** | `FI_PATHS.lock` | `app.js` (Lucide 24×24) | `--muted` | ✅ Aplicado |
 | **Calendário · Musculação** | Badge `A`–`E` (`blockSvg`) | `calendar.js` | `--lime` | ✅ Aplicado |
 | **Calendário · Treino livre** | `freeSvg` (haltere) | `calendar.js` | `--lime` | ✅ Aplicado |
 | **Calendário · Muay Thai** | `muaySvg` (luva) | `calendar.js` | `--blue` (dark) / `#A61E22` (light) | ✅ Aplicado |

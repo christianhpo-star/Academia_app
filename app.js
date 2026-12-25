@@ -67,6 +67,12 @@
     seriesFeitas:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="7.25" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.95 16.35L16.2 17.6L18.65 15.05"/>',
     drop:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M8.75 8.25H12.2C14.55 8.25 16.1 9.75 16.1 12C16.1 14.25 14.55 15.75 12.2 15.75H8.75V8.25Z" fill="none"/>',
     warmup:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M7.25 8.25L9 15.75L12 10.5L15 15.75L16.75 8.25"/>',
+    expandCard:'<rect x="7.25" y="7.25" width="9.5" height="9.5" rx="2.25" fill="currentColor" fill-opacity="0.24" stroke="none"/><path d="M14.75 4H20V9.25"/><path d="M14 10L20 4"/><path d="M9.25 20H4V14.75"/><path d="M10 14L4 20"/>',
+    expandSec:'<rect x="5.5" y="3.25" width="13" height="17.5" rx="3.5" fill="currentColor" fill-opacity="0.26"/><path d="M9 9.5L12 6.5L15 9.5"/><path d="M9 14.5L12 17.5L15 14.5"/>',
+    histCarga:'<path d="M4.25 4.35V8.15H8.05"/><path d="M4.85 7.9A8.25 8.25 0 1 1 6.15 17.85"/><path d="M10.25 10.25V9.25C10.25 8.3 11.05 7.5 12 7.5C12.95 7.5 13.75 8.3 13.75 9.25V10.25"/><path d="M9.15 10.25H14.85C15.35 10.25 15.78 10.6 15.88 11.1L16.5 14.95C16.62 15.7 16.05 16.35 15.28 16.35H8.72C7.95 16.35 7.38 15.7 7.5 14.95L8.12 11.1C8.22 10.6 8.65 10.25 9.15 10.25Z" fill="currentColor" fill-opacity="0.30"/><circle cx="12" cy="13.35" r="1.1" fill="currentColor" stroke="none"/>',
+    histReps:'<path d="M4.25 4.35V8.15H8.05"/><path d="M4.85 7.9A8.25 8.25 0 1 1 6.15 17.85"/><circle cx="12" cy="12" r="5.1" fill="currentColor" fill-opacity="0.26" stroke="none"/><path d="M9.1 10.35H14.9L13.3 8.65"/><path d="M14.9 13.65H9.1L10.7 15.35"/>',
+    lock:'<rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor" fill-opacity="0.22"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>',
+    rirGauge:'<path d="M12 14l3-3"/><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16"/><path d="M12 6v1.5"/>',
     biset:'<rect x="8.25" y="3.25" width="9.5" height="6.25" rx="3.1" fill="currentColor" fill-opacity="0.28"/><rect x="8.25" y="14.5" width="9.5" height="6.25" rx="3.1" fill="currentColor" fill-opacity="0.28"/><path d="M13 7.75V16.25"/><path d="M5.5 6.25H4.25V17.75H5.5"/>',
     anilhas:'<circle cx="12" cy="12" r="8.75" fill="currentColor" fill-opacity="0.28"/><circle cx="12" cy="12" r="5.5" fill="none"/><circle cx="12" cy="12" r="2" fill="none"/><path d="M12 3.25V6.5"/><path d="M12 17.5V20.75"/><path d="M3.25 12H6.5"/><path d="M17.5 12H20.75"/>',
     pinNota:'<path d="M14.25 3.75L20.25 9.75L18.5 11.5L16.75 10.9L13.1 14.55L13.7 16.3L11.95 18.05L5.95 12.05L7.7 10.3L9.45 10.9L13.1 7.25L12.5 5.5L14.25 3.75Z" fill="currentColor" fill-opacity="0.28"/><path d="M8.95 15.05L3.75 20.25"/>',
@@ -2503,12 +2509,13 @@
   function copySidesButton(row,attrs,j=-1){
     return SETS.paired(row)?'<button type="button" class="button-inline copy-side" data-action="copy-side" data-drop="'+j+'"'+attrs+'>⇄ Igualar lados</button>':'';
   }
-  function drops(row,id,i){
+  function drops(row,id,i,inline=false){
     if(row.warmup||SETS.isTimed(id)||SETS.allowsZero(id)||id.startsWith('graviton-'))return '';
     const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'"';
-    return '<div class="execution-drops">'+(row.drops||[]).map((d,j)=>
-      '<div class="drop-step"><div class="row-between"><strong class="drop-title" aria-label="Drop '+(j+1)+'">'+fi('drop','fi-sm')+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
-      '<button type="button" class="secondary small-button drop-add-trigger" data-action="add-drop" aria-label="Adicionar drop set" title="Adicionar drop set"'+attrs+'>+'+fi('drop','fi-sm')+'</button></div>';
+    const list=(row.drops||[]).map((d,j)=>
+      '<div class="drop-step"><div class="row-between"><strong class="drop-title" aria-label="Drop '+(j+1)+'">'+fi('drop','fi-sm')+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('');
+    const btn='<button type="button" class="secondary small-button drop-add-trigger" data-action="add-drop" aria-label="Adicionar drop set" title="Adicionar drop set"'+attrs+'>+'+fi('drop','fi-sm')+'</button>';
+    return inline?{list:list?'<div class="execution-drops">'+list+'</div>':'',btn}:'<div class="execution-drops">'+list+btn+'</div>';
   }
   function compactResult(r,id){
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
@@ -2526,20 +2533,37 @@
   function mixedSeries(en,previous){
     const refs=previous?.entry?.sets||[];
     const showRef=!FREE.isEditor(ui.draft);
+    const exObj=exerciseFor(en.id);
+    const firstPending=en.sets.findIndex(r=>!SETS.normalizeSeries(r,en));
     let active=ui.focusedSetByExercise[en.id];
-    if(!Number.isInteger(active)||active>=en.sets.length)active=en.sets.findIndex(r=>!SETS.normalizeSeries(r,en));
+    if(!Number.isInteger(active)||active>=en.sets.length)active=firstPending;
+    const canBeWarmup=idx=>{
+      // Aquecimento só antes de qualquer série efetiva concluída (evita aquecimento após/entre efetivas).
+      if(en.sets[idx]?.warmup)return true;
+      for(let k=0;k<idx;k++){if(!en.sets[k].warmup)return false;}
+      return true;
+    };
     return en.sets.map((r,i)=>{
       const attrs=' data-ex="'+esc(en.id)+'" data-index="'+i+'"';
-      const open=i===active;
       const done=Boolean(SETS.normalizeSeries(r,en));
+      const locked=!done&&firstPending>=0&&i>firstPending;
+      const open=!locked&&i===active;
       const modeLbl=SETS.paired(r)?'Unilateral':'Bilateral';
-      const kindLbl=r.warmup?'Aquecimento':done?'Concluída':modeLbl;
-      const summary='<button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · </span><small>'+kindLbl+'</small></span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':(!open&&SETS.started(r)?'<span class="focused-series-result">Em edição</span>':''))+(done||open?setLiveIcon(done):'')+'<span aria-hidden="true" class="mixed-chev">'+(open?'⌃':'⌄')+'</span></span></button>';
-      return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
-        (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day,i)+'</div>':'')+
-        '<div class="row-between mixed-meta-row">'+(copySidesButton(r,attrs)||'<small class="muted">RIR op.</small>')+'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alternar entre série efetiva e aquecimento"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm')+' Aquec.':seriesBadge(i,false)+' Efetiva')+'</button></div>'+
-        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>kg</span></span><span class="exec-lbl-ico">'+fi('repeat','fi-sm')+'<span>reps</span></span><span>RIR</span></div>'+
-        executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
+      const kindLbl=r.warmup?'Aquec.':done?'Concluída':locked?'Aguardando':modeLbl;
+      const refRow=refs[i];
+      const refValid=showRef&&!SETS.paired(r)&&refRow&&SETS.performed(refRow,exObj);
+      const compactRef=refValid?`<div class="ref-inline-bar" role="note" aria-label="Referência anterior"><span class="ref-chip" title="Carga anterior">${fi('histCarga','fi-sm')}<strong>${esc(fmt(refRow.load))}</strong></span><span class="ref-chip" title="Repetições anteriores">${fi('histReps','fi-sm')}<strong>${esc(refRow.reps)}</strong></span>${refRow.rir!=null&&refRow.rir!==''?`<span class="ref-chip" title="RIR anterior">${fi('rirGauge','fi-sm')}<strong>${esc(refRow.rir)}</strong></span>`:''}${loadShortcut(en.id,i)?`<button type="button" class="ref-use-pill" data-action="apply-previous-load" data-ex="${esc(en.id)}" data-index="${i}">Usar</button>`:''}</div>`:'';
+      const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alternar entre aquecimento e série efetiva" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):seriesBadge(i,false))+'</button>':'';
+      const stateIcon=locked?`<span class="set-lock-ico" aria-label="Conclua a série anterior">${fi('lock','fi-sm')}</span>`:(done||open||SETS.started(r)?setLiveIcon(done):'');
+      const expandIcon=!locked?`<span class="expand-sec-ico${open?' is-open':''}" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`:'';
+      const dropPack=open?drops(r,en.id,i,true):{list:'',btn:''};
+      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · </span><small>'+kindLbl+'</small></span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
+      return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
+        compactRef+
+        (copySidesButton(r,attrs)?'<div class="row-between mixed-meta-row">'+copySidesButton(r,attrs)+'</div>':'')+
+        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>kg</span></span><span class="exec-lbl-ico">'+fi('repeat','fi-sm')+'<span>reps</span></span><span class="exec-lbl-ico">'+fi('rirGauge','fi-sm')+'<span>RIR</span></span></div>'+
+        executionFields(r,en.id,i)+dropPack.list+
+        '<div class="complete-drop-row"><button type="button" class="primary complete-main-btn" data-action="complete-series"'+attrs+'>Concluir série</button>'+dropPack.btn+'</div>':'')+'</section>';
     }).join('');
   }
   function executionProgress(en){
@@ -2956,7 +2980,7 @@
       ${!ui.focusedMode?renderCardio()+`<details class="card focused-session-options workout-fold workout-analysis" data-workout-fold="analysis" ${ui.workoutFoldOpen.analysis?'open':''}><summary>Análise e recomendações</summary><p class="small muted">Hoje: ${workToday.today.exercises} exercícios · ${workToday.today.sets} séries. Últimos 7 dias: ${workToday.week.exercises} exercícios · ${workToday.week.sets} séries.</p><p class="small muted">${p.type==='lower'?'Avalie o joelho ao conferir o treino e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</p>${renderSessionBalance()}${renderDosePanel(true)}</details>`:''}
       <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
         <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Conferir treino</button>
-        <details class="t1-session-menu"><summary aria-label="Mais opções da sessão">Mais opções</summary><button type="button" class="ghost" data-action="cancel">Cancelar</button></details></div></div>`;
+        <button type="button" class="secondary cancel-direct-btn" data-action="cancel" aria-label="Cancelar treino">Cancelar</button></div></div>`;
   }
   function balanceReport(draft=ui.draft){
     return BALANCE?.evaluate?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
@@ -3344,7 +3368,7 @@
         ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
-        <div class="workout-target-chips workout-target-side"><span class="target-chip">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+' / lado'):(en.sets.length+' séries')}</span></span><span class="target-chip">${fi('repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</span></span></div></div>
+        <div class="workout-target-chips workout-target-side"><span class="target-chip">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+' / lado'):(en.sets.length+' séries')}</span></span><span class="target-chip">${fi('repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${ui.focusedMode?'reps':repsLabel(ex)}</span></span></div></div>
       ${modeSwitch(en,ex)}
       ${ui.focusedMode?seriesEditor:''}
       ${(()=>{
