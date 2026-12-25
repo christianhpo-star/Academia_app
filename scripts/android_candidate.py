@@ -1,4 +1,4 @@
-"""FORJA 1.0.29 RC (Full Samsung real-device Light Theme audit parity across all tabs, catalog, Muay Thai, and workout).
+"""FORJA 1.0.31 RC (workout replay, Biset, progress, catalog and Muay Thai timer).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '28040fc25224e9e45f78fa9e491e693d2a959ed3'
+WEB = '9b9e734d7741f18730db651c9960fc62699da1ce'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 29, '1.0.29'
+CODE, VERSION = 31, '1.0.31'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -194,7 +194,7 @@ def inspect(apk,report,signed):
     original=sha(apk.read_bytes())
     release.check_identity(APP,CODE,25,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='29' versionName='1\.0\.29'",badging,re.M)
+    require(re.search(rf"^package: name='br\.com\.forja\.app' versionCode='{CODE}' versionName='{re.escape(VERSION)}'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
