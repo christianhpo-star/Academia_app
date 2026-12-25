@@ -324,53 +324,72 @@ html[data-theme="light"] .focus-exercise-pill.selected{background:rgba(166,30,34
 @media(max-width:390px){.muay-volume{grid-template-columns:repeat(2,minmax(0,1fr))}.muay-volume .field:last-child{grid-column:1/-1}}
 
 
-/* FORJA calendar: month grid mirrors saved workout dates, not planned workouts. */
-.training-calendar{scroll-margin-top:20px}
-.calendar-intro p{margin:7px 0 0}
-.calendar-toolbar{display:flex;align-items:center;gap:7px;margin:17px 0 14px;flex-wrap:wrap}
-.calendar-month{flex:1;font-size:15px;font-weight:850;text-transform:capitalize;min-width:110px;text-align:center}
-.calendar-nav,.calendar-today{min-width:43px;min-height:44px;border:1px solid #585554;background:#373433;border-radius:12px;color:var(--text);font-size:23px}
-.calendar-today{font-size:11px;font-weight:800;padding:6px 10px}
+/* FORJA calendar: compact month grid with block A-E and modality icons. */
+.training-calendar{scroll-margin-top:20px;padding:12px 12px 10px}
+.calendar-intro p{margin:0;font-size:11px;line-height:1.4}
+.calendar-toolbar{display:flex;align-items:center;gap:6px;margin:10px 0 8px;flex-wrap:wrap}
+.calendar-month{flex:1;font-size:14px;font-weight:850;text-transform:capitalize;min-width:110px;text-align:center}
+.calendar-nav,.calendar-today{min-width:36px;min-height:36px;border:1px solid #585554;background:#373433;border-radius:9px;color:var(--text);font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.calendar-today{font-size:11px;font-weight:800;padding:4px 9px}
 .calendar-nav:hover,.calendar-today:hover{border-color:#9BD0FF}
-.calendar-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 18px}
-.calendar-stats>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 5px;border:1px solid #4a4746;border-radius:12px;background:#2c2928;min-width:0}
-.calendar-stats strong{font-size:22px;font-weight:850}
-.calendar-stats span{font-size:10px;color:#d3d0cf;text-align:center;line-height:1.3}
-.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.calendar-weekdays{margin-bottom:7px}
-.calendar-weekdays span{text-align:center;font-size:10px;color:#c8c5c4;font-weight:800;padding:6px 0}
-.calendar-day{min-width:0;width:100%;height:59px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 1px 6px;border:1px solid #464342;border-radius:11px;background:#292625;color:var(--text);font-size:13px;font-weight:750}
+.calendar-stats{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.calendar-stats>div{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid #4a4746;border-radius:99px;background:#2c2928;min-width:0}
+.calendar-stats strong{font-size:11.5px;font-weight:850;line-height:1.2}
+.calendar-stats span{font-size:10.5px;color:#d3d0cf;line-height:1.2;white-space:nowrap}
+.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.calendar-weekdays{margin-bottom:3px}
+.calendar-weekdays span{text-align:center;font-size:9.5px;color:#c8c5c4;font-weight:800;padding:2px 0;text-transform:uppercase;letter-spacing:.03em}
+.calendar-day{min-width:0;width:100%;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 2px 3px;border:1px solid rgba(255,255,255,.06);border-radius:9px;background:#242120;color:var(--text);font-size:11px;font-weight:750}
 .calendar-day:hover{border-color:#918e8d}
-.calendar-day.has-activity{background:#363332;border-color:#615e5d}
-.calendar-day.is-today .calendar-day-number{color:var(--lime)}
-.calendar-day.is-selected{background:#344740;border:2px solid var(--lime);padding:7px 0 5px}
-.calendar-day-number{line-height:1.1}
-.calendar-day-marks{min-height:10px;display:flex;align-items:center;justify-content:center;gap:3px}
-.calendar-day-marks small{font-size:9px;color:#d2cfce}
+.calendar-day.has-activity{background:#323431;border-color:rgba(139,214,165,.34)}
+.calendar-day.is-today .calendar-day-number{color:var(--lime);font-weight:900}
+.calendar-day.is-selected{background:#2d4039;border:2px solid var(--lime);padding:3px 1px 2px}
+.calendar-day-number{line-height:1;font-size:10.5px}
+.calendar-day-marks{min-height:18px;display:flex;align-items:center;justify-content:center;gap:2px}
+.calendar-day-marks small{font-size:8.5px;font-weight:900;color:#d2cfce;line-height:1;margin-left:1px}
+.calendar-ico{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;flex:none;line-height:0}
+.calendar-ico .calendar-svg{width:17px;height:17px;display:block}
+.calendar-ico--strength,.calendar-ico--free{color:var(--lime)}
+.calendar-ico--muay{color:var(--blue)}
+.calendar-ico--cardio{color:#f6b96c}
 .calendar-dot{display:inline-block;height:7px;width:7px;min-height:7px;min-width:7px;border-radius:50%;background:var(--lime)}
-.calendar-dot--muay{background:var(--blue)}
-.calendar-legend{display:flex;flex-wrap:wrap;gap:15px;margin:13px 0 19px}
-.calendar-legend span{display:flex;align-items:center;gap:6px;color:#d5d2d1;font-size:11px}
-.calendar-selected{border-top:1px solid #444140;padding-top:13px}
-.calendar-detail-heading{font-size:15px;margin:0 0 8px;font-weight:850}
-.calendar-selected>p{margin:6px 0 13px}
-.calendar-session{padding:12px 13px;margin-top:9px;background:#2e2b2a;border:1px solid #524f4e;border-radius:12px;border-left:3px solid var(--lime)}
+.calendar-dot--strength{background:transparent;color:var(--lime)}
+.calendar-dot--muay{background:transparent;color:var(--blue)}
+.calendar-dot--cardio{background:transparent;color:#f6b96c}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0;padding-top:7px;border-top:1px solid #444140}
+.calendar-legend span{display:inline-flex;align-items:center;gap:4px;color:#d5d2d1;font-size:10px;font-weight:650}
+.calendar-legend .calendar-ico--strength,.calendar-legend .calendar-ico--free{color:var(--lime)}
+.calendar-legend .calendar-ico--muay{color:var(--blue)}
+.calendar-legend .calendar-ico--cardio{color:#f6b96c}
+.calendar-legend .calendar-ico,.calendar-legend .calendar-ico .calendar-svg{width:13px;height:13px}
+.calendar-selected{border-top:1px solid #444140;margin-top:8px;padding-top:9px}
+.calendar-detail-heading{font-size:13.5px;margin:0 0 4px;font-weight:850}
+.calendar-selected>p{margin:0 0 8px}
+.calendar-session{padding:9px 10px;margin-top:7px;background:#2e2b2a;border:1px solid #524f4e;border-radius:10px;border-left:3px solid var(--lime)}
 .calendar-session--muay{border-left-color:var(--blue)}
-.calendar-session-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
-.calendar-modality{background:#2a4331;border-radius:6px;color:var(--lime);font-weight:800;padding:4px 6px;font-size:10px}
+.calendar-session--cardio{border-left-color:#f6b96c}
+.calendar-session-heading{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}
+.calendar-session-heading .calendar-ico,.calendar-session-heading .calendar-ico .calendar-svg{width:18px;height:18px}
+.calendar-modality{background:#2a4331;border-radius:6px;color:var(--lime);font-weight:800;padding:3px 6px;font-size:10px}
 .calendar-modality--muay{background:#3c3938;color:#a5d3ff}
-.calendar-session p{margin:7px 0 0}
-.calendar-exercise-list{margin-top:10px;color:#d3e0ea}
-.calendar-exercise-list summary{cursor:pointer;font-size:12px;font-weight:700}
-.calendar-exercise-list ul{margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.7}
-.calendar-empty-note{font-size:12px;color:#d5d2d1;line-height:1.5}
+.calendar-session p{margin:5px 0 0}
+.calendar-exercise-list{margin-top:7px;color:#d3e0ea}
+.calendar-exercise-list summary{cursor:pointer;font-size:11.5px;font-weight:700}
+.calendar-exercise-list ul{margin:6px 0 0;padding-left:18px;font-size:11.5px;line-height:1.6}
+.calendar-empty-note{font-size:11.5px;color:#d5d2d1;line-height:1.45;margin:8px 0 0}
 @media(max-width:390px){
-  .training-calendar{padding:12px}
-  .calendar-weekdays,.calendar-days{gap:3px}
-  .calendar-day{height:52px;border-radius:8px}
-  .calendar-stats>div{padding:9px 2px}
-  .calendar-stats strong{font-size:18px}
-  .calendar-stats span{font-size:9px}
+  .training-calendar{padding:10px}
+  .calendar-weekdays,.calendar-days{gap:2px}
+  .calendar-day{height:40px;border-radius:8px;padding:3px 1px 2px}
+  .calendar-day.is-selected{padding:2px 0 1px}
+  .calendar-ico,.calendar-ico .calendar-svg{width:15px;height:15px}
+  .calendar-day-marks{min-height:16px;gap:1px}
+  .calendar-day-marks:has(small) .calendar-ico,
+  .calendar-day-marks:has(small) .calendar-ico .calendar-svg{width:12px;height:12px}
+  .calendar-day-marks:has(small) small{font-size:7.5px;margin-left:0}
+  .calendar-stats>div{padding:3px 7px}
+  .calendar-stats strong{font-size:11px}
+  .calendar-stats span{font-size:10px}
   .calendar-month{font-size:13px}
 }
 
@@ -1919,8 +1938,8 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 }
 
 /* Standalone cardio retains a distinct calendar marker and count. */
-.calendar-stats-with-cardio{grid-template-columns:repeat(4,minmax(0,1fr))}
-.calendar-dot--cardio{background:#f6b96c}
+.calendar-stats-with-cardio{display:flex;flex-wrap:wrap}
+.calendar-dot--cardio{background:transparent;color:#f6b96c}
 .calendar-modality--cardio{background:#483523;color:#f6c58b}
 
 /* Treadmill distance and derived average speed, shared by both training flows. */
@@ -4111,14 +4130,23 @@ html[data-theme="light"] .calendar-weekdays span,
 html[data-theme="light"] .calendar-day-marks small,
 html[data-theme="light"] .calendar-legend span,
 html[data-theme="light"] .calendar-empty-note{color:#554D45}
-html[data-theme="light"] .calendar-day{background:#FFFFFF;border-color:var(--line);color:#171717}
+html[data-theme="light"] .calendar-day{background:#FFFFFF;border-color:rgba(0,0,0,.07);color:#171717}
 html[data-theme="light"] .calendar-day:hover{border-color:#A61E22}
 html[data-theme="light"] .calendar-day.has-activity{background:#F3EDE3;border-color:#B8AEA0}
 html[data-theme="light"] .calendar-day.is-today .calendar-day-number{color:#A61E22;font-weight:900}
 html[data-theme="light"] .calendar-day.is-selected{background:rgba(166,30,34,.12);border:2px solid #A61E22;color:#171717}
+html[data-theme="light"] .calendar-ico--strength,
+html[data-theme="light"] .calendar-ico--free,
+html[data-theme="light"] .calendar-dot--strength{color:#1B6E3A}
+html[data-theme="light"] .calendar-ico--muay,
+html[data-theme="light"] .calendar-dot--muay{color:#A61E22}
+html[data-theme="light"] .calendar-ico--cardio,
+html[data-theme="light"] .calendar-dot--cardio{color:#9A5B00}
+html[data-theme="light"] .calendar-legend,
 html[data-theme="light"] .calendar-selected{border-top-color:var(--line)}
 html[data-theme="light"] .calendar-session{background:#F7F3EC;border-color:var(--line);border-left-color:#1B6E3A}
 html[data-theme="light"] .calendar-session--muay{border-left-color:#A61E22}
+html[data-theme="light"] .calendar-session--cardio{border-left-color:#9A5B00}
 html[data-theme="light"] .calendar-modality{background:#E6F2EA;color:#1B6E3A}
 html[data-theme="light"] .calendar-modality--muay{background:rgba(166,30,34,.12);color:#A61E22}
 html[data-theme="light"] .calendar-exercise-list{color:#171717}
@@ -4250,6 +4278,10 @@ html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
 .progress-steps-card{min-width:0;max-width:100%;overflow:hidden}
 .progress-steps-days{max-width:100%;overflow-x:auto}
 #body-explorer button{min-height:45px!important}
+html[data-theme="light"] .calendar-legend .calendar-ico--strength,
+html[data-theme="light"] .calendar-legend .calendar-ico--free{color:#1B6E3A}
+html[data-theme="light"] .calendar-legend .calendar-ico--muay{color:#A61E22}
+html[data-theme="light"] .calendar-legend .calendar-ico--cardio{color:#9A5B00}
 
 /* Shared controls and nested surfaces in both themes. */
 html .topbar button.top-theme,
@@ -4494,7 +4526,23 @@ html .biset-picker strong{overflow-wrap:anywhere}
 #plan-editor .science-inline-hint{padding:6px}
 #plan-editor .science-inline-hint svg{display:none}
 .plan-block-selector .plan-choice-code{display:flex;align-items:center;justify-content:center;gap:4px}
-.plan-choice-code svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.plan-choice-code svg circle{stroke-width:2}
-html .plan-block-choice[data-block-status=done] .plan-choice-code svg{background:#187346;color:white;border-radius:50%}
-html .plan-block-choice[data-block-status=next] .plan-choice-code svg{color:var(--sport-ink)}
+.plan-choice-code svg:not(.block-glyph){width:15px;height:15px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plan-choice-code svg:not(.block-glyph) circle{stroke-width:2}
+html .plan-block-choice[data-block-status=done] .plan-choice-code svg:not(.block-glyph){background:#187346;color:white;border-radius:50%}
+html .plan-block-choice[data-block-status=next] .plan-choice-code svg:not(.block-glyph){color:var(--sport-ink)}
+.block-glyph{width:24px;height:24px;vertical-align:middle;flex:none;stroke-linecap:round;stroke-linejoin:round}
+.workout-banner .block-glyph{width:20px;height:20px;margin-left:3px}
+.plan-block-selector .plan-block-choice{min-width:0}
+.plan-choice-muscles,html[data-theme="dark"] .plan-block-selector .plan-block-choice .plan-choice-muscles{display:flex;align-items:center;justify-content:center;width:100%;gap:2px;margin-top:2px;color:#F2797D}
+html[data-theme="light"] .plan-block-selector .plan-block-choice .plan-choice-muscles{color:#A61E22}
+.muscle-region-svg{width:32px;height:32px;display:block;flex:none}
+.plan-block-choice .muscle-region-svg{width:28px;height:30px}
+.workout-plan-top .plan-block-choice{min-height:64px!important;padding:6px 4px!important;gap:3px}
+.model-block-card{padding:8px 14px;justify-content:space-between}
+.model-block-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.model-block-letter{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1.5px solid var(--brand-light);background:var(--brand-tint);color:var(--brand-light);font-size:15px;font-weight:900;flex:none}
+html[data-theme="light"] .model-block-letter{border-color:#A61E22;color:#A61E22;background:rgba(166,30,34,.09)}
+.model-block-muscles{display:flex;align-items:center;gap:4px;color:#F2797D;overflow-x:auto}
+html[data-theme="light"] .model-block-muscles{color:#A61E22}
+.model-block-muscles .muscle-region-svg{width:38px;height:40px}
+@media(max-width:359px){.plan-block-choice .muscle-region-svg{width:22px;height:24px}.plan-block-choice .block-glyph{width:20px;height:20px}}

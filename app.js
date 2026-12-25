@@ -984,6 +984,23 @@
       '<div class="field"><label for="'+prefix+'weight-date">Data</label><input id="'+prefix+'weight-date" name="date" type="date" max="'+today()+'" value="'+today()+'" required /></div></div>'+
       '<button class="primary full mt-12" type="submit">Salvar peso</button></form>';
   }
+  // Geometria original de svgs-forja/bloco-a.svg a bloco-e.svg, disponível offline.
+  const blockGlyphs=Object.freeze({
+    "A": "<path fill-rule=\"evenodd\" d=\"M10.45 6.4h3.1l3.75 11.2h-2.8l-.7-2.25h-3.6l-.7 2.25H6.7L10.45 6.4Zm1.55 3.15-1.08 3.55h2.16L12 9.55Z\"/>",
+    "B": "<path fill-rule=\"evenodd\" d=\"M7.6 6.4h5.35c2.25 0 3.55 1.02 3.55 2.75 0 1.1-.55 1.9-1.5 2.32 1.2.38 1.9 1.3 1.9 2.68 0 2.08-1.45 3.45-3.95 3.45H7.6V6.4Zm2.6 2.1v2.25h2.35c.86 0 1.35-.42 1.35-1.12 0-.72-.49-1.13-1.35-1.13H10.2Zm0 4.3v2.7h2.65c.92 0 1.45-.48 1.45-1.35 0-.86-.53-1.35-1.45-1.35H10.2Z\"/>",
+    "C": "<path d=\"M16.45 9.95h-2.7c-.24-.92-.82-1.42-1.7-1.42-1.26 0-1.95 1.18-1.95 3.47s.69 3.47 1.95 3.47c.9 0 1.48-.52 1.72-1.52h2.7c-.38 2.48-1.98 3.85-4.46 3.85-2.96 0-4.66-2.18-4.66-5.8s1.7-5.8 4.66-5.8c2.45 0 4.05 1.33 4.44 3.75Z\"/>",
+    "D": "<path fill-rule=\"evenodd\" d=\"M7.6 6.4h4.55c3.1 0 4.85 2.02 4.85 5.6s-1.75 5.6-4.85 5.6H7.6V6.4Zm2.65 2.3v6.6h1.65c1.55 0 2.35-1.1 2.35-3.3s-.8-3.3-2.35-3.3h-1.65Z\"/>",
+    "E": "<path d=\"M7.9 6.4h8.35l-.4 2.28H10.5v2.15h4.35l-.38 2.22H10.5v2.27h5.75l-.4 2.28H7.9V6.4Z\"/>"
+});
+  function blockIcon(id,decorative=false){
+    if(!Object.hasOwn(blockGlyphs,id))return esc(id);
+    return `<svg class="block-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" ${decorative?'aria-hidden="true"':'role="img" aria-label="Bloco '+id+'"'}><rect x="2" y="2" width="20" height="20" rx="5.2" fill="currentColor" fill-opacity="0.16" stroke="none"/>
+  <rect x="2" y="2" width="20" height="20" rx="5.2" stroke="currentColor" stroke-width="1.6"/>
+  <g transform="translate(12 12) skewX(-12) translate(-12 -12)" fill="currentColor" stroke="none">
+    ${blockGlyphs[id]}
+  </g>
+</svg>`;
+  }
   function blockStatus(queue,id){
     if(queue.sideReviewRequired)return ['review','Revisão pendente',''];
     if(queue.completed.includes(id))return ['done','Feito nesta rodada','<path d="m5 12 5 5L20 6"/>'];
@@ -2244,12 +2261,13 @@
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
       ${DATA.plans.map(plan => {
         const label=plan.title.split(" ")[0], [status,description,path]=blockStatus(next,plan.id);
+        const icons=window.ForjaTemplates?.muscleIcons?.(currentExercises(plan.id),2)||'';
         return `<button type="button" class="tab-chip plan-block-choice ${ui.plan===plan.id?'selected':''}" data-action="select-plan" data-plan="${plan.id}" aria-pressed="${ui.plan===plan.id}" data-block-status="${status}" aria-label="Bloco ${plan.id}: ${esc(label)} · ${description}">
-          <span class="plan-choice-code">${path?'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>':''}${plan.id}</span><span class="plan-choice-name">${esc(label)}</span></button>`;
+          <span class="plan-choice-code">${path?'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>':''}${blockIcon(plan.id,true)}</span>${icons?'<span class="plan-choice-muscles" aria-hidden="true">'+icons+'</span>':'<span class="plan-choice-name">'+esc(label)+'</span>'}</button>`;
       }).join('')}</div></section>
       <section class="workout-banner workout-banner-compact">
         <div class="block-intro">
-          <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':!next.sideReviewRequired&&next.completed.includes(p.id)?'JÁ FEITO NESTA RODADA':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
+          <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':!next.sideReviewRequired&&next.completed.includes(p.id)?'JÁ FEITO NESTA RODADA':'TREINO SELECIONADO'} ${blockIcon(p.id)}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
           <h1>${esc(p.title)}</h1>
 
           ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">

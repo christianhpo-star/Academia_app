@@ -71,6 +71,49 @@
     return (group.length>1?'Dupla '+(i+1)+' · ':'')+entry.sets+' × '+entry.target;
   }
   const title=(p,b)=>p.name+' · '+b.id+' · '+b.name;
+  const UPPER_FRONT=new Set(['chest','frontDelts','sideDelts','biceps','forearms','abs','obliques']);
+  const UPPER_BACK=new Set(['lats','upperTraps','midTraps','rhomboids','rearDelts','triceps']);
+  const LOWER_FRONT=new Set(['quadriceps','adductors']);
+  const LOWER_BACK=new Set(['glutes','hamstrings','hipAbductors','calves']);
+  function regionSvg(view,rows,viewBox){
+    const raw=body.figure({view,rows,planned:true});
+    const start=raw.indexOf('</defs>')+7,end=raw.lastIndexOf('</svg>');
+    const inner=raw.slice(start,end)
+      .replace(/<ellipse[^>]*\/>/g,'')
+      .replace(/fill="url\(#[^"]+-skin\)"/g,'fill="currentColor" fill-opacity="0.10"')
+      .replace(/fill="url\(#[^"]+-unmapped\)"/g,'fill="currentColor" fill-opacity="0.06"')
+      .replace(/fill="#C5F56B"/g,'fill="currentColor" fill-opacity="0.92"')
+      .replace(/fill="#76D6E3"/g,'fill="currentColor" fill-opacity="0.72"')
+      .replace(/fill="#487AA4"/g,'fill="currentColor" fill-opacity="0.48"')
+      .replace(/fill="#[0-9a-fA-F]{3,8}"/g,'fill="currentColor" fill-opacity="0.13"')
+      .replace(/stroke="#111A22"/g,'stroke="currentColor" stroke-opacity="0.34"')
+      .replace(/stroke="#638096"/g,'stroke="currentColor" stroke-opacity="0.48"')
+      .replace(/stroke="#[0-9a-fA-F]{3,8}"/g,'stroke="currentColor" stroke-opacity="0.28"');
+    return '<svg class="muscle-region-svg" viewBox="'+viewBox+'" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+  }
+  function muscleIcons(exerciseIds,max=2){
+    const ids=(Array.isArray(exerciseIds)?exerciseIds:[]).map(x=>typeof x==='string'?x:x?.id).filter(Boolean);
+    if(!ids.length)return '';
+    const counts=new Map();
+    for(const id of ids){
+      const info=anatomy.describe(id);
+      if(!info?.main?.length)continue;
+      for(const r of info.main)counts.set(r,(counts.get(r)||0)+1);
+    }
+    if(!counts.size)return '';
+    const slots=[
+      {view:'front',set:UPPER_FRONT,viewBox:'24 62 212 212'},
+      {view:'back',set:UPPER_BACK,viewBox:'24 62 212 212'},
+      {view:'front',set:LOWER_FRONT,viewBox:'24 252 212 296'},
+      {view:'back',set:LOWER_BACK,viewBox:'24 252 212 296'}
+    ];
+    return slots.map(s=>{
+      let score=0;const rows=[];
+      for(const [id,n] of counts)if(s.set.has(id)){score+=n;rows.push({id,total:n,level:3});}
+      return {...s,score,rows};
+    }).filter(s=>s.score>0).sort((a,b)=>b.score-a.score).slice(0,max)
+      .map(s=>regionSvg(s.view,s.rows,s.viewBox)).join('');
+  }
   function selected(draft,custom=[]){
     const plan=[...plans,...custom].find(p=>p.id===draft.templateId);
     return plan?.blocks.find(b=>b.id===draft.templateBlock);
@@ -96,7 +139,10 @@
       (block?'<p class="small muted">'+(block.groups.some(g=>g.length>1)?'O sinal + indica exercícios em dupla. ':'')+esc(block.note||'')+'</p>'+pairs(block)+
        '<p class="small muted">Abre um treino livre com séries em branco. Sua ficha atual e a sequência habitual ficam preservadas.</p>'+
        '<footer><button class="primary full" data-model-start>Iniciar treino '+block.id+'</button></footer>':
-       '<h3>Escolha um treino</h3>'+p.blocks.map(b=>'<button class="model-link" data-model-block="'+b.id+'">'+b.id+' · '+esc(b.name)+' <span>›</span></button>').join(''));
+       '<h3>Escolha um treino</h3>'+p.blocks.map(b=>{
+         const icons=muscleIcons(b.groups.flat(),3);
+         return '<button class="model-link model-block-card" data-model-block="'+b.id+'" aria-label="Treino '+b.id+': '+esc(b.name)+'"><span class="model-block-left"><strong class="model-block-letter">'+b.id+'</strong><span class="model-block-muscles">'+icons+'</span></span><span>›</span></button>';
+       }).join(''));
   }
   const search=dep('ForjaExerciseSearch','./exercise-search.js');
   function valid(list,existing){
@@ -238,7 +284,7 @@
     dialog.onclose=()=>dialog.remove();
     paint();document.body.append(dialog);dialog.showModal();
   }
-  const api={open,valid,merge,plans,volume,prepare,hint,title,selected};
+  const api={open,valid,merge,plans,volume,prepare,hint,title,selected,muscleIcons};
   root.ForjaTemplates=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -46,3 +46,17 @@ test('personal templates survive merge, reject malformed blocks and follow the d
   }
   assert.equal(T.valid([p,p],data.exercises),false);
 });
+test('muscleIcons derives currentColor anatomical SVGs automatically from any exercise list',()=>{
+  assert.equal(T.muscleIcons([]),'');
+  const legs=T.muscleIcons(['agachamento-hack','stiff'],2);
+  assert.match(legs,/muscle-region-svg/);
+  assert.match(legs,/viewBox="24 252 212 296"/);
+  assert.doesNotMatch(legs,/#[0-9a-fA-F]{3,8}/);
+  const back=T.muscleIcons(['puxada-estribo'],2);
+  assert.equal((back.match(/<svg /g)||[]).length,1);
+  assert.match(back,/viewBox="24 62 212 212"/);
+  assert.doesNotMatch(back,/#[0-9a-fA-F]{3,8}/);
+  const chestBack=T.muscleIcons(['voador','remada-baixa-triangulo'],2);
+  assert.equal((chestBack.match(/<svg /g)||[]).length,2);
+  assert.doesNotMatch(chestBack,/#[0-9a-fA-F]{3,8}/);
+});
