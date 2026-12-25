@@ -20,7 +20,12 @@
     'shadow':{frames:[['forja_3d_muay_guarda.webp','Deslocamento em base de guarda'],['forja_3d_muay_gancho.webp','Combinações fluidas na sombra']],mistake:'Mantenha postura e retorno à guarda após cada golpe.'},
     'shadow-tech':{frames:[['forja_3d_muay_guarda.webp','Leitura de distância e postura'],['forja_3d_muay_gancho.webp','Execução técnica limpa na sombra']],mistake:'Não acelere além do controle técnico.'},
     'shadow-interval':{frames:[['forja_3d_muay_soco.webp','Intervalo ativo de alta cadência'],['forja_3d_muay_chute.webp','Transição entre socos e chutes']],mistake:'Use os 40 s de pausa para recuperar a respiração.'},
-    'round-sim':{frames:[['forja_3d_muay_guarda.webp','Início de round em guarda'],['forja_3d_muay_saco.webp','Cadência de round técnico']],mistake:'Preserve a qualidade nos minutos finais.'}
+    'round-sim':{frames:[['forja_3d_muay_guarda.webp','Início de round em guarda'],['forja_3d_muay_saco.webp','Cadência de round técnico']],mistake:'Preserve a qualidade nos minutos finais.'},
+    'bag-jab-cross':{frames:[['forja_3d_muay_jab.webp','Jab para medir distância'],['forja_3d_muay_saco.webp','Impacto controlado com punho alinhado']],mistake:'Não dobre o punho nem empurre o saco sem retorno à guarda.'},
+    'bag-kicks':{frames:[['forja_3d_muay_chute_start.webp','Giro do pé de apoio e abertura de quadril'],['forja_3d_muay_chute.webp','Impacto com o terço distal da canela']],mistake:'Evite acertar com o peito do pé ou sem girar o pé de apoio.'},
+    'bag-knees':{frames:[['forja_3d_muay_guarda.webp','Postura estável junto ao saco'],['forja_3d_muay_joelhada.webp','Projeção de quadril na joelhada']],mistake:'Não perca o equilíbrio inclinando o tronco para trás.'},
+    'bag-combos':{frames:[['forja_3d_muay_guarda.webp','Leitura e respiração na base'],['forja_3d_muay_saco.webp','Round 3:1 com ritmo sustentável']],mistake:'Não acelere além do controle técnico nos rounds finais.'},
+    'bag-bursts':{frames:[['forja_3d_muay_soco.webp','Surto curto controlado (20 s)'],['forja_3d_muay_saco.webp','Mantenha alinhamento de punho e guarda']],mistake:'Encerre o surto se perder forma ou sentir dor articular.'}
   });
   const D=Object.freeze({
   "reverse-lunge": {

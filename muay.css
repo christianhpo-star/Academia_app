@@ -1,0 +1,1499 @@
+/* FORJA LAB — Muay Thai & Treino em casa (isolated stylesheet, dark & light) */
+
+.muay-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.muay-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+details[open] > summary > .muay-chevron,
+details[open] > summary .muay-plan-side .muay-chevron {
+  color: var(--brand-light);
+}
+
+/* Heading */
+.muay-page-heading {
+  margin-bottom: 12px;
+}
+
+.muay-page-heading .page-title {
+  margin: 0 0 4px;
+}
+
+.muay-page-heading .lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Place selector cards */
+.muay-start-card .section-title {
+  margin-bottom: 0;
+}
+
+.muay-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.muay-place-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface, #242120);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.muay-place-card:active {
+  transform: scale(0.98);
+}
+
+.muay-place-card.is-home {
+  border-color: rgba(242, 121, 125, 0.45);
+  background: linear-gradient(135deg, rgba(166, 30, 34, 0.18), rgba(166, 30, 34, 0.06));
+}
+
+.muay-place-card.is-other {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  padding: 8px 12px;
+}
+
+.muay-place-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  background: rgba(242, 121, 125, 0.14);
+  color: var(--brand-light);
+}
+
+.muay-place-card.is-academy .muay-place-ico {
+  background: rgba(155, 208, 255, 0.14);
+  color: var(--blue, #9bd0ff);
+}
+
+.muay-place-card.is-other .muay-place-ico {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  background: rgba(199, 190, 183, 0.12);
+  color: var(--muted);
+}
+
+.muay-place-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.muay-place-copy strong {
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.muay-place-copy small {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Guided Home Plans */
+.muay-home-choices {
+  margin-top: 12px;
+}
+
+.muay-section-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.muay-home-plan-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.muay-home-plan,
+.muay-home-focus {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 12px;
+  background: var(--surface, #242120);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.muay-home-plan[open] {
+  border-color: var(--brand-border, #b95255);
+}
+
+.muay-home-plan > summary,
+.muay-home-focus > summary,
+.muay-home-catalog > summary {
+  cursor: pointer;
+  min-height: 54px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  font-weight: 750;
+  color: var(--text);
+}
+
+.muay-home-plan > summary::-webkit-details-marker,
+.muay-home-focus > summary::-webkit-details-marker,
+.muay-home-catalog > summary::-webkit-details-marker,
+.muay-guidance > summary::-webkit-details-marker,
+.muay-advanced > summary::-webkit-details-marker,
+.muay-extra-presets > summary::-webkit-details-marker,
+.muay-activity-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Replace old +/- pseudo-elements with clean animated SVG chevron */
+.muay-home-catalog > summary::after,
+.muay-home-focus > summary::after {
+  content: none !important;
+  display: none !important;
+}
+
+.muay-plan-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.muay-plan-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  background: var(--brand-tint, #3c2021);
+  color: var(--brand-light);
+  border: 1px solid rgba(185, 82, 85, 0.35);
+}
+
+.muay-plan-badge .muay-ico {
+  width: 20px;
+  height: 20px;
+}
+
+.muay-plan-summary-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.muay-plan-summary-copy strong {
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.muay-plan-summary-copy small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0;
+}
+
+.muay-plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.muay-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.muay-meta-chip .muay-ico {
+  width: 12px;
+  height: 12px;
+  color: var(--brand-light);
+}
+
+.muay-plan-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.muay-plan-thumbs {
+  display: inline-flex;
+  align-items: center;
+}
+
+.muay-plan-thumbs img {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1.5px solid var(--surface, #242120);
+  background: #1a1817;
+  margin-left: -7px;
+}
+
+.muay-plan-thumbs img:first-child {
+  margin-left: 0;
+}
+
+.muay-plan-body {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.muay-plan-desc {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.muay-home-preview {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.muay-home-preview li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+.muay-home-preview li > span:not(.muay-mini-fallback) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.muay-home-preview small {
+  flex: 0 0 auto;
+  text-align: right;
+  max-width: 44%;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.muay-mini-fallback {
+  width: 49px;
+  height: 40px;
+  flex: 0 0 49px;
+  border-radius: 9px;
+  border: 1px dashed var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--brand-light);
+  display: grid;
+  place-items: center;
+}
+
+.muay-plan-rest,
+.muay-guided-rest {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.muay-plan-rest .muay-ico,
+.muay-guided-rest .muay-ico {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: var(--brand-light);
+}
+
+.muay-plan-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 2px 0 0;
+}
+
+.muay-plan-start-btn .muay-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.muay-home-safety {
+  margin: 10px 0 0;
+  line-height: 1.4;
+}
+
+/* Visual gallery fold */
+.muay-available-visuals {
+  margin-top: 12px;
+}
+
+.muay-available-visuals > summary,
+.muay-available-visuals > summary span {
+  color: var(--text);
+}
+
+html[data-theme="light"] .muay-available-visuals > summary,
+html[data-theme="light"] .muay-available-visuals > summary span {
+  color: #1d1916;
+}
+
+.muay-visual-intro {
+  margin: 0 0 8px;
+}
+
+.muay-visual-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.muay-visual-gallery li {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.muay-visual-gallery li .muay-visual-thumb.is-compact {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.muay-visual-gallery li > span {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+/* Visual thumbnails */
+.muay-visual-thumb {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  min-height: 44px;
+  min-width: 0;
+  width: 80px;
+  flex: 0 0 80px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card, #1d1b1a);
+  color: var(--brand-light);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.muay-visual-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 80/65;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.muay-visual-thumb.is-compact {
+  width: 49px;
+  flex: 0 0 49px;
+  min-height: 40px;
+  padding: 2px;
+}
+
+.muay-visual-thumb.is-compact span {
+  display: none;
+}
+
+/* Active Guided Home Workout */
+.muay-home-guided {
+  margin-top: 8px;
+}
+
+.muay-guided-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 10px;
+}
+
+.muay-guided-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.muay-guided-copy .section-title {
+  margin: 0;
+}
+
+.muay-progress-wrap {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.muay-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.muay-progress-row strong {
+  color: var(--brand-light);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.muay-progress-row strong.is-complete {
+  color: var(--lime, #8bd6a5);
+}
+
+.muay-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.muay-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-light);
+  transition: width 0.28s ease;
+}
+
+.muay-progress-fill.is-complete {
+  background: var(--lime, #8bd6a5);
+}
+
+.muay-guided-note {
+  margin: 4px 0 10px;
+  line-height: 1.4;
+}
+
+.muay-guided-list,
+.muay-focus-list {
+  display: grid;
+  gap: 8px;
+}
+
+/* Individual drill card */
+.muay-home-drill {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 10px 11px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  background: var(--surface, #242120);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.muay-home-drill.is-logged {
+  border-color: rgba(139, 214, 165, 0.45);
+  background: rgba(139, 214, 165, 0.07);
+}
+
+.muay-home-visual-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.muay-drill-fallback {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-tint, #3c2021);
+  color: var(--brand-light);
+  border: 1px solid rgba(185, 82, 85, 0.28);
+}
+
+.muay-home-drill.is-logged .muay-drill-fallback {
+  background: rgba(139, 214, 165, 0.14);
+  color: var(--lime, #8bd6a5);
+  border-color: rgba(139, 214, 165, 0.35);
+}
+
+.muay-home-visual-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.muay-drill-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.muay-home-drill strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.muay-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(139, 214, 165, 0.16);
+  color: var(--lime, #8bd6a5);
+  flex: 0 0 auto;
+}
+
+.muay-done-pill .muay-ico {
+  width: 12px;
+  height: 12px;
+}
+
+.muay-home-dose {
+  color: var(--brand-light);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.muay-home-drill.is-logged .muay-home-dose {
+  color: var(--lime, #8bd6a5);
+}
+
+.muay-home-drill p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.muay-home-drill-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.muay-home-drill-actions button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.muay-home-drill-actions .muay-btn-done {
+  border-color: rgba(139, 214, 165, 0.45);
+  color: var(--lime, #8bd6a5);
+  background: rgba(139, 214, 165, 0.08);
+}
+
+.muay-home-drill-actions .muay-btn-custom {
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.muay-home-drill-actions .muay-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.muay-home-logged-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 2px;
+}
+
+.muay-home-logged {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime, #8bd6a5);
+  padding: 0;
+}
+
+/* Catalog fold */
+.muay-home-catalog {
+  margin-top: 12px;
+}
+
+.muay-catalog-summary,
+.muay-focus-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.muay-catalog-summary .muay-ico,
+.muay-focus-summary .muay-ico {
+  color: var(--brand-light);
+}
+
+.muay-focus-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+}
+
+.muay-catalog-note {
+  margin: 0 0 8px;
+}
+
+.muay-focus-list {
+  padding-bottom: 10px;
+}
+
+/* Summaries in editor & recovery */
+.muay-advanced > summary,
+.muay-extra-presets > summary,
+.muay-activity-more > summary,
+.muay-guidance > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, #242120);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 750;
+  min-height: 46px;
+}
+
+.muay-guidance {
+  margin: 14px 0 18px;
+}
+
+.muay-guidance-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.muay-guidance-ico {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(155, 208, 255, 0.14);
+  color: var(--blue, #9bd0ff);
+}
+
+.muay-guidance-rest .muay-guidance-ico {
+  background: rgba(242, 121, 125, 0.16);
+  color: var(--brand-light);
+}
+
+.muay-guidance-light .muay-guidance-ico {
+  background: rgba(242, 195, 107, 0.16);
+  color: var(--orange, #f2c36b);
+}
+
+.muay-guidance-normal .muay-guidance-ico {
+  background: rgba(139, 214, 165, 0.16);
+  color: var(--lime, #8bd6a5);
+}
+
+.muay-guidance > summary strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
+.muay-guidance > summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.muay-readiness {
+  background: var(--card, #1d1b1a);
+  border-left: 3px solid var(--blue, #9bd0ff);
+}
+
+.muay-readiness p:not(.section-eyebrow) {
+  color: var(--text);
+}
+
+.muay-readiness small {
+  color: var(--muted);
+}
+
+.muay-readiness-rest {
+  border-left-color: var(--brand-light);
+}
+
+.muay-readiness-light {
+  border-left-color: var(--orange, #f2c36b);
+}
+
+.muay-readiness-normal {
+  border-left-color: var(--lime, #8bd6a5);
+}
+
+/* Home post-workout spacing */
+.muay-activity-section {
+  margin-top: 14px;
+}
+
+.muay-fast-card {
+  margin-top: 14px;
+}
+
+.muay-save-actions {
+  margin-top: 12px;
+}
+
+/* Compact screen tweaks (320px) */
+@media (max-width: 360px) {
+  .muay-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .muay-plan-thumbs {
+    display: none;
+  }
+
+  .muay-home-drill-actions button {
+    font-size: 11.5px;
+    padding: 6px 5px;
+  }
+
+  .muay-visual-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Light Theme overrides */
+html[data-theme="light"] .muay-place-card,
+html[data-theme="light"] .muay-home-plan,
+html[data-theme="light"] .muay-home-focus,
+html[data-theme="light"] .muay-home-drill,
+html[data-theme="light"] .muay-advanced > summary,
+html[data-theme="light"] .muay-extra-presets > summary,
+html[data-theme="light"] .muay-activity-more > summary,
+html[data-theme="light"] .muay-guidance > summary {
+  background: #ffffff;
+  border-color: rgba(29, 25, 22, 0.14);
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-place-card.is-home {
+  background: linear-gradient(135deg, rgba(166, 30, 34, 0.1), rgba(166, 30, 34, 0.03));
+  border-color: rgba(166, 30, 34, 0.35);
+}
+
+html[data-theme="light"] .muay-place-card.is-academy .muay-place-ico {
+  background: rgba(29, 95, 168, 0.1);
+  color: #1d5fa8;
+}
+
+html[data-theme="light"] .muay-place-card.is-other .muay-place-ico {
+  background: rgba(29, 25, 22, 0.06);
+  color: #554d45;
+}
+
+html[data-theme="light"] .muay-plan-badge,
+html[data-theme="light"] .muay-drill-fallback {
+  background: rgba(166, 30, 34, 0.08);
+  color: #a61e22;
+  border-color: rgba(166, 30, 34, 0.25);
+}
+
+html[data-theme="light"] .muay-meta-chip,
+html[data-theme="light"] .muay-focus-count {
+  background: rgba(29, 25, 22, 0.06);
+  color: #554d45;
+}
+
+html[data-theme="light"] .muay-meta-chip .muay-ico,
+html[data-theme="light"] .muay-home-dose,
+html[data-theme="light"] .muay-catalog-summary .muay-ico,
+html[data-theme="light"] .muay-focus-summary .muay-ico,
+html[data-theme="light"] .muay-progress-row strong {
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-plan-thumbs img {
+  border-color: #ffffff;
+  background: #f3ede3;
+}
+
+html[data-theme="light"] .muay-progress-wrap {
+  background: rgba(29, 25, 22, 0.03);
+  border-color: rgba(29, 25, 22, 0.12);
+}
+
+html[data-theme="light"] .muay-progress-track {
+  background: rgba(29, 25, 22, 0.1);
+}
+
+html[data-theme="light"] .muay-progress-fill {
+  background: #a61e22;
+}
+
+html[data-theme="light"] .muay-progress-fill.is-complete {
+  background: #1e7a46;
+}
+
+html[data-theme="light"] .muay-progress-row strong.is-complete,
+html[data-theme="light"] .muay-done-pill,
+html[data-theme="light"] .muay-home-logged,
+html[data-theme="light"] .muay-home-drill.is-logged .muay-home-dose,
+html[data-theme="light"] .muay-home-drill.is-logged .muay-drill-fallback,
+html[data-theme="light"] .muay-home-drill-actions .muay-btn-done {
+  color: #1e7a46;
+}
+
+html[data-theme="light"] .muay-home-drill.is-logged {
+  background: rgba(30, 122, 70, 0.06);
+  border-color: rgba(30, 122, 70, 0.35);
+}
+
+html[data-theme="light"] .muay-done-pill,
+html[data-theme="light"] .muay-home-drill-actions .muay-btn-done {
+  background: rgba(30, 122, 70, 0.09);
+  border-color: rgba(30, 122, 70, 0.35);
+}
+
+html[data-theme="light"] .muay-home-drill-actions .muay-btn-custom {
+  background: #f7f4ef;
+  border-color: rgba(29, 25, 22, 0.18);
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-visual-thumb {
+  background: #f7f4ef;
+  border-color: rgba(29, 25, 22, 0.14);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-mini-fallback {
+  background: rgba(29, 25, 22, 0.03);
+  border-color: rgba(29, 25, 22, 0.18);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-home-preview small {
+  color: #554d45;
+}
+
+html[data-theme="light"] .muay-guidance-ico {
+  background: rgba(29, 95, 168, 0.1);
+  color: #1d5fa8;
+}
+
+html[data-theme="light"] .muay-guidance-rest .muay-guidance-ico {
+  background: rgba(166, 30, 34, 0.1);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-guidance-light .muay-guidance-ico {
+  background: rgba(158, 98, 0, 0.12);
+  color: #9e6200;
+}
+
+html[data-theme="light"] .muay-guidance-normal .muay-guidance-ico {
+  background: rgba(30, 122, 70, 0.12);
+  color: #1e7a46;
+}
+
+html[data-theme="light"] .muay-readiness {
+  background: #ffffff;
+  border-left-color: #1d5fa8;
+}
+
+html[data-theme="light"] .muay-readiness-rest {
+  border-left-color: #a61e22;
+}
+
+html[data-theme="light"] .muay-readiness-light {
+  border-left-color: #9e6200;
+}
+
+html[data-theme="light"] .muay-readiness-normal {
+  border-left-color: #1e7a46;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muay-chevron,
+  .muay-place-card,
+  .muay-home-plan,
+  .muay-home-drill,
+  .muay-progress-fill {
+    transition: none !important;
+  }
+}
+
+/* Official series / reps / time icon chips */
+.muay-dose-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.muay-dose-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(242, 121, 125, 0.12);
+  color: var(--brand-light);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muay-dose-chip .muay-ico {
+  width: 14px;
+  height: 14px;
+}
+
+.muay-dose-chips.is-done .muay-dose-chip {
+  background: rgba(139, 214, 165, 0.15);
+  color: var(--lime, #8bd6a5);
+}
+
+.muay-home-preview li .muay-dose-chips {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+
+.muay-home-preview li .muay-dose-chip {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+.muay-home-preview li .muay-dose-chip .muay-ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* Custom home plan button & cards */
+.muay-custom-plans-bar {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.muay-hybrid-open-btn {
+  border-color: rgba(155, 208, 255, 0.45);
+  color: var(--blue, #9bd0ff);
+  background: rgba(155, 208, 255, 0.08);
+}
+
+.muay-hybrid-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(155, 208, 255, 0.3);
+  background: rgba(155, 208, 255, 0.08);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.muay-hybrid-reason .muay-ico {
+  color: var(--blue, #9bd0ff);
+  margin-top: 1px;
+}
+
+.muay-hybrid-toggles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.muay-hybrid-toggles .muay-b-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  justify-content: flex-start;
+  border-radius: 11px;
+}
+
+.muay-hybrid-order-note {
+  margin: -4px 0 8px;
+  line-height: 1.35;
+}
+
+.muay-hybrid-preview {
+  display: grid;
+  gap: 7px;
+}
+
+.muay-hybrid-preview li {
+  align-items: center;
+}
+
+.muay-hybrid-preview .muay-mini-fallback {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  flex: 0 0 38px;
+}
+
+.muay-hybrid-foot {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+}
+
+.muay-hybrid-foot button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+html[data-theme="light"] .muay-hybrid-open-btn {
+  border-color: rgba(29, 95, 168, 0.38);
+  color: #1d5fa8;
+  background: rgba(29, 95, 168, 0.07);
+}
+
+html[data-theme="light"] .muay-hybrid-reason {
+  border-color: rgba(29, 95, 168, 0.25);
+  background: rgba(29, 95, 168, 0.06);
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-hybrid-reason .muay-ico {
+  color: #1d5fa8;
+}
+
+.muay-build-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-style: dashed;
+  border-color: rgba(242, 121, 125, 0.5);
+  color: var(--brand-light);
+  background: rgba(166, 30, 34, 0.08);
+  font-weight: 750;
+}
+
+.muay-custom-plan-list {
+  margin-top: 10px;
+}
+
+.muay-plan-badge.is-custom {
+  background: rgba(155, 208, 255, 0.14);
+  color: var(--blue, #9bd0ff);
+  border-color: rgba(155, 208, 255, 0.35);
+}
+
+.muay-meta-custom {
+  background: rgba(155, 208, 255, 0.14);
+  color: var(--blue, #9bd0ff);
+}
+
+.muay-custom-plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.muay-custom-plan-actions .muay-plan-start-btn {
+  flex: 1 1 auto;
+}
+
+.muay-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 0 11px;
+}
+
+.muay-btn-del {
+  color: var(--brand-light);
+  min-width: 44px;
+}
+
+/* Builder dialog */
+.muay-builder-dialog {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 18px));
+  max-height: 90dvh;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card, #1d1b1a);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.muay-builder-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.muay-builder-dialog::backdrop {
+  background: rgba(14, 12, 11, 0.72);
+}
+
+.muay-builder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.muay-builder-head p {
+  margin: 0;
+}
+
+.muay-builder-head h2 {
+  margin: 2px 0 0;
+  font-size: 17px;
+}
+
+.muay-builder-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  overscroll-behavior: contain;
+}
+
+.muay-builder-foot {
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.muay-b-icons {
+  display: flex;
+  gap: 8px;
+}
+
+.muay-b-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface, #242120);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.muay-b-icon-btn.is-selected {
+  border-color: var(--brand-border, #b95255);
+  background: var(--brand-tint, #3c2021);
+  color: var(--brand-light);
+}
+
+.muay-b-selected h3,
+.muay-b-pool h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.muay-b-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 10px;
+  background: var(--surface, #242120);
+  display: grid;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.muay-b-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.muay-b-item-top strong {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.muay-b-item-moves {
+  display: inline-flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.muay-b-item-moves button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+}
+
+.muay-b-item-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.muay-b-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card, #1d1b1a);
+  color: var(--brand-light);
+  min-height: 40px;
+}
+
+.muay-b-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 750;
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+.muay-b-item-fields select {
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.muay-b-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.muay-b-chip {
+  padding: 6px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface, #242120);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.muay-b-chip.is-selected {
+  border-color: var(--brand-border, #b95255);
+  background: var(--brand-tint, #3c2021);
+  color: var(--brand-light);
+}
+
+.muay-b-pool-list {
+  display: grid;
+  gap: 6px;
+}
+
+.muay-b-pool-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface, #242120);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.muay-b-pool-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.muay-b-pool-main .muay-ico {
+  color: var(--brand-light);
+}
+
+.muay-b-pool-main strong {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.muay-b-pool-main small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Light theme for dose chips & builder */
+html[data-theme="light"] .muay-dose-chip {
+  background: rgba(166, 30, 34, 0.09);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-dose-chips.is-done .muay-dose-chip {
+  background: rgba(30, 122, 70, 0.11);
+  color: #1e7a46;
+}
+
+html[data-theme="light"] .muay-build-plan-btn {
+  background: rgba(166, 30, 34, 0.05);
+  border-color: rgba(166, 30, 34, 0.42);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-plan-badge.is-custom,
+html[data-theme="light"] .muay-meta-custom {
+  background: rgba(29, 95, 168, 0.1);
+  color: #1d5fa8;
+  border-color: rgba(29, 95, 168, 0.3);
+}
+
+html[data-theme="light"] .muay-builder-dialog,
+html[data-theme="light"] .muay-b-field {
+  background: #ffffff;
+  color: #1d1916;
+  border-color: rgba(29, 25, 22, 0.15);
+}
+
+html[data-theme="light"] .muay-b-item,
+html[data-theme="light"] .muay-b-pool-item,
+html[data-theme="light"] .muay-b-icon-btn,
+html[data-theme="light"] .muay-b-chip {
+  background: #f7f4ef;
+  color: #1d1916;
+  border-color: rgba(29, 25, 22, 0.14);
+}
+
+html[data-theme="light"] .muay-b-icon-btn.is-selected,
+html[data-theme="light"] .muay-b-chip.is-selected {
+  background: rgba(166, 30, 34, 0.1);
+  border-color: rgba(166, 30, 34, 0.4);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-b-field,
+html[data-theme="light"] .muay-b-pool-main .muay-ico,
+html[data-theme="light"] .muay-btn-del {
+  color: #a61e22;
+}

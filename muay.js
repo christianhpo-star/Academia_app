@@ -97,6 +97,12 @@
     ['thoracic','Rotação torácica','mobility','reps',2,10,'each','Movimento confortável sem forçar a lombar.'],
     ['leg-raise','Elevação lateral controlada da perna','mobility','reps',2,10,'each','Apoio próximo, sem impulso.'],
     ['adductors','Mobilidade dinâmica dos adutores','mobility','reps',2,10,'total','Amplitude confortável, sem insistir na dor.'],
+    ['bag-jab-cross','Saco · Distância e boxe','mechanics','min',2,2,'total','Bandagem e luvas; punho reto no impacto nos dois primeiros nós e retorno à guarda.'],
+    ['bag-kicks','Saco · Chutes circulares técnicos','mechanics','reps',3,8,'each','Acerte com o terço distal da canela (não o pé); gire o pé de apoio para proteger o joelho.'],
+    ['bag-teep','Saco · Teep e controle de distância','posture','reps',2,10,'each','Controle o balanço do saco sem empurrar para trás com o tronco.'],
+    ['bag-knees','Saco · Joelhadas no saco','endurance','reps',3,10,'each','Quadril à frente e postura firme; reduza se houver desconforto lombar ou no joelho.'],
+    ['bag-combos','Saco · Round de combinações','endurance','min',3,3,'total','Razão 3:1 (3 min trabalho / 1 min pausa). Ritmo sustentável preservando a técnica.'],
+    ['bag-bursts','Saco · Surtos controlados (HIIT)','endurance','sec',4,20,'total','20 s forte e 40 s de pausa (razão 1:2). Encerre o surto se a forma degradar.'],
     ['cooldown','Desaceleração e respiração','mobility','min',1,3,'total','Reduza o ritmo gradualmente.']
   ].map(([id,name,focus,unit,sets,quantity,side,cue])=>Object.freeze({id,name,focus,unit,sets,quantity,side,cue})));
   const HOME_PLANS=Object.freeze([
@@ -107,7 +113,9 @@
     {id:'endurance',title:'Resistência',time:'25–30 min',intensity:'Moderada; forte apenas se recuperado',description:'Sustentar a técnica durante esforços repetidos.',rest:'60 s entre rounds de sombra; 40 s nos intervalos de 20 s; 30–45 s nos demais.',
      items:[['warmup'],['shadow'],['punch-time'],['knee-time'],['shadow-interval',4],['cooldown']]},
     {id:'stability',title:'Estabilidade e mobilidade',time:'20–25 min',intensity:'Leve a moderada',description:'Controle do tronco, quadril e amplitude confortável.',rest:'30–45 s entre séries, conforme necessidade.',
-     items:[['warmup',1,4],['plank'],['side-plank'],['dead-bug',2],['bird-dog'],['bridge'],['hip-9090']]}
+     items:[['warmup',1,4],['plank'],['side-plank'],['dead-bug',2],['bird-dog'],['bridge'],['hip-9090']]},
+    {id:'bag',title:'Saco de pancada',time:'25–30 min',intensity:'Moderada (técnica primeiro)',description:'Baseado em demandas de rounds (3:1 e 1:2) e proteção articular.',rest:'60 s entre rounds; 40 s nos surtos de 20 s. Use bandagem e luvas; interrompa se houver dor.',
+     items:[['warmup'],['bag-jab-cross'],['bag-kicks'],['bag-combos'],['bag-bursts'],['cooldown']]}
   ].map(p=>Object.freeze({...p,items:Object.freeze(p.items.map(x=>Object.freeze(x)))})));
   const homeDrill=id=>HOME_DRILLS.find(x=>x.id===id);
   const homePlan=id=>HOME_PLANS.find(x=>x.id===id);
@@ -247,7 +255,7 @@
       (['reps','sec'].includes(a.unit) && a.side==='each' ? ' por lado' : '');
     if(a.category==='sparring')return (a.sets||1)+' round(s) × '+(a.quantity||'—')+' min'+
       (a.contact?' · '+(SPARRING_CONTACT[a.contact]||'contato não informado'):'');
-    const series = a.sets == null || a.sets === '' ? '' : String(a.sets) + ' séries';
+    const series = a.sets == null || a.sets === '' ? '' : String(a.sets) + (Number(a.sets) === 1 ? ' série' : ' séries');
     const pattern=a.pattern==='ladder'?' · escada 1→'+a.ladderTo:
       a.pattern==='ladderCumulative'?' · escada 1, 12, 123…':'';
     return ([series, part].filter(Boolean).join(' × ') || 'Volume não informado')+pattern;
@@ -387,43 +395,513 @@
       ).join('')+'</div>';
   }
   const visualGuide=()=>root.ForjaMuayVisuals||(typeof module!=='undefined'&&module.exports?require('./muay-visuals.js'):null);
+  // Icons aligned 100% with official FI_PATHS (app.js) and Contrapelo library.
+  // Two composite SVGs explicitly approved: `home` (casa + luva) and `pin` (luva + tachinha).
+  const MUAY_ICONS=Object.freeze({
+    home:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10.2 12 4.5l7 5.7V19a1.2 1.2 0 0 1-1.2 1.2H6.2A1.2 1.2 0 0 1 5 19z" fill="currentColor" fill-opacity="0.18" stroke="none"/><path d="M3.2 11 12 3.9l8.8 7.1M5 9.8V19a1.2 1.2 0 0 0 1.2 1.2h11.6A1.2 1.2 0 0 0 19 19V9.8"/><path d="M9.6 15.6c-1.1-.4-1.5-1.5-1.5-2.6 0-1.6 1.2-2.4 2.7-2.4h1.6c1.5 0 2.4 1.1 2.4 2.6 0 1.2-.6 2-1.6 2.4V18H9.6z" fill="currentColor" fill-opacity="0.32"/></svg>',
+    academy:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16c-3-1-4-4-4-7 0-4 3-6 7-6h4c4 0 6 3 6 7 0 3-1 5-3 6v5H7zM7 16h10M8 8c-2 1-2 5 3 5"/></svg>',
+    pin:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14c-2-.7-2.6-2.7-2.6-4.7 0-2.6 2-4 4.6-4h2.6c2.6 0 3.9 2 3.9 4.6 0 2-.7 3.3-2 4V17H6.5z" fill="currentColor" fill-opacity="0.28"/><path d="M6.5 14H13"/><path d="M17.5 10.2 21 13.7l-1 1-1-.3-2.1 2.1.3 1-1 1-3.5-3.5 1-1 1 .3 2.1-2.1-.3-1z" fill="currentColor" fill-opacity="0.32"/><path d="M14.4 16.9 11.4 19.9"/></svg>',
+    mechanics:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+    posture:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+    balance:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
+    endurance:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>',
+    // Contrapelo official alongamento.svg for Estabilidade / Mobilidade / Core
+    core:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2"/><path d="M6.5 10.5L12 9l5.5 1.5"/><path d="M12 9v5.5L8.5 20M12 14.5l3.5 5.5"/></svg>',
+    mobility:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2"/><path d="M6.5 10.5L12 9l5.5 1.5"/><path d="M12 9v5.5L8.5 20M12 14.5l3.5 5.5"/></svg>',
+    stability:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2"/><path d="M6.5 10.5L12 9l5.5 1.5"/><path d="M12 9v5.5L8.5 20M12 14.5l3.5 5.5"/></svg>',
+    // Contrapelo official saco-pancada.svg for Saco de pancada
+    bag:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v3.5M9.5 6l2.5-1.8L14.5 6"/><rect x="8" y="6.5" width="8" height="13.5" rx="3"/><path d="M8 10.5h8M8 16.5h8"/></svg>',
+    // Official FI_PATHS from app.js
+    check:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="7.25" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.95 16.35L16.2 17.6L18.65 15.05"/></svg>',
+    edit:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    clock:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    chevron:'<svg class="muay-ico muay-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3.25" width="13" height="17.5" rx="3.5" fill="currentColor" fill-opacity="0.26"/><path d="M9 9.5L12 6.5L15 9.5"/><path d="M9 14.5L12 17.5L15 14.5"/></svg>',
+    play:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.75 5.65C6.75 4.7 7.78 4.12 8.6 4.6L18.95 10.95C19.72 11.42 19.72 12.58 18.95 13.05L8.6 19.4C7.78 19.88 6.75 19.3 6.75 18.35V5.65Z" fill="currentColor" fill-opacity="0.30"/></svg>',
+    shield:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+    catalog:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
+    seriesFeitas:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="7.25" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.95 16.35L16.2 17.6L18.65 15.05"/></svg>',
+    repeat:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.65" fill="currentColor" fill-opacity="0.30"/><path d="M4.5 10.75A7.65 7.65 0 0 1 18.1 7.25"/><path d="M15.1 7.5H18.5V4.1"/><path d="M19.5 13.25A7.65 7.65 0 0 1 5.9 16.75"/><path d="M8.9 16.5H5.5V19.9"/></svg>',
+    chooseOrCreate:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4.5" width="8" height="15" rx="2.25" fill="currentColor" fill-opacity="0.28"/><path d="M5.15 12.1L6.45 13.4L8.65 10.6"/><rect x="13.25" y="4.5" width="8" height="15" rx="2.25" fill="currentColor" fill-opacity="0.22"/><path d="M17.25 10.1V13.9"/><path d="M15.35 12H19.15"/></svg>',
+    plus:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.85V18.65"/><path d="M14.85 16.75H18.65"/></svg>',
+    trash:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.75H18.65"/></svg>'
+  });
+  const muayIcon=key=>MUAY_ICONS[key]||'';
   function homeDose(row){return volumeText(row);}
+  // Compact icon-based dose chips using official seriesFeitas / repeat / clock icons.
+  function doseChips(row,isDone=false){
+    const parts=[];
+    const full=volumeText(row);
+    if(row.sets!=null&&row.sets!==''){
+      parts.push('<span class="muay-dose-chip">'+muayIcon('seriesFeitas')+'<span>'+esc(row.sets)+'</span></span>');
+    }
+    if(row.quantity!=null&&row.quantity!==''){
+      const each=['reps','sec'].includes(row.unit)&&row.side==='each'?'/lado':'';
+      if(row.unit==='reps'){
+        parts.push('<span class="muay-dose-chip">'+muayIcon('repeat')+'<span>'+esc(row.quantity)+each+'</span></span>');
+      }else if(row.unit==='sec'){
+        parts.push('<span class="muay-dose-chip">'+muayIcon('clock')+'<span>'+esc(row.quantity)+'s'+each+'</span></span>');
+      }else if(row.unit==='min'){
+        parts.push('<span class="muay-dose-chip">'+muayIcon('clock')+'<span>'+esc(row.quantity)+' min</span></span>');
+      }else{
+        parts.push('<span class="muay-dose-chip">'+muayIcon('repeat')+'<span>'+esc(row.quantity)+' r</span></span>');
+      }
+    }
+    if(!parts.length)return '<span class="muay-home-dose">'+esc(full)+'</span>';
+    return '<span class="muay-dose-chips'+(isDone?' is-done':'')+'" role="img" aria-label="'+esc(full)+'" title="'+esc(full)+'">'+parts.join('')+'</span>';
+  }
+  // Custom user-built home plans stored locally (keeps backup/state schema untouched).
+  const CUSTOM_PLANS_KEY='forja.muay.customHomePlans.v1';
+  const ACTIVE_CUSTOM_KEY='forja.muay.activeCustomHomePlan.v1';
+  function safeStorage(){try{return root.localStorage||null;}catch{return null;}}
+  function validCustomPlan(p){
+    return !!p&&typeof p==='object'&&textOk(p.id,80)&&p.id.length>0&&
+      textOk(p.title,60)&&p.title.trim().length>0&&
+      Object.hasOwn(HOME_FOCUS,p.icon||'mechanics')&&
+      Array.isArray(p.items)&&p.items.length>0&&p.items.length<=15&&
+      p.items.every(it=>it&&homeDrill(it.drillId)&&integer(it.sets,1,30)&&decimal(it.quantity,0.1,3000)&&
+        Object.hasOwn(units,it.unit)&&Object.hasOwn(sides,it.side||'total'));
+  }
+  function loadCustomPlans(){
+    const st=safeStorage();if(!st)return [];
+    try{
+      const raw=JSON.parse(st.getItem(CUSTOM_PLANS_KEY)||'[]');
+      return Array.isArray(raw)?raw.filter(validCustomPlan):[];
+    }catch{return [];}
+  }
+  function saveCustomPlans(list){
+    const st=safeStorage();if(!st)return false;
+    try{st.setItem(CUSTOM_PLANS_KEY,JSON.stringify(list.filter(validCustomPlan)));return true;}catch{return false;}
+  }
+  function getActiveCustomPlan(){
+    const st=safeStorage();if(!st)return null;
+    try{const id=st.getItem(ACTIVE_CUSTOM_KEY);return id?loadCustomPlans().find(p=>p.id===id)||null:null;}catch{return null;}
+  }
+  function setActiveCustomPlan(id){
+    const st=safeStorage();if(!st)return;
+    try{if(id)st.setItem(ACTIVE_CUSTOM_KEY,id);else st.removeItem(ACTIVE_CUSTOM_KEY);}catch{}
+  }
+  function deleteCustomPlan(id){
+    const next=loadCustomPlans().filter(p=>p.id!==id);
+    if(getActiveCustomPlan()?.id===id)setActiveCustomPlan(null);
+    return saveCustomPlans(next);
+  }
+  function customPlanRow(planId,item){
+    const drill=homeDrill(item.drillId);if(!drill)return null;
+    return {...drill,sets:Number(item.sets),quantity:Number(item.quantity),unit:item.unit,side:item.side||'total',customPlanId:planId};
+  }
+  // Evidence-based concurrent home hybrid generator (NSCA/ACSM ordering):
+  // Warmup -> Skill/Technical -> Core/Stability -> Conditioning/HIIT -> Cooldown.
+  const HYBRID_FOCUS_OPTIONS=Object.freeze([
+    {id:'mechanics',label:'Técnica'},
+    {id:'bag',label:'Saco'},
+    {id:'endurance',label:'Resistência'},
+    {id:'posture',label:'Postura'},
+    {id:'core',label:'Core'},
+    {id:'mobility',label:'Mobilidade'}
+  ]);
+  const KNEE_STRESS_DRILLS=new Set([
+    'round-kick','slow-kick','teep','teep-hold','teep-time','knees','knee-time','knee-hold',
+    'reverse-lunge','rope-march','shadow-interval','bag-kicks','bag-teep','bag-knees','bag-bursts'
+  ]);
+  const HYBRID_POOLS=Object.freeze({
+    mechanics:['jab-cross','jab','cross','hook','round-kick','teep','knees','shadow-tech'],
+    bag:['bag-jab-cross','bag-kicks','bag-teep','bag-knees','bag-combos','bag-bursts'],
+    endurance:['punch-time','shadow','knee-time','teep-time','shadow-interval','rope-march'],
+    posture:['stance','footwork','pivot','check','single-leg','knee-hold','calf'],
+    core:['plank','side-plank','dead-bug','bird-dog','bridge'],
+    mobility:['hip-9090','ankle','thoracic','leg-raise','adductors']
+  });
+  function suggestHybridOptions(sessions=[],today='',settings={}){
+    const g=readiness(sessions,today,settings);
+    const kneeFlag=(settings?.kneePain!==''&&settings?.kneePain!=null&&Number(settings.kneePain)>0)||
+      /joelho/i.test(g.note||'');
+    if(kneeFlag||g.level==='rest'){
+      return {focuses:['mechanics','mobility'],minutes:15,hasBag:false,kneeSafe:true,
+        reason:kneeFlag?'Pré-seleção: poupar joelho (braços, base e mobilidade sem impacto).':
+          'Pré-seleção: recuperação alta indicada hoje — sessão leve e curta.'};
+    }
+    if(g.level==='light'){
+      return {focuses:['posture','core'],minutes:25,hasBag:false,kneeSafe:true,
+        reason:'Pré-seleção: esforço recente moderado/alto — foco em postura, core e baixo impacto.'};
+    }
+    return {focuses:['mechanics','endurance'],minutes:25,hasBag:false,kneeSafe:false,
+      reason:'Pré-seleção: sem alerta informado — combinação equilibrada de técnica e resistência.'};
+  }
+  function buildHybridPlan(opts={}){
+    const rawFocuses=Array.isArray(opts.focuses)?opts.focuses:[];
+    const validFocuses=[...new Set(rawFocuses.filter(f=>Object.hasOwn(HYBRID_POOLS,f)))].slice(0,2);
+    const focuses=validFocuses.length?validFocuses:['mechanics','core'];
+    const minutes=[15,25,35].includes(Number(opts.minutes))?Number(opts.minutes):25;
+    const hasBag=Boolean(opts.hasBag);
+    const kneeSafe=Boolean(opts.kneeSafe);
+    const maxMain=minutes===15?3:minutes===25?5:7;
+    const warmupMin=minutes===15?3:minutes===25?4:5;
+    const cooldownMin=minutes===15?2:3;
+    const pickFrom=(focus,limit)=>{
+      const ids=HYBRID_POOLS[focus]||[];
+      return ids.filter(id=>{
+        if(!homeDrill(id))return false;
+        if(!hasBag&&id.startsWith('bag-'))return false;
+        if(kneeSafe&&KNEE_STRESS_DRILLS.has(id))return false;
+        return true;
+      }).slice(0,limit);
+    };
+    // Allocate drills across selected focuses, ensuring no duplicates.
+    const picked=[];
+    const perFocus=focuses.length===1?maxMain:Math.ceil(maxMain/2);
+    for(const f of focuses){
+      for(const id of pickFrom(f,perFocus)){
+        if(!picked.includes(id))picked.push(id);
+      }
+    }
+    // If kneeSafe/noBag made pool short, top up gently from safe mobility/core.
+    if(picked.length<Math.min(maxMain,2)){
+      for(const id of [...pickFrom('core',2),...pickFrom('mobility',2)]){
+        if(picked.length>=maxMain)break;
+        if(!picked.includes(id))picked.push(id);
+      }
+    }
+    // Concurrent training physiological order:
+    // 1) mechanics/posture/bag-tech -> 2) core -> 3) mobility -> 4) endurance/hiit
+    const orderRank=id=>{
+      const r=homeDrill(id);
+      if(!r)return 5;
+      if(id==='bag-bursts'||id==='shadow-interval')return 4;
+      if(r.focus==='endurance')return 3;
+      if(r.focus==='core')return 2;
+      if(r.focus==='mobility')return 2.5;
+      return 1;
+    };
+    const ordered=picked.slice(0,maxMain).sort((a,b)=>orderRank(a)-orderRank(b));
+    const toItem=(id,scaleSets=false)=>{
+      const d=homeDrill(id);
+      const sets=scaleSets&&d.sets>2?d.sets-1:d.sets;
+      return {drillId:d.id,sets,quantity:d.quantity,unit:d.unit,side:d.side||'total'};
+    };
+    const items=[
+      {drillId:'warmup',sets:1,quantity:warmupMin,unit:'min',side:'total'},
+      ...ordered.map(id=>toItem(id,minutes===15)),
+      {drillId:'cooldown',sets:1,quantity:cooldownMin,unit:'min',side:'total'}
+    ];
+    const focusLabels=focuses.map(f=>HYBRID_FOCUS_OPTIONS.find(x=>x.id===f)?.label||f);
+    const title=('Híbrido · '+focusLabels.join(' + ')+(kneeSafe?' (leve)':'')).slice(0,60);
+    const icon=focuses.includes('bag')&&hasBag?'bag':(focuses[0]==='core'?'stability':focuses[0]);
+    return {
+      id:uid('hybrid'),
+      title,
+      icon:Object.hasOwn(HOME_FOCUS,icon)||icon==='bag'?icon:'mechanics',
+      focuses,minutes,hasBag,kneeSafe,
+      items
+    };
+  }
+  function openHybridBuilder(invoker=null){
+    if(!root.document)return false;
+    const ctx=root.__forjaMuayHybridContext||{sessions:[],today:'',settings:{}};
+    const suggested=suggestHybridOptions(ctx.sessions,ctx.today,ctx.settings);
+    const state={
+      focuses:[...suggested.focuses],
+      minutes:suggested.minutes,
+      hasBag:suggested.hasBag,
+      kneeSafe:suggested.kneeSafe,
+      reason:suggested.reason
+    };
+    const d=document.createElement('dialog');
+    d.className='muay-builder-dialog muay-hybrid-dialog';
+    d.setAttribute('aria-labelledby','muay-hybrid-title');
+    const paint=()=>{
+      // If user picked 'bag' focus, ensure hasBag is turned on automatically.
+      const plan=buildHybridPlan(state);
+      d.innerHTML='<header class="muay-builder-head"><div><p class="tiny muted">TREINO EM CASA</p><h2 id="muay-hybrid-title">Treino híbrido</h2></div>'+
+        '<button type="button" class="secondary small-button" data-h-action="close" aria-label="Fechar">Fechar</button></header>'+
+        '<div class="muay-builder-body">'+
+        '<p class="muay-hybrid-reason">'+muayIcon('shield')+'<span>'+esc(state.reason)+'</span></p>'+
+        '<section class="muay-b-pool"><h3>1. Focos (escolha 1 ou 2)</h3>'+
+        '<div class="muay-b-filters" role="group" aria-label="Focos do treino híbrido">'+
+        HYBRID_FOCUS_OPTIONS.map(opt=>{
+          const active=state.focuses.includes(opt.id);
+          return '<button type="button" class="muay-b-chip'+(active?' is-selected':'')+'" data-h-action="focus" data-value="'+opt.id+'" aria-pressed="'+active+'">'+esc(opt.label)+'</button>';
+        }).join('')+'</div></section>'+
+        '<section class="muay-b-pool"><h3>2. Tempo disponível</h3>'+
+        '<div class="muay-b-filters" role="group" aria-label="Duração">'+
+        [15,25,35].map(m=>'<button type="button" class="muay-b-chip'+(state.minutes===m?' is-selected':'')+'" data-h-action="minutes" data-value="'+m+'" aria-pressed="'+(state.minutes===m)+'">'+muayIcon('clock')+'<span>'+m+' min</span></button>').join('')+
+        '</div></section>'+
+        '<section class="muay-b-pool"><h3>3. Condição hoje</h3>'+
+        '<div class="muay-hybrid-toggles">'+
+        '<button type="button" class="muay-b-chip'+(state.hasBag?' is-selected':'')+'" data-h-action="toggle-bag" aria-pressed="'+state.hasBag+'">'+muayIcon('bag')+'<span>Tenho saco de pancada</span></button>'+
+        '<button type="button" class="muay-b-chip'+(state.kneeSafe?' is-selected':'')+'" data-h-action="toggle-knee" aria-pressed="'+state.kneeSafe+'">'+muayIcon('shield')+'<span>Poupar joelho / baixo impacto</span></button>'+
+        '</div></section>'+
+        '<section class="muay-b-selected"><h3>Sessão sugerida ('+plan.items.length+' blocos)</h3>'+
+        '<p class="tiny muted muay-hybrid-order-note">Ordem: aquecimento → técnica → core/mobilidade → condicionamento → desaceleração.</p>'+
+        '<ul class="muay-home-preview muay-hybrid-preview">'+plan.items.map(it=>{
+          const r=homeDrill(it.drillId);if(!r)return '';
+          return '<li><span class="muay-mini-fallback" aria-hidden="true">'+muayIcon(r.id.startsWith('bag-')?'bag':r.focus)+'</span><span>'+esc(r.name)+'</span>'+doseChips({...r,...it})+'</li>';
+        }).join('')+'</ul></section></div>'+
+        '<footer class="muay-builder-foot muay-hybrid-foot">'+
+        '<button type="button" class="secondary" data-h-action="save">Salvar ficha</button>'+
+        '<button type="button" class="primary" data-h-action="start">'+muayIcon('play')+'<span>Salvar e iniciar</span></button></footer>';
+    };
+    const persistPlan=()=>{
+      const built=buildHybridPlan(state);
+      const saved={id:built.id,title:built.title,icon:built.icon==='bag'?'endurance':built.icon,items:built.items};
+      if(!validCustomPlan(saved))return null;
+      const list=loadCustomPlans().filter(p=>p.id!==saved.id);
+      list.push(saved);saveCustomPlans(list);
+      return saved;
+    };
+    d.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-h-action]');if(!btn)return;
+      const act=btn.dataset.hAction;
+      if(act==='close'){d.close();return;}
+      if(act==='focus'){
+        const val=btn.dataset.value;
+        if(state.focuses.includes(val)){
+          if(state.focuses.length>1)state.focuses=state.focuses.filter(x=>x!==val);
+        }else{
+          state.focuses=state.focuses.length>=2?[state.focuses[1],val]:[...state.focuses,val];
+          if(val==='bag')state.hasBag=true;
+        }
+        state.reason='Combinação personalizada. Ordem ajustada para preservar a técnica.';
+        paint();return;
+      }
+      if(act==='minutes'){state.minutes=Number(btn.dataset.value);paint();return;}
+      if(act==='toggle-bag'){
+        state.hasBag=!state.hasBag;
+        if(!state.hasBag)state.focuses=state.focuses.filter(x=>x!=='bag');
+        if(!state.focuses.length)state.focuses=['mechanics'];
+        paint();return;
+      }
+      if(act==='toggle-knee'){
+        state.kneeSafe=!state.kneeSafe;
+        state.reason=state.kneeSafe?'Modo baixo impacto ativo: chutes, joelhadas e saltos removidos.':
+          'Modo padrão ativo. Interrompa se sentir qualquer desconforto articular.';
+        paint();return;
+      }
+      if(act==='save'||act==='start'){
+        const saved=persistPlan();if(!saved)return;
+        d.close();
+        if(act==='start'){
+          setActiveCustomPlan(saved.id);
+          const startHome=root.document.querySelector('[data-action="muay-start"][data-place="casa"]');
+          if(startHome)startHome.click();
+        }else{
+          root.document.querySelector('[data-tab="plans"].active')?.click?.();
+        }
+      }
+    });
+    d.addEventListener('close',()=>{d.remove();if(invoker?.isConnected)invoker.focus({preventScroll:true});},{once:true});
+    document.body.appendChild(d);paint();
+    if(typeof d.showModal==='function'){d.showModal();return true;}
+    d.remove();return false;
+  }
+  function renderCustomPlansSection(){
+    const plans=loadCustomPlans(),visual=visualGuide();
+    return '<div class="muay-custom-plans-bar">'+
+      '<button type="button" class="secondary muay-build-plan-btn" data-muay-builder="open">'+muayIcon('chooseOrCreate')+'<span>Montar ficha</span></button>'+
+      '<button type="button" class="secondary muay-build-plan-btn muay-hybrid-open-btn" data-muay-builder="hybrid">'+muayIcon('endurance')+'<span>Treino híbrido</span></button></div>'+
+      (plans.length?'<div class="muay-home-plan-list muay-custom-plan-list">'+plans.map(p=>{
+        const previewThumbs=[...new Set(p.items.map(it=>visual?.get?.(it.drillId)?.frames?.at(-1)?.src).filter(Boolean).slice(0,3))];
+        return '<details class="muay-home-plan muay-custom-plan" data-custom-home-plan="'+esc(p.id)+'">'+
+          '<summary><div class="muay-plan-summary-main"><span class="muay-plan-badge is-custom" aria-hidden="true">'+muayIcon(p.icon||'mechanics')+'</span>'+
+          '<div class="muay-plan-summary-copy"><strong>'+esc(p.title)+'</strong>'+
+          '<div class="muay-plan-meta"><span class="muay-meta-chip muay-meta-custom">Sua ficha</span>'+
+          '<span class="muay-meta-chip">'+p.items.length+' exerc.</span></div></div></div>'+
+          '<span class="muay-plan-side">'+(previewThumbs.length?'<span class="muay-plan-thumbs" aria-hidden="true">'+previewThumbs.map(src=>'<img src="'+esc(src)+'" alt="" width="28" height="28" loading="lazy" decoding="async">').join('')+'</span>':'')+muayIcon('chevron')+'</span></summary>'+
+          '<div class="muay-plan-body"><ul class="muay-home-preview">'+p.items.map(it=>{
+            const row=customPlanRow(p.id,it);if(!row)return '';
+            return '<li>'+(visual?.thumbnail(row,true)||'<span class="muay-mini-fallback" aria-hidden="true">'+muayIcon(row.focus)+'</span>')+'<span>'+esc(row.name)+'</span>'+doseChips(row)+'</li>';
+          }).join('')+'</ul>'+
+          '<div class="muay-custom-plan-actions">'+
+          '<button type="button" class="primary muay-plan-start-btn" data-muay-builder="start" data-plan-id="'+esc(p.id)+'">'+muayIcon('play')+'<span>Iniciar</span></button>'+
+          '<button type="button" class="secondary small-button muay-btn-icon" data-muay-builder="edit" data-plan-id="'+esc(p.id)+'" aria-label="Editar '+esc(p.title)+'">'+muayIcon('edit')+'<span>Editar</span></button>'+
+          '<button type="button" class="ghost small-button muay-btn-icon muay-btn-del" data-muay-builder="delete" data-plan-id="'+esc(p.id)+'" aria-label="Excluir '+esc(p.title)+'">'+muayIcon('trash')+'</button>'+
+          '</div></div></details>';
+      }).join('')+'</div>':'');
+  }
+  function openCustomPlanBuilder(editId=null,invoker=null){
+    if(!root.document)return false;
+    const existing=editId?loadCustomPlans().find(p=>p.id===editId):null;
+    const state={
+      id:existing?.id||uid('homeplan'),
+      title:existing?.title||'',
+      icon:existing?.icon||'mechanics',
+      focusFilter:'all',
+      items:existing?existing.items.map(x=>({...x})):[]
+    };
+    const d=document.createElement('dialog');
+    d.className='muay-builder-dialog';
+    d.setAttribute('aria-labelledby','muay-builder-title');
+    const paint=()=>{
+      const chosen=new Set(state.items.map(x=>x.drillId));
+      const pool=HOME_DRILLS.filter(r=>!chosen.has(r.id)&&(state.focusFilter==='all'||r.focus===state.focusFilter));
+      d.innerHTML='<header class="muay-builder-head"><div><p class="tiny muted">TREINO EM CASA</p><h2 id="muay-builder-title">'+(existing?'Editar ficha':'Montar ficha em casa')+'</h2></div>'+
+        '<button type="button" class="secondary small-button" data-b-action="close" aria-label="Fechar">Fechar</button></header>'+
+        '<div class="muay-builder-body">'+
+        '<div class="field"><label for="muay-b-name">Nome da ficha</label><input id="muay-b-name" maxlength="60" placeholder="Ex.: Chutes + core" value="'+esc(state.title)+'"></div>'+
+        '<div class="muay-b-icons" role="group" aria-label="Ícone da ficha">'+['mechanics','posture','endurance','mobility'].map(k=>
+          '<button type="button" class="muay-b-icon-btn'+(state.icon===k?' is-selected':'')+'" data-b-action="icon" data-value="'+k+'" aria-pressed="'+(state.icon===k)+'">'+muayIcon(k)+'</button>'
+        ).join('')+'</div>'+
+        '<section class="muay-b-selected"><h3>Exercícios da ficha ('+state.items.length+')</h3>'+
+        (state.items.length?state.items.map((it,idx)=>{
+          const row=homeDrill(it.drillId);
+          return '<div class="muay-b-item" data-b-idx="'+idx+'"><div class="muay-b-item-top"><strong>'+(idx+1)+'. '+esc(row?.name||it.drillId)+'</strong>'+
+            '<div class="muay-b-item-moves"><button type="button" class="ghost small-button" data-b-action="up" data-idx="'+idx+'" '+(idx===0?'disabled':'')+' aria-label="Subir">↑</button>'+
+            '<button type="button" class="ghost small-button" data-b-action="down" data-idx="'+idx+'" '+(idx===state.items.length-1?'disabled':'')+' aria-label="Descer">↓</button>'+
+            '<button type="button" class="ghost small-button muay-btn-del" data-b-action="remove" data-idx="'+idx+'" aria-label="Remover">'+muayIcon('trash')+'</button></div></div>'+
+            '<div class="muay-b-item-fields">'+
+            '<label class="muay-b-field" title="Séries">'+muayIcon('seriesFeitas')+'<input type="number" min="1" max="30" step="1" inputmode="numeric" data-b-prop="sets" data-idx="'+idx+'" value="'+esc(it.sets)+'" aria-label="Séries de '+esc(row?.name||'')+'"></label>'+
+            '<label class="muay-b-field" title="Quantidade">'+muayIcon(it.unit==='reps'?'repeat':'clock')+'<input type="number" min="0.1" max="3000" step="any" inputmode="decimal" data-b-prop="quantity" data-idx="'+idx+'" value="'+esc(it.quantity)+'" aria-label="Quantidade de '+esc(row?.name||'')+'"></label>'+
+            '<select data-b-prop="unit" data-idx="'+idx+'" aria-label="Unidade">'+select({reps:'reps',sec:'seg',min:'min',rounds:'rounds'},it.unit)+'</select>'+
+            (['reps','sec'].includes(it.unit)?'<select data-b-prop="side" data-idx="'+idx+'" aria-label="Lado">'+select({total:'total',each:'/lado'},it.side||'total')+'</select>':'')+
+            '</div></div>';
+        }).join(''):'<p class="tiny muted">Toque nos exercícios abaixo para montar sua ficha.</p>')+
+        '</section>'+
+        '<section class="muay-b-pool"><h3>Adicionar exercícios</h3>'+
+        '<div class="muay-b-filters" role="group" aria-label="Filtrar por foco">'+
+        '<button type="button" class="muay-b-chip'+(state.focusFilter==='all'?' is-selected':'')+'" data-b-action="filter" data-value="all">Todos</button>'+
+        Object.entries(HOME_FOCUS).map(([k,lbl])=>'<button type="button" class="muay-b-chip'+(state.focusFilter===k?' is-selected':'')+'" data-b-action="filter" data-value="'+k+'">'+esc(lbl.split(',')[0].split(' e ')[0])+'</button>').join('')+
+        '</div><div class="muay-b-pool-list">'+pool.map(r=>
+          '<button type="button" class="muay-b-pool-item" data-b-action="add" data-drill="'+esc(r.id)+'">'+
+          '<span class="muay-b-pool-main">'+muayIcon(r.focus)+'<span><strong>'+esc(r.name)+'</strong><small>'+esc(HOME_FOCUS[r.focus]||'')+'</small></span></span>'+
+          doseChips(r)+muayIcon('plus')+'</button>'
+        ).join('')+'</div></section></div>'+
+        '<footer class="muay-builder-foot"><button type="button" class="primary full" data-b-action="save" '+(state.items.length?'':'disabled')+'>Salvar ficha</button></footer>';
+      const nameInput=d.querySelector('#muay-b-name');
+      nameInput?.addEventListener('input',e=>{state.title=e.target.value;});
+      d.querySelectorAll('[data-b-prop]').forEach(el=>el.addEventListener('input',e=>{
+        const idx=Number(e.target.dataset.idx),prop=e.target.dataset.bProp;
+        if(!state.items[idx])return;
+        state.items[idx][prop]=e.target.value;
+        if(prop==='unit'){if(!['reps','sec'].includes(e.target.value))state.items[idx].side='total';paint();}
+      }));
+    };
+    d.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-b-action]');if(!btn)return;
+      const act=btn.dataset.bAction;
+      if(act==='close'){d.close();return;}
+      if(act==='icon'){state.icon=btn.dataset.value;paint();return;}
+      if(act==='filter'){state.focusFilter=btn.dataset.value;paint();return;}
+      if(act==='add'){
+        const r=homeDrill(btn.dataset.drill);if(!r||state.items.length>=15)return;
+        state.items.push({drillId:r.id,sets:r.sets,quantity:r.quantity,unit:r.unit,side:r.side||'total'});paint();return;
+      }
+      if(act==='remove'){state.items.splice(Number(btn.dataset.idx),1);paint();return;}
+      if(act==='up'){const i=Number(btn.dataset.idx);if(i>0)[state.items[i-1],state.items[i]]=[state.items[i],state.items[i-1]];paint();return;}
+      if(act==='down'){const i=Number(btn.dataset.idx);if(i<state.items.length-1)[state.items[i+1],state.items[i]]=[state.items[i],state.items[i+1]];paint();return;}
+      if(act==='save'){
+        const cleanTitle=state.title.trim();
+        if(!cleanTitle){d.querySelector('#muay-b-name')?.focus();return;}
+        const plan={id:state.id,title:cleanTitle,icon:state.icon,items:state.items.map(x=>({
+          drillId:x.drillId,sets:Number(x.sets),quantity:Number(x.quantity),unit:x.unit,side:x.side||'total'
+        }))};
+        if(!validCustomPlan(plan))return;
+        const list=loadCustomPlans().filter(p=>p.id!==plan.id);
+        list.push(plan);saveCustomPlans(list);d.close();
+        // Refresh the Muay Thai view by triggering a harmless custom event or clicking current nav tab
+        root.document.querySelector('[data-tab="plans"].active')?.click?.();
+        root.dispatchEvent(new CustomEvent('forja:muay-plans-changed'));
+      }
+    });
+    d.addEventListener('close',()=>{d.remove();if(invoker?.isConnected)invoker.focus({preventScroll:true});},{once:true});
+    document.body.appendChild(d);paint();
+    if(typeof d.showModal==='function'){d.showModal();return true;}
+    d.remove();return false;
+  }
+  function bindBuilderDelegation(){
+    if(!root.document||root.__forjaMuayBuilderBound)return;
+    root.__forjaMuayBuilderBound=true;
+    root.document.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-muay-builder]');if(!btn)return;
+      const mode=btn.dataset.muayBuilder,id=btn.dataset.planId;
+      if(mode==='open'){openCustomPlanBuilder(null,btn);return;}
+      if(mode==='hybrid'){openHybridBuilder(btn);return;}
+      if(mode==='edit'){openCustomPlanBuilder(id,btn);return;}
+      if(mode==='delete'){
+        if(typeof root.confirm==='function'&&!root.confirm('Excluir esta ficha personalizada?'))return;
+        deleteCustomPlan(id);
+        btn.closest('[data-custom-home-plan]')?.remove();
+        return;
+      }
+      if(mode==='start'){
+        setActiveCustomPlan(id);
+        const startHome=root.document.querySelector('[data-action="muay-start"][data-place="casa"]');
+        if(startHome)startHome.click();
+      }
+    });
+  }
+  bindBuilderDelegation();
   function renderAvailableVisuals(){
     const visual=visualGuide(),rows=(visual?.ids||[]).map(homeDrill).filter(Boolean);
     if(!rows.length)return '';
-    return '<details class="muay-home-focus muay-available-visuals"><summary>Guias visuais disponíveis ('+rows.length+') <span aria-hidden="true">⌄</span></summary>'+
-      '<p class="tiny muted">Consulte os movimentos sem precisar iniciar um treino.</p><ul class="muay-home-preview">'+rows.map(row=>'<li>'+visual.thumbnail(row,true)+'<span>'+esc(row.name)+'</span></li>').join('')+'</ul></details>';
+    return '<details class="muay-home-focus muay-available-visuals"><summary><span>Guias visuais disponíveis ('+rows.length+')</span>'+muayIcon('chevron')+'</summary>'+
+      '<p class="tiny muted muay-visual-intro">Consulte os movimentos sem precisar iniciar um treino.</p><ul class="muay-home-preview muay-visual-gallery">'+rows.map(row=>'<li>'+visual.thumbnail(row,true)+'<span>'+esc(row.name)+'</span></li>').join('')+'</ul></details>';
   }
   function renderHomeChoices(){
-    return '<section class="card muay-home-choices" aria-labelledby="muay-home-title"><h2 id="muay-home-title" class="section-title">Treinos guiados em casa</h2>'+
-      '<p class="small muted">Escolha o foco que quiser, quando quiser. Sem dias fixos, ordem obrigatória ou meta de frequência.</p>'+
-      '<div class="muay-home-plan-list">'+HOME_PLANS.map(p=>'<details class="muay-home-plan" data-home-plan="'+p.id+'"><summary><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.time)+' · '+esc(p.intensity)+'</small></span><span aria-hidden="true">⌄</span></summary>'+
-        '<p class="small muted">'+esc(p.description)+'</p><ul class="muay-home-preview">'+p.items.map(([id])=>{
-          const row=homePrescription(p.id,id);return '<li>'+ (visualGuide()?.thumbnail(row,true)||'')+'<span>'+esc(row.name)+'</span><small>'+esc(homeDose(row))+'</small></li>';
-        }).join('')+'</ul><p class="tiny muted">'+esc(p.rest)+'</p>'+
-        '<button type="button" class="primary full" data-action="muay-home-start" data-plan="'+p.id+'">Iniciar '+esc(p.title)+'</button></details>').join('')+'</div>'+renderAvailableVisuals()+
-      '<p class="tiny muted">Sem equipamentos obrigatórios. Se houver dor ou fadiga alta, reduza, adapte ou descanse.</p></section>';
+    const visual=visualGuide();
+    return '<section class="card muay-home-choices" aria-labelledby="muay-home-title">'+
+      '<div class="muay-section-head"><div><h2 id="muay-home-title" class="section-title">Treinos guiados em casa</h2>'+
+      '<p class="small muted">Escolha o foco que quiser, quando quiser. Sem dias fixos, ordem obrigatória ou meta de frequência.</p></div></div>'+
+      '<div class="muay-home-plan-list">'+HOME_PLANS.map(p=>{
+        const previewThumbs=p.items.map(([id])=>visual?.get?.(id)?.frames?.at(-1)?.src).filter(Boolean).slice(0,3);
+        const uniqueThumbs=[...new Set(previewThumbs)];
+        return '<details class="muay-home-plan muay-plan-'+esc(p.id)+'" data-home-plan="'+p.id+'">'+
+          '<summary><div class="muay-plan-summary-main"><span class="muay-plan-badge" aria-hidden="true">'+muayIcon(p.id)+'</span>'+
+          '<div class="muay-plan-summary-copy"><strong>'+esc(p.title)+'</strong>'+
+          '<div class="muay-plan-meta"><span class="muay-meta-chip">'+muayIcon('clock')+esc(p.time)+'</span>'+
+          '<span class="muay-meta-chip">'+p.items.length+' exerc.</span></div>'+
+          '<small>'+esc(p.intensity)+'</small></div></div>'+
+          '<span class="muay-plan-side">'+(uniqueThumbs.length?'<span class="muay-plan-thumbs" aria-hidden="true">'+uniqueThumbs.map(src=>'<img src="'+esc(src)+'" alt="" width="28" height="28" loading="lazy" decoding="async">').join('')+'</span>':'')+muayIcon('chevron')+'</span></summary>'+
+          '<div class="muay-plan-body"><p class="small muted muay-plan-desc">'+esc(p.description)+'</p>'+
+          '<ul class="muay-home-preview">'+p.items.map(([id])=>{
+            const row=homePrescription(p.id,id);
+            return '<li>'+(visual?.thumbnail(row,true)||'<span class="muay-mini-fallback" aria-hidden="true">'+muayIcon(row.focus)+'</span>')+'<span>'+esc(row.name)+'</span>'+doseChips(row)+'</li>';
+          }).join('')+'</ul><p class="tiny muted muay-plan-rest">'+muayIcon('clock')+'<span>'+esc(p.rest)+'</span></p>'+
+          '<button type="button" class="primary full muay-plan-start-btn" data-action="muay-home-start" data-plan="'+p.id+'">'+muayIcon('play')+'<span>Iniciar '+esc(p.title)+'</span></button></div></details>';
+      }).join('')+'</div>'+renderCustomPlansSection()+renderAvailableVisuals()+
+      '<p class="tiny muted muay-home-safety">Sem equipamentos obrigatórios. Se houver dor ou fadiga alta, reduza, adapte ou descanse.</p></section>';
   }
   function homeDrillCard(d,row){
-    const logged=d.activities.some(a=>a.homeDrillId===row.id),thumb=visualGuide()?.thumbnail(row)||'';
-    return '<div class="muay-home-drill" data-home-drill="'+esc(row.id)+'"><div class="muay-home-visual-row'+(thumb?'':' no-visual')+'">'+thumb+'<div class="muay-home-visual-info"><strong>'+esc(row.name)+'</strong>'+
-      '<span class="muay-home-dose">'+esc(homeDose(row))+'</span><p>'+esc(row.cue)+'</p></div></div>'+
-      (logged?'<span class="muay-home-logged">Incluído no registro</span>':
-        '<div class="muay-home-drill-actions"><button type="button" class="secondary small-button" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="yes">Fiz a dose</button>'+
-        '<button type="button" class="ghost small-button" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="no">Outro volume</button></div>')+'</div>';
+    const loggedItem=d.activities.find(a=>a.homeDrillId===row.id);
+    const logged=Boolean(loggedItem);
+    const thumb=visualGuide()?.thumbnail(row)||'';
+    return '<div class="muay-home-drill'+(logged?' is-logged':'')+'" data-home-drill="'+esc(row.id)+'">'+
+      '<div class="muay-home-visual-row'+(thumb?'':' no-visual')+'">'+
+      (thumb||'<span class="muay-drill-fallback" aria-hidden="true">'+muayIcon(row.focus)+'</span>')+
+      '<div class="muay-home-visual-info"><div class="muay-drill-title-row"><strong>'+esc(row.name)+'</strong>'+
+      (logged?'<span class="muay-done-pill">'+muayIcon('check')+'Feito</span>':'')+'</div>'+
+      doseChips(row,logged)+'<p>'+esc(row.cue)+'</p></div></div>'+
+      (logged?'<div class="muay-home-logged-row"><span class="muay-home-logged">Incluído no registro</span>'+doseChips(loggedItem,true)+'</div>':
+        '<div class="muay-home-drill-actions"><button type="button" class="secondary small-button muay-btn-done" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="yes">'+muayIcon('check')+'<span>Fiz a dose</span></button>'+
+        '<button type="button" class="ghost small-button muay-btn-custom" data-action="muay-home-log" data-drill="'+esc(row.id)+'" data-complete="no">'+muayIcon('edit')+'<span>Outro volume</span></button></div>')+'</div>';
   }
   function renderHomeGuidance(d){
     if(d.place!=='casa')return '';
     const plan=homePlan(d.homePlanId);
-    const included=new Set(plan?.items.map(x=>x[0])||[]);
-    return (plan?'<section class="card muay-home-guided" aria-label="Ficha guiada em casa"><h2 class="section-title">'+esc(plan.title)+'</h2>'+
-      '<p class="small muted">'+esc(plan.time)+' · '+esc(plan.intensity)+'</p><p class="small">'+esc(plan.rest)+'</p>'+
-      '<p class="tiny muted">As doses abaixo são sugestões. Registre somente o que realizou; não é necessário completar toda a ficha.</p>'+
-      plan.items.map(([id])=>homeDrillCard(d,homePrescription(plan.id,id))).join('')+'</section>':'')+
-      '<details class="card muay-home-catalog"><summary>Catálogo de exercícios em casa</summary>'+
-      '<p class="tiny muted">Escolha exercícios de qualquer foco. Não há sequência obrigatória.</p>'+
-      Object.entries(HOME_FOCUS).map(([focus,label])=>'<details class="muay-home-focus"><summary>'+esc(label)+'</summary>'+
-        HOME_DRILLS.filter(row=>row.focus===focus&&!included.has(row.id)).map(row=>homeDrillCard(d,row)).join('')+'</details>').join('')+'</details>';
+    const customPlan=!plan?getActiveCustomPlan():null;
+    const included=new Set(plan?plan.items.map(x=>x[0]):(customPlan?customPlan.items.map(x=>x.drillId):[]));
+    const guidedRows=plan?plan.items.map(([id])=>homePrescription(plan.id,id)):(customPlan?customPlan.items.map(it=>customPlanRow(customPlan.id,it)).filter(Boolean):[]);
+    const doneInPlan=guidedRows.filter(r=>d.activities.some(a=>a.homeDrillId===r.id)).length;
+    const totalInPlan=guidedRows.length;
+    const pct=totalInPlan?Math.round((doneInPlan/totalInPlan)*100):0;
+    const guidedTitle=plan?plan.title:(customPlan?customPlan.title:'');
+    const guidedIcon=plan?plan.id:(customPlan?.icon||'mechanics');
+    return ((plan||customPlan)?'<section class="card muay-home-guided" aria-label="Ficha guiada em casa">'+
+      '<div class="muay-guided-head"><span class="muay-plan-badge'+(customPlan?' is-custom':'')+'" aria-hidden="true">'+muayIcon(guidedIcon)+'</span>'+
+      '<div class="muay-guided-copy"><h2 class="section-title">'+esc(guidedTitle)+'</h2>'+
+      '<div class="muay-plan-meta">'+(plan?'<span class="muay-meta-chip">'+muayIcon('clock')+esc(plan.time)+'</span><span class="muay-meta-chip">'+esc(plan.intensity)+'</span>':'<span class="muay-meta-chip muay-meta-custom">Sua ficha</span><span class="muay-meta-chip">'+totalInPlan+' exerc.</span>')+'</div></div></div>'+
+      '<div class="muay-progress-wrap" aria-label="Progresso da ficha">'+
+      '<div class="muay-progress-row"><span>'+doneInPlan+' de '+totalInPlan+' exercício(s) registrados</span><strong class="'+(doneInPlan===totalInPlan&&totalInPlan>0?'is-complete':'')+'">'+pct+'%</strong></div>'+
+      '<div class="muay-progress-track" role="progressbar" aria-valuenow="'+doneInPlan+'" aria-valuemin="0" aria-valuemax="'+totalInPlan+'"><div class="muay-progress-fill'+(doneInPlan===totalInPlan&&totalInPlan>0?' is-complete':'')+'" style="width:'+pct+'%"></div></div></div>'+
+      (plan?'<p class="small muay-guided-rest">'+muayIcon('clock')+'<span>'+esc(plan.rest)+'</span></p>':'')+
+      '<p class="tiny muted muay-guided-note">As doses abaixo são sugestões. Registre somente o que realizou; não é necessário completar toda a ficha.</p>'+
+      '<div class="muay-guided-list">'+guidedRows.map(row=>homeDrillCard(d,row)).join('')+'</div></section>':'')+
+      '<details class="card muay-home-catalog"><summary><span class="muay-catalog-summary">'+muayIcon('catalog')+'<span>Catálogo de exercícios em casa</span></span>'+muayIcon('chevron')+'</summary>'+
+      '<p class="tiny muted muay-catalog-note">Escolha exercícios de qualquer foco. Não há sequência obrigatória.</p>'+
+      Object.entries(HOME_FOCUS).map(([focus,label])=>{
+        const items=HOME_DRILLS.filter(row=>row.focus===focus&&!included.has(row.id));
+        if(!items.length)return '';
+        return '<details class="muay-home-focus"><summary><span class="muay-focus-summary">'+muayIcon(focus)+'<span>'+esc(label)+'</span><small class="muay-focus-count">'+items.length+'</small></span>'+muayIcon('chevron')+'</summary>'+
+          '<div class="muay-focus-list">'+items.map(row=>homeDrillCard(d,row)).join('')+'</div></details>';
+      }).join('')+'</details>';
   }
   function homeProgress(sessions,today,days=30){
     days=[7,30,90].includes(Number(days))?Number(days):30;
@@ -463,11 +941,13 @@
   }
   function renderEditor(d){
     const featured=new Set([6,7,8,0]);
-    return '<section class="card muay-fast-card" aria-labelledby="muay-quick-title">'+
-      '<div class="row-between"><h2 id="muay-quick-title" class="section-title">'+(d.editingId?'Editar treino':'Registro rápido')+'</h2><span class="pill green">Salvo automaticamente</span></div>'+
-      '<p class="small muted">Escolha o que realizou e informe apenas os dados que souber. O restante é opcional.</p>'+
+    const isHome=d.place==='casa';
+    const hasHomePlan=isHome&&Boolean(homePlan(d.homePlanId));
+    const quickCard='<section class="card muay-fast-card" aria-labelledby="muay-quick-title">'+
+      '<div class="row-between"><h2 id="muay-quick-title" class="section-title">'+(d.editingId?'Editar treino':(isHome?'Pós-treino rápido':'Registro rápido'))+'</h2><span class="pill green">Salvo automaticamente</span></div>'+
+      '<p class="small muted">'+(isHome?'Preencha ao terminar: duração, esforço e como ficaram as pernas. Tudo opcional.':'Escolha o que realizou e informe apenas os dados que souber. O restante é opcional.')+'</p>'+
       '<div class="muay-quick-grid"><div class="field"><label for="muay-duration">Duração total (min)</label>'+
-      '<input id="muay-duration" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Ex.: 50" data-muay-field="duration" value="'+esc(d.duration)+'" /></div>'+
+      '<input id="muay-duration" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Ex.: 30" data-muay-field="duration" value="'+esc(d.duration)+'" /></div>'+
       '<div class="field"><label for="muay-knee">Joelho após treino</label>'+
       '<select id="muay-knee" data-muay-field="kneePain">'+
       select({'':'Não informado',0:'0 · Sem dor',1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10 · Máximo'},d.kneePain)+'</select></div></div>'+
@@ -475,7 +955,7 @@
       quickChoice([['5','5/10 · Moderado'],['7','7/10 · Forte'],['9','9/10 · Muito forte']],'muay-effort',d.intensity)+'</div>'+
       '<div class="muay-quick-question"><strong>Como ficaram as pernas?</strong>'+
       quickChoice([['normal','Normal'],['moderada','Moderada'],['alta','Alta fadiga']],'muay-fatigue',d.fatigue)+'</div>'+
-      '<details class="muay-advanced"><summary>Data, local e informações adicionais</summary>'+
+      '<details class="muay-advanced"><summary><span>Data, local e informações adicionais</span>'+muayIcon('chevron')+'</summary>'+
       '<div class="field-row mt-12"><div class="field"><label for="muay-day">Data</label><input id="muay-day" type="date" data-muay-field="day" value="'+esc(d.day)+'"/></div>'+
       '<div class="field"><label for="muay-place">Local</label><select id="muay-place" data-muay-field="place">'+select(places,d.place)+'</select></div></div>'+
       '<div class="field-row mt-12"><div class="field"><label for="muay-kind">Tipo</label><select id="muay-kind" data-muay-field="kind">'+select(kinds,d.kind)+'</select></div>'+
@@ -484,15 +964,16 @@
       '<div class="field mt-12"><label for="muay-fatigue">Fadiga</label><select id="muay-fatigue" data-muay-field="fatigue">'+
       select(fatigueLabels,d.fatigue)+'</select></div>'+
       '<div class="field mt-12"><label for="muay-notes">Observações (opcional)</label><textarea id="muay-notes" data-muay-field="notes" maxlength="1000" placeholder="O que foi diferente hoje?">'+esc(d.notes)+'</textarea></div>'+
-      (d.place==='casa'?'<div class="field mt-12"><label for="muay-home-quality">Qualidade técnica percebida (opcional)</label><select id="muay-home-quality" data-muay-field="homeQuality">'+select({'':'Não informar',1:'1 · Muito difícil manter a técnica',2:'2 · Instável',3:'3 · Razoável',4:'4 · Boa',5:'5 · Muito consistente'},d.homeQuality??'')+'</select></div>':'')+
-      '</details></section>'+renderHomeGuidance(d)+
-      '<section class="muay-activity-section"><div class="section-row"><h2 class="section-title">O que você fez?</h2><small>'+d.activities.length+' exercício(s)</small></div>'+
-      '<p class="small muted">Toque para adicionar. Golpes por tempo e exaustão por repetições já vêm com a unidade correta.</p>'+
-      '<div class="muay-presets muay-featured" role="group" aria-label="Adicionar atividade realizada">'+
+      (isHome?'<div class="field mt-12"><label for="muay-home-quality">Qualidade técnica percebida (opcional)</label><select id="muay-home-quality" data-muay-field="homeQuality">'+select({'':'Não informar',1:'1 · Muito difícil manter a técnica',2:'2 · Instável',3:'3 · Razoável',4:'4 · Boa',5:'5 · Muito consistente'},d.homeQuality??'')+'</select></div>':'')+
+      '</details></section>';
+    const presetsBlock='<div class="muay-presets muay-featured" role="group" aria-label="Adicionar atividade realizada">'+
       PRESETS.map((p,i)=>featured.has(i)?presetButton(p,i):'').join('')+'</div>'+
-      '<details class="muay-extra-presets"><summary>Mais exercícios e técnicas</summary><div class="muay-presets mt-12">'+
+      '<details class="muay-extra-presets"><summary><span>Mais exercícios e técnicas</span>'+muayIcon('chevron')+'</summary><div class="muay-presets mt-12">'+
       PRESETS.map((p,i)=>featured.has(i)?'':presetButton(p,i)).join('')+
-      '<button type="button" class="secondary muay-preset" data-action="muay-custom">+ Outro exercício</button></div></details>'+
+      '<button type="button" class="secondary muay-preset" data-action="muay-custom">+ Outro exercício</button></div></details>';
+    const activitiesCard='<section class="muay-activity-section"><div class="section-row"><h2 class="section-title">O que você fez?</h2><small>'+d.activities.length+' exercício(s)</small></div>'+
+      (hasHomePlan?'<details class="muay-extra-presets muay-guided-extra-presets"><summary><span>Adicionar atividade fora da ficha</span>'+muayIcon('chevron')+'</summary><div class="mt-12">'+presetsBlock+'</div></details>':
+        '<p class="small muted">Toque para adicionar. Golpes por tempo e exaustão por repetições já vêm com a unidade correta.</p>'+presetsBlock)+
       (d.editingId?'<p class="muay-legacy-note">Se o registro antigo tiver campos incompletos, confirme apenas o que souber. Não converteremos unidades automaticamente.</p>':'')+
       (d.activities.length?d.activities.map((a,i)=>{
         const label=a.unit==='reps'?(a.side==='each'?'Repetições por lado':'Repetições totais'):
@@ -504,16 +985,22 @@
           '<input id="muay-quantity-'+esc(a.id)+'" type="number" min="0.1" max="3000" step="any" inputmode="decimal" placeholder="Opcional" data-muay-id="'+esc(a.id)+'" data-muay-prop="quantity" value="'+esc(a.quantity)+'"/></div>'+
           '<div class="field"><label for="muay-sets-'+esc(a.id)+'">Blocos / séries</label>'+
           '<input id="muay-sets-'+esc(a.id)+'" type="number" min="1" max="30" step="1" inputmode="numeric" placeholder="Opcional" data-muay-id="'+esc(a.id)+'" data-muay-prop="sets" value="'+esc(a.sets)+'"/></div></div>'+
-          (a.homeDrillId?'':'<details class="muay-activity-more"'+(!a.name.trim()?' open':'')+'><summary>Personalizar nome, unidade e contagem</summary>'+
+          (a.homeDrillId?'':'<details class="muay-activity-more"'+(!a.name.trim()?' open':'')+'><summary><span>Personalizar nome, unidade e contagem</span>'+muayIcon('chevron')+'</summary>'+
           '<div class="field mt-12"><label for="muay-name-'+esc(a.id)+'">Nome do exercício</label>'+
           '<input id="muay-name-'+esc(a.id)+'" data-muay-id="'+esc(a.id)+'" data-muay-prop="name" maxlength="100" value="'+esc(a.name)+'" placeholder="Ex.: sequência de chutes"/></div>'+
           '<div class="field mt-12"><label for="muay-category-'+esc(a.id)+'">Tipo de exercício</label><select id="muay-category-'+esc(a.id)+'" data-muay-id="'+esc(a.id)+'" data-muay-prop="category">'+select(categories,a.category||'technique')+'</select></div>'+
           '<div class="field-row mt-12"><div class="field"><label for="muay-unit-'+esc(a.id)+'">Unidade</label><select id="muay-unit-'+esc(a.id)+'" data-muay-id="'+esc(a.id)+'" data-muay-prop="unit">'+select(units,a.unit)+'</select></div>'+
           (['reps','sec'].includes(a.unit)?'<div class="field"><label for="muay-side-'+esc(a.id)+'">Contagem</label><select id="muay-side-'+esc(a.id)+'" data-muay-id="'+esc(a.id)+'" data-muay-prop="side">'+select(sides,a.side||'total')+'</select></div>':'')+
           '</div></details>')+'</section>';
-      }).join(''):'<div class="empty mt-12">Adicione pelo menos um exercício realizado.</div>')+
-      '<div class="muay-save-actions"><button type="button" class="primary full" data-action="muay-finish">Salvar treino</button>'+
-      '<button type="button" class="button-inline" data-action="muay-cancel">Descartar rascunho</button></div></section>';
+      }).join(''):'<div class="empty mt-12">'+(hasHomePlan?'Marque acima os exercícios que você fez na ficha guiada.':'Adicione pelo menos um exercício realizado.')+'</div>')+
+      '</section>';
+    const saveBar='<div class="muay-save-actions"><button type="button" class="primary full" data-action="muay-finish">Salvar treino</button>'+
+      '<button type="button" class="button-inline" data-action="muay-cancel">Descartar rascunho</button></div>';
+    // In guided home training, show drills FIRST and post-workout check-in AFTER.
+    if(isHome){
+      return renderHomeGuidance(d)+activitiesCard+quickCard+saveBar;
+    }
+    return quickCard+activitiesCard+saveBar;
   }
 
   function academyChips(options,field,current,label){
@@ -691,9 +1178,11 @@
   }
 
   function renderPage(muay,today,settings={}){
+    // Share latest recovery snapshot with the self-contained hybrid generator.
+    if(typeof root==='object'&&root)root.__forjaMuayHybridContext={sessions:muay.sessions||[],today,settings};
     const last=sortedSessions(muay.sessions).slice(0,1);
     const guidance=readiness(muay.sessions,today,settings);
-    const recovery='<details class="muay-guidance"><summary><span><strong>Recuperação e próximo treino</strong><small>'+esc(guidance.title)+'</small></span><span aria-hidden="true">⌄</span></summary>'+
+    const recovery='<details class="muay-guidance muay-guidance-'+esc(guidance.level)+'"><summary><span class="muay-guidance-main"><span class="muay-guidance-ico" aria-hidden="true">'+muayIcon('shield')+'</span><span><strong>Recuperação e próximo treino</strong><small>'+esc(guidance.title)+'</small></span></span>'+muayIcon('chevron')+'</summary>'+
       readinessCard(guidance)+
       '<section class="card muay-today-check"><h2 class="section-title">Como está sua recuperação hoje?</h2>'+
       '<p class="small muted">Não reutilizamos avaliações de outros dias. Este relato não é diagnóstico.</p>'+
@@ -704,15 +1193,17 @@
       select({'':'Não informado','0':'0 · Sem dor','1':'1 · Mínima','2':'2 · Leve','3':'3 · Moderada','4':'4 · Importante','5':'5+ · Forte'},settings.kneePain??'')+
       '</select></div></div></section></details>';
     const academyActive=muay.draft?.place==='academia'&&Boolean(muay.draft.quick);
+    const homeActive=muay.draft?.place==='casa';
     return '<div class="'+(academyActive?'muay-academy-heading':'muay-page-heading')+'">'+
-      (academyActive?'':'<p class="eyebrow">Diário de atividades</p>')+'<h1 class="page-title">Muay Thai</h1>'+
-      (academyActive?'':'<p class="lead">Registre rapidamente o que fez, sem preencher um formulário longo.</p>')+'</div>'+
-      (muay.draft?(muay.draft.place==='academia'&&muay.draft.quick?renderAcademyEditor(muay.draft):renderEditor(muay.draft)):
+      '<h1 class="page-title">Muay Thai</h1>'+
+      (academyActive||homeActive?'':'<p class="lead">Treinos em casa guiados, aulas na academia e registro rápido.</p>')+'</div>'+
+      (muay.draft?(academyActive?renderAcademyEditor(muay.draft):renderEditor(muay.draft)):
         '<section class="card muay-start-card"><h2 class="section-title">Registrar treino realizado</h2>'+
-        '<p class="small muted">Escolha onde treinou e adicione apenas as atividades que fez.</p>'+
-        '<div class="muay-choices mt-12"><button type="button" class="primary" data-action="muay-start" data-place="academia">Aula na academia</button>'+
-        '<button type="button" class="secondary" data-action="muay-start" data-place="casa">Treino em casa</button>'+
-        '<button type="button" class="ghost" data-action="muay-start" data-place="outro">Outro local</button></div></section>'+renderHomeChoices())+
+        '<div class="muay-choices mt-12">'+
+        '<button type="button" class="muay-place-card is-home" data-action="muay-start" data-place="casa"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('home')+'</span><span class="muay-place-copy"><strong>Treino em casa</strong><small>Livre ou catálogo</small></span></button>'+
+        '<button type="button" class="muay-place-card is-academy" data-action="muay-start" data-place="academia"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('academy')+'</span><span class="muay-place-copy"><strong>Aula na academia</strong><small>Exaustão, combo ou sparring</small></span></button>'+
+        '<button type="button" class="muay-place-card is-other" data-action="muay-start" data-place="outro"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('pin')+'</span><span class="muay-place-copy"><strong>Outro local</strong><small>Registro rápido</small></span></button>'+
+        '</div></section>'+renderHomeChoices())+
       recovery+
       (!muay.draft?'<div class="section-row"><h2 class="section-title">Último registro</h2><small>'+muay.sessions.length+' no total</small></div>'+
       (last.length?last.map(s=>sessionCard(s)).join(''):'<p class="small muted">Nenhum treino registrado até agora.</p>')+
@@ -720,6 +1211,8 @@
   }
   root.AcademiaMuay = {
     PRESETS, HOME_FOCUS, HOME_DRILLS, HOME_PLANS, homeDrill, homePlan, homePrescription, homeDraft, homeActivity, homeProgress, renderHomeProgress,
+    loadCustomPlans, saveCustomPlans, deleteCustomPlan, openCustomPlanBuilder, openHybridBuilder,
+    suggestHybridOptions, buildHybridPlan, HYBRID_FOCUS_OPTIONS, doseChips,
     QUICK_MODES, QUICK_MOVEMENTS, QUICK_LIMBS, COMBO_STRIKES,
     SPARRING_EXCHANGE,SPARRING_RULES,SPARRING_CONTACT,
     quickDefaults,validQuick,quickActivity,movementTypes,exposure,
