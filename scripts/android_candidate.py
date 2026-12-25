@@ -1,4 +1,4 @@
-"""FORJA 1.0.26 RC (Waves 1-4: light theme, high-contrast icons, coach UI, plates, pinned notes, Biset, N/W/F, Muay timer, 3D renders, mascots, PRs, Google Sign-In).
+"""FORJA 1.0.27 RC (Light theme full coverage, high-contrast carmine icons, home nutrition mascot empty state).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,10 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '7f7ab3e9994a9c8c6c0026d99dd256381b6d042d'
+WEB = 'f021439f4e44631984b02f3ee481565a478c59db'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 26, '1.0.26'
+CODE, VERSION = 27, '1.0.27'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -72,7 +72,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==126 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==127 and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
