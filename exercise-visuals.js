@@ -64,7 +64,7 @@
     if (!frames || !frames.length) return '';
     const esc = escFn || (v => String(v ?? ''));
     return `<details class="ex-visual-fold">
-      <summary><span>Demonstração 3D</span><small>${frames.length > 1 ? 'Início → Execução' : 'Referência'}</small></summary>
+      <summary><span class="ex-visual-summary-lead"><svg class="fi fi-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span>Como executar</span></span><small>${frames.length > 1 ? 'Início → Execução' : 'Referência'}</small></summary>
       <div class="ex-visual-grid">${frames.map(f => `<figure class="ex-visual-frame"><img src="${esc(f.src)}" alt="${esc((exerciseName || exerciseId) + ' — ' + f.label)}" width="180" height="180" loading="lazy" decoding="async"/><figcaption>${esc(f.label)}</figcaption></figure>`).join('')}</div>
     </details>`;
   }

@@ -4546,3 +4546,50 @@ html[data-theme="light"] .model-block-letter{border-color:#A61E22;color:#A61E22;
 html[data-theme="light"] .model-block-muscles{color:#A61E22}
 .model-block-muscles .muscle-region-svg{width:38px;height:40px}
 @media(max-width:359px){.plan-block-choice .muscle-region-svg{width:22px;height:24px}.plan-block-choice .block-glyph{width:20px;height:20px}}
+
+/* Focus mode compact polish: collapsed details, non-wrapping kind badge, collapsible history list */
+.focused-exercise-card .workout-exercise-kind{max-width:none;white-space:nowrap;flex:none;align-self:flex-start}
+.focused-exercise-card .focused-recommend{margin:6px 0;padding:8px 11px}
+.focused-exercise-card .focused-recommend[open]{padding:10px 12px}
+.focused-exercise-card .focused-recommend>summary{min-height:24px;font-size:12.5px;gap:8px}
+.focused-exercise-card .ex-quick-bar{gap:6px;margin:8px 0 6px}
+.focused-exercise-card .ex-quick-bar .small-button{flex:1 1 auto;min-height:36px;padding:6px 9px;white-space:nowrap;text-align:center}
+.ex-history-drawer .pr-kpis{margin:6px 0 8px}
+.ex-history-drawer .mini-list{margin-top:4px}
+.ex-history-drawer .mini-list li{padding:7px 0;font-size:12px}
+.ex-history-sessions{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.ex-history-sessions>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:750;color:var(--muted);min-height:32px}
+.ex-history-sessions>summary::-webkit-details-marker{display:none}
+.ex-history-sessions>summary::after{content:"⌄";font-size:13px;transition:transform 140ms ease}
+.ex-history-sessions[open]>summary::after{transform:rotate(180deg)}
+html[data-theme="light"] .ex-history-sessions>summary{color:#554D45}
+.focused-exercise-card .focus-progress-label{margin:2px 0 0;font-size:11.5px}
+
+/* Focused mode icons: S1-S5 badges, target chips, 4-col quick bar, compact reco & Como executar */
+.series-glyph{width:24px;height:24px;flex:none;display:block;color:var(--brand-light)}
+.focused-series.is-performed .series-glyph{color:var(--lime)}
+.focused-series.is-warmup .series-glyph,.series-glyph.is-warmup{color:var(--orange)}
+.focused-series:not(.is-performed):not([open]):not(.is-warmup) .series-glyph{color:var(--muted)}
+.focused-series-lead{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.focused-series-meta{display:grid;gap:1px}
+.focused-field-label{display:inline-flex;align-items:center;gap:4px}
+.focused-field-label .fi{color:var(--brand-light);flex:none}
+.workout-target-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px}
+.target-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-size:11px;font-weight:750;color:var(--text)}
+.target-chip .fi{width:12px;height:12px;color:var(--brand-light);flex:none}
+.ex-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ex-qbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:5px 4px;font-size:10px;font-weight:750;line-height:1.1}
+.ex-qbtn .fi{width:16px;height:16px;flex:none}
+.ex-qbtn.is-active{border-color:var(--brand-border);background:var(--brand-tint);color:var(--brand-light)}
+.ex-history-more{margin-top:6px;font-size:11.5px}
+.reco-summary-lead{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.reco-badge-ico{width:22px;height:22px;border-radius:7px;background:var(--brand-tint);border:1px solid var(--brand-border);color:var(--brand-light);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.reco-quick-apply{border:0;border-radius:99px;background:var(--brand);color:#fff;font-size:10.5px;font-weight:850;padding:4px 9px;white-space:nowrap;flex:none;cursor:pointer}
+.drop-title,.drop-add-trigger{display:inline-flex;align-items:center;gap:4px}
+.ex-visual-summary-lead{display:inline-flex;align-items:center;gap:6px}
+.ex-visual-summary-lead .fi{color:var(--brand-light)}
+html[data-theme="light"] .focused-series-lead .series-glyph{color:var(--brand)}
+html[data-theme="light"] .focused-series.is-performed .series-glyph{color:#1E7A46}
+html[data-theme="light"] .focused-series.is-warmup .series-glyph{color:#9E6200}
+html[data-theme="light"] .focused-series:not(.is-performed):not([open]):not(.is-warmup) .series-glyph{color:#554D45}
+html[data-theme="light"] .reco-badge-ico,html[data-theme="light"] .ex-qbtn.is-active{color:#A61E22}

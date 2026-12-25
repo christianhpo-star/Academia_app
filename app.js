@@ -61,7 +61,12 @@
     activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
     search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
-    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
+    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    arrowDown:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    arrowUpRight:'<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+    playCircle:'<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>'
   });
   const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
   const fiBadge=(name,tone='')=>`<span class="fi-badge${tone?' is-'+tone:''}" aria-hidden="true">${fi(name)}</span>`;
@@ -270,7 +275,7 @@
     resetRestTimer();
     ui.draft=checked.draft;ui.draftSavedAt=checked.savedAt;ui.draftSaveOk=true;ui.recovered=true;
     ui.plan=DATA.rotation.includes(ui.draft.planId)?ui.draft.planId:'A';
-    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};
+    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};
     ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.freeAll=FREE.isHistoryEdit(ui.draft);
     ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
@@ -511,7 +516,7 @@
       catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
     }
     ui.draft = null;
-    ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
@@ -992,6 +997,11 @@
     "D": "<path fill-rule=\"evenodd\" d=\"M7.6 6.4h4.55c3.1 0 4.85 2.02 4.85 5.6s-1.75 5.6-4.85 5.6H7.6V6.4Zm2.65 2.3v6.6h1.65c1.55 0 2.35-1.1 2.35-3.3s-.8-3.3-2.35-3.3h-1.65Z\"/>",
     "E": "<path d=\"M7.9 6.4h8.35l-.4 2.28H10.5v2.15h4.35l-.38 2.22H10.5v2.27h5.75l-.4 2.28H7.9V6.4Z\"/>"
 });
+  function seriesBadge(index,warmup=false){
+    const label=warmup?'W':'S'+(index+1);
+    const tone=warmup?' is-warmup':'';
+    return `<svg class="series-glyph${tone}" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.2" fill="currentColor" fill-opacity="0.16" stroke="none"/><rect x="2" y="2" width="20" height="20" rx="5.2" stroke="currentColor" stroke-width="1.6"/><g transform="translate(12 12) skewX(-12) translate(-12 -12)" fill="currentColor" stroke="none"><text x="12" y="16.1" text-anchor="middle" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="${label.length>2?'9.4':'11.2'}" font-weight="900" letter-spacing="-0.6">${esc(label)}</text></g></svg>`;
+  }
   function blockIcon(id,decorative=false){
     if(!Object.hasOwn(blockGlyphs,id))return esc(id);
     return `<svg class="block-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" ${decorative?'aria-hidden="true"':'role="img" aria-label="Bloco '+id+'"'}><rect x="2" y="2" width="20" height="20" rx="5.2" fill="currentColor" fill-opacity="0.16" stroke="none"/>
@@ -2484,8 +2494,8 @@
     if(row.warmup||SETS.isTimed(id)||SETS.allowsZero(id)||id.startsWith('graviton-'))return '';
     const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'"';
     return '<div class="execution-drops">'+(row.drops||[]).map((d,j)=>
-      '<div class="drop-step"><div class="row-between"><strong>Drop '+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
-      '<button type="button" class="button-inline" data-action="add-drop"'+attrs+'>+ Drop</button></div>';
+      '<div class="drop-step"><div class="row-between"><strong class="drop-title">'+fi('arrowDown','fi-sm')+'Drop '+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
+      '<button type="button" class="button-inline drop-add-trigger" data-action="add-drop"'+attrs+'>'+fi('arrowDown','fi-sm')+'+ Drop</button></div>';
   }
   function compactResult(r,id){
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
@@ -2624,7 +2634,7 @@
     if(!persistDraft()){ui.draft=null;updateDraftIndicator();return notify('Não foi possível guardar o novo rascunho.');}
     resetRestTimer();muayMode=false;
     Object.assign(ui,{tab:'plans',editor:null,focusedMode:false,focusedExercise:null,focusedSetByExercise:{},
-      fullWorkoutExpanded:false,fullExerciseOpen:{},workoutFoldOpen:{},focusToolsOpen:{},bisetPicker:null,
+      fullWorkoutExpanded:false,fullExerciseOpen:{},workoutFoldOpen:{},focusToolsOpen:{},exHistoryOpen:{},plateCalcOpen:{},pinEditOpen:{},anatomyOpen:{},bisetPicker:null,
       cardioOpen:false,recovered:false,balancePending:null,balanceDismissed:false,freeSearch:'',freeAll:false});
     if(!FREE.isFree(draft))ui.plan=draft.planId;
     render();window.scrollTo(0,0);
@@ -2710,7 +2720,7 @@
     ui.bisetPicker=null;
     ui.tab='plans';ui.editor=null;
     resetRestTimer();
-    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
+    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,startedAt:Date.now(),energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     const effect=weeklyEffect(id,today());
@@ -2891,7 +2901,7 @@
           const elapsedMin=ui.draft?.startedAt?Math.max(0,Math.floor((Date.now()-ui.draft.startedAt)/60000)):0;
           return `<div class="session-live-kpis" aria-label="Resumo ao vivo da sessão"><div><strong>${elapsedMin} min</strong><span>Duração</span></div><div><strong>${liveVol?esc(fmt(liveVol))+' kg':'0 kg'}</strong><span>Volume</span></div><div><strong>${focus.effectiveSets}</strong><span>Séries</span></div></div>`;
         })()}
-        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} exercícios concluídos · ${focus.effectiveSets} ${focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas'}${focus.partialSideSlots?' · '+focus.partialSideSlots+' parcial(is) por lado':''}</p>
+        <p class="small muted focus-progress-label" role="status">${focus.completed} de ${focus.total} ${ui.focusedMode?'concluídos':'exercícios concluídos · '+focus.effectiveSets+' '+(focus.effectiveSets===1?'série efetiva registrada':'séries efetivas registradas')}${focus.partialSideSlots?' · '+focus.partialSideSlots+' parcial(is) por lado':''}</p>
         ${ui.focusedMode ? `<div class="focus-step">
           ${selected?`<div class="focus-navigation" role="group" aria-label="Navegar entre exercícios">
             <button type="button" class="secondary small-button" data-action="focus-prev" ${focusIndex===0?'disabled':''}>Anterior</button>
@@ -3213,12 +3223,12 @@
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
       const kindCode=set.warmup?'W':set.failure?'F':'N';
-      const kindLabel=set.warmup?'Aquecimento':set.failure?'Falha':'Efetiva';
-      return '<details class="focused-series'+(done?' is-performed':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span><strong>Série '+(i+1)+' de '+en.sets.length+'</strong><small>'+kindLabel+' ('+kindCode+')</small></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
+      const kindLabel=set.warmup?'Aquecimento':set.failure?'Falha':done?'Concluída':'Efetiva';
+      return '<details class="focused-series'+(done?' is-performed':'')+(set.warmup?' is-warmup':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span class="focused-series-lead">'+seriesBadge(i,set.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' de '+en.sets.length+' · </span><small>'+kindLabel+'</small></span></span><span class="focused-series-result" data-series-result>'+esc(focusedSetSummary(set,ex))+'</span></summary>'+
       '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="secondary small-button serie-tipo-badge '+(set.warmup?'is-warmup':set.failure?'is-failure':'is-work')+'" data-action="toggle-warmup"'+attrs+'>'+kindCode+' · '+kindLabel+'</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day,en.id,i,set)+'</div>'+
-      '<div class="focused-set-fields"><label class="focused-number-field"><span>'+esc(loadTitle)+'</span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
-      '<label class="focused-number-field"><span>'+esc(countTitle)+'</span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
+      '<div class="focused-set-fields"><label class="focused-number-field"><span class="focused-field-label">'+fi('dumbbell','fi-sm')+'<span>'+esc(loadTitle)+'</span></span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
+      '<label class="focused-number-field"><span class="focused-field-label">'+fi('repeat','fi-sm')+'<span>'+esc(countTitle)+'</span></span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
       '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
       drops(set,en.id,i)+'<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
@@ -3290,7 +3300,7 @@
       ${pair?`<div class="biset-strip"><strong>Biset ${label}</strong><button type="button" class="button-inline" data-action="biset-switch" data-ex="${esc(partner)}">Ir para ${label[0]}${pair.indexOf(partner)+1} · ${esc(exerciseFor(partner)?.name)} →</button></div>`:''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
-        <p class="workout-exercise-target">${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries nesta sessão')} · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
+        <p class="workout-exercise-target workout-target-chips"><span class="target-chip">${fi('layers','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+' por lado'):(en.sets.length+' séries')}</span></span><span class="target-chip">${fi('repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</span></span></p>
         ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
           ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
           '. A ficha original não mudou.</p>':''}</div>
@@ -3308,11 +3318,12 @@
         const activeIdx=Number.isInteger(ui.focusedSetByExercise?.[en.id])?ui.focusedSetByExercise[en.id]:0;
         const activeLoad=en.sets?.[activeIdx]?.load??en.sets?.[0]?.load??0;
         const stats=histOpen&&PR?PR.exerciseStats(state.sessions,ex.id,ex):null;
-        return `<div class="ex-quick-bar">
-          <button type="button" class="secondary small-button" data-action="ex-history-toggle" data-ex="${esc(ex.id)}" aria-expanded="${histOpen}">Histórico / PRs</button>
-          ${canPlates?`<button type="button" class="secondary small-button" data-action="plate-calc-toggle" data-ex="${esc(ex.id)}" aria-expanded="${plateOpen}">Anilhas</button>`:''}
-          <button type="button" class="secondary small-button" data-action="pin-note-toggle" data-ex="${esc(ex.id)}" aria-expanded="${pinOpen}">${pinned?'Editar ajuste':'Fixar ajuste'}</button>
-          ${!hasSideSeries(en)?`<button type="button" class="secondary small-button" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-expanded="${ui.bisetPicker===ex.id}">${pair?'Desfazer biset':'Biset'}</button>`:''}
+        const recent3=stats?stats.recent.slice(0,3):[];
+        return `<div class="ex-quick-bar ex-quick-grid">
+          <button type="button" class="secondary small-button ex-qbtn${histOpen?' is-active':''}" data-action="ex-history-toggle" data-ex="${esc(ex.id)}" aria-expanded="${histOpen}">${fi('bars','fi-sm')}<span>Histórico</span></button>
+          ${canPlates?`<button type="button" class="secondary small-button ex-qbtn${plateOpen?' is-active':''}" data-action="plate-calc-toggle" data-ex="${esc(ex.id)}" aria-expanded="${plateOpen}">${fi('target','fi-sm')}<span>Anilhas</span></button>`:''}
+          <button type="button" class="secondary small-button ex-qbtn${pinOpen?' is-active':''}" data-action="pin-note-toggle" data-ex="${esc(ex.id)}" aria-expanded="${pinOpen}">${fi('edit','fi-sm')}<span>${pinned?'Ajuste':'Fixar'}</span></button>
+          ${!hasSideSeries(en)?`<button type="button" class="secondary small-button ex-qbtn${ui.bisetPicker===ex.id||pair?' is-active':''}" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-expanded="${ui.bisetPicker===ex.id}">${fi('link','fi-sm')}<span>${pair?'Desfazer':'Biset'}</span></button>`:''}
         </div>
         ${!pair&&ui.bisetPicker===ex.id?`<div class="biset-picker"><strong>${String.fromCharCode(65+groups.length)}1 · ${esc(ex.name)}</strong>
           <p>Escolha ${String.fromCharCode(65+groups.length)}2. Descanse após o par.</p>
@@ -3321,22 +3332,22 @@
         ${pinOpen?`<div class="ex-pin-editor"><label class="tiny muted" for="pin-input-${esc(ex.id)}">Nota fixa deste exercício (banco, pegada, polia):</label><div class="ex-pin-row"><input id="pin-input-${esc(ex.id)}" type="text" maxlength="140" value="${esc(pinned)}" placeholder="Ex.: Banco furo 4 · pegada média"/><button type="button" class="primary small-button" data-action="pin-note-save" data-ex="${esc(ex.id)}">Salvar</button></div></div>`:''}
         ${plateOpen&&canPlates?PLATES.renderPanel(ex.id,activeLoad,ui.plateBarByEx?.[ex.id]??20,esc):''}
         ${histOpen&&stats?`<div class="ex-history-drawer" role="region" aria-label="Histórico do exercício">
-          <div class="kpi-row pr-kpis" ${stats.recent.length?'':'hidden'}>
+          <div class="kpi-row pr-kpis" ${recent3.length?'':'hidden'}>
             <div class="kpi"><strong>${stats.bestLoad!=null?esc(fmt(stats.bestLoad))+' '+esc(ex.unit):'—'}</strong><span>Melhor carga</span></div>
             <div class="kpi"><strong>${stats.best1RM!=null?esc(fmt(stats.best1RM))+' '+esc(ex.unit):'—'}</strong><span>1RM est.</span></div>
             <div class="kpi"><strong>${stats.totalSessions}</strong><span>Sessões</span></div>
           </div>
-          ${PR?.renderHistoryChart?.(stats.recent,ex.unit)||''}
-          ${stats.recent.length?`<ul class="mini-list">${stats.recent.map(r=>`<li><span>${esc(dateBR(r.day))} · ${r.workSets} séries</span><strong>${r.topLoad!=null?esc(fmt(r.topLoad))+' '+esc(ex.unit):'—'}</strong></li>`).join('')}</ul>`:'<p class="tiny muted mb-0">A primeira série salva inicia seu histórico.</p>'}
+          ${PR?.renderHistoryChart?.(recent3,ex.unit)||''}
+          ${recent3.length?`<details class="ex-history-sessions" open><summary>Últimas ${recent3.length} ${recent3.length===1?'sessão':'sessões'}</summary><ul class="mini-list">${recent3.map(r=>`<li><span>${esc(dateBR(r.day))} · ${r.workSets} séries</span><strong>${r.topLoad!=null?esc(fmt(r.topLoad))+' '+esc(ex.unit):'—'}</strong></li>`).join('')}</ul><button type="button" class="button-inline ex-history-more" data-action="navigate" data-tab="history">Ver completo na aba Histórico →</button></details>`:'<p class="tiny muted mb-0">A primeira série salva inicia seu histórico.</p>'}
         </div>`:''}`;
       })()}
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Tempo em segundos · 0 kg sem carga extra.':elastic?'Elástico sem tensão medida · 0 kg':SETS.allowsZero(ex)?'Carga adicional · 0 kg sem peso extra':'Incremento +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
       ${currentMode(en)==='unilateral'?'':`${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
-      <details class="recommend ${cls} focused-recommend" ${(cls||reco.level==='increase')?'open':''}><summary><strong>${esc(reco.title)}</strong></summary><p>${esc(reco.explanation)}</p>
-      ${hasData&&ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
-      ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
+      <details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode&&(cls||reco.level==='increase'))?'open':''}><summary><span class="reco-summary-lead">${reco.level==='increase'?`<span class="reco-badge-ico" aria-hidden="true">${fi('arrowUpRight','fi-sm')}</span>`:''}<strong>${esc(reco.title)}</strong></span>${reco.level==='increase'&&ui.focusedMode?`<button type="button" class="reco-quick-apply" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)}</button>`:''}</summary><p>${esc(reco.explanation)}</p>
+      ${hasData&&!ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
+      ${reco.level==='increase'&&!ui.focusedMode?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       `}
       ${ui.focusedMode?'':seriesEditor}
@@ -4451,7 +4462,7 @@
       const fin=uniStorage.finish(snap.raw,canonicalSession,discardConfirmed);
       if(!fin.ok)return notify('Não foi possível salvar o histórico ('+fin.error+'). O rascunho foi mantido.');
       state=uniStorage.snapshot().state;
-      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
+      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
     }else{
       state.sessions.push(newSession);
       if (!save()) {
