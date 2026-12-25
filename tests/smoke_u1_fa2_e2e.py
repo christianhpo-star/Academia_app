@@ -122,7 +122,8 @@ def run():
             page.set_viewport_size({'width': 390, 'height': 844})
 
             # Set knee pain 0 for bulgaro & fill reps on first scalar exercise in C to make it a MIXED workout
-            page.select_option('[data-ex-pain="bulgaro"]', '0')
+            if page.locator('[data-ex-pain="bulgaro"]').count():
+                page.select_option('[data-ex-pain="bulgaro"]', '0')
             first_scalar_fold = page.locator('[data-full-exercise]').first
             first_scalar_fold.locator('> summary.t1-exercise-summary').click()
             first_scalar_fold.locator('input[data-field="load"]').first.fill('40')
@@ -142,6 +143,10 @@ def run():
 
             # U07: Finish mixed workout once
             page.click('[data-action="finish"]')
+            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
+            if page.locator('#finish-sheet [data-zero]').count():
+                page.click('#finish-sheet [data-zero]')
+            page.click('#finish-sheet [data-save]')
             page.wait_for_timeout(400)
             print('U07 toast:', page.locator('#toast').inner_text())
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
@@ -159,9 +164,12 @@ def run():
             page.locator('[data-full-exercise]').first.locator('> summary.t1-exercise-summary').click()
             page.locator('[data-full-exercise]').first.locator('input[data-field="load"]').first.fill('40')
             page.locator('[data-full-exercise]').first.locator('input[data-field="reps"]').first.fill('8')
+            page.locator('[data-full-exercise]').first.locator('input[data-field="reps"]').first.blur()
             if page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').count():
                 page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').select_option('0')
             page.click('[data-action="finish"]')
+            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
+            page.click('#finish-sheet [data-save]')
             page.wait_for_timeout(300)
             assert len(snap(page)['state']['sessions']) == 2
             results['U08'] = 'PASS (treino convencional A após v2 finalizado)'

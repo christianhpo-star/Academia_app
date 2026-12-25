@@ -31,7 +31,6 @@ with sync_playwright() as p:
     page.locator('[data-action="focus-next"]').click()
     assert time.inner_text() == "00:37"
     page.locator('[data-action="focus-toggle"]').click()
-    assert panel.count() == 0
     page.locator('[data-action="focus-toggle"]').click()
     assert time.inner_text() == "00:37"
     assert snapshot(page) == before

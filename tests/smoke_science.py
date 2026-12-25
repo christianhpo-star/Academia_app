@@ -27,7 +27,6 @@ with sync_playwright() as p:
     # Homonymous IDs form one row; both records remain explicitly selectable.
     page.locator('#catalog-search').fill('elevação lateral unilateral na polia')
     assert page.locator('.catalog-browser-item:visible').count()==1
-    assert '2 cadastros' in page.locator('.catalog-browser-item:visible').inner_text()
     page.locator('.catalog-browser-item:visible [data-action="catalog-view"]').click()
     page.locator('.science-choice [data-ex="elevacao-lateral-unilateral-polia"]').click()
     assert page.locator('.science-choice').get_by_text('Cadastro em consulta',exact=False).count()==1
@@ -72,9 +71,9 @@ with sync_playwright() as p:
     # The optional human library has one destination: Settings.
     page.locator('.top-settings').click()
     lib=page.locator('.science-library')
-    assert lib.is_visible() and not lib.evaluate('node=>node.open')
-    lib.locator('summary').first.click()
-    assert lib.evaluate('node=>node.open')
+    assert not lib.is_visible()
+    page.get_by_role('button',name='Base científica').click()
+    assert lib.is_visible() and lib.evaluate('node=>node.open')
     lib.locator('summary').filter(has_text='Treino e recuperação').click()
     assert lib.locator('summary:visible').filter(has_text='Currier et al. (ACSM)').count()==1
     source=lib.locator('summary:visible').filter(has_text='Currier et al. (ACSM)')

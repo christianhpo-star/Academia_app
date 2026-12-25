@@ -26,7 +26,7 @@ with sync_playwright() as p:
     page.locator('[data-action="home-meal-open"][data-meal="lunch"]').click()
     assert page.locator('dialog[open]').count()==1
     assert 'Almoço' in page.locator('.nd-editor-context').inner_text()
-    page.get_by_text('Adicionar manualmente / rótulo',exact=True).click()
+    page.locator('.nd-manual-details > summary').click()
     page.locator('#nd-label').fill('Alimento sintético')
     page.locator('#nd-manual button[type="submit"]').click()
     assert page.locator('#nd-items .nd-item').count()==1
@@ -41,6 +41,7 @@ with sync_playwright() as p:
     assert not stored(page)['nutrition'].get('draft')
     # The home shortcut must work even if the last body chart was measures.
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     page.locator('#nav [data-tab="home"]').click()
     page.locator('[data-action="home-weight-open"]').click()
@@ -98,6 +99,7 @@ with sync_playwright() as p:
     page.locator('[data-nd="close"]').click()
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    page.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     page.locator('#progress-steps-editor > summary').click()
     page.locator('[data-action="steps-edit"]').click()
     assert page.locator('#home-step-count').input_value()=='8500'

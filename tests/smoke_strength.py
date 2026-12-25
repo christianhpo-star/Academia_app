@@ -60,6 +60,7 @@ with sync_playwright() as p:
     empty=open_app(context,{},errors)
     empty.get_by_role('button',name='Evolução',exact=True).click()
     empty.locator('[data-action="evo-view"][data-view="training"]').click()
+    empty.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert empty.locator('.muscle-map-card').count()==1
     assert 'Sem séries de musculação neste período' in empty.locator('.muscle-map-card').inner_text()
     assert empty.locator('.progress-advanced-radar').count()==0
@@ -83,6 +84,7 @@ with sync_playwright() as p:
     page=open_app(context,{'forja.academia.v1':json.dumps(state,ensure_ascii=False)},errors)
     page.get_by_role('button',name='Evolução',exact=True).click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert page.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
     assert page.locator('.muscle-map-card svg[data-muscle-body-view="front"]').count()==1
     assert page.locator('.muscle-map-card [data-muscle-region="chest"]').get_attribute('data-level')!='0'
@@ -98,6 +100,7 @@ with sync_playwright() as p:
     page.locator('[data-action="evo-volume-days"][data-days="90"]').click()
     assert page.locator('[data-action="evo-volume-days"][data-days="90"]').get_attribute('aria-pressed')=='true'
     page.locator('[data-action="evo-view"][data-view="weight"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     assert page.locator('#evo-measure-field').count()==0
     page.locator('.body-indicator-history > summary').click()
