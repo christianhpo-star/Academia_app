@@ -74,10 +74,9 @@ with sync_playwright() as p:
     page.locator('#catalog-search').blur()
     rear=page.locator('.catalog-browser-item:visible')
     assert rear.count()==1
-    rear.locator('summary:has-text("Músculos")').scroll_into_view_if_needed()
+    rear.locator('summary:has-text("Músculos")').evaluate('el => el.scrollIntoView({block:"center"})')
     rear.locator('summary:has-text("Músculos")').click()
-    if not rear.locator('details').first.evaluate('d => d.open'):
-        rear.locator('summary:has-text("Músculos")').click()
+    assert rear.locator('details').first.evaluate('d => d.open')
     assert 'Deltoide posterior' in rear.inner_text()
     assert rear.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').count()==1
     original_store=page.evaluate('JSON.stringify(window.__testStorage)')
