@@ -66,6 +66,7 @@
     repeat:'<circle cx="12" cy="12" r="2.65" fill="currentColor" fill-opacity="0.30"/><path d="M4.5 10.75A7.65 7.65 0 0 1 18.1 7.25"/><path d="M15.1 7.5H18.5V4.1"/><path d="M19.5 13.25A7.65 7.65 0 0 1 5.9 16.75"/><path d="M8.9 16.5H5.5V19.9"/>',
     seriesFeitas:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="7.25" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.95 16.35L16.2 17.6L18.65 15.05"/>',
     drop:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M8.75 8.25H12.2C14.55 8.25 16.1 9.75 16.1 12C16.1 14.25 14.55 15.75 12.2 15.75H8.75V8.25Z" fill="none"/>',
+    warmup:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M7.25 8.25L9 15.75L12 10.5L15 15.75L16.75 8.25"/>',
     biset:'<rect x="8.25" y="3.25" width="9.5" height="6.25" rx="3.1" fill="currentColor" fill-opacity="0.28"/><rect x="8.25" y="14.5" width="9.5" height="6.25" rx="3.1" fill="currentColor" fill-opacity="0.28"/><path d="M13 7.75V16.25"/><path d="M5.5 6.25H4.25V17.75H5.5"/>',
     anilhas:'<circle cx="12" cy="12" r="8.75" fill="currentColor" fill-opacity="0.28"/><circle cx="12" cy="12" r="5.5" fill="none"/><circle cx="12" cy="12" r="2" fill="none"/><path d="M12 3.25V6.5"/><path d="M12 17.5V20.75"/><path d="M3.25 12H6.5"/><path d="M17.5 12H20.75"/>',
     pinNota:'<path d="M14.25 3.75L20.25 9.75L18.5 11.5L16.75 10.9L13.1 14.55L13.7 16.3L11.95 18.05L5.95 12.05L7.7 10.3L9.45 10.9L13.1 7.25L12.5 5.5L14.25 3.75Z" fill="currentColor" fill-opacity="0.28"/><path d="M8.95 15.05L3.75 20.25"/>',
@@ -2506,8 +2507,8 @@
     if(row.warmup||SETS.isTimed(id)||SETS.allowsZero(id)||id.startsWith('graviton-'))return '';
     const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'"';
     return '<div class="execution-drops">'+(row.drops||[]).map((d,j)=>
-      '<div class="drop-step"><div class="row-between"><strong class="drop-title">'+fi('drop','fi-sm')+'Drop '+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
-      '<button type="button" class="button-inline drop-add-trigger" data-action="add-drop"'+attrs+'>'+fi('drop','fi-sm')+'+ Drop</button></div>';
+      '<div class="drop-step"><div class="row-between"><strong class="drop-title" aria-label="Drop '+(j+1)+'">'+fi('drop','fi-sm')+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('')+
+      '<button type="button" class="secondary small-button drop-add-trigger" data-action="add-drop" aria-label="Adicionar drop set" title="Adicionar drop set"'+attrs+'>+'+fi('drop','fi-sm')+'</button></div>';
   }
   function compactResult(r,id){
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
@@ -2536,7 +2537,7 @@
       const summary='<button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · </span><small>'+kindLbl+'</small></span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':(!open&&SETS.started(r)?'<span class="focused-series-result">Em edição</span>':''))+(done||open?setLiveIcon(done):'')+'<span aria-hidden="true" class="mixed-chev">'+(open?'⌃':'⌄')+'</span></span></button>';
       return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
         (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day,i)+'</div>':'')+
-        '<div class="row-between">'+(copySidesButton(r,attrs)||'<small>RIR opcional</small>')+'<button type="button" class="button-inline" data-action="toggle-warmup"'+attrs+'>'+(r.warmup?'Aquecimento':'Efetiva')+' ▾</button></div>'+
+        '<div class="row-between mixed-meta-row">'+(copySidesButton(r,attrs)||'<small class="muted">RIR op.</small>')+'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alternar entre série efetiva e aquecimento"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm')+' Aquec.':seriesBadge(i,false)+' Efetiva')+'</button></div>'+
         '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>kg</span></span><span class="exec-lbl-ico">'+fi('repeat','fi-sm')+'<span>reps</span></span><span>RIR</span></div>'+
         executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
     }).join('');
