@@ -1223,6 +1223,13 @@
     const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
     const target=(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+(protein==null?'':' · '+(proteinQuality.estimated||proteinQuality.unknown?'≈ ':'')+fmt(protein)+' g proteína');
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
+    if(!totals.mealsRecorded){
+      const emptyTarget=goal>0?'Meta: '+fmt(goal)+' kcal':'Toque para registrar sua refeição';
+      return '<button type="button" class="home-muay-link home-nutrition-link home-nutrition-empty" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
+        '<span class="home-row-head"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"/><span class="home-nutrition-body"><strong>Comeu algo?</strong><span id="home-nutrition-info"><b>Alimentação de hoje</b><small>'+esc(emptyTarget)+'</small></span>'+
+        (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
+        '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
+    }
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
       '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
       (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+

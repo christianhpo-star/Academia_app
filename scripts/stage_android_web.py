@@ -30,7 +30,7 @@ ALLOWED = ROOT_ASSETS | {
     for phase in ('start', 'end')
 } | {
     f'assets/brand/forja-mascote-{name}.webp'
-    for name in ('pr', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
+    for name in ('pr', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
     f'assets/exercises/{name}.webp'
     for name in (

@@ -19,6 +19,7 @@ const VISUAL_FILES = [
   "./assets/muay/adductors-start.webp?v=20261220-forja109",
   "./assets/muay/adductors-end.webp?v=20261220-forja109",
   "./assets/brand/forja-mascote-pr.webp",
+  "./assets/brand/forja-mascote-alimentacao.webp",
   "./assets/brand/forja-mascote-convite.webp",
   "./assets/brand/forja-mascote-offline.webp",
   "./assets/brand/forja-mascote-recuperacao.webp",

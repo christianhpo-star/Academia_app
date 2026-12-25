@@ -189,6 +189,29 @@ html[data-theme="light"] .home-health-link{background:rgba(166,30,34,.1);color:#
 .muay-round-presets .small-button.is-selected{background:var(--brand);border-color:var(--brand);color:#fff}
 .muay-round-clock-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .muay-round-body.is-rest .focus-rest-progress{stroke:var(--lime)}
+.home-nutrition-mascot{width:44px;height:44px;object-fit:contain;border-radius:12px;background:#3C2021;border:1px solid rgba(242,121,125,.28);flex:none}
+html[data-theme="light"] .home-nutrition-mascot{background:rgba(166,30,34,.08);border-color:rgba(166,30,34,.22)}
+/* Cobertura completa de Tema Claro para todas as abas e componentes */
+html[data-theme="light"] .training-destinations,html[data-theme="light"] .evo-tabs,html[data-theme="light"] .tabs{background:#EBE3D6;border:1px solid var(--line)}
+html[data-theme="light"] .training-destination,html[data-theme="light"] .evo-tabs button,html[data-theme="light"] .tab-chip{color:#554D45;background:transparent}
+html[data-theme="light"] .training-destination.selected,html[data-theme="light"] .evo-tabs button.is-selected,html[data-theme="light"] .tab-chip.selected{background:#FFFFFF;color:#A61E22;border-color:#A61E22;box-shadow:0 2px 6px rgba(23,23,23,.08)}
+html[data-theme="light"] .plan-block-selector .plan-block-choice{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .plan-block-selector .plan-block-choice.selected{background:rgba(166,30,34,.09);border-color:#A61E22;color:#171717}
+html[data-theme="light"] .plan-block-selector .plan-block-choice small,html[data-theme="light"] .plan-block-selector .plan-block-choice span{color:#554D45}
+html[data-theme="light"] .home-primary.home-primary-compact,html[data-theme="light"] .workout-banner,html[data-theme="light"] .recommend{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .home-primary .home-primary-summary,html[data-theme="light"] .home-primary small{color:#554D45}
+html[data-theme="light"] .nutrition-screen .nd-summary,html[data-theme="light"] .nutrition-screen .nd-meal,html[data-theme="light"] .nutrition-screen .nd-meal.is-next,html[data-theme="light"] .nd-date-stick,html[data-theme="light"] .nd-date-stick.nd-is-stuck,html[data-theme="light"] .nd-date-center,html[data-theme="light"] .nutrition-screen .nd-date-stick .nd-date>button{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .nd-meal-calories,html[data-theme="light"] .nd-meal-preview,html[data-theme="light"] .nd-summary>.small{color:#554D45}
+html[data-theme="light"] .nd-photo-card-button,html[data-theme="light"] .nd-photo-trigger{background:#EBE3D6;border:1px solid var(--line);color:#A61E22}
+html[data-theme="light"] .evo-link,html[data-theme="light"] .evo-card,html[data-theme="light"] .evo-action-card,html[data-theme="light"] .history-calendar-fold,html[data-theme="light"] .full-exercise-fold,html[data-theme="light"] .focused-series,html[data-theme="light"] .workout-focus-bar,html[data-theme="light"] .focused-session-options{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .history-calendar-fold>summary,html[data-theme="light"] .full-exercise-name strong,html[data-theme="light"] .session-exercises-header h2,html[data-theme="light"] .focused-workout-header .page-title{color:#171717}
+html[data-theme="light"] .full-exercise-name small,html[data-theme="light"] .session-exercises-header>p:last-child,html[data-theme="light"] .evo-card-heading p{color:#554D45}
+html[data-theme="light"] .full-exercise-order{background:#EBE3D6;color:#171717}
+html[data-theme="light"] .full-exercise-chevron,html[data-theme="light"] .evo-link span{color:#A61E22}
+html[data-theme="light"] .training-controls{background:linear-gradient(to top,#F3EDE3 75%,transparent)}
+html[data-theme="light"] .focused-workout-header{background:transparent;border-color:var(--line)}
+html[data-theme="light"] .workout-exercise-kind,html[data-theme="light"] .focus-exercise-pill{background:#EBE3D6;color:#171717;border-color:var(--line)}
+html[data-theme="light"] .focus-exercise-pill.selected{background:rgba(166,30,34,.12);border-color:#A61E22;color:#A61E22}
 .home-energy-row .fi.is-amber{color:#F2C36B}
 .home-energy-row .fi.is-green{color:#8BD6A5}
 .home-energy-row .fi.is-blue{color:#9BD0FF}
@@ -4030,3 +4053,38 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .forja-home-cloud-copy{flex:1;min-width:0;display:grid;gap:1px}
 .forja-home-cloud-copy strong{font-size:13px;line-height:1.25}
 .forja-home-cloud-copy small{font-size:11.5px;color:var(--muted);line-height:1.3}
+
+/* Light theme fixes for nutrition summary, evolution cards, muscle labels, and modals */
+html[data-theme="light"] .nd-simple .nd-daily-summary{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .nd-simple .nd-daily-energy strong{color:#171717}
+html[data-theme="light"] .nd-simple .nd-daily-energy span,
+html[data-theme="light"] .nd-simple .nd-date-center label span,
+html[data-theme="light"] .nd-simple .nd-nutrient small,
+html[data-theme="light"] .nd-simple .nd-nutrients p,
+html[data-theme="light"] .nd-simple .nd-meal-calories,
+html[data-theme="light"] [data-recorded] .nd-meal-details>summary small{color:#554D45}
+html[data-theme="light"] .nd-simple .nd-nutrients>summary,
+html[data-theme="light"] .nd-simple .nd-nutrient span,
+html[data-theme="light"] .nd-simple .nd-diary-heading button{color:#171717}
+html[data-theme="light"] .nd-simple .nd-daily-track{background:#E3DACB}
+html[data-theme="light"] .nd-simple .nd-nutrient-grid{border-top-color:var(--line)}
+html[data-theme="light"] [data-recorded] .nd-meal-details summary h2{color:#171717}
+html[data-theme="light"] .nd-meals>[data-next-meal].card{background:#FFF8F5;border-color:#A61E22}
+html[data-theme="light"] .meal-next-label,
+html[data-theme="light"] .nd-simple .nd-meals .meal-next-label{color:#A61E22}
+
+html[data-theme="light"] .evo-main .evo-demand{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .evo-main .evo-demand>summary{color:#171717}
+html[data-theme="light"] .week-training .weekly-fold h2::after,
+html[data-theme="light"] .evo-demand>summary::after{color:#A61E22}
+
+html[data-theme="light"] .t1-muscle-labels b{color:#171717}
+html[data-theme="light"] .t1-muscle-labels small,
+html[data-theme="light"] .catalog-muscle-body .t1-muscle-labels small{color:#554D45}
+
+html[data-theme="light"] .hc-subfold,
+html[data-theme="light"] .forja-auth-card{background:#FFFFFF;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .catalog-muscle-views,
+html[data-theme="light"] .forja-auth-tabs{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .forja-home-cloud-banner{background:linear-gradient(120deg,#F9F1EF,#FFFFFF);border-color:rgba(166,30,34,.28);color:#171717}
+.plans-tools-grid>details:not([open])>summary{padding-right:30px}
