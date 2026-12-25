@@ -2,6 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PR = require('../pr-engine.js');
 
+test('weekly chart separates missing weeks and unweighted activity, excluding future sets',()=>{
+  const session=(day,load)=>({day,entries:[{id:'x',sets:[{load:99,reps:2,warmup:true},{load,reps:8}]}]});
+  const rows=[session('2026-12-20',10),session('2026-12-21',0),session('2026-12-26',20)];
+  const saved=JSON.stringify(rows);
+  const weeks=PR.weeklyVolume(rows,[],'2026-12-25');
+  assert.equal(weeks.length,6);
+  assert.deepEqual(weeks.slice(-3),[
+    {start:'2026-12-07',sessions:0,volume:0},
+    {start:'2026-12-14',sessions:1,volume:80},
+    {start:'2026-12-21',sessions:1,volume:0}
+  ]);
+  assert.equal(JSON.stringify(rows),saved);
+});
+
 test('1RM chart excludes top loads without a valid estimate',()=>{
   const recent=[{topLoad:999,best1RM:null},{best1RM:88}];
   assert.equal(PR.renderHistoryChart(recent,'kg'),'');

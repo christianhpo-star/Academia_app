@@ -159,6 +159,10 @@ with sync_playwright() as p:
         for metric in first_metrics.all():
             assert metric.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'clipped metric at {width}'
         if width in [320,390]:page.screenshot(path=str(shots/f'previous-series-{width}.png'),full_page=True)
+    first.locator('[data-action="use-previous-set"]').click()
+    assert float(supino.locator('[data-field="load"]').first.input_value())==14
+    assert supino.locator('[data-field="reps"]').first.input_value()==''
+    assert supino.locator('[data-field="rir"]').first.input_value()==''
     # Editing a new set recomputes feedback without erasing the reference.
     supino.locator('[data-field="reps"]').nth(0).fill('10')
     assert '14' in first.locator('.history-metric').nth(0).inner_text()

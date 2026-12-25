@@ -1205,14 +1205,18 @@
     const id=(muay?'muay:':'workout:')+row.id;
     const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.(id,row.day);
     const cardioOnly=!muay&&CARDIO.isStandalone(row);
-    const minutes=sensor?.minutes??(muay?row.duration:cardioOnly?CARDIO.summarize(row.cardio).totalMinutes:null);
+    const elapsed=row.blockTiming?.elapsed;
+    const minutes=sensor?.minutes??(muay?row.duration:cardioOnly?CARDIO.summarize(row.cardio).totalMinutes:
+      Number.isFinite(elapsed)&&elapsed>0?Math.max(1,Math.round(elapsed/60)):null);
     let base=trainingStats({...sensor,minutes,id});
     if(!muay&&!cardioOnly&&PR&&Array.isArray(row.entries)){
-      const vol=Math.round(row.entries.reduce((sum,en)=>sum+(PR.entryMetrics(en,exerciseFor(en.id))?.totalVolume||0),0));
-      const prCount=(PR.detectSessionPRs(state.sessions,row.id,state.exercises)?.prs||[]).length;
-      const extra=(vol>0?'<span class="training-stat"><span class="training-stat-label">Volume</span><b>'+fmt(vol)+' kg</b></span>':'')+
-        (prCount>0?'<span class="pill green history-pr-pill">'+prCount+' PR'+(prCount>1?'s':'')+'</span>':'');
+      const summary=PR.detectSessionPRs(state.sessions,row.id,state.exercises);
+      const vol=summary?.totalVolume||0;
+      const extra=vol>0?'<span class="training-stat"><span class="training-stat-label">Volume</span><b>'+fmt(vol)+' kg</b></span>':'';
       if(extra)base=base?base.replace(/<\/span>$/,extra+'</span>'):'<span class="training-stats">'+extra+'</span>';
+      for(const pr of summary?.prs||[]){
+        base+='<span class="record-result"><b>'+esc(pr.exerciseName)+'</b><span>'+esc(PR.prBadgeLabel(pr))+'</span></span>';
+      }
     }
     return base;
   }
@@ -1287,6 +1291,18 @@
       '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
       (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
+  function renderActiveWeek(day){
+    const dates=window.ForjaWeeklyPlanner?.weekDates(day)||[];
+    const strength=new Set(state.sessions.map(s=>s.day));
+    const muay=new Set(state.muay.sessions.map(s=>s.day));
+    return '<div class="active-week" role="group" aria-label="Atividades da semana">'+dates.map((date,i)=>{
+      const kinds=[strength.has(date)?'Treino':'',muay.has(date)?'Muay Thai':''].filter(Boolean);
+      const label=dateBR(date)+' · '+(kinds.join(' e ')||(date>day?'Futuro':'Sem registros'));
+      return '<button type="button" data-action="week-day" data-date="'+date+'" aria-label="'+esc(label)+'" '+
+        (date===day?'aria-current="date" ':'')+(date>day?'disabled':'')+'><span>'+['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]+'</span><b>'+
+        (kinds.length===2?'2×':kinds.length?fi(muay.has(date)?'flame':'dumbbell','fi-sm'):date.slice(8))+'</b></button>';
+    }).join('')+'</div>';
+  }
   function renderHome() {
     const next=getNext(),display=nextDisplay(next);
     const available=resolveEffectivePlan()?.blocks;
@@ -1315,6 +1331,7 @@
           if(!weekGoal)return '<div class="home-week-consistency"><span>Dias ativos nesta semana: <strong>'+weekDone+'</strong></span></div>';
           return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} dias disponíveis"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> dias ativos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
         })()}
+        ${renderActiveWeek(today())}
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
           plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('dumbbell')}<span>Iniciar treino ${next.id}</span></button>`:
@@ -2360,7 +2377,7 @@
       const summary='<button type="button" class="series-heading" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span>Série '+(i+1)+' · '+(SETS.paired(r)?'Unilateral':'Bilateral')+(r.warmup?' · Aquecimento':'')+'</span><span aria-hidden="true">'+(open?'⌃':(SETS.normalizeSeries(r,en)?'✓  ':'')+'⌄')+'</span>'+
         (open?'':'<small>'+esc(compactResult(r,en))+'</small>')+'</button>';
       return '<section class="execution-series">'+summary+(open?
-        (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day)+'</div>':'')+
+        (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day,i)+'</div>':'')+
         '<div class="row-between">'+(copySidesButton(r,attrs)||'<small>RIR opcional</small>')+'<button type="button" class="button-inline" data-action="toggle-warmup"'+attrs+'>'+(r.warmup?'Aquecimento':'Efetiva')+' ▾</button></div>'+
         '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span>Carga (kg)</span><span>Reps</span><span>RIR (op.)</span></div>'+
         executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
@@ -2925,7 +2942,13 @@
     return DOSE.renderPanel(result,{duringWorkout});
   }
   // Readable reference metrics, separate from the progression / safety guidance.
-  function setComparisonText(previous, current, ex, previousDate) {
+  function loadShortcut(exId,index){
+    const entry=ui.draft?.entries[exId];
+    if(!entry||!Number.isInteger(index)||FREE.isHistoryEdit(ui.draft)||E.hasSideHistory(state.sessions,exId))return '';
+    const value=FOCUS.previousLoad(entry,index,history(exId)[0]?.entry?.sets);
+    return value==null?'':'<button type="button" class="secondary small-button focused-use-prev" data-action="use-previous-set" data-ex="'+esc(exId)+'" data-index="'+index+'">Usar carga anterior</button>';
+  }
+  function setComparisonText(previous, current, ex, previousDate,index) {
     const recorded=previous && previous.load !== '' && previous.load != null &&
       previous.reps !== '' && previous.reps != null && Number(previous.reps)>0;
     if(!recorded) return '<span class="set-history-empty">Sem referência escalar comparável desta série.</span>';
@@ -2945,6 +2968,7 @@
         <div class="history-metric"><dt>${SETS.isTimed(ex)?'Sustentação':'Repetições'}</dt><dd>${esc(previous.reps)}<small>${SETS.isTimed(ex)?'s':'reps'}</small></dd></div>
         <div class="history-metric"><dt>RIR</dt><dd>${esc(rir)}</dd></div>
       </dl>
+      ${loadShortcut(ex.id,index)}
       ${delta && delta.label?`<span class="set-delta ${esc(delta.kind)}">${esc(delta.label)}</span>`:''}
     </div>`;
   }
@@ -2955,7 +2979,7 @@
       .find(node=>node.dataset.ex===exId && Number(node.dataset.index)===index);
     if (!cell) return;
     const previous=history(exId)[0];
-    cell.innerHTML=cell.classList.contains('focused-set-reference')?compactSetReference(previous?.entry.sets[index],ex,previous?.session.day,exId,index,en.sets[index]):setComparisonText(previous?.entry.sets[index],en.sets[index],ex,previous?.session.day);
+    cell.innerHTML=cell.classList.contains('focused-set-reference')?compactSetReference(previous?.entry?.sets?.[index],ex,previous?.session.day,exId,index,en.sets[index]):setComparisonText(previous?.entry?.sets?.[index],en.sets[index],ex,previous?.session.day,index);
   }
   function focusStatus(stat){return stat?.invalidSide?'Revisar registro':stat?.finished?'Concluído':stat?.partialSideSlots?'Parcial · '+stat.partialSideSlots+' por lado':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
   function focusedSetSummary(set,ex){
@@ -2969,8 +2993,8 @@
   }
   function compactSetReference(previous,ex,date,exId,index,current){
     if(!SETS.performed(previous,ex))return '';
-    const canFill=exId&&Number.isInteger(index)&&!SETS.performed(current,ex);
-    return '<div class="focused-reference-line"><span>Referência · '+esc(date?dateBR(date):'Última sessão')+'</span><strong>'+esc(loadLabel(previous.load,ex))+' · '+esc(previous.reps)+' '+esc(resultUnit(ex))+(previous.rir==null||previous.rir===''?'':' · RIR '+esc(previous.rir))+'</strong>'+(canFill?'<button type="button" class="secondary small-button focused-use-prev" data-action="use-previous-set" data-ex="'+esc(exId)+'" data-index="'+index+'">Usar anterior</button>':'')+'</div>';
+
+    return '<div class="focused-reference-line"><span>Referência · '+esc(date?dateBR(date):'Última sessão')+'</span><strong>'+esc(loadLabel(previous.load,ex))+' · '+esc(previous.reps)+' '+esc(resultUnit(ex))+(previous.rir==null||previous.rir===''?'':' · RIR '+esc(previous.rir))+'</strong>'+loadShortcut(exId,index)+'</div>';
   }
   // Single field renderer for both session views; the free-workout editor is unchanged.
   function renderSeriesField(en,ex,index,field,focused=false){
@@ -3054,7 +3078,7 @@
         return '<div class="cell-label t1-set-status'+(done?' is-performed':'')+'" data-t1-set-status'+attrs+' aria-label="Série '+(i+1)+(done?' preenchida':' pendente')+'">'+(i+1)+'<span aria-hidden="true" data-t1-set-mark>'+(done?'✓':'·')+'</span></div>'+
           '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
           ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
-          (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day)+'</div>':'')+
+          (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day,i)+'</div>':'')+
           '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>'+drops(set,en.id,i);
       }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
   }
@@ -3318,6 +3342,22 @@
       summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
     }
   }
+  function volumeChart(day){
+    const weeks=PR?.weeklyVolume?.(state.sessions,state.exercises,day)||[];
+    if(!weeks.some(w=>w.sessions))return '';
+    const peak=Math.max(1,...weeks.map(w=>w.volume));
+    const current=weeks.at(-1);
+    return `<figure class="volume-chart"><figcaption><b>Volume semanal</b><span>Últimas 6 semanas</span></figcaption>
+      <div class="volume-columns">${weeks.map(w=>{
+        const value=w.sessions?fmt(w.volume):'—';
+        return `<div aria-label="Semana de ${dateBR(w.start)} · ${w.sessions?value+' kg':'sem registros'}">
+          <span class="volume-track"><i style="height:${100*w.volume/peak}%"></i></span>
+          <small>${dateBR(w.start).slice(0,5)}</small></div>`;
+      }).join('')}</div>
+      <details><summary>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</summary>
+      <p>Carga registrada × repetições, sem aquecimentos. A última semana vai até hoje.</p>
+      ${weeks.map(w=>'<p>'+dateBR(w.start)+' · '+(w.sessions?fmt(w.volume)+' kg':'Sem registros')+'</p>').join('')}</details></figure>`;
+  }
   function evolutionIndicator(day){
     let value,label,icon;
     if(ui.evolutionView==='training'){
@@ -3356,7 +3396,7 @@
       })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
-      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+
+      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+(ui.evolutionView==='training'?volumeChart(day):'')+
       '<div class="evo-main">'+content+'</div></div>';
   }
   function muscleMapOptions(){
@@ -3710,7 +3750,7 @@
               const pairIndex=Array.isArray(session.bisets)?session.bisets.findIndex(p=>Array.isArray(p)&&p.length===2&&p.includes(en.id)):-1;
               const tag=pairIndex<0?'':'Biset '+String.fromCharCode(65+pairIndex)+(session.bisets[pairIndex].indexOf(en.id)+1)+' · ';
               return `<li><div class="history-exercise"><strong>${esc(tag+(ex?.name||en.id))}</strong><br>
-                <span>${E.workSets(en).length} séries efetivas${en.pain!=null?' · joelho '+en.pain+'/5+':''}</span>
+                <span>${E.workSets(en).length} ${E.workSets(en).length===1?'série efetiva':'séries efetivas'}${en.pain!=null?' · joelho '+en.pain+'/5+':''}</span>
                 ${savedNote(en)}<details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>seriesHistory(set,ex||en)).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
             }).join('')}</ul>
@@ -5033,13 +5073,17 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='use-previous-set'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
       if(!en||!row)return;
-      const ex=exerciseFor(en.id),prev=history(en.id)[0]?.entry.sets[i];
-      if(!SETS.performed(prev,ex))return notify('Sem referência anterior para esta série.');
-      row.load=prev.load;row.reps=prev.reps;
-      if(prev.rir!==''&&prev.rir!=null)row.rir=prev.rir;
+      if(FREE.isHistoryEdit(ui.draft)||E.hasSideHistory(state.sessions,en.id))return;
+      const value=FOCUS.previousLoad(en,i,history(en.id)[0]?.entry?.sets);
+      if(value==null)return notify('Confira a série antes de reutilizar a carga.');
+      const before=copy(row);
+      row.load=value;row.editedLoad=true;
       ui.focusedSetByExercise[en.id]=i;
-      if(!persistDraft())return notify('Não foi possível salvar no rascunho.');
-      render();return notify('Valores da sessão anterior aplicados.');
+      if(!persistDraft()){en.sets[i]=before;return notify('Não foi possível salvar no rascunho.');}
+      render();
+      const field=[...document.querySelectorAll('input[data-field="reps"]')].find(el=>el.dataset.ex===en.id&&Number(el.dataset.index)===i);
+      field?.focus();
+      return notify('Carga preparada. Registre as repetições após a série.');
     }
     if(action==='recovery-energy'){
       if(!['boa','normal','baixa'].includes(btn.dataset.value))return;
@@ -5328,6 +5372,15 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='calendar-today'){
       ui.calendarMonth=today().slice(0,7);ui.calendarDay=today();
       render();document.getElementById('training-calendar')?.scrollIntoView({block:'start'});return;
+    }
+    if(action==='week-day'){
+      const date=btn.dataset.date;
+      if(!CAL.validDay(date)||date>today())return;
+      ui.calendarDay=date;ui.calendarMonth=date.slice(0,7);ui.historyCalendarOpen=true;
+      ui.tab='history';ui.historyFilter='all';render();
+      const selected=document.getElementById('calendar-selected-heading');
+      if(selected){selected.tabIndex=-1;selected.focus({preventScroll:true});selected.scrollIntoView({block:'center'});}
+      return;
     }
     if(action==='calendar-select'){
       const date=btn.dataset.day;

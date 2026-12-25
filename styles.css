@@ -4327,3 +4327,29 @@ html[data-theme="light"] .execution-series .previous-workout-reference :is(dt,dd
   html .workout-plan-top .plan-block-selector{grid-template-columns:repeat(2,minmax(0,1fr))}
   html .plan-block-selector .plan-choice-name{font-size:13px}
 }
+
+/* 1.0.31 · semana, carga anterior e recordes */
+.active-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px 0}
+.active-week button{min-width:0;min-height:48px;display:grid;justify-items:center;align-content:center;gap:4px;border:1px solid transparent;background:transparent;color:var(--text);padding:2px 0;font-size:11px;border-radius:10px}
+.active-week b{display:grid;place-items:center;min-height:18px;font-variant-numeric:tabular-nums}
+.active-week b svg{width:17px;height:17px;color:var(--sport-ink)}
+.active-week button[aria-current]{background:var(--sport-soft);border-color:var(--sport-stroke);color:var(--sport-ink)}
+.active-week button:disabled{opacity:.52}
+.volume-chart{margin:12px 0 16px;padding:14px;background:var(--sport-card);color:var(--text);border:1px solid var(--line);border-radius:16px}
+.volume-chart figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:15px}
+.volume-chart figcaption span,.volume-chart p{font-size:12px}
+.volume-columns{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;text-align:center;margin:14px 0 0}
+.volume-columns small{font-size:11px;font-variant-numeric:tabular-nums}
+.volume-track{height:84px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line);margin-bottom:4px}
+.volume-track i{display:block;width:62%;max-width:44px;border-radius:5px 5px 0 0;background:var(--sport-ink)}
+.volume-columns>div:last-child i{background:#ce3941}
+.volume-chart summary{min-height:46px;line-height:1.4;padding-top:14px;font-size:14px;color:var(--sport-ink);cursor:pointer}
+.history-summary-main .record-result{margin-top:8px;display:grid;gap:4px;padding:10px 12px;border-radius:10px;border-left:3px solid #deac4c;background:#372e20;color:#ffdc91;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+html[data-theme="light"] .history-summary-main .record-result{background:#fff2cf;color:#684308;border-color:#a16b0d}
+.history-summary-main .record-result span{color:inherit;font-size:12px}
+html .workout-exercise-card .focused-use-prev{min-height:48px;white-space:normal;margin:6px 0;width:100%;background:var(--sport-soft);color:var(--sport-ink);border:1px solid var(--sport-stroke)}
+.execution-series:has(.series-heading[aria-expanded="true"]){border-color:var(--sport-stroke);box-shadow:0 0 0 2px var(--sport-stroke)}
+html[data-theme="light"] .focused-reference-line{background:#f7f3ec;border-color:var(--line)}
+html[data-theme="light"] .focused-reference-line :is(span,strong){color:#443a32}
+html[data-theme="light"] .nd-simple .meal-edit,html[data-theme="light"] .nd-meal-details .meal-edit::after{color:#921a20}
+html[data-theme="light"] .nd-simple .nd-date-center input{color-scheme:light}

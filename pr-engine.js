@@ -130,6 +130,30 @@
     };
   }
 
+  // Six Monday-based weeks. The last bucket ends today, never in the future.
+  function weeklyVolume(sessions, exercises, day) {
+    const end = new Date(day + 'T12:00:00Z');
+    if (!Number.isFinite(end.getTime()) || end.toISOString().slice(0,10) !== day) return [];
+    const start = end.getTime() - (35 + (end.getUTCDay()+6)%7)*86400000;
+    const catalog = new Map(exercises.map(ex=>[ex.id,ex]));
+    const weeks = Array.from({length:6},(_,i)=>({
+      start:new Date(start+i*604800000).toISOString().slice(0,10), sessions:0, volume:0
+    }));
+    for (const session of sessions) {
+      if (!session?.day || session.day>day || !Array.isArray(session.entries)) continue;
+      const bucket=weeks[Math.floor((Date.parse(session.day+'T12:00:00Z')-start)/604800000)];
+      if (!bucket) continue;
+      let sets=0;
+      for (const entry of session.entries) {
+        const metrics=entryMetrics(entry,catalog.get(entry.id));
+        sets+=metrics.workSets;
+        bucket.volume+=metrics.totalVolume;
+      }
+      if (sets) bucket.sessions++;
+    }
+    return weeks;
+  }
+
   function fmtNum(v) {
     return Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   }
@@ -222,6 +246,7 @@
 
   const api = Object.freeze({
     estimated1RM,
+    weeklyVolume,
     entryMetrics,
     detectSessionPRs,
     exerciseStats,
