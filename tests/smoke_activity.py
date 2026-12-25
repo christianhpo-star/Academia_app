@@ -81,6 +81,7 @@ with sync_playwright() as p:
     assert state()['nutrition']['settings']['targets'][0]['profile']['activity']==1.55
 
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     page.locator('.bio-panel > summary').click()

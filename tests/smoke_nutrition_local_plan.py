@@ -137,7 +137,7 @@ def backup_roundtrip(context, stored, errors, raw):
     assert pristine['nutrition']['settings']['targets']==[]
     assert KEY not in snapshot(target)
     target.locator('#nav [data-tab="nutrition"]').click()
-    target.get_by_text('Meta não informada',exact=True).wait_for()
+    target.get_by_text('Toque em uma refeição abaixo',exact=True).wait_for()
     target.locator('.nd-head-goals').click()
     assert target.locator('[data-nd="apply-professional"]').count()==0
     target.once('dialog', lambda d: d.accept())

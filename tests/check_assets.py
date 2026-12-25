@@ -1,5 +1,6 @@
 """Fail CI early if source files were replaced by an upload/transfer error."""
 import json
+import re
 import struct
 from pathlib import Path
 
@@ -41,7 +42,7 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261220-forja109'
+release = '20261220-forja110'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js', 'unilateral-storage.js', 'unilateral-editor.js', 'unilateral-workout-ui.js', 'weekly-planner.js', 'plan-store.js', 'plan-templates.js', 'firebase-config.js', 'cloud-sync.js', 'auth-ui.js', 'coach-ui.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
@@ -67,4 +68,7 @@ for name in expected_names:
 assert sum((visual_dir / n).stat().st_size for n in expected_names) < 300_000
 assert 'CC0' in (visual_dir / 'SOURCES.md').read_text(encoding='utf-8')
 
+for script in ['share-sticker.js','coach-ui.js','nutrition-ui.js']:
+    for asset in re.findall(r'assets/brand/[a-z0-9-]+[.]webp', (root/script).read_text(encoding='utf8')):
+        assert (root/asset).is_file() and './'+asset in worker, f'{script} missing offline image {asset}'
 print('All deployment assets are valid.')

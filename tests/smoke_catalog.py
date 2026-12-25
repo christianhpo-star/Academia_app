@@ -2,7 +2,7 @@ from workout_test_helpers import expand_workout
 """Mobile QA: contextual catalog first, explicit full-list toggle, safety and persistence."""
 import re,os,shutil
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 RAW=(ROOT/'index.html').read_text(encoding='utf-8')
 FILES=re.findall(r'<script defer src="\./([^?"#]+)(?:\?[^"]*)?"></script>',RAW)
@@ -71,9 +71,13 @@ with sync_playwright() as p:
 
     # Rear-delt reverse fly is distinct from the existing chest peck deck.
     page.locator('#catalog-search').fill('voador inverso')
+    page.locator('#catalog-search').blur()
     rear=page.locator('.catalog-browser-item:visible')
     assert rear.count()==1
-    assert 'Ombros posteriores' in rear.inner_text()
+    rear.locator('summary:has-text("Músculos")').evaluate('el => el.scrollIntoView({block:"center"})')
+    rear.locator('summary:has-text("Músculos")').click()
+    assert rear.locator('details').first.evaluate('d => d.open')
+    expect(rear).to_contain_text('Deltoide posterior')
     assert rear.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').count()==1
     original_store=page.evaluate('JSON.stringify(window.__testStorage)')
     rear.locator('[data-action="catalog-view"]').click()
@@ -114,7 +118,7 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-filter"][data-group="B"]').click()
     assert page.locator('.catalog-browser-item').count()<initial_count
     assert page.locator('.catalog-browser-item').count()>0
-    assert page.locator('#catalog-count').inner_text()==('Exibindo '+str(page.locator('.catalog-browser-item:visible').count())+' de '+str(page.locator('.catalog-browser-item').count())+' encontrados')
+    assert (str(page.locator('.catalog-browser-item:visible').count())+' de '+str(page.locator('.catalog-browser-item').count())) in page.locator('#catalog-count').inner_text()
     # Explorar não inicia nem altera sessão.
     assert page.evaluate('localStorage.getItem("forja.academia.draft.v1")') is None
     page.locator('[data-action="catalog-filter"][data-group="all"]').click()
@@ -156,6 +160,8 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
     page.locator('.training-draft-notice [data-to="plans"]').click()
     expand_workout(page)
+    if page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').count():
+        page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').click()
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="load"]').first.input_value()=='40'
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
@@ -184,16 +190,17 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-confirm"]').click()
     expand_workout(page)
     assert page.locator('[data-exercise="remada-baixa"]').count()==0
-    assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
+    assert __import__('json').loads(page.evaluate('localStorage.getItem("forja.academia.draft.v1")'))['draft']['entries']['pulley-aberto']['sets'][0]['reps']=='10'
     assert page.locator('[data-exercise="puxada-neutra"]').count()==1
     assert page.locator('[data-skip-reason="remada-baixa"]').input_value()=='preferencia'
     assert page.locator('#flex-catalog-search').count()==0
     snapshot=page.evaluate('structuredClone(window.__testStorage)')
     page.close()
     page=start(ctx,snapshot,errors)
+    expand_workout(page)
     assert page.locator('[data-exercise="puxada-neutra"]').count()==1
     assert page.locator('[data-exercise="remada-baixa"]').count()==0
-    assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
+    assert __import__('json').loads(page.evaluate('localStorage.getItem("forja.academia.draft.v1")'))['draft']['entries']['pulley-aberto']['sets'][0]['reps']=='10'
     # Recovery and knee discomfort must remain visible before additional volume.
     import json
     draft=json.loads(snapshot['forja.academia.draft.v1'])

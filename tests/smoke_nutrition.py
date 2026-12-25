@@ -103,11 +103,13 @@ with sync_playwright() as p:
     assert len(log['activitySteps'])==1 and log['activitySteps'][0]['steps']==9152
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert page.locator('.progress-steps-day').count()==14
     assert page.locator('.progress-steps-day.known').count()==1
     assert page.locator('.progress-advanced-radar').count()==0
     assert page.locator('.muscle-map-card').count()==1
     assert 'Sem séries de musculação neste período' in page.locator('.muscle-map-card').inner_text()
+    page.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     page.locator('[data-action="progress-steps-days"][data-days="28"]').click()
     assert page.locator('.progress-steps-day').count()==28
     page.locator('#nav [data-tab="nutrition"]').click()
@@ -271,14 +273,14 @@ with sync_playwright() as p:
     page.locator('#nd-search').fill('não existe alimento')
     assert 'Nenhum item encontrado' in page.locator('#nd-results').inner_text()
     page.locator('#nd-search').fill('')
-    page.get_by_text('Adicionar manualmente / rótulo',exact=True).click()
+    page.get_by_text('Manual ou rótulo',exact=True).click()
     page.locator('#nd-label').fill('Rascunho sintético')
     page.locator('[data-nd="close"]').click()
     storage=page.evaluate('structuredClone(window.__testStorage)')
     page.close();page=start(context,storage,errors);page.on('dialog',lambda d:d.accept())
     page.locator('#nav [data-tab="nutrition"]').click()
     page.locator('[data-nd="resume"]').click()
-    page.get_by_text('Adicionar manualmente / rótulo',exact=True).click()
+    page.get_by_text('Manual ou rótulo',exact=True).click()
     assert page.locator('#nd-label').input_value()=='Rascunho sintético'
     page.locator('#nd-manual button[type="submit"]').click()
     page.locator('.nd-save-sticky button[type="submit"]').click()
@@ -480,6 +482,7 @@ with sync_playwright() as p:
     assert evo.locator('#evo-panel-weight').is_visible()
     # v92: retain visible initial and desired weight without duplicating the current value.
     assert not evo.locator('#evo-weight-history').evaluate('(e)=>e.open')
+    if not evo.locator('#body-explorer').is_visible(): evo.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     evo.locator('[data-action="body-explore-weight"]').click()
     references=evo.locator('.evo-body-goals')
     assert references.is_visible()
@@ -499,15 +502,20 @@ with sync_playwright() as p:
     evo.locator('.body-indicator-history > summary').click()
     assert 'Peitoral' in evo.locator('.body-explore-detail').inner_text()
     assert evo.locator('.body-indicator-history').evaluate('(e)=>e.open')
+    if not evo.locator('#body-explorer').is_visible(): evo.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('[data-action="evo-view"][data-view="training"]').click()
+    if not evo.locator('.muscle-map-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert evo.locator('.muscle-map-card').count()==1
     assert evo.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
+    if not evo.locator('.progress-steps-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     assert evo.locator('.progress-steps-card').count()==1
+    if not evo.locator('[data-action="evo-volume-days"][data-days="90"]').is_visible(): evo.locator('.evo-demand > summary:has-text("Constância e volume")').click()
     evo.locator('[data-action="evo-volume-days"][data-days="90"]').click()
     assert evo.locator('[data-action="evo-volume-days"][data-days="90"]').get_attribute('aria-pressed')=='true'
     evo.locator('[data-action="evo-view"][data-view="nutrition"]').click()
     assert evo.locator('#evo-panel-nutrition').is_visible()
+    while evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').count(): evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').first.click()
     assert evo.get_by_role('heading',name='Objetivo (kcal)').count()==1
     assert evo.get_by_role('heading',name='Distribuição de macros (%)').count()==1
     assert evo.get_by_role('heading',name='Média de macronutrientes (g)').count()==1
@@ -520,6 +528,7 @@ with sync_playwright() as p:
         evo.set_viewport_size({'width':width,'height':844})
         assert evo.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
     evo.locator('[data-action="evo-view"][data-view="weight"]').click()
+    if not evo.locator('#body-explorer').is_visible(): evo.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     evo.locator('[data-action="body-explore-weight"]').click()
     evo.locator('.evo-cta').click()
     assert evo.locator('#evo-weight-editor').evaluate('(e)=>e.open')
@@ -530,7 +539,7 @@ with sync_playwright() as p:
     evo.close()
     # Quota errors preserve original history and form.
     page.locator('.nd-meal-top [data-nd="add"][data-meal="snack"]').click()
-    page.get_by_text('Adicionar manualmente / rótulo',exact=True).click()
+    page.get_by_text('Manual ou rótulo',exact=True).click()
     page.locator('#nd-label').fill('Falha de armazenamento')
     page.locator('#nd-manual button[type="submit"]').click()
     original=state()['nutrition']['entries']

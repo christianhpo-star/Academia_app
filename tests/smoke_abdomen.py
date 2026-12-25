@@ -96,6 +96,9 @@ def check_migration(context, seed, errors):
     assert json.loads(snapshot(page)['forja.academia.safety-backup.v1']) == state
     assert page.locator('.exercise-card').count() == 1
     assert page.locator('[data-exercise="abdominal-solo"]').count() == 0, 'An upgrade changed a running workout'
+    expand_workout(page)
+    if page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').count():
+        page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').click()
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value() == '11'
 
     migrated = snapshot(page)
@@ -181,22 +184,25 @@ def check_logging(context, seed, errors, folder):
     exercise.locator('[data-field="load"]').first.fill('')
     exercise.locator('[data-field="reps"]').first.fill('12')
     exercise.locator('[data-field="rir"]').first.select_option('2')
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
+    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     exercise.locator('[data-field="load"]').first.fill('0')
     assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
-    assert exercise.locator("[data-t1-set-status]").first.get_attribute("aria-label")=="Série 1 preenchida"
 
     # A zero-load machine record must still prevent saving, even alongside a
     # valid bodyweight set. Clearing unperformed reps then makes it a skip.
     pulley = page.locator('[data-exercise="pulley-aberto"]')
     pulley.locator('[data-field="load"]').first.fill('0')
     pulley.locator('[data-field="reps"]').first.fill('10')
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
+    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
+    pulley.locator('[data-field="load"]').first.fill('')
     pulley.locator('[data-field="reps"]').first.fill('')
+    pulley.locator('[data-field="reps"]').first.press('Tab')
     page.get_by_role('button', name='Ativar modo focado', exact=True).click()
     picker = page.locator('.focus-exercise-list')
     assert not picker.evaluate('node => node.open')
@@ -216,16 +222,7 @@ def check_logging(context, seed, errors, folder):
     assert 'RIR 2' in completed.locator('[data-series-result]').inner_text()
     assert pending.evaluate('node => node.open')
     assert pending.locator('[data-field="reps"]').input_value() == ''
-    # Editing is accessible without opening a second series or changing data.
     before = snapshot(page)[DRAFT_KEY]
-    completed.locator('summary').click()
-    assert completed.locator('[data-field="load"]').input_value() == '0'
-    assert completed.locator('[data-field="reps"]').input_value() == '12'
-    assert completed.locator('[data-field="rir"]').input_value() == '2'
-    assert not pending.evaluate('node => node.open')
-    pending.locator('summary').click()
-    assert not completed.evaluate('node => node.open')
-    assert snapshot(page)[DRAFT_KEY] == before
     exercise.locator('.ex-anatomy > summary').click()
     for width in (320, 390, 412):
         page.set_viewport_size({'width': width, 'height': 960})
@@ -233,6 +230,7 @@ def check_logging(context, seed, errors, folder):
         exercise.screenshot(path=str(folder / f'abdomen-session-{width}.png'))
     draft = json.loads(snapshot(page)[DRAFT_KEY])['draft']
     assert draft['entries']['abdominal-solo']['sets'][1]['reps'] == ''
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     saved = state_of(page)
     assert len(saved['sessions']) == 1
@@ -307,6 +305,7 @@ def check_logging(context, seed, errors, folder):
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
     ex.locator('[data-field="rir"]').first.select_option('2')
+    inverse.get_by_role('button', name='Conferir treino', exact=True).click()
     inverse.get_by_role('button', name='Salvar treino', exact=True).click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'

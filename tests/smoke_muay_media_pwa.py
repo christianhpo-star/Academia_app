@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE='20261220-forja109'
+RELEASE='20261220-forja110'
 CACHE=f'forja-shell-v100-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
@@ -80,6 +80,28 @@ try:
         shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
         page.screenshot(path=str(shots/'muay-curated-320.png'))
         assert not errors,errors
+        # The first origin deliberately lost one asset. Exercise a clean install
+        # separately so the fallback test cannot hide an incomplete offline cache.
+        Handler.do_GET=SimpleHTTPRequestHandler.do_GET
+        clean=browser.new_context(service_workers='allow')
+        offline=clean.new_page()
+        offline.goto(f'http://127.0.0.1:{server.server_port}/')
+        offline.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=60000)
+        clean.set_offline(True)
+        offline.reload()
+        assert offline.evaluate("""async () => {
+            const guides=ForjaMuayVisuals.ids.map(id=>ForjaMuayVisuals.get(id));
+            const paths=new Set(guides.flatMap(g=>g.frames.map(f=>f.src)));
+            paths.add('./assets/brand/forja-mascote-pr.webp');
+            for (const path of paths) {
+                if (!(await caches.match(new URL(path,location.href).href))?.ok) return false;
+                const image=new Image();
+                image.src=path;
+                await image.decode();
+            }
+            return guides.length===21;
+        }"""), 'Offline guide or celebration image missing'
+        clean.close()
         browser.close()
         print('PASS curated media, optional failure, offline and draft')
 finally:

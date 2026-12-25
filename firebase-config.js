@@ -130,6 +130,11 @@
       const {fsMod,db}=await loadSdk();
       await fsMod.setDoc(fsMod.doc(db,'users',uid,'sync','state'),doc);
     },
+    async readAccountRole(uid){
+      const {fsMod,db}=await loadSdk();
+      const profile=await fsMod.getDocFromServer(fsMod.doc(db,'users',uid));
+      return profile.exists()?profile.data().role:null;
+    },
     async listStudentRelationships(uid){
       const {fsMod,db}=await loadSdk();
       const q=fsMod.query(fsMod.collection(db,'relationships'),fsMod.where('studentUid','==',uid));
@@ -171,12 +176,16 @@
       return relId;
     },
     async assignPlanToStudent(trainerUid,studentUid,plan){
+      const blocks=plan?.blocks;
+      if(!Array.isArray(blocks)||!blocks.length||blocks.length>7||
+        !blocks.every(b=>Array.isArray(b?.exerciseIds)&&b.exerciseIds.length>0&&b.exerciseIds.length<=200&&
+          b.exerciseIds.every(id=>typeof id==='string'&&id.trim())))
+        throw new Error('A ficha precisa de exercícios válidos em cada bloco.');
       const cleanStudent=String(studentUid||'').trim();
       if(!cleanStudent||cleanStudent===trainerUid)throw new Error('Aluno inválido.');
       const {fsMod,db}=await loadSdk();
       const now=Date.now();
       const planId='plan_'+now.toString(36);
-      const blocks=Array.isArray(plan?.blocks)?plan.blocks.slice(0,100):[];
       await fsMod.setDoc(fsMod.doc(db,'users',cleanStudent,'assignedPlans',planId),{
         authorUid:trainerUid,
         title:String(plan?.title||'Ficha FORJA LAB').slice(0,120),

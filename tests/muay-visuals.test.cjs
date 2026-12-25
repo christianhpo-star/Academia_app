@@ -5,19 +5,26 @@ const path=require('node:path');
 const M=require('../muay.js');
 const V=require('../muay-visuals.js');
 const approved=['reverse-lunge','rope-march','thoracic','leg-raise','adductors'];
-test('only the five reviewed exercises have visuals; the full catalog remains intact',()=>{
+const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim'.split(' ');
+const worker=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
+test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
  assert.equal(M.HOME_DRILLS.length,38);
- assert.deepEqual([...V.ids].sort(),[...approved].sort());
+ assert.deepEqual([...V.ids].sort(),[...approved,...branded].sort());
  for(const row of M.HOME_DRILLS){
   const guide=V.get(row.id),thumb=V.thumbnail(row);
-  if(!approved.includes(row.id)){assert.equal(guide,null);assert.equal(thumb,'');continue;}
-  assert.equal(guide.frames.length,2);
-  assert.equal(guide.license,'CC0 1.0');
-  assert.match(guide.source,/github\.com\/MarvinNazari\/exercise-images/);
-  assert.notEqual(guide.frames[0].src,guide.frames[1].src);
+  if(!approved.includes(row.id)&&!branded.includes(row.id)){assert.equal(guide,null);assert.equal(thumb,'');continue;}
+  assert.equal(guide.frames.length,row.id==='stance'?1:2);
+  if(guide.forjaBrand)assert.ok(branded.includes(row.id));
+  else {
+   assert.equal(guide.license,'CC0 1.0');
+   assert.match(guide.source,/github\.com\/MarvinNazari\/exercise-images/);
+  }
+  if(guide.frames.length>1)assert.notEqual(guide.frames[0].src,guide.frames[1].src);
   for(const frame of guide.frames){
    assert.ok(frame.label);
-   assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261130-focus-clean1$/);
+   assert.ok(worker.includes(frame.src));
+   if(guide.forjaBrand)assert.match(frame.src,/^\.\/assets\/exercises\/forja_3d_muay_[a-z_]+\.webp$/);
+   else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110$/);
    const bytes=fs.readFileSync(path.resolve(__dirname,'..',frame.src.split('?')[0]));
    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
@@ -30,8 +37,8 @@ test('only the five reviewed exercises have visuals; the full catalog remains in
 });
 test('preview exposes the reviewed guides without a workout; other drills retain text',()=>{
  const html=M.renderPage(M.archive(),'2026-11-29');
- assert.match(html,/Guias visuais disponíveis \(5\)/);
- assert.equal((html.match(/data-action="muay-visual-open"/g)||[]).length,5);
+ assert.match(html,/Guias visuais disponíveis \(21\)/);
+ for(const id of V.ids)assert.ok(html.includes('data-drill="'+id+'"'));
  assert.doesNotMatch(html,/Ver demonstração de Teep/);
  const draft=M.homeDraft('2026-11-29','posture');
  const guide=M.renderPage({sessions:[],draft},'2026-11-29');

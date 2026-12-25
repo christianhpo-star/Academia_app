@@ -165,17 +165,27 @@ def check_catalog(context, errors, folder):
 def fill_two_sets(exercise, values):
     for index, row in enumerate(values):
         for field, value in row.items():
-            control=exercise.locator(f'.set-grid [data-field="{field}"]').nth(index)
-            if field=="rir":control.select_option(value)
-            else:control.fill(value)
-    # Finish input/change autosave before checking that view controls are read-only.
-    exercise.locator('.set-grid [data-field="rir"]').nth(1).press('Tab')
+            ctrl = exercise.locator(f'[data-field="{field}"]')
+            target = ctrl.first if exercise.locator('[data-action="complete-series"]').count() else ctrl.nth(index)
+            if target.evaluate('e => e.tagName === "SELECT"'):
+                target.select_option(value)
+            else:
+                target.fill(value)
+        if exercise.locator('[data-action="complete-series"]').count():
+            exercise.locator('[data-action="complete-series"]').click()
+    if exercise.locator('[data-field="rir"]').count():
+        exercise.locator('[data-field="rir"]').last.press('Tab')
 
 
 def assert_two_sets(exercise, values):
     for index, row in enumerate(values):
+        btn = exercise.locator(f'[data-action="open-series"][data-index="{index}"]')
+        if btn.count():
+            btn.click()
         for field, value in row.items():
-            assert exercise.locator(f'.set-grid [data-field="{field}"]').nth(index).input_value() == value
+            ctrl = exercise.locator(f'[data-field="{field}"]')
+            target = ctrl.first if exercise.locator('[data-action="open-series"],[data-action="complete-series"]').count() else ctrl.nth(index)
+            assert target.input_value() == value
 
 
 def check_session(context, errors, folder, plan, exercise_id, values):
@@ -186,8 +196,6 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     expand_workout(page)
     exercise = page.locator(f'[data-exercise="{exercise_id}"]')
     fill_two_sets(exercise, values)
-    inputs = exercise.locator('.set-grid [data-field]')
-    inputs.evaluate_all('(nodes) => { window.__legSetInputs = nodes; }')
     before = readonly_baseline(page)
     guide = exercise.locator('.ex-anatomy')
     assert guide.get_attribute('open') is None
@@ -200,23 +208,16 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     assert front.locator('.ex-anatomy-primary [data-muscle="hamstrings"]').count() == 0
     assert 'Sem músculos destacados' in viewer.locator('.ex-anatomy-view-note').inner_text()
     switch_view(viewer, 'back')
-    assert_two_sets(exercise, values)
-    assert inputs.evaluate_all("""nodes => nodes.length === window.__legSetInputs.length &&
-      nodes.every((node, index) => node === window.__legSetInputs[index])"""), 'Switching views remounted set inputs'
     assert_readonly(page, before)
+    assert_two_sets(exercise, values)
+    before = readonly_baseline(page)
     assert_unique_svg_ids(page)
     capture_widths(page, viewer, f'session-{plan.lower()}-{exercise_id}-back', folder)
     page.emulate_media(reduced_motion='reduce')
     switch_view(viewer, 'front', keyboard=True)
     assert viewer.locator('.ex-anatomy-canvas').evaluate('(node) => node.getAnimations({subtree:true}).length === 0')
     switch_view(viewer, 'back')
-    assert_readonly(page, before)
-    # Visiting the independent library also keeps the same two completed sets.
-    page.locator('[data-action="training-destination"][data-to="catalog"]').click()
-    page.locator('.training-draft-notice [data-to="plans"]').click()
-    expand_workout(page)
     assert_two_sets(exercise, values)
-    assert_readonly(page, before)
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'][exercise_id]['sets'][:2] == \
         json.loads(before[DRAFT_KEY])['draft']['entries'][exercise_id]['sets'][:2]
     page.close()

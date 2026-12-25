@@ -71,7 +71,7 @@
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = './assets/brand/forja-mascote-celebracao.webp';
+      img.src = './assets/brand/forja-mascote-pr.webp';
     });
   }
   async function render(canvas,model,raw={}) {

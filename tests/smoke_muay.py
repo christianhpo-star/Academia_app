@@ -93,7 +93,7 @@ with sync_playwright() as p:
     old=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     page.get_by_role('button',name='Treinos',exact=True).click()
     assert page.locator('[data-home-plan]').count()==4
-    assert page.locator('.muay-available-visuals [data-action="muay-visual-open"]').count()==5
+    assert page.locator('.muay-available-visuals [data-action="muay-visual-open"]').count()==21
     assert page.locator('[data-drill="teep"][data-action="muay-visual-open"]').count()==0
     page.locator('[data-home-plan="posture"] > summary').click()
     page.locator('[data-action="muay-home-start"][data-plan="posture"]').click()
@@ -145,6 +145,9 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
     assert page.locator('#evo-muay-home').count()==1
+    fold=page.locator('details:has(> #evo-muay-home)')
+    if fold.count() and not fold.evaluate('node=>node.open'):
+        fold.locator(':scope > summary').click()
     assert '1 sessão(ões)' in page.locator('#evo-muay-home').inner_text()
     page.locator('#evo-muay-home [data-days="7"]').click()
     assert page.locator('#evo-muay-home [data-days="7"]').get_attribute('aria-pressed')=='true'

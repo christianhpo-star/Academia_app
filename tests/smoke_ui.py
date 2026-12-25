@@ -119,28 +119,32 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':800})
     supino=page.locator('[data-exercise="supino-halteres"]')
     assert supino.locator('.set-history-empty').count()==1
-    assert page.locator('#workout-review').count()==1
-    rir=supino.locator('[data-field="rir"][data-index="1"]')
-    rir.select_option("2")
-    assert rir.locator("option").count()==12
-    assert supino.locator('[data-field="rir"]').nth(1).input_value()=='2'
-    assert page.locator('#workout-review').count()==1
-    assert supino.locator('[data-action="quick-set-confirm"]').count()==0
-    assert supino.locator('[data-t1-set-status][data-index="1"]').get_attribute("aria-label")=="Série 2 pendente"
-    page.get_by_role("button",name="Salvar treino",exact=True).click()
+    # The bench press uses the bilateral/unilateral series editor.
+    assert supino.locator('.series-heading').count()==4
+    assert supino.locator('[data-action="complete-series"]').count()==1
+    page.locator('[data-action="finish"]').click()
     assert "Registre pelo menos uma série efetiva" in page.locator("#toast").inner_text()
     for i, load in enumerate(['14','16','18','18']):
-        supino.locator('[data-field="load"]').nth(i).fill(load)
-        supino.locator('[data-field="reps"]').nth(i).fill('12')
-        supino.locator('[data-field="rir"]').nth(i).select_option('2')
-    page.get_by_role('button',name='Salvar treino',exact=True).click()
+        row=supino.locator('.execution-series').nth(i)
+        assert row.locator('.series-heading').get_attribute('aria-expanded')=='true'
+        row.locator('[data-field="load"]').fill(load)
+        row.locator('[data-field="reps"]').fill('12')
+        row.locator('[data-field="rir"]').fill('2')
+        assert row.locator('[data-field="rir"]').input_value()=='2'
+        row.locator('[data-action="complete-series"]').click()
+    page.locator('[data-action="finish"]').click()
+    page.locator('dialog [data-save]').click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.locator('[data-action="start"][data-plan="B"]').click()
     expand_workout(page)
     supino=page.locator('[data-exercise="supino-halteres"]')
     cards=supino.locator('.previous-workout-reference')
-    assert cards.count()>=4
+    for i,load in enumerate(['14','16','18','18']):
+        heading=supino.locator('.series-heading').nth(i)
+        if heading.get_attribute('aria-expanded')!='true':heading.click()
+        assert load in cards.locator('.history-metric').first.inner_text()
+    supino.locator('.series-heading').first.click()
     first=cards.first
     assert first.locator('.history-metric').count()==3
     assert '14' in first.locator('.history-metric').nth(0).inner_text()

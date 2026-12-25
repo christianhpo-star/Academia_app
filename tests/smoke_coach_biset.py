@@ -1,0 +1,93 @@
+"""Browser integration with synthetic profiles. Only local project files are served."""
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+from workout_test_helpers import expand_workout
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = 'https://local.test/'
+MOCK = """
+window.ForjaCloudSync={create(){return {getSnapshot:()=>({
+    configured:true,status:'synced',user:{uid:'student',email:'test@example.org'}
+})}}};
+window.ForjaFirebaseAdapter={
+    readAccountRole:async()=>'student',
+    listStudentRelationships:async()=>[],
+    listAssignedPlans:async()=>[{id:'sample',title:'Ficha de teste',status:'accepted',
+        blocks:[{id:'A',title:'Teste',exerciseIds:['remada-baixa','pulley-aberto']}]}]
+};
+"""
+
+def serve(route):
+    url=route.request.url
+    if not url.startswith(ORIGIN):
+        return route.abort()
+    file=(ROOT/(urlsplit(url).path.lstrip('/') or 'index.html')).resolve()
+    if not file.is_relative_to(ROOT) or not file.is_file():
+        return route.abort()
+    if file.name=='cloud-sync.js':
+        return route.fulfill(content_type='application/javascript',body=MOCK)
+    return route.fulfill(path=str(file))
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+    page=browser.new_page(viewport={'width':320,'height':844},service_workers='block')
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/*',serve)
+    page.goto(ORIGIN)
+    def action(name):
+        page.locator(f'[data-action="{name}"]').first.click()
+    def state():
+        return page.evaluate("JSON.parse(localStorage['forja.academia.v1'])")
+    page.locator('#home-step-count').fill('100')
+    page.locator('#home-steps-form button[type=submit]').click()
+    original=state()
+    action('top-settings')
+    page.locator('[data-pref=cloud]').click()
+    page.once('dialog',lambda d:d.dismiss())
+    action('coach-apply')
+    assert state()==original
+    page.on('dialog',lambda d:d.accept())
+    action('coach-apply')
+    pair=['remada-baixa','pulley-aberto']
+    assert state()['planLibrary']['temporary']['blocks'][0]['exerciseIds']==pair
+    page.locator('#fa2-plan-library summary').first.click()
+    action('fa2-clear-temporary')
+    assert state()['planLibrary']['temporary'] is None
+    assert state()['exercises']==original['exercises']
+    action('mode-muay')
+    page.locator('.muay-round-fold summary').click()
+    action('muay-timer-toggle')
+    page.evaluate('()=>{const now=Date.now;Date.now=()=>now()+181000}')
+    page.locator('.muay-round-body.is-rest').wait_for()
+    page.evaluate('()=>{const now=Date.now;Date.now=()=>now()+60000}')
+    page.locator('.muay-round-body.is-work').wait_for()
+    action('muay-timer-reset')
+    page.locator('[data-tab=home]').click()
+    action('start')
+    expand_workout(page)
+    action('superset-toggle')
+    action('biset-pair')
+    for index in (0,1):
+        card=page.locator('.is-superset').nth(index)
+        card.locator('input[data-field=load]').first.fill('20')
+        card.locator('input[data-field=reps]').first.fill('10')
+        card.locator('[data-action=complete-series]').click()
+        assert page.evaluate('document.activeElement.dataset.ex')==pair[index]
+        assert page.locator('#focus-rest-adjust').is_visible()==bool(index)
+    action('rest-skip')
+    assert not page.locator('#focus-rest-adjust').is_visible()
+    page.reload()
+    page.locator('[data-tab=plans]').click()
+    expand_workout(page)
+    assert page.locator('.biset-strip').count()==2
+    action('finish')
+    page.locator('dialog [data-save]').click()
+    assert state()['sessions'][-1]['bisets']==[pair[::-1]]
+    page.locator('[data-tab=history]').click()
+    assert 'Biset A1' in page.locator('#screen').text_content()
+    assert not errors,errors
+    browser.close()
+    print('PASS received plan, rollback, rounds, A1/A2, rest, recovery and history')

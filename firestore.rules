@@ -118,6 +118,22 @@ service cloud.firestore {
              (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
     }
 
+    function hasExercises(block) {
+      return block is map && block.exerciseIds is list &&
+             block.exerciseIds.size() > 0 && block.exerciseIds.size() <= 200 &&
+             block.exerciseIds[0] is string && block.exerciseIds[0].size() > 0;
+    }
+
+    function hasTrainingBlocks(blocks) {
+      return blocks.size() > 0 && blocks.size() <= 7 && hasExercises(blocks[0]) &&
+             (blocks.size() < 2 || hasExercises(blocks[1])) &&
+             (blocks.size() < 3 || hasExercises(blocks[2])) &&
+             (blocks.size() < 4 || hasExercises(blocks[3])) &&
+             (blocks.size() < 5 || hasExercises(blocks[4])) &&
+             (blocks.size() < 6 || hasExercises(blocks[5])) &&
+             (blocks.size() < 7 || hasExercises(blocks[6]));
+    }
+
     function isValidAssignedPlan(data) {
       return hasOnlyAllowedFields(['authorUid', 'title', 'blocks', 'status', 'createdAt', 'updatedAt']) &&
              hasRequiredFields(['authorUid', 'title', 'blocks', 'status']) &&
@@ -159,10 +175,13 @@ service cloud.firestore {
 
         allow create: if isActiveTrainerForStudent(request.auth.uid, uid) &&
                          isValidAssignedPlan(request.resource.data) &&
+                         hasTrainingBlocks(request.resource.data.blocks) &&
                          request.resource.data.authorUid == request.auth.uid &&
                          request.resource.data.status in ['proposed', 'active', 'archived'];
 
         allow update: if isValidAssignedPlan(request.resource.data) &&
+                         (hasTrainingBlocks(request.resource.data.blocks) ||
+                          (request.resource.data.status == 'archived' && request.resource.data.blocks == resource.data.blocks)) &&
                          areImmutableFieldsUnchanged(['authorUid', 'createdAt']) &&
                          (
                            // Active authoring trainer can update plan content and trainer-controlled statuses

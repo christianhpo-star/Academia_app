@@ -1299,7 +1299,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .evo-volume-track{height:12px;background:#3e3b3a;border-radius:20px;overflow:hidden}
 .evo-volume-track span{display:block;background:linear-gradient(90deg,var(--blue),var(--lime));height:100%;border-radius:20px}
 .evo-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:0 0 12px;border:1px solid #514e4d;background:#1a1716;border-radius:12px;max-width:none}
-.evo-periods button{background:transparent;color:#c5d4e3;border:0;border-radius:8px;min-height:42px;font-size:12px;font-weight:800}
+.evo-periods button{background:transparent;color:#c5d4e3;border:0;border-radius:8px;min-height:44px;font-size:12px;font-weight:800}
 .evo-periods button.is-selected{background:var(--lime);color:#152314}
 /* Read-only muscular history: one body, shared relative scale for both views. */
 .muscle-map-card{--muscle-zero:#3e3b3a;--muscle-low:#487aa4;--muscle-mid:#76d6e3;--muscle-high:#8BD6A5}
@@ -4245,3 +4245,85 @@ html[data-theme="light"] .muay-guidance>summary strong{color:#171717}
 html[data-theme="light"] .muay-guidance>summary small{color:#554D45}
 html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
 .muay-available-visuals>summary::after{display:none}
+.evo-main,.evo-pane{min-width:0;max-width:100%;overflow-x:clip}
+.evo-main .evo-demand{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+.progress-steps-card{min-width:0;max-width:100%;overflow:hidden}
+.progress-steps-days{max-width:100%;overflow-x:auto}
+#body-explorer button{min-height:45px!important}
+
+/* Shared controls and nested surfaces in both themes. */
+html .topbar button.top-theme,
+html .workout-exercise-card button:is([data-action="ex-history-toggle"],[data-action="plate-calc-toggle"],[data-action="pin-note-toggle"],[data-action="superset-toggle"]),
+html .forja-coach-card button,
+html button:is([data-action="cloud-mode"],[data-action="share-back"],[data-action="plan-metrics"],[data-action="edit-ex"]){
+  min-width:48px;min-height:48px
+}
+html[data-theme="light"] .plan-exercise-item{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .plan-exercise-item.is-inactive{background:#F7F3EC;border-color:var(--line)}
+html[data-theme="light"] .plan-exercise-item .plan-exercise-index{background:#ECE4D9;color:#443A32}
+html[data-theme="light"] :is(.plan-exercise-detail h3,.training-stat b,.ex-anatomy-view-header strong,.plan-exercise-meta strong){color:#171717}
+html[data-theme="light"] :is(.plan-exercise-meta,.training-stat-label,.ex-anatomy-view-note,.ex-anatomy-cue,.execution-labels),
+html[data-theme="light"] .nd-simple :is(.nd-more-options,#nd-history)>summary,
+html[data-theme="light"] #exercise-form .field label,
+html[data-theme="light"] .workout-exercise-card :is(.ex-anatomy-summary strong,.execution-labels span,.field label){color:#554D45}
+html[data-theme="light"] .workout-banner .block-intro .section-eyebrow{color:#225C46}
+html[data-theme="light"] .ex-anatomy-info :is(.ex-anatomy-legend,.ex-anatomy-legend b,.ex-anatomy-legend-location){color:#F3EDE3}
+html[data-theme="light"] .ex-anatomy-info .ex-anatomy-legend{background:#2C2928;padding:10px;border-radius:12px}
+
+html[data-theme="light"] .workout-exercise-card .workout-exercise-target,
+html[data-theme="light"] .plan-exercise-item .science-inline-hint{color:#414C54}
+html[data-theme="light"] .history-summary .training-stat .fi{color:#365C73}
+
+/* FORJA · indicadores e controles de sessão */
+:root{--sport-soft:#352425;--sport-ink:#ffb5b2;--sport-stroke:#754447;--sport-card:#242222}
+html[data-theme="light"]{--sport-soft:#f7e9e4;--sport-ink:#8c2226;--sport-stroke:#d9ada6;--sport-card:#fff}
+.evo-indicator,.biset-strip,.biset-picker{
+  margin:12px 0;padding:12px;border:1px solid var(--sport-stroke);border-radius:16px;
+  background:var(--sport-soft);color:var(--text);overflow-wrap:anywhere
+}
+.evo-indicator,.biset-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.evo-indicator>span:not(.fi-badge){flex:1;min-width:7em;font-size:13px;font-weight:650}
+.evo-indicator strong,#muay-round-clock,#focus-rest-time,.home-week-consistency strong{font-variant-numeric:tabular-nums}
+.evo-indicator strong{font-size:clamp(21px,6vw,30px);letter-spacing:-.04em;color:var(--sport-ink)}
+.biset-strip{justify-content:space-between;padding:4px 10px}
+.biset-strip strong,.biset-strip .button-inline{color:var(--sport-ink)}
+.biset-strip .button-inline{flex:1 1 130px;white-space:normal;text-align:right}
+.biset-picker,.coach-apply,.coach-apply label{display:grid;gap:8px;min-width:0}
+.biset-picker p{font-size:13px;margin:0}
+.biset-picker button{text-align:left;white-space:normal}
+.forja-coach-card code,.forja-coach-card li{overflow-wrap:anywhere}
+.forja-coach-card .mini-list li:has(.coach-apply){display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.forja-coach-card .btnrow:has(.coach-apply){display:grid;grid-template-columns:minmax(0,1fr)}
+.coach-apply input{min-width:0;width:100%;min-height:48px;color:var(--text);background:var(--sport-card);border:1px solid var(--line);border-radius:10px;padding:8px}
+html .biset-strip button,html .biset-picker button,html .muay-round-body button,html #focus-rest :is(select,button),
+html .home-chip-btn,html .home-health-shortcut,html .focused-series-confirm,html [data-action="complete-series"]{min-height:48px}
+html .muay-round-fold>summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muay-round-fold>summary small{font-variant-numeric:tabular-nums;color:var(--sport-ink)}
+.muay-round-clock-row{flex-wrap:wrap}
+.muay-round-clock-row .focus-rest-copy{flex:1 1 136px}
+#muay-round-clock{display:block;font-size:32px;line-height:1.1}
+html .muay-round-presets button.is-selected{background:var(--sport-soft);color:var(--sport-ink);border-color:var(--sport-stroke)}
+html #focus-rest.is-running{background:var(--sport-soft);border-color:var(--sport-stroke)}
+html #focus-rest-adjust button{flex:1;min-width:48px}
+html .workout-plan-top .plan-block-selector{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(max-width:479px){
+  html .plan-block-selector .plan-choice-code{font-size:10px;letter-spacing:0}
+  html .plan-block-selector .plan-choice-name{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+  html .plan-block-selector .plan-block-choice{padding-inline:2px!important;text-align:center;align-items:center}
+}
+@media(prefers-reduced-motion:reduce){.focus-rest-progress,.muay-round-body *{transition:none!important;animation:none!important}}
+html .home-primary .home-activity-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+html .home-primary .home-chip-btn{width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;white-space:normal}
+html .muay-round-body .muay-round-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+html .muay-round-presets button{white-space:normal;padding:6px 3px;line-height:1.35}
+html .muay-round-body .focus-rest-copy{display:flex;align-items:center;gap:10px}
+html .muay-round-clock-row .btnrow{display:flex;flex:1 1 144px}
+html .muay-round-clock-row .btnrow button{flex:1}
+html .workout-exercise-card .execution-fields input{min-height:48px}
+html[data-theme="light"] .execution-series .set-history-empty{color:#554D45}
+html[data-theme="light"] .execution-series .previous-workout-reference{background:#F7F3EC;border-color:var(--line)}
+html[data-theme="light"] .execution-series .previous-workout-reference :is(dt,dd,small,.reference-heading,span){color:#443A32}
+@media(max-width:389px){
+  html .workout-plan-top .plan-block-selector{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html .plan-block-selector .plan-choice-name{font-size:13px}
+}

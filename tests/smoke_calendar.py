@@ -72,7 +72,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Histórico',exact=True).click()
     assert page.locator('.history-calendar-fold').count()==1
     page.locator('.history-calendar-fold > summary').click()
-    assert page.get_by_role('heading',name='Calendário de treinos').count()==1
+    assert page.locator('#calendar-title').count()==1
     assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
     assert 'Nenhum treino salvo neste mês' in page.locator('#training-calendar').inner_text()
     page.locator('[data-action="calendar-shift"][data-delta="-1"]').click()

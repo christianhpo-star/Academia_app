@@ -140,6 +140,31 @@
     if(!timer||!Number.isFinite(timer.endAt)||!Number.isFinite(now))return 0;
     return Math.max(0,Math.ceil((timer.endAt-now)/1000));
   }
-  root.ForjaFocus={elapsedRest,blockSummary,performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
+  function pairs(draft){
+    const used=new Set();
+    return (Array.isArray(draft?.bisets)?draft.bisets:[]).filter(pair=>{
+      if(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||
+        !pair.every(id=>typeof id==='string'&&!used.has(id)&&Object.hasOwn(draft.entries,id)&&
+          !hasSide(draft.entries[id])&&draft.entries[id].sets?.length))return false;
+      pair.forEach(id=>used.add(id));
+      return true;
+    });
+  }
+  function bisetNext(draft,id,index){
+    const pair=pairs(draft).find(p=>p.includes(id));
+    if(!pair)return null;
+    const current=draft.entries[id],row=current.sets[index];
+    if(!row||!SETS.normalizeSeries(row,current))return null;
+    const partner=pair.find(x=>x!==id);
+    const pending=key=>draft.entries[key].sets.findIndex(s=>!SETS.normalizeSeries(s,draft.entries[key]));
+    const own=pending(id),other=pending(partner);
+    if(row.warmup)return {id,index:own,rest:false};
+    const count=key=>draft.entries[key].sets.filter(s=>!s.warmup&&SETS.normalizeSeries(s,draft.entries[key])).length;
+    const first=count(pair[0]),second=count(pair[1]);
+    const next=own<0?partner:other<0?id:first<=second?pair[0]:pair[1];
+    const target=pending(next);
+    return {id:target<0?id:next,index:target,rest:target>=0&&(first===second||next===id)};
+  }
+  root.ForjaFocus={pairs,bisetNext,elapsedRest,blockSummary,performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
   if(typeof module!=='undefined' && module.exports)module.exports=root.ForjaFocus;
 })(typeof globalThis !== 'undefined'?globalThis:this);

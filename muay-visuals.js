@@ -2,7 +2,7 @@
 (function installMuayVisuals(root){
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const VERSION='20261130-focus-clean1';
+  const VERSION='20261220-forja110';
   const SOURCE='https://github.com/MarvinNazari/exercise-images/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/';
   const FORJA_STRIKES=Object.freeze({
     'jab':{frames:[['forja_3d_muay_guarda.webp','Base e guarda alta'],['forja_3d_muay_jab.webp','Extensão do jab com retorno à guarda']],mistake:'Não abaixe a mão da guarda ao estender o jab.'},

@@ -21,3 +21,13 @@ Adotar **Firebase Authentication** (Google + E-mail/Senha) e **Cloud Firestore**
    - Sessões de musculação e Muay Thai são unidas por `id` (sem duplicar nem apagar sessões existentes).
    - Pesos, medidas e registros alimentares são unidos por `id` / `date`, preservando o mais recente em conflito.
    - Rascunhos de treino em andamento no aparelho atual nunca são sobrescritos silenciosamente pela nuvem.
+
+## 4. Habilitação administrativa do Personal
+
+O primeiro acesso cria o perfil com `role: 'student'`. O cliente não pode alterar esse campo. Não há painel de promoção nem Cloud Function de administração neste repositório.
+
+1. O administrador confirma a identidade e o UID da conta que já fez login.
+2. No projeto correto do Firebase, abre o Firestore e localiza `users/{uid}`. Altera apenas o campo de texto `role` para `trainer`. Uma operação administrativa equivalente pode ser feita pelo Admin SDK em ambiente autorizado.
+3. A pessoa abre **Ajustes → Conta e nuvem** e toca em **Atualizar**. O aplicativo consulta o perfil no servidor. Somente `trainer` habilita o convite de alunos e o envio de sequências.
+
+Se a consulta falhar, a área de treinador permanece oculta até nova verificação. O aluno continua com acesso às funções de recebimento quando os dados estão disponíveis. O controle visual não substitui as regras do Firestore. Para encerrar um acompanhamento, revogue o vínculo correspondente. A troca do papel por si só não revoga vínculos ativos.

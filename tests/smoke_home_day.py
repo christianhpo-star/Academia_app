@@ -3,13 +3,13 @@ from playwright.sync_api import sync_playwright
 from smoke_muscle_history import ROOT, open_app, snapshot, TODAY
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+    browser=p.chromium.launch(headless=True,args=["--no-sandbox"],**({"executable_path":__import__("os").environ["CHROMIUM_PATH"]} if __import__("os").environ.get("CHROMIUM_PATH") else {}))
     context=browser.new_context(viewport={"width":390,"height":844},locale="pt-BR")
     errors=[]
     page=open_app(context,{},errors)
     assert page.locator(".home-day-heading time").get_attribute("datetime")==TODAY.isoformat()
     assert page.locator(".home-primary").count()==1
-    assert page.locator("#home-nutrition-info").inner_text().find("Sem registros hoje")>=0
+    assert "Comeu algo?" in page.locator(".home-nutrition-link").inner_text()
     assert page.locator(".home-nutrition-track").count()==0
     before=snapshot(page)
     page.locator('[data-home-today="true"]').click()

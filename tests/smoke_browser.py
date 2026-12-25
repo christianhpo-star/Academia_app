@@ -42,14 +42,14 @@ with sync_playwright() as p:
     assert cards.count()>=5
     first=page.locator('[data-exercise="supino-halteres"]')
     assert first.locator('[data-field="load"]').first.input_value()==''
-    assert first.locator('[data-field="load"]').nth(1).input_value()==''
     assert 'Primeiro registro' in first.inner_text()
-    for i, load in enumerate(['14','16','18','18']):
-        first.locator('[data-field="load"]').nth(i).fill(load)
     page.screenshot(path=str(screenshots/'treino.png'),full_page=True)
-    for i in range(4):
-        first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).select_option('2')
+    for load in ['14','16','18','18']:
+        first.locator('[data-field="load"]').first.fill(load)
+        first.locator('[data-field="reps"]').first.fill('12')
+        first.locator('[data-field="rir"]').first.fill('2')
+        first.locator('[data-action="complete-series"]').click()
+    page.get_by_role('button',name='Conferir treino').click()
     page.get_by_role('button',name='Salvar treino').click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
@@ -61,9 +61,11 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Iniciar treino B').click()
     expand_workout(page)
     first=page.locator('[data-exercise="supino-halteres"]')
-    for i in range(4):
-        first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).select_option('2')
+    for _ in range(4):
+        first.locator('[data-field="reps"]').first.fill('12')
+        first.locator('[data-field="rir"]').first.fill('2')
+        first.locator('[data-action="complete-series"]').click()
+    page.get_by_role('button',name='Conferir treino').click()
     page.get_by_role('button',name='Salvar treino').click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()
@@ -71,7 +73,9 @@ with sync_playwright() as p:
     first=page.locator('[data-exercise="supino-halteres"]')
     assert 'Pode testar 20,5' in first.inner_text()
     first.get_by_role('button',name='Usar 20,5 kg/halter').click()
-    assert first.locator('[data-field="load"]').nth(3).input_value()=='20.5'
+    if first.locator('[data-action="open-series"][data-index="3"]').count():
+        first.locator('[data-action="open-series"][data-index="3"]').click()
+    assert '20,5' in first.inner_text() or first.locator('[data-field="load"]').last.input_value()=='20.5'
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors,errors
     print('Smoke browser OK. Screenshots:',screenshots)

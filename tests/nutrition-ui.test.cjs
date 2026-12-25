@@ -147,7 +147,8 @@ test('diário compacto apresenta data, resumo, cinco refeições e dieta opciona
  for(const type of ['breakfast','lunch','snack','dinner','supper'])
    assert.match(html,new RegExp('data-meal-kind="'+type+'"'));
  assert.equal((html.match(/class="nd-meal-top"/g)||[]).length,5);
- assert.match(html,/Sem registros hoje/);
+ assert.match(html,/Comeu algo\?/);
+ assert.ok(html.includes('assets/brand/forja-mascote-alimentacao.webp'));
  assert.doesNotMatch(html,/0 kcal registradas|class="nd-daily-track"/);
  assert.match(html,/Não representa o consumo total do dia/);
  assert.doesNotMatch(html,/data-nd="shared"/);

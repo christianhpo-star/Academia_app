@@ -22,6 +22,7 @@ def verify(context,seed,errors,history):
     assert any('Desenvolvimento de ombros' in card.inner_text() for card in cards.all())
     overview=page.locator('.catalog-overview')
     assert overview.count()==1
+    overview.locator('summary').click()
     assert 'Hoje:' in overview.inner_text() and 'Últimos 7 dias:' in overview.inner_text()
     page.locator('[data-action="catalog-style"][data-style="easy"]').click()
     assert page.locator('.catalog-browser-item:visible').count()>=3

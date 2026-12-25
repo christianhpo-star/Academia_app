@@ -31,6 +31,7 @@ with sync_playwright() as p:
     errors=[]
     page=launch(ctx,{},errors)
     page.get_by_role('button',name='Evolução',exact=True).click()
+    if not page.locator('#body-explorer').is_visible(): page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     assert page.locator('#evo-measure-field').count()==0
     page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
@@ -92,6 +93,7 @@ with sync_playwright() as p:
     assert len(json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))['bodyMeasurements'])==3
     page.set_viewport_size({'width':320,'height':700})
     page.get_by_role('button',name='Evolução',exact=True).click()
+    if not page.locator('#body-explorer').is_visible(): page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     page.locator('[data-action="body-explore-edit"]:not([data-date])').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')

@@ -195,13 +195,13 @@ def run():
             host.locator('[data-u-fields="right"] [data-field="load"]').fill('14')
             host.locator('[data-u-fields="right"] [data-field="result"]').fill('10')
             host.locator('[data-u-fields="right"] [data-u-action="confirm"]').click()
-            page.select_option('[data-ex-pain="bulgaro"]', '0')
 
             # Record scalar exercise 'supino-inclinado' too
             sup_fold = page.locator('[data-full-exercise="supino-inclinado"]')
             sup_fold.locator('> summary.t1-exercise-summary').click()
             sup_fold.locator('input[data-field="load"]').first.fill('22')
             sup_fold.locator('input[data-field="reps"]').first.fill('9')
+            sup_fold.locator('input[data-field="reps"]').first.press('Tab')
             page.wait_for_timeout(150)
             results['FA23'] = 'PASS (bulgaro unilateral exclusivo da temporária montado e gravado L=16/R=14)'
 
@@ -223,6 +223,9 @@ def run():
 
             # FA24 & FA13: Finish temporary workout -> check saved session & check FA13 + FA08
             page.click('[data-action="finish"]')
+            if page.locator('#finish-sheet [data-zero]').count():
+                page.click('#finish-sheet [data-zero]')
+            page.click('#finish-sheet [data-save]')
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
             s24 = snap(page)['state']
             assert len(s24['sessions']) == 1 and s24['sessions'][0]['plannedIds'] == temp_target_ids
