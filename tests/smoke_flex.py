@@ -66,6 +66,8 @@ with sync_playwright() as p:
     page=open_app(context,snapshot,errors)
     expand_workout(page)
     target=page.locator('[data-exercise="puxada-neutra"]')
+    if target.locator('[data-action="open-series"][data-index="0"]').count():
+        target.locator('[data-action="open-series"][data-index="0"]').click()
     assert target.locator('[data-field="reps"]').first.input_value()=='10'
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0
     assert page.locator('[data-skip-reason="pulley-aberto"]').input_value()=='tempo'
@@ -75,6 +77,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':320,'height':740})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'overflow at 320'
     page.screenshot(path=str(screenshot/'flex-training-320.png'),full_page=True)
+    page.get_by_role('button',name='Conferir treino',exact=True).click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     stored=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(stored['sessions'])==1
@@ -94,6 +97,8 @@ with sync_playwright() as p:
     assert next(e for e in stored['exercises'] if e['id']=='puxada-neutra')['active'] is False
     page.get_by_role('button',name='Evolução',exact=True).click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    if not page.locator('.muscle-map-card').is_visible():
+        page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert page.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
     assert page.locator('.muscle-map-card svg[data-muscle-body-view="front"]').count()==1
     assert page.locator('.muscle-map-card [data-muscle-region="biceps"]').get_attribute('data-level')!='0'

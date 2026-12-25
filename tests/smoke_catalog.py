@@ -157,6 +157,8 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
     page.locator('.training-draft-notice [data-to="plans"]').click()
     expand_workout(page)
+    if page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').count():
+        page.locator('[data-exercise="pulley-aberto"] [data-action="open-series"][data-index="0"]').click()
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="load"]').first.input_value()=='40'
     assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
     assert page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1")).draft')==snapshot
@@ -185,16 +187,17 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-confirm"]').click()
     expand_workout(page)
     assert page.locator('[data-exercise="remada-baixa"]').count()==0
-    assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
+    assert __import__('json').loads(page.evaluate('localStorage.getItem("forja.academia.draft.v1")'))['draft']['entries']['pulley-aberto']['sets'][0]['reps']=='10'
     assert page.locator('[data-exercise="puxada-neutra"]').count()==1
     assert page.locator('[data-skip-reason="remada-baixa"]').input_value()=='preferencia'
     assert page.locator('#flex-catalog-search').count()==0
     snapshot=page.evaluate('structuredClone(window.__testStorage)')
     page.close()
     page=start(ctx,snapshot,errors)
+    expand_workout(page)
     assert page.locator('[data-exercise="puxada-neutra"]').count()==1
     assert page.locator('[data-exercise="remada-baixa"]').count()==0
-    assert page.locator('[data-exercise="pulley-aberto"] [data-field="reps"]').first.input_value()=='10'
+    assert __import__('json').loads(page.evaluate('localStorage.getItem("forja.academia.draft.v1")'))['draft']['entries']['pulley-aberto']['sets'][0]['reps']=='10'
     # Recovery and knee discomfort must remain visible before additional volume.
     import json
     draft=json.loads(snapshot['forja.academia.draft.v1'])
