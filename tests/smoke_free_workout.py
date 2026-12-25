@@ -43,6 +43,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Muay Thai',exact=True).click()
     page.get_by_role('button',name='Aula na academia').click()
     page.locator('[data-action="muay-quick-add"]').click()
+    page.once('dialog', lambda d: d.accept())
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     assert page.locator('.history-entry.muay-record').count()==1
     assert page.locator('.free-after-muay [data-action="free-start"]').count()==1

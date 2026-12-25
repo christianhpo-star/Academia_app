@@ -4353,3 +4353,46 @@ html[data-theme="light"] .focused-reference-line{background:#f7f3ec;border-color
 html[data-theme="light"] .focused-reference-line :is(span,strong){color:#443a32}
 html[data-theme="light"] .nd-simple .meal-edit,html[data-theme="light"] .nd-meal-details .meal-edit::after{color:#921a20}
 html[data-theme="light"] .nd-simple .nd-date-center input{color-scheme:light}
+
+/* FORJA • treino, biblioteca e modo tatame */
+.routine-last,.sport-note summary{display:flex;align-items:center;gap:8px;color:var(--sport-ink);font-weight:700}
+.routine-last{margin:6px 0;font-size:.86rem}
+.sport-note{padding:2px 12px;margin:10px 0;border-radius:14px;background:var(--sport-soft);color:var(--text);overflow-wrap:anywhere}
+.sport-note[open]{padding-bottom:14px}
+.sport-note summary{min-height:48px;cursor:pointer;list-style:none}
+.sport-note summary::after{content:"⌄";margin-left:auto}
+.sport-note[open] summary::after{transform:rotate(180deg)}
+.catalog-shelves{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin:8px 0}
+.catalog-shelves select{width:100%;min-width:0;text-overflow:ellipsis;font-size:.86rem;padding-inline:8px}
+html :is(.catalog-shelves select,.sport-star,.muay-round-body button,.nd-steps button,.nd-undo-usual,.forja-mat button,.series-heading,.history-record-actions button){min-height:48px;min-width:48px}
+html .history-record-actions .history-delete-action{flex-basis:100%;grid-column:1/-1;border-top:1px solid var(--line);color:var(--sport-ink)}
+html .sport-star[aria-pressed=true]{color:var(--sport-ink);background:var(--sport-soft)}
+html :is(.sport-note,.catalog-shelves,.muay-round-fold,.forja-mat,.nd-steps) :focus-visible,html .sport-star:focus-visible{outline:3px solid var(--sport-ink);outline-offset:2px}
+dialog.forja-mat[open]{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;margin:0;background:var(--sport-card);color:var(--text);padding:max(16px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.forja-mat .mat-close{align-self:flex-end}
+.forja-mat label{display:flex;align-items:center;gap:10px;min-height:48px}
+.forja-mat input{width:22px;height:22px}
+.forja-mat .muay-round-fold{margin:auto;width:min(100%,680px);padding:0;background:none;border:none;box-shadow:none}
+.forja-mat :is(summary,.muay-round-presets,.focus-rest-ring,[data-action=mat-open]){display:none!important}
+.forja-mat :is(.muay-round-clock-row,.focus-rest-copy){display:flex;flex-direction:column;text-align:center;align-items:center;gap:24px}
+.forja-mat .focus-rest-copy [role=status]{display:block;color:var(--sport-ink);font-size:clamp(22px,5vw,38px);font-weight:800}
+.forja-mat #muay-round-clock{display:block;line-height:1.35;font-size:min(25vw,32vh,180px);font-variant-numeric:tabular-nums;letter-spacing:-.05em;color:var(--text)}
+.forja-mat .btnrow{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.forja-mat .btnrow button{flex:1 1 100px;min-height:60px;font-size:1rem}
+.forja-mat .btnrow [data-action=muay-timer-toggle]{flex-basis:100%}
+@media(prefers-reduced-motion:reduce){.muay-round-fold *,.sport-note *,.forja-mat *{animation:none!important;transition:none!important}}
+
+html .workout-banner .block-intro .routine-last{color:var(--sport-ink);opacity:1;font-size:13px}
+html .nd-editor .nd-steps button,.sport-week{background:var(--sport-soft);color:var(--sport-ink)}
+.sport-week{padding:8px 12px;border-radius:12px;font-weight:700}
+.volume-chart details{overflow-wrap:anywhere}
+html .workout-exercise-card .t1-set-grid :is(input,select,.set-type){min-height:48px}
+html .t1-set-grid .compact-confirm{grid-column:1/-1;min-height:48px;background:var(--sport-soft);color:var(--sport-ink);border:1px solid var(--sport-stroke);border-radius:12px}
+.session-order-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;gap:6px;margin:8px 0}
+.session-order-row button{height:48px;font-size:20px;padding:0}
+.nd-goal-gap{display:block;margin-block:8px;color:var(--sport-ink);font-weight:700}
+html .plans-tools-grid>details:not([open])>summary::after{content:'▾';line-height:1;font-size:14px}
+html .focused-series.is-performed>summary{border-inline-start:4px solid var(--sport-ink)}
+html .plans-tools-grid>details:not([open])>summary::after{content:'⌄';font-size:18px;color:var(--sport-ink)}
+html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:'⌄'!important;color:var(--sport-ink)!important}
+html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:'⌃'!important}

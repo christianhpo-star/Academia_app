@@ -41,6 +41,12 @@
     return state;
   }
 
+  function skip(state) {
+    if(!['work','rest'].includes(state.phase))return state;
+    const next=tick({...state,running:true,remainingSec:1});
+    return {...next,running:state.running&&next.running};
+  }
+
   function formatClock(sec) {
     const s = Math.max(0, Math.floor(Number(sec) || 0));
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -60,24 +66,26 @@
     return `<details class="card muay-round-fold" ${st.running || st.phase !== 'ready' ? 'open' : ''}>
       <summary><span>Timer de rounds (Muay Thai)</span><small>${esc(phaseLabel)}</small></summary>
       <div class="muay-round-body ${st.phase === 'rest' ? 'is-rest' : st.phase === 'work' ? 'is-work' : ''}">
+        <button type="button" class="secondary full" data-action="mat-open">Modo tatame</button>
         <div class="muay-round-presets" role="group" aria-label="Formato de rounds">
           ${PRESETS.map(item => `<button type="button" class="secondary small-button ${item.id === p.id ? 'is-selected' : ''}" data-action="muay-timer-preset" data-preset="${esc(item.id)}" ${st.running ? 'disabled' : ''}>${esc(item.label)}</button>`).join('')}
         </div>
         <div class="muay-round-clock-row">
           <div class="focus-rest-copy">
             <svg class="focus-rest-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="focus-rest-track" cx="18" cy="18" r="15.5"/><circle class="focus-rest-progress" style="stroke-dashoffset:${offset}" cx="18" cy="18" r="15.5"/></svg>
-            <div><span class="tiny muted">${esc(phaseLabel)}</span><strong id="muay-round-clock" class="big-number">${formatClock(st.remainingSec)}</strong></div>
+            <div><span class="tiny muted" role="status">${esc(phaseLabel)}</span><strong id="muay-round-clock" class="big-number">${formatClock(st.remainingSec)}</strong></div>
           </div>
           <div class="btnrow">
             <button type="button" class="primary small-button" data-action="muay-timer-toggle">${st.running ? 'Pausar' : st.phase === 'done' ? 'Reiniciar' : 'Iniciar'}</button>
             <button type="button" class="ghost small-button" data-action="muay-timer-reset">Zerar</button>
+            <button type="button" class="secondary small-button" data-action="muay-timer-skip" ${['work','rest'].includes(st.phase)?'':'disabled'}>Pular fase</button>
           </div>
         </div>
       </div>
     </details>`;
   }
 
-  const api = Object.freeze({ PRESETS, presetById, createState, tick, formatClock, renderFold });
+  const api = Object.freeze({ PRESETS, presetById, createState, tick, skip, formatClock, renderFold });
   root.ForjaMuayTimer = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

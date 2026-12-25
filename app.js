@@ -405,7 +405,7 @@
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
     focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, focusToolsOpen:{},
-    restSeconds:90, restTimer:null, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
+    exerciseRest:new Map(),restSeconds:90, restTimer:null, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
@@ -1566,7 +1566,8 @@
       (variant?'<p class="small catalog-variant-caption">'+esc(variant.difficulty==='easy'?'Alternativa simples':'Alternativa')+' · '+esc(variant.tip)+'</p>':'')+
       catalogAdviceHtml(ex,adviceContext,recommended,dayGuide)+'</div>'+
       '<section class="card catalog-detail-card" aria-label="Informações do exercício">'+
-      illustration+
+      '<button type="button" class="secondary full sport-star" data-action="catalog-star" data-ex="'+esc(ex.id)+'" aria-pressed="'+catalogStars.has(ex.id)+'">'+(catalogStars.has(ex.id)?'★ Remover dos favoritos':'☆ Favoritar neste aparelho')+'</button>'+
+      exerciseLog(ex)+illustration+
       '<div class="catalog-detail-muscles">'+muscleInfo+'</div>'+
       '<div class="catalog-detail-facts"><div><small>Equipamento</small><strong>'+esc(ex.equipment||'Não informado')+'</strong></div>'+
       '<div><small>Grupo da ficha</small><strong>'+esc(ex.muscle||'Não informado')+'</strong></div>'+
@@ -1584,11 +1585,25 @@
       '<p class="small muted">Consultar este exercício não registra séries nem altera seu planejamento.</p>'+
       action+'</section></section>';
   }
+  const catalogStars=new Set();
+  try{
+    const ids=JSON.parse(localStorage.getItem('forja.catalog.stars.v1')||'[]');
+    if(Array.isArray(ids))ids.forEach(id=>catalogStars.add(id));
+  }catch{}
+  function exerciseLog(ex){
+    const recent=PR?.exerciseStats(state.sessions,ex.id,ex)?.recent||[];
+    if(!recent.length)return '';
+    return '<details class="sport-note"><summary>'+fi('activity','fi-sm')+' Histórico do exercício</summary>'+
+      recent.map(r=>'<p>'+dateBR(r.day)+' · '+r.workSets+(r.workSets===1?' série':' séries')+(r.topLoad?' · '+fmt(r.topLoad)+' '+esc(ex.unit||'kg'):'')+'</p>').join('')+
+      (recent.some(r=>r.best1RM)?PR.renderHistoryChart(recent,esc(ex.unit||'kg')):'')+'</details>';
+  }
   function prepareCatalogViewModel(){
     const context=catalogContext(),inSession=context!=='browse';
     const all=F.options(state.exercises,inSession?ui.draft:null);
     const known=new Map(state.exercises.map(ex=>[ex.id,ex]));
-    const eligible=all.filter(ex=>(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
+    const recentIds=new Set(ui.shelf==='recent'?latestSessions().slice(0,10).flatMap(s=>s.entries.filter(e=>entryHasConfirmedWork(e,s)).map(e=>e.id)):[]);
+    const eligible=all.filter(ex=>(!ui.gear||ex.equipment===ui.gear)&&
+      (!ui.shelf||(ui.shelf==='stars'?catalogStars.has(ex.id):recentIds.has(ex.id)))&&(ui.catalogGroup==='all'||(ui.catalogGroup==='S'?catalogIsShoulder(ex):ex.group===ui.catalogGroup)) &&
       (ui.catalogGroup!=='S'||ui.catalogStyle==='all'||(()=>{
         const v=CRECO?.variant?.(ex);
         return v&&(ui.catalogStyle==='easy'&&v.difficulty==='easy'||
@@ -1676,6 +1691,10 @@
           <input id="catalog-search" type="search" value="${esc(ui.catalogSearch)}" placeholder="Exercício, músculo ou aparelho" autocomplete="off" aria-controls="catalog-browser-results" />
           ${MUSCLE_BODY?'<button type="button" class="catalog-body-btn'+(ui.catalogMuscle?' is-active':'')+'" data-action="catalog-body-toggle" aria-expanded="'+ui.catalogMuscleOpen+'" aria-label="Filtrar por silhueta corporal" title="Silhueta muscular">'+bodyBtnIcon+'<span>Corpo</span></button>':''}
         </div>
+        <div class="catalog-shelves">
+          <select aria-label="Coleção de exercícios" id="catalog-shelf"><option value="">Todos</option><option value="stars" ${ui.shelf==='stars'?'selected':''}>Favoritos</option><option value="recent" ${ui.shelf==='recent'?'selected':''}>Recentes</option></select>
+          <select aria-label="Equipamento" id="catalog-gear"><option value="">Equipamento</option>${[...new Set(F.options(state.exercises,null).map(ex=>ex.equipment).filter(Boolean))].sort().map(g=>'<option '+(ui.gear===g?'selected':'')+'>'+esc(g)+'</option>').join('')}</select>
+        </div>
         ${activeFilters}
         ${bodyDrawer}
       </search>
@@ -1756,6 +1775,31 @@
       fallback?.scrollIntoView({block:'nearest'});
     }
     if(added)notify('Bloco registrado. '+state.muay.draft.activities.length+' bloco(s) na sessão.');
+  }
+  function redrawRounds(){
+    const fold=screen.querySelector('.muay-round-fold');
+    if(!fold)return;
+    const active=fold.contains(document.activeElement)?document.activeElement.dataset.action:null;
+    const open=fold.open;
+    fold.outerHTML=MUAY_TIMER.renderFold(ui.muayTimer,esc);
+    const updated=screen.querySelector('.muay-round-fold');
+    updated.open=open;
+    if(active)updated.querySelector('[data-action="'+active+'"]:enabled')?.focus({preventScroll:true});
+  }
+  function openMat(fold){
+    const panel=document.createElement('dialog');
+    panel.className='forja-mat';
+    panel.setAttribute('aria-label','Modo tatame');
+    panel.innerHTML='<button type="button" class="secondary mat-close" autofocus>Sair do tatame</button>'+
+      '<label><input type="checkbox" '+(ui.matVibrate?'checked':'')+'> Vibrar na troca de fase</label>';
+    panel.querySelector('.mat-close').onclick=()=>panel.close();
+    panel.querySelector('input').onchange=e=>{ui.matVibrate=e.target.checked;};
+    fold.before(panel);panel.append(fold);
+    panel.onclose=()=>{
+      panel.replaceWith(panel.querySelector('.muay-round-fold'));
+      screen.querySelector('[data-action="mat-open"]')?.focus();
+    };
+    panel.showModal();
   }
   function renderMuay() {
     return (MUAY_TIMER?.renderFold(ui.muayTimer,esc)||'')+M.renderPage(state.muay,today(),recoverySettings())+
@@ -2120,6 +2164,7 @@
     const resolved=resolveEffectivePlan(today());
     const effective=currentExercises(ui.plan);
     const all=state.exercises.filter(x=>x.group===ui.plan);
+    const lastBlock=latestSessions().find(s=>s.planId===p.id&&!CARDIO.isStandalone(s)&&s.entries.some(en=>entryHasConfirmedWork(en,s)));
     const activeCount=effective.length,metrics=plannedMetrics(ui.plan);
     const blockAbsent=hasLib&&(resolved?.source==='base'||resolved?.source==='temporary')&&!(resolved.blocks||[]).some(b=>b.id===ui.plan);
     const planHints=new Map((window.ForjaEvidence?.planHints(state.exercises,p.id,state.sessions,today(),SETS.workSets)||[]).map(h=>[h.id,h]));
@@ -2139,6 +2184,7 @@
         <div class="block-intro">
           <span class="section-eyebrow">${isNext?'PRÓXIMO TREINO':'TREINO SELECIONADO'} · BLOCO ${p.id}${resolved?.source==='temporary'?' · TEMPORÁRIA':''}</span>
           <h1>${esc(p.title)}</h1>
+          <p class="routine-last">${fi('calendar','fi-sm')}${lastBlock?'Último treino do bloco · '+dateBR(lastBlock.day):'Bloco ainda sem treino registrado'}</p>
           ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">
             <span class="block-minutes">${fi('clock','fi-sm')}${metrics.samples?'':'≈'}${metrics.minutes} min</span>
             <span>${fi('dumbbell','fi-sm')}${activeCount} ex.</span>
@@ -2560,7 +2606,7 @@
   }
   function resetRestTimer(){
     window.ForjaNotificationsBridge?.cancelRest?.();
-    stopRestUpdates();ui.restTimer=null;ui.restSeconds=90;ui.restLog=[];
+    stopRestUpdates();ui.restTimer=null;ui.exerciseRest.clear();ui.restSeconds=90;ui.restLog=[];
   }
   function scheduleRestNotice(timer){
     const bridge=window.ForjaNotificationsBridge;
@@ -2579,7 +2625,7 @@
   function renderRestTimer(){
     return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
       '<div class="focus-rest-copy"><svg class="focus-rest-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="focus-rest-track" cx="18" cy="18" r="15.5"/><circle class="focus-rest-progress" id="focus-rest-progress" cx="18" cy="18" r="15.5"/></svg><div><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div></div>'+
-      '<select id="focus-rest-duration" aria-label="Duração do descanso">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
+      '<select id="focus-rest-duration" aria-label="Duração do descanso deste exercício">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
       '<div class="focus-rest-adjust" id="focus-rest-adjust" hidden><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="-15">-15s</button><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="15">+15s</button><button type="button" class="ghost small-button" data-action="rest-skip">Pular</button></div>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
@@ -2628,7 +2674,10 @@
     const duration=panel.querySelector('#focus-rest-duration');
     duration.onchange=()=>{
       const seconds=Number(duration.value);
-      if(FOCUS.restDurations.includes(seconds))ui.restSeconds=seconds;
+      if(FOCUS.restDurations.includes(seconds)){
+        ui.restSeconds=seconds;
+        ui.exerciseRest.set(ui.focusedExercise,seconds);
+      }
     };
     if(syncRestTimer()&&document.visibilityState!=='hidden'){
       restInterval=setInterval(syncRestTimer,250);
@@ -2672,6 +2721,27 @@
     notify(move.index<0?'Biset concluído.':(move.rest?'Descanso · depois ':'Próximo · ')+exerciseFor(move.id).name);
     return true;
   }
+  function sessionGroups(draft){
+    const pairs=FOCUS.pairs(draft);
+    const groups=[],seen=new Set();
+    for(const id of Object.keys(draft.entries)){
+      if(seen.has(id))continue;
+      const group=pairs.find(pair=>pair.includes(id))||[id];
+      groups.push(group);
+      group.forEach(key=>seen.add(key));
+    }
+    return groups;
+  }
+  function sessionOrder(draft){
+    const groups=sessionGroups(draft);
+    if(groups.length<2)return '';
+    return '<details class="sport-note" id="session-order"><summary>'+fi('layers','fi-sm')+' Ordenar nesta sessão</summary>'+
+      groups.map((group,i)=>{
+        const title=esc(group.map(id=>exerciseFor(id)?.name||id).join(' + '));
+        const move=(step,verb)=>'<button type="button" class="secondary" aria-label="'+verb+' '+title+'" data-action="session-move" data-index="'+i+'" data-step="'+step+'" '+(!groups[i+step]?'disabled':'')+'>'+(step<0?'↑':'↓')+'</button>';
+        return '<div class="session-order-row"><span>'+title+'</span>'+move(-1,'Subir')+move(1,'Descer')+'</div>';
+      }).join('')+'</details>';
+  }
   function renderTraining() {
     F.ensureDraft(ui.draft);
     const p=planFor(ui.draft.planId);
@@ -2682,6 +2752,7 @@
       draft:ui.draft,today:today()}):null)||{today:{exercises:0,sets:0},week:{exercises:0,sets:0}};
     const selected=FOCUS.selectedId(entries,ui.focusedExercise);
     ui.focusedExercise=selected;
+    ui.restSeconds=ui.exerciseRest.get(selected)??90;
     const ids=Object.keys(entries);
     const focusIndex=Math.max(0,ids.indexOf(selected));
     return `<header class="focused-workout-header ${ui.focusedMode?'workout-execution-header':'workout-full-header'}"><div><h1 class="page-title">${esc(p.title)}</h1></div></header>
@@ -2718,6 +2789,7 @@
       </section>
       <details class="card focused-session-options workout-fold" data-workout-fold="adjust" ${ui.workoutFoldOpen.adjust?'open':''}><summary>Ajustar treino</summary>
         ${ui.focusedMode?'':'<p class="small muted">Ajustes somente nesta sessão. A ficha original permanece igual.</p>'}
+        ${sessionOrder(ui.draft)}
         ${F.ensureDraft(ui.draft) && ui.draft.skipped.length ? '<div class="flex-skipped"><strong>Retirados nesta sessão</strong>' +
           ui.draft.skipped.map(item=>'<div class="flex-skip-item"><span>' + esc(exerciseFor(item.id)?.name||item.id) + '</span><select aria-label="Motivo de retirar ' + esc(exerciseFor(item.id)?.name||item.id) + '" data-skip-reason="' + esc(item.id) + '">' +
           Object.entries(F.reasons).map(([value,label])=>'<option value="' + esc(value) + '"' + (item.reason===value?' selected':'') + '>' + esc(label) + '</option>').join('') +
@@ -3078,6 +3150,7 @@
         return '<div class="cell-label t1-set-status'+(done?' is-performed':'')+'" data-t1-set-status'+attrs+' aria-label="Série '+(i+1)+(done?' preenchida':' pendente')+'">'+(i+1)+'<span aria-hidden="true" data-t1-set-mark>'+(done?'✓':'·')+'</span></div>'+
           '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
           ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
+          '<button type="button" class="compact-confirm" data-action="quick-set-confirm"'+attrs+'>✓ Conferir série '+(i+1)+'</button>'+
           (validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day,i)+'</div>':'')+
           '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>'+drops(set,en.id,i);
       }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
@@ -3347,7 +3420,13 @@
     if(!weeks.some(w=>w.sessions))return '';
     const peak=Math.max(1,...weeks.map(w=>w.volume));
     const current=weeks.at(-1);
+    const catalog=state.exercises.map(ex=>({...ex,muscle:ANATOMY?.describe(ex.id)?.primary||ex.muscle}));
+    const [before,now]=PR.weeklyProgress(state.sessions,catalog,day);
+    const metric=(period,key)=>period.count?fmt(period[key]):'—';
+    const muscleRows=[...new Set([...now.muscles.keys(),...before.muscles.keys()])];
+    const common=[...now.strength.keys()].filter(id=>before.strength.has(id));
     return `<figure class="volume-chart"><figcaption><b>Volume semanal</b><span>Últimas 6 semanas</span></figcaption>
+      <p class="sport-week">${now.count?now.count+(now.count===1?' treino':' treinos')+' · '+now.records+(now.records===1?' recorde':' recordes'):'Sem séries registradas'} nesta semana</p>
       <div class="volume-columns">${weeks.map(w=>{
         const value=w.sessions?fmt(w.volume):'—';
         return `<div aria-label="Semana de ${dateBR(w.start)} · ${w.sessions?value+' kg':'sem registros'}">
@@ -3355,7 +3434,13 @@
           <small>${dateBR(w.start).slice(0,5)}</small></div>`;
       }).join('')}</div>
       <details><summary>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</summary>
-      <p>Carga registrada × repetições, sem aquecimentos. A última semana vai até hoje.</p>
+      <p>Mesmo trecho da semana · ${dateBR(before.start)} a ${dateBR(before.until)} → ${dateBR(now.start)} a ${dateBR(now.until)}</p>
+      <p>Treinos · ${metric(before,'count')} → ${metric(now,'count')}<br>Volume (kg) · ${metric(before,'volume')} → ${metric(now,'volume')}<br>Recordes · ${metric(before,'records')} → ${metric(now,'records')}</p>
+      <b>Séries por grupo muscular</b>
+      ${muscleRows.map(name=>'<div>'+esc(name)+' · '+(before.muscles.get(name)??'—')+' → '+(now.muscles.get(name)??'—')+'</div>').join('')}
+      <p><b>Melhor 1RM estimado</b></p>
+      ${common.map(id=>'<div>'+esc(exerciseFor(id)?.name||id)+' · '+fmt(before.strength.get(id))+' → '+fmt(now.strength.get(id))+' '+esc(exerciseFor(id)?.unit||'kg')+'</div>').join('')||'Sem exercícios comparáveis.'}
+      <p>— indica ausência de dados. Volume por carga registrada × repetições, sem aquecimentos. A última semana vai até hoje.</p>
       ${weeks.map(w=>'<p>'+dateBR(w.start)+' · '+(w.sessions?fmt(w.volume)+' kg':'Sem registros')+'</p>').join('')}</details></figure>`;
   }
   function evolutionIndicator(day){
@@ -3701,6 +3786,15 @@
     });
   }
 
+  function sessionComparison(session){
+    const pair=PR?.comparableSession?.(session,state.sessions,state.exercises);
+    if(!pair)return '';
+    const change=(pair.after/pair.before-1)*100;
+    return '<details class="sport-note"><summary>'+fi('activity','fi-sm')+' Volume · '+(change>0?'+':'')+fmt(change)+'%</summary>'+
+      '<strong>'+fmt(pair.before)+' → '+fmt(pair.after)+' kg</strong><p>'+dateBR(pair.day)+' · intervalo de '+pair.days+(pair.days===1?' dia':' dias')+'</p>'+
+      '<p>Mesmo bloco, última data anterior com exercícios em comum. Só séries efetivas com carga no mesmo formato.</p><b>'+pair.names.map(esc).join(' · ')+'</b></details>';
+  }
+
   function renderHistory() {
     const sessions=latestSessions(), muaySessions=M.sortedSessions(state.muay.sessions);
     const recentMuay=FREE.linkedMuay(state.muay.sessions,today());
@@ -3738,6 +3832,7 @@
             <span class="history-chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="history-content">
+            ${cardioOnly?'':sessionComparison(session)}
             <div class="history-record-actions" role="group" aria-label="Ações deste treino">
               ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
               ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
@@ -4861,16 +4956,34 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       actionButton?.scrollIntoView({block:'nearest'});
       return;
     }
+    if(action==='session-move'&&ui.draft){
+      const groups=sessionGroups(ui.draft),i=Number(btn.dataset.index),j=i+Number(btn.dataset.step);
+      if(!groups[i]||!groups[j])return;
+      [groups[i],groups[j]]=[groups[j],groups[i]];
+      const original=ui.draft.entries;
+      ui.draft.entries=Object.fromEntries(groups.flat().map(id=>[id,original[id]]));
+      if(!persistDraft()){ui.draft.entries=original;return notify('Ordem original mantida. Falha ao salvar o rascunho.');}
+      ui.workoutFoldOpen.adjust=true;
+      render();
+      const panel=document.getElementById('session-order');
+      panel.open=true;
+      panel.querySelector('[data-index="'+j+'"]:enabled')?.focus();
+      return;
+    }
     if(action==='quick-set-confirm'){
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
       if(!row)return;
       if(row.drops?.length&&!SETS.normalizeSeries(row,en))return notify('Confira as cargas e repetições de cada drop.');
       if(!FOCUS.performed(row,en.id))return notify('Informe a carga e as repetições realmente executadas nesta série.');
-      if(btn.closest('.focused-series')){
+      if(btn.closest('.focused-series,.t1-set-grid')){
         const ex=exerciseFor(en.id),warning=focusedSetWarning(row,en,ex);
         if(row.rir!==''&&row.rir!=null&&(!Number.isInteger(Number(row.rir))||Number(row.rir)<0||Number(row.rir)>10))return notify('Confira o RIR de 0 a 10, ou deixe sem informar.');
         if(warning&&!confirm(warning+' Manter este valor?'))return;
         if(!persistDraft())return notify('Não foi possível salvar a série. Confira o armazenamento.');
+        if(btn.matches('.compact-confirm')){
+          ui.focusedExercise=en.id;
+          ui.restSeconds=ui.exerciseRest.get(en.id)??90;
+        }
         if(advanceBiset(en.id,i))return;
         if(FOCUS.restRemaining(ui.restTimer)<=0){
           const timer=FOCUS.startRest(ui.restSeconds);
@@ -4879,7 +4992,11 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         }
         const next=en.sets.findIndex((set,index)=>index>i&&!SETS.performed(set,ex));
         ui.focusedSetByExercise[en.id]=next>=0?next:en.sets.findIndex(set=>!SETS.performed(set,ex));
-        render();document.querySelector('.focused-series[open]')?.scrollIntoView({block:'nearest'});
+        render();
+        if(btn.matches('.compact-confirm')){
+          const nextField=[...document.querySelectorAll('.t1-set-grid [data-field="load"]')].find(el=>el.dataset.ex===en.id&&Number(el.dataset.index)===ui.focusedSetByExercise[en.id]);
+          (nextField||document.getElementById('focus-rest-duration'))?.focus();
+        }else document.querySelector('.focused-series[open]')?.scrollIntoView({block:'nearest'});
         return notify('Série conferida · descanso iniciado.');
       }
       notify('Série registrada no rascunho automático.');return;
@@ -5026,20 +5143,22 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       showBisetExercise(id);
       return;
     }
-    if(action==='muay-timer-preset'||action==='muay-timer-toggle'||action==='muay-timer-reset'){
+    if(action==='mat-open'){openMat(btn.closest('.muay-round-fold'));return;}
+    if(action==='muay-timer-preset'||action==='muay-timer-toggle'||action==='muay-timer-reset'||action==='muay-timer-skip'){
       if(!MUAY_TIMER)return;
       if(ui.muayTimerInterval){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;}
       const cur=ui.muayTimer||MUAY_TIMER.createState('3x3');
       if(action==='muay-timer-preset'||action==='muay-timer-reset'){
         ui.muayTimer=MUAY_TIMER.createState(btn.dataset.preset||cur.presetId);
-        render();
+        redrawRounds();
         const fold=document.querySelector('.muay-round-fold');
         if(fold)fold.open=true;
         document.querySelector('[data-action="muay-timer-toggle"]')?.focus({preventScroll:true});
         return;
       }
-      const next=cur.phase==='done'?MUAY_TIMER.createState(cur.presetId):{...cur};
-      next.running=!cur.running;
+      const skip=action==='muay-timer-skip';
+      const next=skip?MUAY_TIMER.skip(cur):cur.phase==='done'?MUAY_TIMER.createState(cur.presetId):{...cur};
+      if(!skip)next.running=!cur.running;
       if(next.running&&next.phase==='ready')next.phase='work';
       ui.muayTimer=next;
       if(next.running){
@@ -5053,10 +5172,8 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
           const clk=document.getElementById('muay-round-clock');
           if(clk){
             if(phase!==ui.muayTimer.phase||round!==ui.muayTimer.round){
-              const fold=clk.closest('.muay-round-fold');
-              const open=fold.open;
-              fold.outerHTML=MUAY_TIMER.renderFold(ui.muayTimer,esc);
-              document.querySelector('.muay-round-fold').open=open;
+              redrawRounds();
+              if(ui.matVibrate)navigator.vibrate?.([150,100,150]);
             }else{
               clk.textContent=MUAY_TIMER.formatClock(ui.muayTimer.remainingSec);
               const preset=MUAY_TIMER.presetById(ui.muayTimer.presetId);
@@ -5067,7 +5184,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
           if(!ui.muayTimer.running){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;notify('Rounds do Muay Thai concluídos!');}
         },250);
       }
-      render();return;
+      redrawRounds();return;
     }
     if(action==='dismiss-celebration'){ui.lastSavedCelebration=null;render();return;}
     if(action==='use-previous-set'){
@@ -5332,7 +5449,17 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='catalog-clear-search'){
       ui.catalogSearch='';ui.catalogLimit=12;render();return;
     }
+    if(action==='catalog-star'){
+      const id=btn.dataset.ex,starred=!catalogStars.has(id);
+      if(starred)catalogStars.add(id);else catalogStars.delete(id);
+      btn.setAttribute('aria-pressed',String(starred));
+      btn.textContent=starred?'★ Remover dos favoritos':'☆ Favoritar neste aparelho';
+      try{localStorage.setItem('forja.catalog.stars.v1',JSON.stringify([...catalogStars]));}
+      catch{notify('Favoritos disponíveis apenas nesta sessão.');}
+      return;
+    }
     if(action==='catalog-clear-filters'){
+      ui.shelf='';ui.gear='';
       ui.catalogMuscle=null;ui.catalogMuscleRole='all';ui.catalogSearch='';ui.catalogLimit=12;render();return;
     }
     if(action==='flex-withdraw'){
@@ -5512,6 +5639,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
       const result=M.finishDraft(d,today());if(result.error)return notify(result.error);
+      if(!confirm('Salvar o treino de Muay Thai de '+dateBR(result.session.day)+'?'))return;
       let original=null;
       if(d.editingId){
         const index=state.muay.sessions.findIndex(x=>x.id===d.editingId);
@@ -5908,6 +6036,12 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     const map=document.querySelector('#body-explorer .body-floating-map'),next=fragment.content.querySelector('.body-floating-map');
     if(map&&next)map.replaceWith(next);
     const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
+  });
+  screen.addEventListener('change',event=>{
+    const id=event.target.id;
+    if(id!=='catalog-shelf'&&id!=='catalog-gear')return;
+    ui[id==='catalog-shelf'?'shelf':'gear']=event.target.value;
+    ui.catalogLimit=12;render();document.getElementById(id)?.focus({preventScroll:true});
   });
   screen.addEventListener('change',event=>{
     const el=event.target,root=el.closest('#weekly-availability');

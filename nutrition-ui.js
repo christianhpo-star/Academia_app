@@ -364,7 +364,7 @@
       (difference!=null&&Math.abs(difference)>20?'<p class="nd-prescription-diff">Meta energética e macros informados não coincidem pelo cálculo 4/4/9 (diferença: '+fmt(difference)+' kcal). Valores mantidos sem correção.</p>':'')+
       '<div class="nd-metabolism-actions">'+button('goals',present?'Ver cálculo':'Completar perfil','','button-inline')+'</div></section>';
   }
-  function render({archive,date,limit=3,state={},balanceDate=date,undoMeals=new Map(),usualEdits=new Map()}){
+  function render({archive,date,limit=3,state={},balanceDate=date,copies=new Map(),undoMeals=new Map(),usualEdits=new Map()}){
     const {rows:effective,external,pending,totals}=diaryView(archive,date);
     const baseTarget=G.active(archive.settings,date);
     const dailyAdjustment=B.planForDay(archive,state,date);
@@ -408,6 +408,7 @@
           '<div class="forja-empty-inline"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><div><strong>'+(isToday?'Comeu algo?':'Sem registros neste dia')+'</strong><span>'+(goal>0?'Meta: '+fmt(goal)+' kcal':'Toque em uma refeição abaixo')+'</span></div></div>'}
         </div>
         ${progress!=null?'<div class="nd-daily-track" role="img" aria-label="'+esc(fmt(kcal)+' de '+fmt(goal)+' kcal registradas'+(energyApprox?' (valor aproximado ou parcial)':''))+'"><span style="width:'+progress.toFixed(1)+'%"></span></div>':''}
+        ${goal>0&&kcal!=null&&!energyApprox&&daily.length?'<small class="nd-goal-gap">'+(kcal===goal?'Meta registrada':fmt(Math.abs(goal-kcal))+' kcal '+(kcal<goal?'abaixo':'acima')+' da meta')+'</small>':''}
         <div class="nd-quick-macros" aria-label="Macronutrientes registrados">${macroSummary}</div>
         <details class="nd-nutrients"><summary><span>Fibras e detalhes dos registros</span></summary>
           <div class="nd-nutrient-grid">${['fiberG'].map(k=>{
@@ -427,7 +428,9 @@
         const row=usual.find(r=>r.mealType===type);
         const undo=isToday&&!archive.draft&&rows.find(e=>undoMeals.get(e.id)===JSON.stringify(e));
         const shortcut=row?usualHTML(row,date,usualEdits):undo?usualHTML(undo,date,usualEdits,true)+button('undo-usual','Desfazer registro','data-id="'+esc(undo.id)+'"','ghost nd-undo-usual'):'';
-        return mealCardHTML(type,label,rows,total,target,date,extra,type===nextMeal,shortcut);
+        const copy=!archive.draft&&rows.slice().reverse().find(e=>copies.get(e.id)===JSON.stringify(e));
+        const undoCopy=copy?button('undo-copy','Desfazer última cópia','data-id="'+esc(copy.id)+'"','ghost nd-undo-usual'):'';
+        return mealCardHTML(type,label,rows,total,target,date,extra,type===nextMeal,undoCopy+shortcut);
       }).join('')}</div>
       <details class="nd-more-options"><summary>Mais opções</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('close-day','Revisar sugestões de hoje')}${button('close-day-settings','Configurar fechamento diário')}</div></details>
       <details class="nd-history" id="nd-history"><summary>Histórico alimentar · ${days.length} outros dias</summary><div class="nd-day-list">${days.slice(0,limit).map(d=>button('day',dateBR(d)+' · '+combined.filter(e=>e.date===d).length+' registro(s) <span aria-hidden="true">›</span>',`data-date="${d}" aria-label="Abrir diário de ${dateBR(d)}"`,'button-inline nd-day-link')).join('')}${days.length>limit?button('more','Ver mais dias'):''}</div></details>
@@ -618,6 +621,7 @@
   }
   function controller({get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
     let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
+    const copies=new Map();
     const undoMeals=new Map(),usualEdits=new Map();
     let closingReview=null,dismissedClosingDay=null,planPending=null,planEpoch=0;
     const photoReview=root.ForjaMealPhotoUI?.create({onApply:applyPhotoItems,onClose:leavePhoto,remaining:()=>Math.max(0,30-(draft?.entry.items.length||0))});
@@ -753,6 +757,7 @@
       if(archive().draft&&!confirm('Substituir o rascunho anterior por esta refeição?'))return false;
       photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
       if(repeat){draft.entry.time=null;delete draft.entry.recordedAt;delete draft.entry.observedLocalTime;delete draft.entry.estimatedPeriod;draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
+      if(repeat)copies.set(draft.entry.id,null);
       picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
     }
     function resumeDraft(){
@@ -1272,7 +1277,7 @@
           saved.time=null;delete saved.observedLocalTime;
           saved.estimatedPeriod=mealTiming(saved,today(),new Date(),true,archive().entries.filter(e=>e.id!==saved.id)).estimatedPeriod;
         }
-        if(transact(a=>{a.entries=draft.editId?a.entries.map(e=>e.id===draft.editId?saved:e):[...a.entries,saved];delete a.draft;})){day=draft.entry.date;close(true);refresh();notify('Refeição salva.');}else {saving=false;preview();error('Não foi possível salvar. O formulário foi preservado.');}
+        if(transact(a=>{a.entries=draft.editId?a.entries.map(e=>e.id===draft.editId?saved:e):[...a.entries,saved];delete a.draft;})){if(!draft.editId&&copies.has(saved.id))copies.set(saved.id,JSON.stringify(saved));day=draft.entry.date;close(true);refresh();notify('Refeição salva.');}else {saving=false;preview();error('Não foi possível salvar. O formulário foi preservado.');}
       }else if(form.id==='nd-catalog'){const items=proposedItems(form,id);if(!items)return error('Revise o peso e a quantidade de leite.');addItems(items,false,true);
       }else if(form.id==='nd-shared'){
         const out=proposedShared(form,id);
@@ -1519,6 +1524,12 @@
         undoMeals.set(entry.id,JSON.stringify(entry));
         refresh();return notify('Refeição salva.');
       }
+      if(a==='undo-copy'){
+        const entry=archive().entries.find(e=>e.id===b.dataset.id);
+        if(!entry||archive().draft||entry.date!==day||copies.get(entry.id)!==JSON.stringify(entry))return refresh();
+        if(!transact(next=>{next.entries=next.entries.filter(e=>e.id!==entry.id);}))return notify('Não foi possível desfazer.');
+        copies.delete(entry.id);refresh();return notify('Cópia desfeita.');
+      }
       if(a==='undo-usual'){
         const entry=archive().entries.find(e=>e.id===b.dataset.id);
         if(!entry||archive().draft||entry.date!==today()||undoMeals.get(entry.id)!==JSON.stringify(entry))return refresh();
@@ -1625,7 +1636,7 @@
       scrollQueued=true;
       root.requestAnimationFrame(()=>{scrollQueued=false;syncScroll();});
     }
-    return {render:()=>render({archive:archive(),date:day,limit,state:get(),balanceDate:today(),undoMeals,usualEdits}),goals,
+    return {render:()=>render({archive:archive(),date:day,limit,state:get(),balanceDate:today(),copies,undoMeals,usualEdits}),goals,
       selectToday(){day=today();},homeClosing,openClosing,dismissClosing,openTodayMeal,resumeDraft,
       mount(){const screen=document.querySelector('.nutrition-screen');if(!screen)return;
         screen.querySelectorAll('.nd-usual').forEach(card=>syncUsual(card));

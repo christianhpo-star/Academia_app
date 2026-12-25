@@ -64,10 +64,30 @@ with sync_playwright() as pw:
     page.locator('.muay-round-body.is-rest').wait_for()
     page.evaluate('()=>{const now=Date.now;Date.now=()=>now()+60000}')
     page.locator('.muay-round-body.is-work').wait_for()
+    action('mat-open')
+    page.locator('.forja-mat[open]').wait_for()
+    action('muay-timer-toggle')
+    action('muay-timer-skip')
+    page.locator('.forja-mat .is-rest').wait_for()
+    assert page.locator('#muay-round-clock').inner_text()=='01:00'
+    page.locator('.forja-mat .mat-close').click()
+    page.locator('.forja-mat').wait_for(state='detached')
     action('muay-timer-reset')
     page.locator('[data-tab=home]').click()
     action('start')
     expand_workout(page)
+    page.locator('#session-order summary').click()
+    order=page.locator('.session-order-row span')
+    original_order=order.all_inner_texts()
+    page.locator('[data-action=session-move][data-index="0"][data-step="1"]').click()
+    assert order.all_inner_texts()[:2]==original_order[:2][::-1]
+    page.reload()
+    page.locator('[data-tab=plans]').click()
+    expand_workout(page)
+    page.locator('#session-order summary').click()
+    assert order.all_inner_texts()[:2]==original_order[:2][::-1]
+    page.locator('[data-action=session-move][data-index="1"][data-step="-1"]').click()
+    assert order.all_inner_texts()==original_order
     action('superset-toggle')
     action('biset-pair')
     for index in (0,1):

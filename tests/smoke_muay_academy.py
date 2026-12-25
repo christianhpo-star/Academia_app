@@ -112,6 +112,9 @@ with sync_playwright() as p:
     page = open_app(context, snapshot)
     page.on('pageerror', lambda error: errors.append(str(error)))
     assert page.locator('.muay-academy-record').count() == 3, 'draft must survive reload'
+    page.once('dialog', lambda d: d.dismiss())
+    page.locator('[data-action="muay-finish"]').click()
+    page.once('dialog', lambda d: d.accept())
     page.locator('[data-action="muay-finish"]').click()
     record = page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert record['sessions'] == [], 'Muay cannot write strength entries'
