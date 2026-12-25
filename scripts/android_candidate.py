@@ -199,14 +199,14 @@ def inspect(apk,report,signed):
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==132,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==133,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'132 assets, 18 exclusions, 12 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'133 assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':
