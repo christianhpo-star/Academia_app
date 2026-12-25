@@ -4797,3 +4797,11 @@ html:not([data-theme="light"]) .forja-exec-toggle.is-open{color:#9BD0FF}
   .forja-map-toggle.is-open,.forja-exec-toggle.is-open,.forja-drawer-toggle.is-open .forja-drawer-toggle__ring,.forja-visual-drawer{animation:none}
   .forja-drawer-toggle,.forja-drawer-toggle__frame,.forja-drawer-toggle__fill,.forja-drawer-toggle__glyph,.forja-drawer-toggle__close,.forja-drawer-toggle__x1,.forja-drawer-toggle__x2{transition-duration:0.01ms!important}
 }
+
+/* v7: ícone +Drop maior sem alterar alinhamento + botão Cardio ao lado de Ativar modo focado */
+.drop-add-trigger{min-width:44px;min-height:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+.drop-add-trigger svg{width:24px!important;height:24px!important;flex-shrink:0}
+.focus-mode-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.focus-cardio-icon-btn{min-width:44px;min-height:44px;padding:0 8px!important;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.focus-cardio-icon-btn svg{width:20px;height:20px;color:var(--brand-light)}
+.focus-cardio-icon-btn small{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;color:var(--text)}
