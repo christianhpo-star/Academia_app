@@ -4249,7 +4249,7 @@ html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
 .evo-main .evo-demand{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
 .progress-steps-card{min-width:0;max-width:100%;overflow:hidden}
 .progress-steps-days{max-width:100%;overflow-x:auto}
-#body-explorer button{min-height:44px!important}
+#body-explorer button{min-height:45px!important}
 
 /* Shared controls and nested surfaces in both themes. */
 html .topbar button.top-theme,
