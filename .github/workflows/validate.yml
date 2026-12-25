@@ -7,13 +7,16 @@ on:
 
 jobs:
   verify:
+    if: github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
       - name: Check validation policy
-        run: python3 -m unittest discover -s tests -p test_validation_scope.py
+        run: |
+          python3 scripts/forja_sync.py policy
+          python3 -m unittest discover -s tests -p test_validation_scope.py
       - name: Select validation scope
         id: scope
         env:
@@ -182,7 +185,7 @@ jobs:
           retention-days: 3
 
   android-candidate:
-    if: github.event_name == 'pull_request' && (github.event.pull_request.number == 112 || github.event.pull_request.head.ref == 'feat/android-1.0.4-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.5-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.6-notifications' || github.event.pull_request.head.ref == 'feat/android-1.0.7-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.8-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.9-hc5')
+    if: github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false && github.event_name == 'pull_request' && (github.event.pull_request.number == 112 || github.event.pull_request.head.ref == 'feat/android-1.0.4-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.5-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.6-notifications' || github.event.pull_request.head.ref == 'feat/android-1.0.7-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.8-rc' || github.event.pull_request.head.ref == 'feat/android-1.0.9-hc5')
     runs-on: ubuntu-latest
     permissions:
       contents: read

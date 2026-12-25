@@ -11,6 +11,7 @@ permissions:
   contents: read
 jobs:
   native-proof:
+    if: github.repository == 'christianhpo-star/Academia_app' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
