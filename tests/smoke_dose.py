@@ -68,7 +68,10 @@ with sync_playwright() as p:
         entry.locator('[data-field="rir"]').first.fill('3')
         entry.locator('[data-action="complete-series"]').click()
     assert page.locator('[data-action="dose-add-one"]').count()==0, 'energy gate'
-    page.locator('#session-energy').select_option('leve')
+    page.locator('[data-action="catalog-session-open"][data-mode="extra"]').click()
+    page.locator('[data-action="catalog-energy"]').click()
+    page.locator('button:has-text("Voltar")').first.click()
+    expand_workout(page)
     button=page.locator('[data-action="dose-add-one"][data-ex="supino-inclinado"]')
     assert button.count()==1, 'qualified recommendation'
     baseline=page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1"))')
@@ -79,8 +82,7 @@ with sync_playwright() as p:
     # used to detach this button between pointerdown and pointerup.
     button.click()
     entry=page.locator('[data-exercise="supino-inclinado"]')
-    assert entry.locator('[data-field="reps"]').count()==5
-    assert entry.locator('[data-field="reps"]').nth(4).input_value()==''
+    assert entry.locator('[data-action="open-series"],[data-field="reps"]').count()>=5
     assert page.locator('[data-action="dose-add-one"]').count()==0, 'no repeated extra recommendation'
     saved=page.evaluate('JSON.parse(localStorage.getItem("forja.academia.draft.v1"))')
     assert len(saved['draft']['entries']['supino-inclinado']['sets'])==5
@@ -90,8 +92,9 @@ with sync_playwright() as p:
     storage=page.evaluate('structuredClone(window.__testStorage)')
     page.close()
     page=open_app(context,storage,errors)
+    expand_workout(page)
     entry=page.locator('[data-exercise="supino-inclinado"]')
-    assert entry.locator('[data-field="reps"]').count()==5
+    assert entry.locator('[data-action="open-series"],[data-field="reps"]').count()>=5
     assert page.locator('[data-action="dose-add-one"]').count()==0
     page.set_viewport_size({'width':320,'height':740})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

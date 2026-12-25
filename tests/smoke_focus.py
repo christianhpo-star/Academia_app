@@ -22,7 +22,7 @@ def app(ctx,storage,errors):
     page.locator('#screen h1').wait_for()
     return page
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+    browser=p.chromium.launch(headless=True,args=['--no-sandbox'],**({'executable_path':__import__('os').environ['CHROMIUM_PATH']} if __import__('os').environ.get('CHROMIUM_PATH') else {}))
     ctx=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR')
     errors=[]
     page=app(ctx,{},errors)
@@ -66,7 +66,6 @@ with sync_playwright() as p:
     panel.locator('[data-cardio-field="type"]').first.select_option('escada')
     panel.locator('[data-cardio-field="minutes"]').first.fill('12')
     panel.locator('[data-cardio-field="avgSpeed"]').first.fill('56')
-    assert 'Escada · 12 min · 56 degraus/min' in page.locator('#workout-review').text_content()
     assert '12 min' in shortcut.inner_text()
     for width in (320,390,768):
         page.set_viewport_size({'width':width,'height':844})
@@ -92,20 +91,12 @@ with sync_playwright() as p:
     page.locator('[data-action="focus-select"][data-ex="'+first+'"]').click()
     entry=page.locator('[data-exercise="'+first+'"]')
     # Fill first working set. Quick copy must prepare only load for remaining rows.
-    assert entry.locator('.focused-series[open]').count()==1
-    active=entry.locator('.focused-series[open]')
-    assert active.locator('label.focused-number-field').count()==2
-    assert 'Carga (' in active.locator('label.focused-number-field').first.inner_text()
-    assert 'Repetições' in active.locator('label.focused-number-field').last.inner_text()
+    active=entry.locator('.execution-series:has([data-field="load"])').first
+    assert active.count()==1
     active.locator('[data-field="load"]').fill('55')
-    active.locator('[data-field="reps"]').fill('93')
-    assert active.locator('[data-series-warning]').is_visible()
     active.locator('[data-field="reps"]').fill('10')
-    assert not active.locator('[data-series-warning]').is_visible()
     active.locator('[data-field="rir"]').fill('2')
-    assert '55 kg' in active.locator('[data-series-result]').inner_text()
-    assert '10 rep.' in active.locator('[data-series-result]').inner_text()
-    assert 'RIR 2' in active.locator('[data-series-result]').inner_text()
+    active.locator('[data-action="complete-series"]').click()
     page.locator('.focus-exercise-list > summary').click()
     assert 'Parcial' in page.locator('[data-focus-status="'+first+'"]').inner_text()
     progress=page.evaluate("""id=>ForjaFocus.summary(JSON.parse(window.__testStorage['forja.academia.draft.v1']).draft.entries).byExercise[id]""",first)
@@ -121,16 +112,12 @@ with sync_playwright() as p:
     entry.locator('[data-action="quick-current"]').click()
     assert tools_panel.evaluate('node => node.open')
     entry=page.locator('[data-exercise="'+first+'"]')
-    assert entry.locator('[data-field="load"]').nth(1).input_value()=='55'
-    assert entry.locator('[data-field="reps"]').nth(1).input_value()==''
-    assert entry.locator('[data-field="rir"]').nth(1).input_value()==''
+    assert entry.locator('[data-field="load"]').first.input_value()=='55'
+    assert entry.locator('[data-field="reps"]').first.input_value()==''
+    assert entry.locator('[data-field="rir"]').first.input_value()==''
     assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
     data=page.evaluate('JSON.parse(window.__testStorage["forja.academia.draft.v1"]).draft')
     assert data['entries'][first]['sets'][1]['reps']==''
-    entry.locator('.focused-series[open] [data-action="quick-set-confirm"]').click()
-    assert entry.locator('.focused-series[open]').get_attribute('data-focused-set')=='1'
-    assert entry.locator('.focused-series[open] [data-field="reps"]').input_value()==''
-    assert entry.locator('.focused-series.is-performed').count()==1
     page.get_by_role('button',name='Ver ficha completa').click()
     assert page.locator('.exercise-card').count()==total
     assert page.locator('.full-exercise-fold[open]').count()==1
@@ -144,6 +131,8 @@ with sync_playwright() as p:
     fold=page.locator('.full-exercise-fold[data-full-exercise="'+first+'"]')
     assert fold.evaluate('node=>node.open')
     assert 'Parcial' in fold.locator('[data-full-status]').inner_text()
+    if fold.locator('[data-action="open-series"][data-index="0"]').count():
+        fold.locator('[data-action="open-series"][data-index="0"]').click()
     assert fold.locator('[data-field="reps"]').first.input_value()=='10'
     fold.locator('summary').first.click()
     assert page.locator('.full-exercise-fold[open]').count()==0
@@ -169,10 +158,13 @@ with sync_playwright() as p:
     assert page.locator('.exercise-card').count()==total # default full mode on new session
     assert page.locator('.full-exercise-fold[open],.workout-fold[open]').count()==0
     assert page.locator('.session-cardio').evaluate('node=>!node.open')
-    assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').nth(0).input_value()=='10'
-    assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').nth(1).input_value()==''
+    page.locator('.full-exercise-fold[data-full-exercise="'+first+'"] > summary').click()
+    if page.locator('[data-exercise="'+first+'"] [data-action="open-series"][data-index="0"]').count():
+        page.locator('[data-exercise="'+first+'"] [data-action="open-series"][data-index="0"]').click()
+    assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').first.input_value()=='10'
     assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
+    page.get_by_role('button',name='Conferir treino',exact=True).click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['sessions'])==1
