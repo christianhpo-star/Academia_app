@@ -548,7 +548,10 @@
     storage:localStorage,
     getState:()=>state,
     applyMergedState:merged=>{state=merged;save();render();},
-    onStatus:()=>{if(ui.tab==='settings')render();}
+    onStatus:({user})=>{
+      if(ui.coachState?.uid!==user?.uid)ui.coachState=null;
+      if(ui.tab==='settings')render();
+    }
   });
   cloudSync?.init?.();
   function notify(message,trainingConfirmation=false) {
@@ -851,6 +854,23 @@
       <button class="pref-back" data-action="pref-back"><span aria-hidden="true">‹</span> Ajustes</button>
       <h1 tabindex="-1">${title}</h1>${content}</section>`;
   }
+  function ensureCoachPanel(){
+    if(settingsPage!=='cloud'||ui.tab!=='settings')return;
+    const snap=cloudSync?.getSnapshot();
+    const uid=snap?.user?.uid;
+    if(!uid||ui.coachState?.uid===uid||!window.ForjaCoachUI)return;
+    const pending=ui.coachState={uid,loading:true};
+    const update=next=>{
+      if(ui.coachState!==pending||cloudSync.getSnapshot().user?.uid!==uid)return;
+      ui.coachState=next;
+      const panel=document.querySelector('.forja-coach-card');
+      if(panel)panel.outerHTML=window.ForjaCoachUI.renderPanel(snap,next);
+    };
+    update(pending);
+    window.ForjaCoachUI.loadPanel(window.ForjaFirebaseAdapter,uid).then(update,()=>update({
+      uid,feedback:'Não foi possível consultar os vínculos e as fichas.'
+    }));
+  }
   function showSettingsPage(id,push=false){
     if(ui.tab!=='settings')return;
     const menu=document.querySelector('.pref-menu');
@@ -859,6 +879,8 @@
     const previous=settingsPage;
     if(id&&!previous)settingsScroll=window.scrollY;
     settingsPage=id;
+    if(id==='cloud'&&previous!==id&&!ui.coachState?.loading)ui.coachState=null;
+    ensureCoachPanel();
     menu.hidden=!!id;
     document.querySelectorAll('.pref-panel').forEach(el=>el.hidden=el.dataset.settingsFold!==id);
     if(push&&id){
@@ -898,7 +920,10 @@
   function render() {
     const main = document.getElementById('screen');
     const previousWorkoutScroll=main.querySelector('.t1-session-scroll')?.scrollTop||0;
-    if(ui.tab!=='settings')settingsPage='';
+    if(ui.tab!=='settings'){
+      settingsPage='';
+      if(!ui.coachState?.loading)ui.coachState=null;
+    }
     const healthOpen=ui.tab==='settings'&&settingsPage==='health'?[...main.querySelectorAll('.hc-hub-card details[open] > summary')].map(el=>el.textContent):[];
     const selectedReads=ui.tab==='settings'?[...main.querySelectorAll('[data-health-read]:checked')].map(el=>el.dataset.healthRead):[];
     const drafts=ui.tab==='settings'?[...main.querySelectorAll('form[data-pref-dirty]')]:[];
@@ -917,6 +942,7 @@
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
     main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    ensureCoachPanel();
     if(selectedReads.length)for(const el of main.querySelectorAll('[data-health-read]')){
       if(selectedReads.includes(el.dataset.healthRead))el.checked=true;
     }
@@ -4759,6 +4785,9 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       const targetStudent=document.getElementById('coach-target-student')?.value?.trim()||'';
       const planTitle=document.getElementById('coach-plan-title')?.value?.trim()||'Ficha FORJA LAB';
       if(ui.coachState?.loading)return;
+      if(ui.coachState?.uid!==snap.user.uid)return;
+      const trainerAction=action==='coach-send-plan'||action==='coach-invite-student';
+      if(trainerAction&&ui.coachState.role!=='trainer')return notify('Perfil de treinador necessário.');
       let blocks;
       if(action==='coach-send-plan'||action==='coach-accept-plan'){
         const sending=action==='coach-send-plan';
@@ -4773,10 +4802,17 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
           'Confirmar recebimento? Sua ficha de treino continuará como está.';
         if(!confirm((sending?planTitle:incoming.title)+'\n\n'+preview+'\n\n'+question))return;
       }
-      ui.coachState={...(ui.coachState||{}),loading:true,feedback:''};render();
+      const pending=ui.coachState={...ui.coachState,loading:true,feedback:''};render();
+      const current=()=>ui.coachState===pending&&cloudSync.getSnapshot().user?.uid===snap.user.uid;
       void (async()=>{
+        let completed='';
         try{
           let msg='Atualizado com a nuvem.';
+          if(trainerAction){
+            const role=await adapter.readAccountRole(snap.user.uid);
+            if(!current())return;
+            if(role!=='trainer')throw new Error('Perfil de treinador necessário. Atualize sua conta.');
+          }
           if(action==='coach-accept-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'active');msg='Vínculo aceito.';}
           else if(action==='coach-revoke-rel'){await adapter.updateRelationshipStatus(btn.dataset.id,'revoked');msg='Vínculo encerrado.';}
           else if(action==='coach-accept-plan'){await adapter.updateAssignedPlanStatus(snap.user.uid,btn.dataset.id,'accepted');msg='Recebimento confirmado. Sua ficha atual foi preservada.';}
@@ -4786,16 +4822,18 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
             await adapter.assignPlanToStudent(snap.user.uid,targetStudent,{title:planTitle,blocks});
             msg='Ficha enviada ao aluno!';
           }
-          const [relationships,trainerRelationships,assignedPlans]=await Promise.all([
-            adapter.listStudentRelationships(snap.user.uid),
-            adapter.listTrainerRelationships?adapter.listTrainerRelationships(snap.user.uid):Promise.resolve([]),
-            adapter.listAssignedPlans(snap.user.uid)
-          ]);
-          ui.coachState={loading:false,relationships,trainerRelationships,assignedPlans,feedback:msg};
+          if(!current())return;
+          if(action!=='coach-refresh')completed=msg;
+          const data=await window.ForjaCoachUI.loadPanel(adapter,snap.user.uid);
+          if(!current())return;
+          ui.coachState={...data,feedback:msg};
         }catch(err){
-          ui.coachState={...(ui.coachState||{}),loading:false,feedback:err?.message||'Não foi possível atualizar agora.'};
+          if(!current())return;
+          const feedback=completed?completed+' Atualize a lista para conferir.':
+            err?.message||'Não foi possível atualizar agora.';
+          ui.coachState={uid:snap.user.uid,feedback};
         }
-        render();
+        if(ui.tab==='settings')render();
       })();
       return;
     }

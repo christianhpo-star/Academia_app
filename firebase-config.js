@@ -130,6 +130,11 @@
       const {fsMod,db}=await loadSdk();
       await fsMod.setDoc(fsMod.doc(db,'users',uid,'sync','state'),doc);
     },
+    async readAccountRole(uid){
+      const {fsMod,db}=await loadSdk();
+      const profile=await fsMod.getDocFromServer(fsMod.doc(db,'users',uid));
+      return profile.exists()?profile.data().role:null;
+    },
     async listStudentRelationships(uid){
       const {fsMod,db}=await loadSdk();
       const q=fsMod.query(fsMod.collection(db,'relationships'),fsMod.where('studentUid','==',uid));
