@@ -864,7 +864,7 @@
       if(ui.coachState!==pending||cloudSync.getSnapshot().user?.uid!==uid)return;
       ui.coachState=next;
       const panel=document.querySelector('.forja-coach-card');
-      if(panel)panel.outerHTML=window.ForjaCoachUI.renderPanel(snap,next);
+      if(panel)panel.outerHTML=window.ForjaCoachUI.renderPanel(snap,next,today());
     };
     update(pending);
     window.ForjaCoachUI.loadPanel(window.ForjaFirebaseAdapter,uid).then(update,()=>update({
@@ -1288,29 +1288,21 @@
       (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
   function renderHome() {
-    const next=getNext(),plan=next.id?planFor(next.id):null,display=nextDisplay(next);
+    const next=getNext(),display=nextDisplay(next);
+    const available=resolveEffectivePlan()?.blocks;
+    const missing=next.id&&available&&!available.some(b=>b.id===next.id);
+    const plan=next.id&&!missing?planFor(next.id):null;
+    if(missing){
+      display.step='FICHA VIGENTE';
+      display.title='Escolha um bloco disponível';
+      display.badge=available.map(b=>b.id).join(' · ');
+      display.actionLabel='Ver ficha vigente';
+    }
     const pending=dueKnee(),check=checkin();
     const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcial'):check?'Parcial':'Informar';
     const block=ui.draft?planFor(ui.draft.planId):null;
     const cloudBanner=window.ForjaAuthUI?.renderHomeBanner?.(cloudSync?.getSnapshot?.())||'';
     return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
-      ${cloudBanner}
-      <section class="home-task-section" aria-labelledby="home-daily-records">
-        <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
-        ${homeStepsCard()}
-        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
-        ${renderHomeNutrition()}
-        ${NUI.homeMealActions(state.nutrition)}
-        <div class="home-pair-row">
-          ${renderHomeWeight(true)}
-          <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
-            <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
-            <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
-          </details>
-        </div>
-        ${diary.homeClosing()}
-        <div id="routine-live" aria-live="polite">${renderDailyRoutine()}</div>
-      </section>
       <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
         <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
           <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
@@ -1332,7 +1324,24 @@
           <button class="button-inline home-chip-btn" data-action="open-muay">${fi('flame','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
           <button class="button-inline home-chip-btn" data-action="free-start">${fi('sliders','fi-sm')}<span>Treino livre</span></button>
         </div>
-        ${!ui.draft&&!next.rest?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
+        ${!ui.draft&&!next.rest&&!missing?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
+      </section>
+      ${cloudBanner}
+      <section class="home-task-section" aria-labelledby="home-daily-records">
+        <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
+        ${homeStepsCard()}
+        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
+        ${renderHomeNutrition()}
+        ${NUI.homeMealActions(state.nutrition)}
+        <div class="home-pair-row">
+          ${renderHomeWeight(true)}
+          <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
+            <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
+            <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
+          </details>
+        </div>
+        ${diary.homeClosing()}
+        <div id="routine-live" aria-live="polite">${renderDailyRoutine()}</div>
       </section>
       ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('alert','amber')}<div><strong>Joelho: avaliação pendente</strong>
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div></div>
@@ -2340,7 +2349,9 @@
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
     return SETS.parts(r).map((v,k)=>(SETS.paired(r)?(k?'D ':'E '):'')+fmt(v.load)+' kg × '+Number(v.reps)).join(' · ')+(r.drops?.length?' · '+r.drops.length+' drop'+(r.drops.length>1?'s':''):'');
   }
-  function mixedSeries(en){
+  function mixedSeries(en,previous){
+    const refs=previous?.entry?.sets||[];
+    const showRef=!FREE.isEditor(ui.draft);
     let active=ui.focusedSetByExercise[en.id];
     if(!Number.isInteger(active)||active>=en.sets.length)active=en.sets.findIndex(r=>!SETS.normalizeSeries(r,en));
     return en.sets.map((r,i)=>{
@@ -2349,6 +2360,7 @@
       const summary='<button type="button" class="series-heading" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span>Série '+(i+1)+' · '+(SETS.paired(r)?'Unilateral':'Bilateral')+(r.warmup?' · Aquecimento':'')+'</span><span aria-hidden="true">'+(open?'⌃':(SETS.normalizeSeries(r,en)?'✓  ':'')+'⌄')+'</span>'+
         (open?'':'<small>'+esc(compactResult(r,en))+'</small>')+'</button>';
       return '<section class="execution-series">'+summary+(open?
+        (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day)+'</div>':'')+
         '<div class="row-between">'+(copySidesButton(r,attrs)||'<small>RIR opcional</small>')+'<button type="button" class="button-inline" data-action="toggle-warmup"'+attrs+'>'+(r.warmup?'Aquecimento':'Efetiva')+' ▾</button></div>'+
         '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span>Carga (kg)</span><span>Reps</span><span>RIR (op.)</span></div>'+
         executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
@@ -2512,6 +2524,8 @@
     if (ui.draft && !confirm('Existe um treino em andamento. Descartar esse rascunho e começar outro?')) return;
     if (ui.draft && !clearDraft(true)) return notify('Não foi possível descartar o rascunho atual.');
     ui.plan=id;
+    muayMode=false;
+    ui.bisetPicker=null;
     ui.tab='plans';ui.editor=null;
     resetRestTimer();
     ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
@@ -2530,6 +2544,20 @@
   function resetRestTimer(){
     window.ForjaNotificationsBridge?.cancelRest?.();
     stopRestUpdates();ui.restTimer=null;ui.restSeconds=90;ui.restLog=[];
+  }
+  function scheduleRestNotice(timer){
+    const bridge=window.ForjaNotificationsBridge;
+    if(!timer||!bridge?.scheduleRest)return;
+    void bridge.scheduleRest(timer.endAt).then(result=>{
+      if(ui.restTimer!==timer||result?.status==='scheduled')return;
+      if(result?.status==='denied')notify('Ative as notificações para receber o aviso fora do FORJA.');
+      else if(result?.status==='blocked')notify('Ative o canal Fim do descanso nos ajustes do Android.');
+      else if(result?.status==='limited'){
+        const button=document.getElementById('rest-exact-alarm');
+        if(button)button.hidden=false;
+        notify('O aviso pode atrasar. Confira Alarmes e lembretes no Android.');
+      }else notify('Aviso externo indisponível. O cronômetro continua no app.');
+    }).catch(()=>{if(ui.restTimer===timer)notify('Falha no aviso externo. O cronômetro continua no app.');});
   }
   function renderRestTimer(){
     return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
@@ -2590,24 +2618,42 @@
     }
   }
   function toggleRestTimer(){
-    if(!ui.draft||!ui.focusedMode||!document.getElementById('focus-rest'))return;
+    if(!ui.draft||!document.getElementById('focus-rest'))return;
     const stopped=FOCUS.restRemaining(ui.restTimer)>0;
     const elapsed=FOCUS.elapsedRest(ui.restTimer);
     if(elapsed)(ui.restLog??=[]).push(elapsed);
     ui.restTimer=stopped?null:FOCUS.startRest(ui.restSeconds);
     const bridge=window.ForjaNotificationsBridge;
     if(stopped)bridge?.cancelRest?.();
-    else if(bridge?.scheduleRest){
-      const timer=ui.restTimer;
-      void bridge.scheduleRest(timer.endAt).then(result=>{
-        if(ui.restTimer!==timer)return;
-        if(result.status==='denied')notify('Ative as notificações para receber o aviso fora do FORJA.');
-        else if(result.status==='blocked')notify('Ative o canal Fim do descanso nos ajustes do Android.');
-        else if(result.status==='limited'){const eb=document.getElementById('rest-exact-alarm');if(eb)eb.hidden=false;notify('Para aviso pontual com tela bloqueada, ative Alarmes e lembretes para o FORJA.');}
-        else if(result.status!=='scheduled')notify('Aviso externo indisponível. O cronômetro continua no app.');
-      });
-    }
+    else scheduleRestNotice(ui.restTimer);
     mountRestTimer();
+  }
+  function bisetHistory(draft,entries){
+    const bisets=FOCUS.pairs(draft).filter(pair=>pair.every(id=>entries.some(e=>e.id===id)));
+    return bisets.length?{bisets}:{};
+  }
+  function showBisetExercise(id,index){
+    ui.focusedExercise=id;
+    ui.fullExerciseOpen[id]=true;
+    if(Number.isInteger(index))ui.focusedSetByExercise[id]=index;
+    render();
+    const card=[...document.querySelectorAll('.workout-exercise-card')].find(e=>e.dataset.exercise===id);
+    const target=card?.querySelector('.focused-series[open] summary,.series-heading[aria-expanded=true]')||card?.querySelector('[data-action="biset-switch"]');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  function advanceBiset(id,index){
+    const move=FOCUS.bisetNext(ui.draft,id,index);
+    if(!move)return false;
+    if(move.rest){
+      const elapsed=FOCUS.elapsedRest(ui.restTimer);
+      if(elapsed)(ui.restLog??=[]).push(elapsed);
+      ui.restTimer=FOCUS.startRest(ui.restSeconds);
+      scheduleRestNotice(ui.restTimer);
+    }
+    showBisetExercise(move.id,move.index);
+    notify(move.index<0?'Biset concluído.':(move.rest?'Descanso · depois ':'Próximo · ')+exerciseFor(move.id).name);
+    return true;
   }
   function renderTraining() {
     F.ensureDraft(ui.draft);
@@ -2646,7 +2692,7 @@
           </div>`:''}
           <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick" data-action="focus-cardio" aria-haspopup="dialog">${cardioSummary.totalMinutes?'Cardio · '+fmt(cardioSummary.totalMinutes)+' min':'+ Cardio'}</button></div>
         </div>` : ''}
-        ${ui.focusedMode&&selected?renderRestTimer():''}
+        ${selected&&(ui.focusedMode||FOCUS.pairs(ui.draft).length||ui.restTimer)?renderRestTimer():''}
 
       </section>
       <section class="session-exercises" aria-labelledby="session-exercises-title">
@@ -3017,9 +3063,13 @@
     const cls=reco.level==='protect'?'protect':['hold','confirm'].includes(reco.level)?'warn':'';
     const completedSets=FOCUS.summary({[en.id]:en}).effectiveSets;
     const elastic=ex.id.endsWith('-elastico');
-    const isSuperset=Boolean(ui.draft?.supersets?.[ex.id]);
+    const groups=FOCUS.pairs(ui.draft);
+    const pair=groups.find(p=>p.includes(ex.id)),isSuperset=!!pair;
+    const partner=pair?.find(id=>id!==ex.id);
+    const label=pair?String.fromCharCode(65+groups.indexOf(pair))+(pair.indexOf(ex.id)+1):'';
+    const choices=Object.values(ui.draft.entries).filter(e=>e.id!==ex.id&&!hasSideSeries(e)&&!groups.some(p=>p.includes(e.id)));
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''} ${isSuperset?'is-superset':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
-      ${isSuperset?'<div class="superset-pill-row"><span class="pill">Biset / Superset</span></div>':''}
+      ${pair?`<div class="biset-strip"><strong>Biset ${label}</strong><button type="button" class="button-inline" data-action="biset-switch" data-ex="${esc(partner)}">Ir para ${esc(exerciseFor(partner)?.name)} →</button></div>`:''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title"><p class="section-eyebrow">${ui.focusedMode?'':'EXERCÍCIO '+(index+1)+' · '}<span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p><h3>${esc(ex.name)}</h3>
         <p class="workout-exercise-target">${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries nesta sessão')} · ${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</p>
@@ -3043,8 +3093,11 @@
           <button type="button" class="secondary small-button" data-action="ex-history-toggle" data-ex="${esc(ex.id)}" aria-expanded="${histOpen}">Histórico / PRs</button>
           ${canPlates?`<button type="button" class="secondary small-button" data-action="plate-calc-toggle" data-ex="${esc(ex.id)}" aria-expanded="${plateOpen}">Anilhas</button>`:''}
           <button type="button" class="secondary small-button" data-action="pin-note-toggle" data-ex="${esc(ex.id)}" aria-expanded="${pinOpen}">${pinned?'Editar ajuste':'Fixar ajuste'}</button>
-          <button type="button" class="secondary small-button ${isSuperset?'is-selected':''}" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-pressed="${isSuperset}">Biset</button>
+          ${!hasSideSeries(en)?`<button type="button" class="secondary small-button" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-expanded="${ui.bisetPicker===ex.id}">${pair?'Desfazer biset':'Biset'}</button>`:''}
         </div>
+        ${!pair&&ui.bisetPicker===ex.id?`<div class="biset-picker"><strong>Escolha o segundo exercício</strong>
+          <p>Alterne as duas séries e descanse ao fim de cada rodada.</p>
+          ${choices.map(e=>`<button type="button" class="secondary" data-action="biset-pair" data-ex="${esc(ex.id)}" data-partner="${esc(e.id)}">${esc(exerciseFor(e.id)?.name)}</button>`).join('')||'<p>Adicione outro exercício sem registro por lado.</p>'}</div>`:''}
         ${pinned&&!pinOpen?`<div class="ex-pinned-note"><strong>Ajuste fixo:</strong> <span>${esc(pinned)}</span></div>`:''}
         ${pinOpen?`<div class="ex-pin-editor"><label class="tiny muted" for="pin-input-${esc(ex.id)}">Nota fixa deste exercício (banco, pegada, polia):</label><div class="ex-pin-row"><input id="pin-input-${esc(ex.id)}" type="text" maxlength="140" value="${esc(pinned)}" placeholder="Ex.: Banco furo 4 · pegada média"/><button type="button" class="primary small-button" data-action="pin-note-save" data-ex="${esc(ex.id)}">Salvar</button></div></div>`:''}
         ${plateOpen&&canPlates?PLATES.renderPanel(ex.id,activeLoad,ui.plateBarByEx?.[ex.id]??20,esc):''}
@@ -3067,7 +3120,7 @@
       ${reco.level==='increase'?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       `}
-      ${SETS.flexible.has(en.id)?mixedSeries(en):ui.focusedMode?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
+      ${SETS.flexible.has(en.id)?mixedSeries(en,previousSession):ui.focusedMode||pair?renderFocusedSets(en,ex,previousSession):renderCompactSets(en,ex,previousSession)}
       ${exerciseNote(en)}
       <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
       <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
@@ -3265,6 +3318,21 @@
       summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
     }
   }
+  function evolutionIndicator(day){
+    let value,label,icon;
+    if(ui.evolutionView==='training'){
+      value=SHARE?.weekDays?.(state,day)??'—';
+      label='Dias ativos nesta semana';icon='dumbbell';
+    }else if(ui.evolutionView==='nutrition'){
+      value=NUI.diaryView(state.nutrition,day).rows.filter(row=>row.date===day).length;
+      label='Registros de alimentação hoje';icon='layers';
+    }else{
+      const weight=PLANNER.latestWeight(state,day);
+      value=weight?fmt(weight.weight)+' kg':'—';
+      label=weight?'Último peso · '+dateBR(weight.date):'Registre o primeiro peso';icon='heartPulse';
+    }
+    return '<div class="evo-indicator">'+fiBadge(icon,'amber')+'<span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong></div>';
+  }
   function renderProgress(){
     const day=today();
     let content;
@@ -3288,7 +3356,7 @@
       })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
-      EVO.renderHeader(state,day,ui.evolutionView)+
+      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+
       '<div class="evo-main">'+content+'</div></div>';
   }
   function muscleMapOptions(){
@@ -3639,7 +3707,9 @@
               const ex=exerciseFor(en.id);
               if(hasSideSeries(en))return renderSavedSideEntry(en,ex,session);
               const top=E.topSet(en);
-              return `<li><div class="history-exercise"><strong>${esc(ex?.name||en.id)}</strong><br>
+              const pairIndex=Array.isArray(session.bisets)?session.bisets.findIndex(p=>Array.isArray(p)&&p.length===2&&p.includes(en.id)):-1;
+              const tag=pairIndex<0?'':'Biset '+String.fromCharCode(65+pairIndex)+(session.bisets[pairIndex].indexOf(en.id)+1)+' · ';
+              return `<li><div class="history-exercise"><strong>${esc(tag+(ex?.name||en.id))}</strong><br>
                 <span>${E.workSets(en).length} séries efetivas${en.pain!=null?' · joelho '+en.pain+'/5+':''}</span>
                 ${savedNote(en)}<details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>seriesHistory(set,ex||en)).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
@@ -3720,7 +3790,7 @@
     const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
       '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
     return `${settingsMenu()}
-      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState)||''),false,'database','blue')}
+      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState,today())||''),false,'database','blue')}
       ${settingsPanel('health','Health Connect',health)}
       ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
@@ -4105,6 +4175,7 @@
       restCount:rests.length,restTotal:rests.reduce((a,b)=>a+b,0)};
     const newSession={...(!free&&Number.isFinite(ui.draft.startedAt)?{blockTiming}:{}),id:`session-${now.getTime()}-${Math.random().toString(36).slice(2,6)}`,planId:ui.draft.planId,
       timestamp:now.toISOString(),day:sessionDay,entries:result,kneeNextDay:null,
+      ...bisetHistory(ui.draft,result),
       ...(free?{kind:'free',...(linked?{afterMuayId:linked.id}:{})}:{}),
       ...(ui.draft.adjustedIds?{adjustedIds:ui.draft.adjustedIds}:{}),
       plannedIds:free?[]:[...ui.draft.plannedIds],skipped:free?[]:F.skippedForSave(ui.draft,result),
@@ -4673,11 +4744,12 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       const nextEnd=Math.max(Date.now()+1000,Math.min(Date.now()+180000,ui.restTimer.endAt+deltaMs));
       ui.restTimer={...ui.restTimer,endAt:nextEnd};
       syncRestTimer();
-      void window.ForjaNotificationsBridge?.scheduleRest?.(nextEnd)?.catch?.(()=>{});
+      scheduleRestNotice(ui.restTimer);
       return;
     }
     if(action==='rest-skip'){
-      resetRestTimer();syncRestTimer();return;
+      if(FOCUS.restRemaining(ui.restTimer)>0)toggleRestTimer();
+      syncRestTimer();return;
     }
     if(action==='focus-toggle'){
       if(!ui.draft)return;
@@ -4719,6 +4791,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
         part[to]=copy(src);
       }
       if(!persistDraft())return notify('Não foi possível salvar o rascunho.');
+      if(action==='complete-series'&&advanceBiset(id,i))return;
       ui.focusedSetByExercise[id]=next;
       render();
       const headings=[...document.querySelectorAll('.series-heading')].filter(b=>b.dataset.ex===id);
@@ -4753,15 +4826,16 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       if(!row)return;
       if(row.drops?.length&&!SETS.normalizeSeries(row,en))return notify('Confira as cargas e repetições de cada drop.');
       if(!FOCUS.performed(row,en.id))return notify('Informe a carga e as repetições realmente executadas nesta série.');
-      if(ui.focusedMode&&btn.closest('.focused-series')){
+      if(btn.closest('.focused-series')){
         const ex=exerciseFor(en.id),warning=focusedSetWarning(row,en,ex);
         if(row.rir!==''&&row.rir!=null&&(!Number.isInteger(Number(row.rir))||Number(row.rir)<0||Number(row.rir)>10))return notify('Confira o RIR de 0 a 10, ou deixe sem informar.');
         if(warning&&!confirm(warning+' Manter este valor?'))return;
         if(!persistDraft())return notify('Não foi possível salvar a série. Confira o armazenamento.');
+        if(advanceBiset(en.id,i))return;
         if(FOCUS.restRemaining(ui.restTimer)<=0){
           const timer=FOCUS.startRest(ui.restSeconds);
           ui.restTimer=timer;
-          void window.ForjaNotificationsBridge?.scheduleRest?.(timer.endAt)?.catch?.(()=>{});
+          scheduleRestNotice(timer);
         }
         const next=en.sets.findIndex((set,index)=>index>i&&!SETS.performed(set,ex));
         ui.focusedSetByExercise[en.id]=next>=0?next:en.sets.findIndex(set=>!SETS.performed(set,ex));
@@ -4776,6 +4850,29 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       else delete document.documentElement.dataset.theme;
       try{localStorage.setItem(THEME_KEY,next);}catch{}
       return notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
+    }
+    if(action==='coach-apply'){
+      const uid=cloudSync?.getSnapshot()?.user?.uid;
+      const plan=ui.coachState?.assignedPlans?.find(p=>p.id===btn.dataset.id&&p.status==='accepted');
+      if(!uid||uid!==ui.coachState?.uid||!plan||ui.coachState.loading)return notify('Atualize suas fichas recebidas.');
+      if(ui.draft||state.muay?.draft)return notify('Finalize o treino antes de aplicar uma ficha.');
+      const date=today(),end=btn.closest('.coach-apply').querySelector('input').value;
+      if(!end||end<date)return notify('Escolha hoje ou uma data futura.');
+      const snap=ensureUniSnap();
+      if(!snap.ok||snap.draft)return notify('Confira o armazenamento e os treinos em andamento.');
+      const proposal=planStoreAPI.receivedLibrary(snap.state,plan.blocks,date,end,DATA.rotation);
+      if(!proposal.ok)return notify(proposal.error==='temporary_exists'?
+        'Em Treinos, volte à ficha habitual antes de aplicar outra temporária.':
+        'Confira os blocos e exercícios ativos da sua ficha com o Personal.');
+      const blocks=proposal.library.temporary.blocks;
+      const preview=blocks.map(b=>'Bloco '+b.id+' · '+b.exerciseIds.map(id=>snap.state.exercises.find(e=>e.id===id).name).join(', ')).join('\n');
+      if(!confirm(plan.title+'\n'+preview+'\n\nUsar esta sequência até '+dateBR(end)+'? Séries, repetições e cargas continuam locais. Depois, sua ficha habitual volta automaticamente.'))return;
+      const result=planStoreAPI.save(uniStorage,snap.raw,proposal.library,true);
+      if(!result.ok)return notify('A ficha não foi confirmada. Confira o armazenamento antes de tentar novamente.');
+      state=result.state;
+      ui.plan=blocks[0].id;ui.tab='plans';ui.editor=null;muayMode=false;
+      cloudSync?.schedulePush?.();
+      render();window.scrollTo(0,0);notify('Ficha aplicada até '+dateBR(end),true);return;
     }
     if(action==='coach-refresh'||action==='coach-accept-rel'||action==='coach-revoke-rel'||action==='coach-accept-plan'||action==='coach-archive-plan'||action==='coach-invite-student'||action==='coach-send-plan'){
       const snap=cloudSync?.getSnapshot?.();
@@ -4868,32 +4965,67 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       if(!save())return notify('Não foi possível salvar a nota fixa.');
       render();return notify(text?'Ajuste fixo salvo no exercício.':'Ajuste fixo removido.');
     }
-    if(action==='superset-toggle'){
-      if(!ui.draft)return;
-      ui.draft.supersets=ui.draft.supersets||{};
-      const id=btn.dataset.ex;
-      if(ui.draft.supersets[id])delete ui.draft.supersets[id];
-      else ui.draft.supersets[id]=true;
-      persistDraft();render();return;
+    if(action==='superset-toggle'||action==='biset-pair'||action==='biset-switch'){
+      const draft=ui.draft,id=btn.dataset.ex;
+      if(!draft?.entries[id])return;
+      const groups=FOCUS.pairs(draft),pair=groups.find(p=>p.includes(id));
+      if(action==='biset-switch')return pair&&showBisetExercise(id);
+      if(action==='superset-toggle'&&!pair){
+        ui.bisetPicker=ui.bisetPicker===id?null:id;
+        render();
+        document.querySelector('.biset-picker button')?.focus();
+        return;
+      }
+      const before=draft.bisets;
+      draft.bisets=pair?groups.filter(p=>p!==pair):[...groups,[id,btn.dataset.partner]];
+      if(FOCUS.pairs(draft).length!==draft.bisets.length||!persistDraft()){
+        draft.bisets=before;
+        return notify('Não foi possível salvar o biset.');
+      }
+      ui.bisetPicker=null;
+      showBisetExercise(id);
+      return;
     }
     if(action==='muay-timer-preset'||action==='muay-timer-toggle'||action==='muay-timer-reset'){
       if(!MUAY_TIMER)return;
       if(ui.muayTimerInterval){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;}
       const cur=ui.muayTimer||MUAY_TIMER.createState('3x3');
-      if(action==='muay-timer-preset'){ui.muayTimer=MUAY_TIMER.createState(btn.dataset.preset);render();return;}
-      if(action==='muay-timer-reset'){ui.muayTimer=MUAY_TIMER.createState(cur.presetId);render();return;}
+      if(action==='muay-timer-preset'||action==='muay-timer-reset'){
+        ui.muayTimer=MUAY_TIMER.createState(btn.dataset.preset||cur.presetId);
+        render();
+        const fold=document.querySelector('.muay-round-fold');
+        if(fold)fold.open=true;
+        document.querySelector('[data-action="muay-timer-toggle"]')?.focus({preventScroll:true});
+        return;
+      }
       const next=cur.phase==='done'?MUAY_TIMER.createState(cur.presetId):{...cur};
       next.running=!cur.running;
       if(next.running&&next.phase==='ready')next.phase='work';
       ui.muayTimer=next;
       if(next.running){
+        let lastTick=Date.now();
         ui.muayTimerInterval=setInterval(()=>{
-          ui.muayTimer=MUAY_TIMER.tick(ui.muayTimer);
+          const elapsed=Math.floor((Date.now()-lastTick)/1000);
+          if(elapsed<1)return;
+          lastTick+=elapsed*1000;
+          const phase=ui.muayTimer.phase,round=ui.muayTimer.round;
+          for(let i=0;i<elapsed&&ui.muayTimer.running;i++)ui.muayTimer=MUAY_TIMER.tick(ui.muayTimer);
           const clk=document.getElementById('muay-round-clock');
-          if(clk)clk.textContent=MUAY_TIMER.formatClock(ui.muayTimer.remainingSec);
-          else render();
-          if(!ui.muayTimer.running){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;render();notify('Rounds do Muay Thai concluídos!');}
-        },1000);
+          if(clk){
+            if(phase!==ui.muayTimer.phase||round!==ui.muayTimer.round){
+              const fold=clk.closest('.muay-round-fold');
+              const open=fold.open;
+              fold.outerHTML=MUAY_TIMER.renderFold(ui.muayTimer,esc);
+              document.querySelector('.muay-round-fold').open=open;
+            }else{
+              clk.textContent=MUAY_TIMER.formatClock(ui.muayTimer.remainingSec);
+              const preset=MUAY_TIMER.presetById(ui.muayTimer.presetId);
+              const duration=phase==='rest'?preset.restSec:preset.workSec;
+              clk.closest('.focus-rest-copy').querySelector('.focus-rest-progress').style.strokeDashoffset=97.4*(1-ui.muayTimer.remainingSec/duration);
+            }
+          }
+          if(!ui.muayTimer.running){clearInterval(ui.muayTimerInterval);ui.muayTimerInterval=null;notify('Rounds do Muay Thai concluídos!');}
+        },250);
       }
       render();return;
     }
@@ -5013,7 +5145,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='body-edit'){
       if(!BODY.validDate(btn.dataset.date))return;
       ui.bodyEditDate=btn.dataset.date;ui.bodyView='current';render();
-      document.querySelector('#body-measures-form')?.scrollIntoView({block:'start',behavior:'smooth'});return;
+      document.querySelector('#body-measures-form')?.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth'});return;
     }
     if(action==='bio-edit'){
       if(!BODY.validDate(btn.dataset.date))return;
@@ -5359,7 +5491,10 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       state.muay.sessions=backup.filter(x=>x.id!==btn.dataset.id);
       if(!save()){state.muay.sessions=backup;return;}render();notify('Registro excluído.');return;
     }
-    if(action==='navigate') {ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
+    if(action==='navigate') {
+      const available=resolveEffectivePlan()?.blocks;
+      if(btn.dataset.to==='plans'&&available?.length&&!available.some(b=>b.id===ui.plan))ui.plan=available[0].id;
+      ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
     else if(action==='select-plan') {ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
     else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode||SETS.flexible.has(en.id))ui.focusedSetByExercise[en.id]=en.sets.length-1;persistDraft();render();}}
@@ -5408,7 +5543,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     else if(action==='evo-add-weight'){
       const editor=document.getElementById('evo-weight-editor');
       if(editor)editor.open=true;
-      editor?.scrollIntoView({behavior:'smooth',block:'start'});
+      editor?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth',block:'start'});
       document.getElementById('new-weight')?.focus({preventScroll:true});return;
     }
     else if(action==='progress-steps-days'){
@@ -5422,19 +5557,19 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       ui.strengthGroup = ui.strengthGroup === group ? null : group;
       ui.strengthExercise = null;
       render();
-      if (ui.strengthGroup) document.getElementById('strength-group-details')?.scrollIntoView({behavior:'smooth', block:'start'});
+      if (ui.strengthGroup) document.getElementById('strength-group-details')?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth', block:'start'});
     }
     else if(action==='strength-exercise') {
       const ex = exerciseFor(btn.dataset.ex);
       if (!ex || ex.group !== ui.strengthGroup) return;
       ui.progressRadarOpen=true;ui.strengthExercise = ex.id;
       render();
-      document.getElementById('strength-exercise-panel')?.scrollIntoView({behavior:'smooth', block:'nearest'});
+      document.getElementById('strength-exercise-panel')?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth', block:'nearest'});
     }
     else if(action==='strength-close') {
       ui.progressRadarOpen=true;ui.strengthGroup = null; ui.strengthExercise = null;
       render();
-      document.getElementById('strength-radar-title')?.scrollIntoView({behavior:'smooth',block:'start'});
+      document.getElementById('strength-radar-title')?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth',block:'start'});
     }
     else if(action==='resume'){if(ui.draft){ui.tab='plans';
       if(DATA.rotation.includes(ui.draft.planId))ui.plan=ui.draft.planId;
@@ -5527,7 +5662,9 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       }
       const res=planStoreAPI.save(uniStorage,snap.raw,nextLib,true);
       if(!res.ok)return notify('Não foi possível salvar a ficha ('+res.error+').');
-      state=uniStorage.snapshot().state;render();notify('Ficha salva',true);return;
+      state=uniStorage.snapshot().state;
+      if(!nextLib.temporary&&!nextLib.base.some(b=>b.id===ui.plan))ui.plan=nextLib.base[0].id;
+      cloudSync?.schedulePush?.();render();notify('Ficha salva',true);return;
     }
     else if(action==='reset'){
       if(confirm('Apagar permanentemente todos os registros deste aparelho? Exporte um backup antes de continuar.')){

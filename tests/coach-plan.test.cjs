@@ -42,6 +42,18 @@ const exercises=['a','b','c'].map((id,i)=>({id,group:'A',active:i<2}));
 const block=exerciseIds=>({id:'A',title:'Treino A',exerciseIds});
 const active=(state,date='2026-12-25')=>store.activeBlocks({exercises,...state},date,['A','B']);
 
+test('received sequence expires without overwriting the habitual plan',()=>{
+  const state={exercises};
+  const propose=blocks=>store.receivedLibrary(state,blocks,'2026-12-24','2026-12-26',['A']);
+  for(const ids of [['c'],['unknown'],[],['a','a']])assert.equal(propose([block(ids)]).ok,false);
+  const plan=propose([block(['b','a'])]);
+  assert.equal(plan.ok,true);
+  state.planLibrary=plan.library;
+  assert.deepEqual(active(state),[block(['b','a'])]);
+  assert.deepEqual(active(state,'2026-12-27'),[block(['a','b'])]);
+  assert.equal(propose([block(['a'])]).error,'temporary_exists');
+});
+
 test('legacy plans exclude inactive exercises and empty groups',()=>{
   assert.deepEqual(active({}),[block(['a','b'])]);
   assert.deepEqual(active({exercises:[]}),[]);

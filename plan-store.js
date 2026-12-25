@@ -61,7 +61,18 @@
       .filter(e=>e.group===id&&e.active).map(e=>e.id)})).filter(b=>b.exerciseIds.length);
   return planner.previewTemplate(blocks,state.exercises).blocks||[];
  }
- const api=Object.freeze({normalize,save,resolveActive,mergePlanLibrary,activeBlocks});
+ function receivedLibrary(state,blocks,start,end,rotation){
+  const existing=state.planLibrary;
+  if(existing?.temporary)return fail('temporary_exists');
+  const base=activeBlocks(state,start,rotation);
+  if(!base.length)return fail('missing_base');
+  const library=normalize({version:1,base,temporary:{start,end,blocks}},state.exercises);
+  if(!library||library.temporary.blocks.some(b=>!rotation.includes(b.id)||
+    b.exerciseIds.length>30||b.exerciseIds.some(id=>!state.exercises.find(e=>e.id===id)?.active)))
+    return fail('incompatible_plan');
+  return {ok:true,library};
+ }
+ const api=Object.freeze({normalize,save,resolveActive,mergePlanLibrary,activeBlocks,receivedLibrary});
  root.ForjaPlanStore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

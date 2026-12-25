@@ -1,4 +1,5 @@
 """v88 shared UI primitives; synthetic state and Chromium viewport only."""
+import os
 from playwright.sync_api import sync_playwright
 from smoke_muscle_history import ROOT, open_app, snapshot
 
@@ -13,7 +14,7 @@ def touch(locator):
     assert bounds and bounds["height"] >= 44, bounds
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+    browser = p.chromium.launch(headless=True, executable_path=os.getenv('CHROMIUM_PATH'), args=["--no-sandbox"])
     context = browser.new_context(viewport={"width": 390, "height": 844}, locale="pt-BR")
     errors = []
     page = open_app(context, {}, errors)
@@ -34,6 +35,15 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="start"][data-plan="A"]').click()
     page.locator('[data-action="focus-toggle"]').click()
+    # The first exercise may use bilateral/alternating inputs instead of the scalar editor.
+    if page.locator('.execution-series').count():
+        for key in ('load','reps'):
+            touch(page.locator(f'.execution-series input[data-field="{key}"]').first)
+        page.locator('.focus-exercise-list summary').click()
+        scalar=page.evaluate("""()=>[...document.querySelectorAll('[data-action="focus-select"]')]
+            .find(el=>!ForjaTrainingSets.flexible.has(el.dataset.ex))?.dataset.ex""")
+        assert scalar
+        page.locator(f'[data-action="focus-select"][data-ex="{scalar}"]').click()
     fields = page.locator(".focused-series[open] .focused-number-field input")
     assert fields.count() == 2
     before = snapshot(page)
