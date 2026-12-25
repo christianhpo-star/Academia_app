@@ -4650,3 +4650,19 @@ html[data-theme="light"] .session-live-kpis .kpi-ico{color:var(--brand)}
 html[data-theme="light"] .focus-rest .focus-rest-adjust{border-top-color:var(--line)}
 .focused-exercise-card .workout-exercise-title h3.is-long-title{font-size:clamp(13.5px,3.8vw,17px);line-height:1.08}
 .focused-exercise-card .workout-exercise-title h3.is-xlong-title{font-size:clamp(12.5px,3.4vw,15px);line-height:1.1}
+
+/* Unified S1-S5 + .forja-set-live styles for flexible/mixedSeries */
+.execution-series{border:1px solid var(--line);border-radius:12px;background:var(--card2);margin:6px 0;padding:8px 10px;transition:border-color 180ms ease}
+.execution-series.is-open{border-color:var(--brand-border);background:var(--card)}
+.mixed-series-heading{width:100%;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px;padding:2px 0!important;background:transparent!important;border:0!important;color:var(--text);text-align:left}
+.execution-series.is-performed .series-glyph{color:var(--lime)}
+.execution-series.is-warmup .series-glyph{color:var(--orange)}
+.execution-series:not(.is-performed):not(.is-open):not(.is-warmup) .series-glyph{color:var(--muted)}
+.execution-series.is-performed .focused-series-result{color:var(--lime);font-weight:750}
+.mixed-chev{color:var(--brand-light);font-size:13px;line-height:1;flex:none}
+.exec-lbl-ico{display:inline-flex;align-items:center;justify-content:center;gap:3px;color:var(--muted)}
+.exec-lbl-ico .fi{width:12px;height:12px;color:var(--brand-light)}
+.set-res-sep{color:var(--muted);margin:0 2px}
+html[data-theme="light"] .execution-series.is-performed .series-glyph{color:#1E7A46}
+html[data-theme="light"] .execution-series.is-warmup .series-glyph{color:#9E6200}
+html[data-theme="light"] .execution-series:not(.is-performed):not(.is-open):not(.is-warmup) .series-glyph{color:#554D45}

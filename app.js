@@ -2513,6 +2513,15 @@
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
     return SETS.parts(r).map((v,k)=>(SETS.paired(r)?(k?'D ':'E '):'')+fmt(v.load)+' kg × '+Number(v.reps)).join(' · ')+(r.drops?.length?' · '+r.drops.length+' drop'+(r.drops.length>1?'s':''):'');
   }
+  function compactResultHtml(r,id){
+    if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
+    const parts=SETS.parts(r).map((v,k)=>{
+      const side=SETS.paired(r)?(k?'<b>D</b> ':'<b>E</b> '):'';
+      return `<span class="set-res-chip">${side}${fi('carga','fi-sm')}<span>${esc(fmt(v.load))} kg</span></span><span class="set-res-chip">${fi('repeat','fi-sm')}<span>${esc(Number(v.reps))}</span></span>`;
+    }).join('<span class="set-res-sep">·</span>');
+    const dropTxt=r.drops?.length?`<span class="set-res-chip">${fi('drop','fi-sm')}<span>+${r.drops.length}</span></span>`:'';
+    return parts+dropTxt;
+  }
   function mixedSeries(en,previous){
     const refs=previous?.entry?.sets||[];
     const showRef=!FREE.isEditor(ui.draft);
@@ -2521,12 +2530,14 @@
     return en.sets.map((r,i)=>{
       const attrs=' data-ex="'+esc(en.id)+'" data-index="'+i+'"';
       const open=i===active;
-      const summary='<button type="button" class="series-heading" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span>Série '+(i+1)+' · '+(SETS.paired(r)?'Unilateral':'Bilateral')+(r.warmup?' · Aquecimento':'')+'</span><span aria-hidden="true">'+(open?'⌃':(SETS.normalizeSeries(r,en)?'✓  ':'')+'⌄')+'</span>'+
-        (open?'':'<small>'+esc(compactResult(r,en))+'</small>')+'</button>';
-      return '<section class="execution-series">'+summary+(open?
+      const done=Boolean(SETS.normalizeSeries(r,en));
+      const modeLbl=SETS.paired(r)?'Unilateral':'Bilateral';
+      const kindLbl=r.warmup?'Aquecimento':done?'Concluída':modeLbl;
+      const summary='<button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · </span><small>'+kindLbl+'</small></span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':(!open&&SETS.started(r)?'<span class="focused-series-result">Em edição</span>':''))+(done||open?setLiveIcon(done):'')+'<span aria-hidden="true" class="mixed-chev">'+(open?'⌃':'⌄')+'</span></span></button>';
+      return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
         (showRef&&!SETS.paired(r)?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(refs[i],r,exerciseFor(en.id),previous?.session.day,i)+'</div>':'')+
         '<div class="row-between">'+(copySidesButton(r,attrs)||'<small>RIR opcional</small>')+'<button type="button" class="button-inline" data-action="toggle-warmup"'+attrs+'>'+(r.warmup?'Aquecimento':'Efetiva')+' ▾</button></div>'+
-        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span>Carga (kg)</span><span>Reps</span><span>RIR (op.)</span></div>'+
+        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>kg</span></span><span class="exec-lbl-ico">'+fi('repeat','fi-sm')+'<span>reps</span></span><span>RIR</span></div>'+
         executionFields(r,en.id,i)+drops(r,en.id,i)+'<button type="button" class="primary full" data-action="complete-series"'+attrs+'>Concluir série</button>':'')+'</section>';
     }).join('');
   }
@@ -3335,7 +3346,6 @@
         <div class="workout-target-chips workout-target-side"><span class="target-chip">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+' / lado'):(en.sets.length+' séries')}</span></span><span class="target-chip">${fi('repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}</span></span></div></div>
       ${modeSwitch(en,ex)}
       ${ui.focusedMode?seriesEditor:''}
-      ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${(()=>{
         const pinned=String(state.settings?.pinnedNotes?.[ex.id]||'').trim();
         const pinOpen=Boolean(ui.pinEditOpen?.[ex.id]);
@@ -3383,6 +3393,7 @@
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       `}
       ${ui.focusedMode?'':seriesEditor}
+      ${ANATOMY?.panel(ex.id,Boolean(ui.anatomyOpen[ex.id]),ui.anatomyViews[ex.id],ui.focusedMode?'inline':'detail')||(ui.focusedMode?'<p class="small muted">Mapa muscular indisponível para este exercício.</p>':'')}
       ${exerciseNote(en)}
       <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+(en.sets.length>=12?'disabled':'')+'>+ Série</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
       <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary>Opções do exercício</summary>
