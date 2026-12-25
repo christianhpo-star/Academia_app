@@ -204,7 +204,7 @@ def main():
         assert page.locator('#screen [data-plan-choice]').count() == 0
         assert page.locator('#screen .nd-metabolism, #screen .nd-balance').count() == 0
         assert 'Sem registros' in page.locator('#screen').inner_text()
-        assert 'Meta não informada' in page.locator('#screen').inner_text()
+        assert 'Comeu algo?' in page.locator('#screen').inner_text()
         assert targets == []
         assert not page.locator('#screen .nd-meal-details[open]').count()
         for width in (320, 390):

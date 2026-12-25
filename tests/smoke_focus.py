@@ -102,7 +102,7 @@ with sync_playwright() as p:
     assert active.locator('[data-series-warning]').is_visible()
     active.locator('[data-field="reps"]').fill('10')
     assert not active.locator('[data-series-warning]').is_visible()
-    active.locator('[data-field="rir"]').select_option('2')
+    active.locator('[data-field="rir"]').fill('2')
     assert '55 kg' in active.locator('[data-series-result]').inner_text()
     assert '10 rep.' in active.locator('[data-series-result]').inner_text()
     assert 'RIR 2' in active.locator('[data-series-result]').inner_text()

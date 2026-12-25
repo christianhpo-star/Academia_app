@@ -28,11 +28,11 @@ with sync_playwright() as p:
     card.locator('[data-action="anatomy-view"][data-view="front"]').click()
     assert thumb.locator('svg[data-anatomy-figure-view="front"]').count()==1
     assert_readonly(page,before);card.locator('[data-action="anatomy-view"][data-view="back"]').click();assert_readonly(page,before);card.locator('.ex-anatomy > summary').click()
-    card.locator('[data-field="load"]').first.fill('55');card.locator('[data-field="rir"]').first.select_option('0')
+    card.locator('[data-field="load"]').first.fill('55');card.locator('[data-field="rir"]').first.fill('0')
     assert card.locator('[data-t1-set-status]').first.get_attribute('aria-label')=='Série 1 pendente'
     card.locator('[data-field="reps"]').first.fill('10');card.locator('[data-field="reps"]').first.press('Tab')
     assert card.locator('[data-t1-set-status]').first.get_attribute('aria-label')=='Série 1 preenchida'
-    card.locator('[data-field="rir"]').first.select_option('10');card.locator('[data-field="rir"]').first.select_option('')
+    card.locator('[data-field="rir"]').first.fill('10');card.locator('[data-field="rir"]').first.fill('')
     assert card.locator('[data-field="rir"]').first.input_value()==''
     assert 'Rascunho salvo' in page.locator('#draft-status').inner_text()
     saved=snapshot(page);assert json.loads(saved[DRAFT_KEY])['draft']['entries'][first]['sets'][0]['reps']=='10'

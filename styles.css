@@ -1299,7 +1299,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .evo-volume-track{height:12px;background:#3e3b3a;border-radius:20px;overflow:hidden}
 .evo-volume-track span{display:block;background:linear-gradient(90deg,var(--blue),var(--lime));height:100%;border-radius:20px}
 .evo-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:0 0 12px;border:1px solid #514e4d;background:#1a1716;border-radius:12px;max-width:none}
-.evo-periods button{background:transparent;color:#c5d4e3;border:0;border-radius:8px;min-height:42px;font-size:12px;font-weight:800}
+.evo-periods button{background:transparent;color:#c5d4e3;border:0;border-radius:8px;min-height:44px;font-size:12px;font-weight:800}
 .evo-periods button.is-selected{background:var(--lime);color:#152314}
 /* Read-only muscular history: one body, shared relative scale for both views. */
 .muscle-map-card{--muscle-zero:#3e3b3a;--muscle-low:#487aa4;--muscle-mid:#76d6e3;--muscle-high:#8BD6A5}
@@ -4245,6 +4245,11 @@ html[data-theme="light"] .muay-guidance>summary strong{color:#171717}
 html[data-theme="light"] .muay-guidance>summary small{color:#554D45}
 html[data-theme="light"] .muay-guidance>summary>span:last-child{color:#A61E22}
 .muay-available-visuals>summary::after{display:none}
+.evo-main,.evo-pane{min-width:0;max-width:100%;overflow-x:clip}
+.evo-main .evo-demand{min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+.progress-steps-card{min-width:0;max-width:100%;overflow:hidden}
+.progress-steps-days{max-width:100%;overflow-x:auto}
+#body-explorer button{min-height:44px!important}
 
 /* Shared controls and nested surfaces in both themes. */
 html .topbar button.top-theme,

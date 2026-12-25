@@ -49,7 +49,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(screenshots/'treino.png'),full_page=True)
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).select_option('2')
+        first.locator('[data-field="rir"]').nth(i).fill('2')
     page.get_by_role('button',name='Salvar treino').click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     first=page.locator('[data-exercise="supino-halteres"]')
     for i in range(4):
         first.locator('[data-field="reps"]').nth(i).fill('12')
-        first.locator('[data-field="rir"]').nth(i).select_option('2')
+        first.locator('[data-field="rir"]').nth(i).fill('2')
     page.get_by_role('button',name='Salvar treino').click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()

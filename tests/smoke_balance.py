@@ -3,7 +3,8 @@ from workout_test_helpers import expand_workout
 import json,os,shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from smoke_muscle_history import ROOT,KEY,DRAFT_KEY,open_app,snapshot
+from datetime import timedelta
+from smoke_muscle_history import ROOT,KEY,DRAFT_KEY,open_app,snapshot,TODAY
 from smoke_abdomen import make_seed,state_of,start_plan
 
 def workout(day,i):
@@ -13,13 +14,15 @@ def workout(day,i):
 
 def run(context,seed,errors):
     data=json.loads(seed[KEY])
-    data['sessions']=[workout('2026-11-02',1),workout('2026-11-10',2),workout('2026-11-18',3)]
+    data['sessions']=[workout((TODAY-timedelta(days=20)).isoformat(),1),workout((TODAY-timedelta(days=12)).isoformat(),2),workout((TODAY-timedelta(days=4)).isoformat(),3)]
     seed={**seed,KEY:json.dumps(data,ensure_ascii=False)}
     for width in [320,390,412]:
         page=open_app(context,seed,errors)
         page.set_viewport_size({'width':width,'height':844})
         page.locator('#nav [data-tab="progress"]').click()
         page.locator('[data-action="evo-view"][data-view="training"]').click()
+        if not page.locator('.balance-progress').is_visible():
+            page.locator('details.evo-demand:has(.balance-progress) > summary').click()
         alerts=page.locator('.balance-progress')
         assert alerts.count()==1
         assert 'Reto do abdômen' in alerts.inner_text()
@@ -57,6 +60,8 @@ def run(context,seed,errors):
 def weighing(context,seed,errors):
     page=open_app(context,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    if not page.locator('#body-explorer').is_visible():
+        page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-weight"]').click()
     page.locator('[data-action="evo-add-weight"]').click()
     base=state_of(page)

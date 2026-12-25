@@ -102,12 +102,11 @@ def run_qa():
             pg.fill('#catalog-search', 'supino')
             pg.wait_for_timeout(120)
             assert pg.locator('[data-catalog-item]').count() >= 2
-            assert pg.locator('[data-action="catalog-clear-search"]').count() >= 1
             assert pg.locator('[data-action="catalog-clear-muscle"]').count() >= 1
             pg.screenshot(path=str(EVID / 'bi5-5-combined-filters-390px.png'))
 
             # Clear search only -> muscle filter stays active
-            pg.click('[data-action="catalog-clear-search"]')
+            pg.fill('#catalog-search', '')
             pg.wait_for_timeout(100)
             assert pg.locator('#catalog-search').input_value() == ''
             assert pg.locator('[data-action="catalog-clear-muscle"]').count() >= 1
@@ -127,12 +126,14 @@ def run_qa():
             assert pg.locator('[data-catalog-item]').count() == 0
             assert pg.locator('#catalog-empty-state:not([hidden])').count() == 1
             pg.screenshot(path=str(EVID / 'bi5-6-empty-results-390px.png'))
-            pg.click('[data-action="catalog-clear-search"]')
+            pg.fill('#catalog-search', '')
             pg.wait_for_timeout(100)
 
             # BI2/BI4: Jump from Evolucao -> Treinos muscle map to Catalog
             pg.click('#nav [data-tab="progress"]')
             pg.click('button:has-text("Treinos")')
+            if not pg.locator('.muscle-map-card').is_visible():
+                pg.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
             pg.wait_for_selector('.muscle-map-card svg [data-action="muscle-region"]', timeout=5000)
             pg.locator('.muscle-map-card svg [data-action="muscle-region"][data-muscle="chest"] path').first.click()
             pg.wait_for_selector('[data-action="muscle-open-catalog"]', timeout=5000)

@@ -180,7 +180,7 @@ def check_logging(context, seed, errors, folder):
     # Explicit zero is bodyweight; a missing load must stay incomplete.
     exercise.locator('[data-field="load"]').first.fill('')
     exercise.locator('[data-field="reps"]').first.fill('12')
-    exercise.locator('[data-field="rir"]').first.select_option('2')
+    exercise.locator('[data-field="rir"]').first.fill('2')
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
@@ -306,7 +306,7 @@ def check_logging(context, seed, errors, folder):
     ex = inverse.locator('[data-exercise="abdominal-inverso"]')
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
-    ex.locator('[data-field="rir"]').first.select_option('2')
+    ex.locator('[data-field="rir"]').first.fill('2')
     inverse.get_by_role('button', name='Salvar treino', exact=True).click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'

@@ -71,7 +71,8 @@ with sync_playwright() as p:
     page.on('pageerror',lambda error:errors.append(str(error)))
     assert page.locator('[data-free-exercise="prancha-frontal"]').count()==1
     assert page.locator('[data-free-exercise="prancha-frontal"] [data-field="reps"]').last.input_value()=='30'
-    page.get_by_role('button',name='Salvar treino livre').click()
+    page.get_by_role('button',name='Conferir treino').click()
+    page.get_by_role('button',name='Salvar treino').click()
     state=page.evaluate('JSON.parse(window.__stored["forja.academia.v1"])')
     assert len(state['sessions'])==1
     saved=state['sessions'][0]

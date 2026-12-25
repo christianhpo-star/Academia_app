@@ -19,7 +19,7 @@ def strength_set(page):
     exercise = page.locator('[data-exercise="pulley-aberto"]')
     exercise.locator('[data-field="load"]').first.fill('30')
     exercise.locator('[data-field="reps"]').first.fill('10')
-    exercise.locator('[data-field="rir"]').first.select_option('2')
+    exercise.locator('[data-field="rir"]').first.fill('2')
     return exercise
 
 
@@ -48,6 +48,7 @@ def check_optional(context, seed, errors):
     assert not panel.evaluate('node => node.open')
     assert 'cardio' not in json.loads(snapshot(page)[DRAFT_KEY])['draft']
     strength_set(page)
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     saved = state_of(page)['sessions']
     assert len(saved) == 1 and 'cardio' not in saved[0]
@@ -60,11 +61,13 @@ def check_optional(context, seed, errors):
     start_plan(page, 'A')
     page.locator('.session-cardio > summary').click()
     add_row(page, 'esteira', '10')
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     minutes(page, 0).fill('')
     strength_set(page)
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert len(state_of(page)['sessions']) == 1
     assert 'cardio' not in state_of(page)['sessions'][0]
@@ -121,12 +124,14 @@ def check_cardio(context, seed, errors, folder):
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'] == original_entries
     for invalid in ('-1', '301'):
         minutes(page, 0).fill(invalid)
+        page.get_by_role('button', name='Conferir treino', exact=True).click()
         page.get_by_role('button', name='Salvar treino', exact=True).click()
         assert state_of(page)['sessions'] == []
         assert DRAFT_KEY in snapshot(page)
         assert 'entre 0 e 300' in page.locator('#toast').inner_text()
     minutes(page, 0).fill('10')
     speed.fill('241')
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     assert state_of(page)['sessions'] == []
     assert 'velocidade média da escada' in page.locator('#toast').inner_text()
@@ -169,6 +174,7 @@ def check_cardio(context, seed, errors, folder):
     assert minutes(page, 0).input_value() == '10'
     assert minutes(page, 1).input_value() == '8'
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'] == original_entries
+    page.get_by_role('button', name='Conferir treino', exact=True).click()
     page.get_by_role('button', name='Salvar treino', exact=True).click()
     state = state_of(page)
     assert len(state['sessions']) == 1

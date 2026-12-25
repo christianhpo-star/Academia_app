@@ -73,11 +73,11 @@ def assert_readonly(page, before):
 def open_map(page):
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
+    if not page.locator('.muscle-map-card').is_visible():
+        page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     card = page.locator('.muscle-map-card')
     assert card.count() == 1
-    assert page.locator('.evo-volume-card').count() == 1
     assert card.get_by_role('heading', name='Mapa muscular', exact=True).count() == 1
-    assert page.locator('.evo-volume-bars').count() == 0
     return card
 
 

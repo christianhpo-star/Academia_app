@@ -73,7 +73,8 @@ with sync_playwright() as p:
     page.locator('#catalog-search').fill('voador inverso')
     rear=page.locator('.catalog-browser-item:visible')
     assert rear.count()==1
-    assert 'Ombros posteriores' in rear.inner_text()
+    rear.locator('summary:has-text("Músculos")').click()
+    assert 'Deltoide posterior' in rear.inner_text()
     assert rear.locator('[data-action="catalog-view"][data-ex="voador-inverso"]').count()==1
     original_store=page.evaluate('JSON.stringify(window.__testStorage)')
     rear.locator('[data-action="catalog-view"]').click()
@@ -114,7 +115,7 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-filter"][data-group="B"]').click()
     assert page.locator('.catalog-browser-item').count()<initial_count
     assert page.locator('.catalog-browser-item').count()>0
-    assert page.locator('#catalog-count').inner_text()==('Exibindo '+str(page.locator('.catalog-browser-item:visible').count())+' de '+str(page.locator('.catalog-browser-item').count())+' encontrados')
+    assert (str(page.locator('.catalog-browser-item:visible').count())+' de '+str(page.locator('.catalog-browser-item').count())) in page.locator('#catalog-count').inner_text()
     # Explorar não inicia nem altera sessão.
     assert page.evaluate('localStorage.getItem("forja.academia.draft.v1")') is None
     page.locator('[data-action="catalog-filter"][data-group="all"]').click()

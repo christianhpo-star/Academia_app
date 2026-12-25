@@ -9,6 +9,7 @@ with sync_playwright() as p:
     errors=[]
     page=open_app(ctx,{},errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     empty=page.locator('#body-explorer')
     assert empty.is_visible()
     empty.locator('[data-action="body-explore-mode"][data-mode="composition"]').click()
@@ -28,6 +29,7 @@ with sync_playwright() as p:
     page.close()
     page=open_app(ctx,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     card=page.locator('#body-explorer')
     assert card.is_visible()
     before=readonly_baseline(page)

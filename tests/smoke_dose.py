@@ -63,9 +63,10 @@ with sync_playwright() as p:
     assert page.locator('[data-action="dose-add-one"]').count()==0
     entry=page.locator('[data-exercise="supino-inclinado"]')
     for row in range(4):
-        entry.locator('[data-field="load"]').nth(row).fill('25')
-        entry.locator('[data-field="reps"]').nth(row).fill('10')
-        entry.locator('[data-field="rir"]').nth(row).select_option('3')
+        entry.locator('[data-field="load"]').first.fill('25')
+        entry.locator('[data-field="reps"]').first.fill('10')
+        entry.locator('[data-field="rir"]').first.fill('3')
+        entry.locator('[data-action="complete-series"]').click()
     assert page.locator('[data-action="dose-add-one"]').count()==0, 'energy gate'
     page.locator('#session-energy').select_option('leve')
     button=page.locator('[data-action="dose-add-one"][data-ex="supino-inclinado"]')

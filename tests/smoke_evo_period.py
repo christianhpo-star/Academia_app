@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from smoke_muscle_history import KEY, ROOT, open_app, snapshot, readonly_baseline, assert_readonly
 
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+    browser=p.chromium.launch(headless=True,args=['--no-sandbox'],**({'executable_path':__import__('os').environ['CHROMIUM_PATH']} if __import__('os').environ.get('CHROMIUM_PATH') else {}))
     ctx=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR',timezone_id='America/Sao_Paulo')
     errors=[]
     page=open_app(ctx,{},errors)
@@ -23,6 +23,7 @@ with sync_playwright() as p:
     page.close()
     page=open_app(ctx,seed,errors)
     page.locator('#nav [data-tab="progress"]').click()
+    page.locator('.evo-demand > summary:has-text("Meu corpo")').click()
     page.locator('[data-action="body-explore-weight"]').click()
     period=page.locator('[data-action="evo-period"][data-kind="body"]')
     assert period.count()==3
