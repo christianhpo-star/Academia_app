@@ -52,8 +52,7 @@ def verify(context,errors):
     page=open_app(context,rebuilt,errors)
     assert snapshot(page)==rebuilt, 'migration must be idempotent on reopening'
     page.once('dialog',lambda dialog:dialog.accept())
-    page.locator(".t1-session-menu > summary").click()
-    page.get_by_role('button',name='Cancelar',exact=True).click()
+    page.locator('[data-action="cancel"]').click()
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="A"]').click()
     page.locator('#plan-editor > summary').click()

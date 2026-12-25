@@ -4707,3 +4707,17 @@ html[data-theme="light"] .serie-tipo-badge.is-warmup{color:#9E6200}
 .t1-action-row .cancel-direct-btn{flex:0 0 auto;min-height:46px;padding:0 14px;border-radius:12px;font-weight:750}
 html[data-theme="light"] .ref-use-pill{color:#A61E22}
 html[data-theme="light"] .execution-series.is-open{background:linear-gradient(180deg,rgba(166,30,34,.06),#FFFFFF 55%)}
+
+/* Contrapelo smooth targeted expand motion + icon action buttons */
+@keyframes forjaExpandSlide{from{opacity:.35;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.execution-series.is-open > *:not(.mixed-summary-row),
+.focused-series[open] > .focused-series-editor,
+.workout-fold[open] > *:not(summary),
+.t1-exercise-tools[open] > *:not(summary){animation:forjaExpandSlide 210ms cubic-bezier(0.22,1,0.36,1) both}
+.expand-sec-ico{transition:transform 210ms cubic-bezier(0.22,1,0.36,1),color 180ms ease}
+.expand-sec-ico.is-open{transform:rotate(180deg);color:var(--brand-light)}
+.icon-action-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 11px}
+.icon-action-btn .fi{width:17px;height:17px;color:var(--brand-light);flex:none}
+.exercise-tools-compact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.session-catalog-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){.execution-series.is-open > *:not(.mixed-summary-row),.focused-series[open] > .focused-series-editor,.workout-fold[open] > *:not(summary),.t1-exercise-tools[open] > *:not(summary){animation:none}.expand-sec-ico{transition:none}}

@@ -38,6 +38,12 @@
 | **Expandir / recolher seção** | `FI_PATHS.expandSec` | AI Studio `forjaIcons.ts` (`expandir-secao`) | Ativo: `--brand-light` · Inativo: `--muted` | ✅ Aplicado |
 | **Expandir card / tela cheia** | `FI_PATHS.expandCard` | AI Studio `forjaIcons.ts` (`expandir-card`) | `--brand-light` | ✅ Disponível |
 | **Série bloqueada (sequencial)** | `FI_PATHS.lock` | `app.js` (Lucide 24×24) | `--muted` | ✅ Aplicado |
+| **Substituir exercícios** | `FI_PATHS.swapEx` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
+| **Adicionar séries** | `FI_PATHS.addSet` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
+| **Retirar exercício** | `FI_PATHS.removeEx` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
+| **Ajustar treino** | `FI_PATHS.adjustTrain` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
+| **Ordenar treino** | `FI_PATHS.sortTrain` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
+| **Adicionar exercício** | `FI_PATHS.addEx` | Fornecido pelo usuário (SVG 24×24) | `--brand-light` | ✅ Aplicado |
 | **Calendário · Musculação** | Badge `A`–`E` (`blockSvg`) | `calendar.js` | `--lime` | ✅ Aplicado |
 | **Calendário · Treino livre** | `freeSvg` (haltere) | `calendar.js` | `--lime` | ✅ Aplicado |
 | **Calendário · Muay Thai** | `muaySvg` (luva) | `calendar.js` | `--blue` (dark) / `#A61E22` (light) | ✅ Aplicado |
