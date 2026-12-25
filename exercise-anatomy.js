@@ -371,8 +371,8 @@
   }
   function muscleLabels(id){
     const item=describe(id);if(!item)return '<small class="t1-muscle-missing">Mapa muscular indisponível</small>';
-    return '<span class="t1-muscle-labels"><small><i class="ex-anatomy-swatch is-main"></i><b>Principal:</b> '+safe(item.primary)+'</small>'+
-      (item.secondary?'<small><i class="ex-anatomy-swatch is-assist"></i><b>Auxiliares:</b> '+safe(item.secondary)+'</small>':'')+'</span>';
+    return '<span class="t1-muscle-labels"><small title="Principal"><i class="ex-anatomy-swatch is-main" aria-hidden="true"></i><b class="sr-only">Principal: </b>'+safe(item.primary)+'</small>'+
+      (item.secondary?'<small title="Auxiliares"><i class="ex-anatomy-swatch is-assist" aria-hidden="true"></i><b class="sr-only">Auxiliares: </b>'+safe(item.secondary)+'</small>':'')+'</span>';
   }
   function panel(id,expanded=false,viewOverride=null,presentation='legacy'){
     const item=describe(id),info=viewInfo(id,viewOverride);if(!item||!info)return '';

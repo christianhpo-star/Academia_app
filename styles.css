@@ -4721,3 +4721,79 @@ html[data-theme="light"] .execution-series.is-open{background:linear-gradient(18
 .exercise-tools-compact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .session-catalog-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(prefers-reduced-motion:reduce){.execution-series.is-open > *:not(.mixed-summary-row),.focused-series[open] > .focused-series-editor,.workout-fold[open] > *:not(summary),.t1-exercise-tools[open] > *:not(summary){animation:none}.expand-sec-ico{transition:none}}
+
+/* Ações inline da série (addSet, removeSet, swapEx) + carrossel de substituição compatível + retirar exercício */
+.t1-exercise-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%;min-width:0;box-sizing:border-box}
+.focus-inline-action-group{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:nowrap;width:100%}
+.focus-inline-action-group .icon-action-btn{min-width:44px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.focus-inline-action-group .icon-action-btn.is-active{border-color:var(--brand-border);background:var(--brand-tint);color:var(--brand-light)}
+.focus-inline-action-group .icon-action-btn svg{width:20px;height:20px}
+.inline-swap-panel{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;margin-top:2px;padding:10px;border:1px solid var(--brand-border);border-radius:12px;background:var(--card2);animation:forjaExpandSlide 220ms cubic-bezier(.22,1,.36,1)}
+.t1-exercise-actions>.focus-exercise-tools{width:100%;min-width:0;box-sizing:border-box}
+.t1-exercise-actions>.focus-exercise-tools .exercise-withdraw-row{display:flex!important;width:100%}
+.inline-swap-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;color:var(--text)}
+.inline-swap-head>span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--brand-light)}
+.inline-swap-head svg{width:16px;height:16px}
+.inline-swap-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:thin}
+.inline-swap-card{flex:0 0 184px;scroll-snap-align:start;display:flex;align-items:center;gap:8px;text-align:left;min-height:58px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:border-color 140ms ease,transform 140ms ease}
+.inline-swap-card:active{transform:scale(.98);border-color:var(--brand-border)}
+.inline-swap-thumb{flex:0 0 38px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);overflow:hidden}
+.inline-swap-thumb svg{width:34px;height:34px}
+.inline-swap-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.inline-swap-meta strong{font-size:12.5px;line-height:1.2;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.inline-swap-meta small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exercise-withdraw-row{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex}
+.exercise-withdraw-btn{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-color:rgba(242,121,125,.35);color:var(--brand-light);background:transparent}
+.exercise-withdraw-btn svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.inline-swap-panel{animation:none}}
+
+/* Micro-cards de substituição com chips iconizados + confirmação inline de add/remove série */
+.inline-swap-card{flex:0 0 212px;padding:10px;gap:10px;align-items:flex-start;border-radius:12px}
+.inline-swap-thumb{flex:0 0 42px;width:42px;height:42px}
+.inline-swap-meta{gap:5px;width:100%}
+.inline-swap-badges{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.swap-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;color:var(--text);line-height:1.2}
+.swap-chip svg{width:12px;height:12px;color:var(--brand-light)}
+.inline-swap-equip{font-size:10.5px;color:var(--muted);line-height:1.2}
+.inline-set-feedback{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:600;animation:forjaExpandSlide 200ms cubic-bezier(.22,1,.36,1)}
+.inline-set-feedback svg{width:16px;height:16px;flex-shrink:0}
+.inline-set-feedback.is-add{background:rgba(139,214,165,.12);border:1px solid rgba(139,214,165,.38);color:var(--lime)}
+.inline-set-feedback.is-remove{background:var(--brand-tint);border:1px solid var(--brand-border);color:var(--brand-light)}
+.btn-with-icon svg{width:18px;height:18px;flex-shrink:0}
+@media (prefers-reduced-motion:reduce){.inline-set-feedback{animation:none}}
+
+/* Botões Animados Puros: Ampliar Mapa Muscular (.forja-map-toggle) & Ampliar Execução (.forja-exec-toggle) */
+.forja-visual-section{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:8px 0;border-top:1px solid var(--line)}
+.forja-visual-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.forja-visual-lead{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.forja-visual-lead svg,.forja-visual-lead .t1-muscle-thumb{flex-shrink:0}
+.forja-visual-labels{min-width:0;font-size:12px;line-height:1.35}
+.forja-visual-toggles{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.forja-visual-btn{width:44px;height:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--muted);transition:border-color 180ms ease,background 180ms ease}
+.forja-visual-btn.is-open{border-color:var(--brand-border);background:var(--brand-tint)}
+.forja-visual-btn.is-open-exec{border-color:rgba(155,208,255,.55);background:rgba(37,99,235,.14)}
+.forja-visual-drawer{animation:forjaExpandSlide 220ms cubic-bezier(.22,1,.36,1)}
+.forja-drawer-toggle{overflow:visible;transform-origin:center;transition:color 220ms cubic-bezier(0.16,1,0.3,1)}
+.forja-map-toggle.is-open{color:#A61E22;animation:forja-toggle-pop 240ms cubic-bezier(0.16,1,0.3,1) 1 both}
+html:not([data-theme="light"]) .forja-map-toggle.is-open{color:#F2797D}
+.forja-exec-toggle.is-open{color:#2563EB;animation:forja-toggle-pop 240ms cubic-bezier(0.16,1,0.3,1) 1 both}
+html:not([data-theme="light"]) .forja-exec-toggle.is-open{color:#9BD0FF}
+.forja-drawer-toggle__frame{stroke-opacity:0.42;transition:stroke-opacity 200ms cubic-bezier(0.16,1,0.3,1)}
+.forja-drawer-toggle.is-open .forja-drawer-toggle__frame{stroke-opacity:1}
+.forja-drawer-toggle__fill{opacity:0.72;transform:scale(0.94);transform-origin:12px 12px;transition:opacity 200ms cubic-bezier(0.16,1,0.3,1),transform 220ms cubic-bezier(0.16,1,0.3,1)}
+.forja-drawer-toggle.is-open .forja-drawer-toggle__fill{opacity:1;transform:scale(1)}
+.forja-drawer-toggle__ring{opacity:0;transform:scale(0.95);transform-origin:12px 12px}
+.forja-drawer-toggle.is-open .forja-drawer-toggle__ring{animation:forja-toggle-ring 280ms cubic-bezier(0.16,1,0.3,1) 1 forwards}
+.forja-drawer-toggle__glyph{opacity:1;transform:scale(1) rotate(0deg);transform-origin:12px 12px;transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 220ms cubic-bezier(0.16,1,0.3,1)}
+.forja-map-toggle.is-open .forja-drawer-toggle__glyph{opacity:0;transform:scale(0.54) rotate(-22deg)}
+.forja-exec-toggle.is-open .forja-drawer-toggle__glyph{opacity:0;transform:scale(0.54) rotate(22deg)}
+.forja-drawer-toggle__close{opacity:0;transform:scale(0.7) rotate(-45deg);transform-origin:12px 12px;transition:opacity 180ms cubic-bezier(0.16,1,0.3,1),transform 240ms cubic-bezier(0.16,1,0.3,1)}
+.forja-drawer-toggle__x1,.forja-drawer-toggle__x2{stroke-dasharray:10;stroke-dashoffset:10;transition:stroke-dashoffset 220ms cubic-bezier(0.16,1,0.3,1) 40ms}
+.forja-drawer-toggle.is-open .forja-drawer-toggle__close{opacity:1;transform:scale(1) rotate(0deg)}
+.forja-drawer-toggle.is-open .forja-drawer-toggle__x1,.forja-drawer-toggle.is-open .forja-drawer-toggle__x2{stroke-dashoffset:0}
+@keyframes forja-toggle-pop{0%{transform:scale(0.92)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes forja-toggle-ring{0%{opacity:0.6;transform:scale(0.96)}100%{opacity:0;transform:scale(1.22)}}
+@media (prefers-reduced-motion:reduce){
+  .forja-map-toggle.is-open,.forja-exec-toggle.is-open,.forja-drawer-toggle.is-open .forja-drawer-toggle__ring,.forja-visual-drawer{animation:none}
+  .forja-drawer-toggle,.forja-drawer-toggle__frame,.forja-drawer-toggle__fill,.forja-drawer-toggle__glyph,.forja-drawer-toggle__close,.forja-drawer-toggle__x1,.forja-drawer-toggle__x2{transition-duration:0.01ms!important}
+}
