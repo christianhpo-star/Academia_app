@@ -72,7 +72,21 @@
     histCarga:'<path d="M4.25 4.35V8.15H8.05"/><path d="M4.85 7.9A8.25 8.25 0 1 1 6.15 17.85"/><path d="M10.25 10.25V9.25C10.25 8.3 11.05 7.5 12 7.5C12.95 7.5 13.75 8.3 13.75 9.25V10.25"/><path d="M9.15 10.25H14.85C15.35 10.25 15.78 10.6 15.88 11.1L16.5 14.95C16.62 15.7 16.05 16.35 15.28 16.35H8.72C7.95 16.35 7.38 15.7 7.5 14.95L8.12 11.1C8.22 10.6 8.65 10.25 9.15 10.25Z" fill="currentColor" fill-opacity="0.30"/><circle cx="12" cy="13.35" r="1.1" fill="currentColor" stroke="none"/>',
     histReps:'<path d="M4.25 4.35V8.15H8.05"/><path d="M4.85 7.9A8.25 8.25 0 1 1 6.15 17.85"/><circle cx="12" cy="12" r="5.1" fill="currentColor" fill-opacity="0.26" stroke="none"/><path d="M9.1 10.35H14.9L13.3 8.65"/><path d="M14.9 13.65H9.1L10.7 15.35"/>',
     lock:'<rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor" fill-opacity="0.22"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>',
-    rirGauge:'<path d="M12 14l3-3"/><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16"/><path d="M12 6v1.5"/>',
+    rirGauge:'<path d="M4 10H17Q19 10 19 12V18Q19 20 17 20H4Q2 20 2 18V12Q2 10 4 10Z" fill="currentColor" fill-opacity="0.28"/><path d="M22 14V16M6 13.5V16.5M10 13.5V16.5M5 6C8 2 15 2 18 6M18 2V6H14"/>',
+    rirReserva:'<path d="M4 10H17Q19 10 19 12V18Q19 20 17 20H4Q2 20 2 18V12Q2 10 4 10Z" fill="currentColor" fill-opacity="0.28"/><path d="M22 14V16M6 13.5V16.5M10 13.5V16.5M5 6C8 2 15 2 18 6M18 2V6H14"/>',
+    macroProteina:'<path d="M7 13C7 9 9 5 13 3.3A6 6 0 0 1 20.7 11C19 15 15 17 11 17Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14 5.4 16.6A2 2 0 1 0 4.8 20A2 2 0 1 0 8.2 19.1L11 16.5M13 7.5Q14.3 6 16 6.5"/>',
+    macroCarbo:'<path d="M2 15C2 9 6 6 12 6S22 9 22 15Q22 18 19 18H5Q2 18 2 15Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 7.5 8 11M11 6 13 10M16 6.7 18 10"/>',
+    macroGordura:'<path d="M12 2C10 5.6 4.8 10.5 4.8 14.6A7.2 7.2 0 0 0 19.2 14.6C19.2 10.5 14 5.6 12 2Z" fill="currentColor" fill-opacity="0.28"/><path d="M8.5 14.5Q8.5 17 11 18"/>',
+    macroFibra:'<path d="M5 18C1.5 8 8.5 4.5 21 3C21 15 17.5 22 5 18Z" fill="currentColor" fill-opacity="0.28"/><path d="M2.5 21 16 8M9 14.7V10M12 12H16"/>',
+    prRecorde:'<path d="M6 3H18V8C18 12 15.5 15 12 15S6 12 6 8Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 5H2Q2 12 7.2 12M18 5H22Q22 12 16.8 12M12 15V21M7.5 21H16.5"/>',
+    sonoRec:'<path d="M10 2.5A9.5 9.5 0 1 0 21.5 14A9 9 0 0 1 10 2.5Z" fill="currentColor" fill-opacity="0.28"/><path d="M17.5 3V10M14 6.5H21"/>',
+    joelhoAlerta:'<path d="M3 4 14 8Q17 9 16 12L12 21H7L10 13 3 11" fill="currentColor" fill-opacity="0.28"/><path d="M12 10.5 12.4 10.7M17 5 19 2.5M19.5 9 22 8M19 13 21.5 14.5"/>',
+    escadaCardio:'<path d="M2 21V16H8V11H14V6H21V21Z" fill="currentColor" fill-opacity="0.28"/><path d="M2.5 10 9 3.5M3.5 3.5H9V9"/>',
+    velPace:'<path d="M3.4 19A10 10 0 1 1 20.6 19Z" fill="currentColor" fill-opacity="0.28"/><path d="M12 15 17 9M12 5V7M5.5 10 7 11M11.3 15A.7.7 0 1 0 12.7 15A.7.7 0 1 0 11.3 15Z"/>',
+    distRota:'<path d="M2 17.5A3 3 0 1 0 8 17.5A3 3 0 1 0 2 17.5ZM13 6.5A4.3 4.3 0 1 1 21.6 6.5Q21.6 9 17.3 13Q13 9 13 6.5Z" fill="currentColor" fill-opacity="0.28"/><path d="M17.2 6.5H17.4M8 17.5H14Q17.3 17.5 17.3 13"/>',
+    pesoMeta:'<path d="M5 3H19Q21 3 21 5L20 19Q20 21 18 21H6Q4 21 4 19L3 5Q3 3 5 3Z" fill="currentColor" fill-opacity="0.28"/><path d="M7 8Q12 5 17 8M12 11 14 7M9 15.5 11.5 18 16 13.5"/>',
+    fadigaPernas:'<path d="M4 2.5 6 10Q4 13 6.5 18L6 21.5H15Q15 19 11 18L12 11Q13 9 11 6L10 2.5" fill="currentColor" fill-opacity="0.28"/><path d="M20 3 16 9H21L17 15"/>',
+    variacaoDelta:'<path d="M2.5 17 9 10.5 13 14.5 21 6.5V20H2.5Z" fill="currentColor" fill-opacity="0.28" stroke="none"/><path d="M2.5 17 9 10.5 13 14.5 21 6.5M14 6.5H21V13.5"/>',
     swapEx:'<path d="M6.5 5.25H17.5"/><path d="M15 3L17.5 5.25L15 7.5"/><path d="M3 10.75V13.25"/><rect x="5" y="9.5" width="2.5" height="5" rx="0.9" fill="currentColor" fill-opacity="0.30"/><path d="M7.5 12H16.5"/><rect x="16.5" y="9.5" width="2.5" height="5" rx="0.9" fill="currentColor" fill-opacity="0.30"/><path d="M21 10.75V13.25"/><path d="M17.5 18.75H6.5"/><path d="M9 16.5L6.5 18.75L9 21"/>',
     addSet:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="6.75" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.35V18.15"/><path d="M14.85 16.25H18.65"/>',
     removeSet:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="6.75" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.25H18.65"/>',
@@ -110,6 +124,24 @@
   });
   const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
   const fiBadge=(name,tone='')=>`<span class="fi-badge${tone?' is-'+tone:''}" aria-hidden="true">${fi(name)}</span>`;
+  // FORJA LAB Athletic Emblems — pure inline SVG, transparent, theme-adaptive via CSS custom properties.
+  const EMBLEM_PATHS = Object.freeze({
+    esteira:'<path fill="var(--emblem-ink,#F3EDE3)" d="M14 70 81 53Q89 51 90 59L89 64 18 81Q9 83 9 77Z M67 73 82 69 87 80H63Z"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" d="M79 56 68 23M71 30H48L40 36"/><path fill="var(--emblem-ink,#F3EDE3)" d="M57 15H78L83 25H62Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M19 42H55L49 48H13ZM8 54H43L37 60H3ZM27 31H38L33 36H22Z"/><path fill="var(--emblem-hi,#F2797D)" d="M16 54H37L31 56H15Z"/>',
+    escada:'<path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" d="M20 61 28 33 50 15H69L81 58"/><path fill="var(--emblem-ink,#F3EDE3)" d="M57 11H78L82 23H62Z M12 77H31V64H46V51H61V38H75L89 79Q90 85 84 85H12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M13 69H28V75H10ZM29 56H43V62H26ZM44 43H58V49H41ZM59 30H73V36H56Z"/><path fill="var(--emblem-hi,#F2797D)" d="M59 30H73V32H58Z"/><circle cx="74" cy="73" r="4" fill="var(--emblem-cut,#181717)"/>',
+    bicicleta:'<path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" d="M15 82H86M26 80 37 50 65 44 74 79M36 50 29 31M63 48 70 22H57M70 22 79 14"/><path fill="var(--emblem-ink,#F3EDE3)" d="M15 24H42L38 32H19Q13 32 15 24"/><circle cx="65" cy="60" r="23" fill="var(--emblem-cut,#181717)"/><circle cx="65" cy="60" r="20" fill="var(--emblem-accent,#C92A2F)"/><circle cx="65" cy="60" r="12" fill="var(--emblem-cut,#181717)"/><path fill="var(--emblem-hi,#F2797D)" d="M49 60A16 16 0 0 1 76 48Q54 42 49 60"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" d="M65 60 50 68H41"/><circle cx="65" cy="60" r="5" fill="var(--emblem-ink,#F3EDE3)"/>',
+    ringueSaco:'<defs><radialGradient id="forja-emblem-glow"><stop stop-color="var(--emblem-accent,#C92A2F)" stop-opacity=".75"/><stop offset="1" stop-color="var(--emblem-accent,#C92A2F)" stop-opacity="0"/></radialGradient></defs><circle cx="61" cy="53" r="38" fill="url(#forja-emblem-glow)"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" d="M17 82V17H71M8 83H42M17 38 37 45M17 54 37 61M17 70 37 77"/><path fill="var(--emblem-ink,#F3EDE3)" d="M10 26H24V65H10Z"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" d="M61 17 50 33M61 17 72 33"/><path fill="var(--emblem-ink,#F3EDE3)" d="M45 38Q45 31 53 31H69Q77 31 77 38V74Q77 81 69 81H53Q45 81 45 74Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M45 40H77V49H45ZM45 68H77V74H45Z"/><path fill="var(--emblem-hi,#F2797D)" d="M81 32 89 23 91 30ZM81 41 95 38 91 44Z"/>',
+    muayCasa:'<path fill="var(--emblem-accent,#C92A2F)" d="M7 43 50 9 93 43 88 49 50 20 12 49Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M17 73H83L93 86H7Z"/><path fill="var(--emblem-hi,#F2797D)" d="M19 77H81L83 80H17Z"/><g transform="translate(3 9) scale(.94)"><g transform="translate(38 51) rotate(-28) scale(.97)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(63 50) rotate(28) scale(.97)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g></g><circle cx="50" cy="73" r="15" fill="var(--emblem-cut,#181717)"/><circle cx="50" cy="73" r="12" fill="var(--emblem-ink,#F3EDE3)"/><circle cx="50" cy="73" r="8" fill="var(--emblem-cut,#181717)"/><path fill="none" stroke="var(--emblem-hi,#F2797D)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M50 68V74L55 76"/>',
+    chutesExaustao:'<path fill="var(--emblem-accent,#C92A2F)" d="M48 73Q81 64 86 31 94 70 48 73M58 81Q90 71 93 52 94 80 58 81M9 42Q11 27 28 13L10 21Z"/><path fill="var(--emblem-hi,#F2797D)" d="M58 69Q78 60 83 45 80 62 58 69"/><circle cx="27" cy="26" r="8" fill="var(--emblem-ink,#F3EDE3)"/><path fill="var(--emblem-ink,#F3EDE3)" d="M27 36 38 33 51 49 65 35 84 19 94 18 91 25 70 41 52 60 45 64 37 85 20 85 24 79 30 78 37 56 23 43 11 62 6 58 18 35Z"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" d="M33 40 48 35 42 24"/><circle cx="42" cy="24" r="5" fill="var(--emblem-ink,#F3EDE3)"/><path fill="var(--emblem-accent,#C92A2F)" d="M56 48 78 41 73 50 54 55ZM54 59 70 57 64 63Z"/>',
+    comboSocos:'<g transform="translate(48 61) rotate(76) scale(1.14)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><path fill="var(--emblem-accent,#C92A2F)" d="M11 26H34L29 17 50 29 29 41 34 32H7ZM49 19H66L62 11 83 22 62 34 66 25H45Z"/><path fill="var(--emblem-hi,#F2797D)" d="M51 19H66L64 21H49Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M18 86H47L41 91H12Z"/>',
+    guardaCruzada:'<path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" d="M72 84 36 57M28 84 65 55"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" d="M28 84 65 55"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M28 84 65 55"/><g transform="translate(30 48) rotate(-16)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(70 48) rotate(16) scale(-1 1)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(50 22) scale(0.93)"><path fill="var(--emblem-accent,#C92A2F)" d="M0-17 4-5 15-10 8 0 17 5 5 6 1 17-3 6-15 10-8 0-17-6-5-6Z"/><path fill="var(--emblem-hi,#F2797D)" d="M0-11 2-2 10 1 2 3-1 11-3 2-10-1-2-3Z"/></g>',
+    progressaoCarga:'<g transform="translate(0 18) scale(1 .90)"><path fill="var(--emblem-ink,#F3EDE3)" d="M7 46H93V54H7ZM13 32H23V68H13ZM26 24H37V76H26ZM63 24H74V76H63ZM77 32H87V68H77Z"/></g><path fill="var(--emblem-accent,#C92A2F)" d="M11 38 38 17 53 26 72 11 63 8 88 5 82 30 77 18 54 36 39 27Z"/><path fill="var(--emblem-hi,#F2797D)" d="M12 38 38 17 53 26 38 21Z"/>',
+    inicioCardio:'<path fill="var(--emblem-ink,#F3EDE3)" d="M11 46 20 22 33 29 41 20 64 44 83 50Q92 52 91 61H61L44 54 20 53Z M9 50 17 58 43 59 60 66H91Q90 72 82 72H58L42 66H18L6 58Z"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M44 27 37 35M52 35 46 42M60 43 55 49"/><path fill="var(--emblem-accent,#C92A2F)" d="M6 82Q26 66 53 78T95 76Q82 93 50 84T6 82"/><path fill="var(--emblem-hi,#F2797D)" d="M22 78Q37 72 55 80L37 77Z"/>',
+    tendenciaNutri:'<path fill="var(--emblem-ink,#F3EDE3)" d="M9 48H90Q87 72 64 78V84H34V78Q12 71 9 48ZM13 44Q10 32 19 28 17 16 30 17 39 9 45 22 55 24 49 36L43 44Z"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M24 28 35 44M34 38 39 29"/><path fill="var(--emblem-accent,#C92A2F)" d="M54 30H62V44H54ZM66 21H74V44H66ZM78 11H86V44H78Z"/><path fill="var(--emblem-hi,#F2797D)" d="M78 11H86V15H78Z"/><path fill="var(--emblem-cut,#181717)" d="M17 54H83Q82 58 80 60H20Z"/>',
+    treinoLivre:'<g transform="translate(0 0) rotate(-40 50 50)"><path fill="var(--emblem-ink,#F3EDE3)" d="M7 46H93V54H7ZM13 32H23V68H13ZM26 24H37V76H26ZM63 24H74V76H63ZM77 32H87V68H77Z"/></g><g transform="translate(24 22) scale(0.95)"><path fill="var(--emblem-accent,#C92A2F)" d="M0-17 4-5 15-10 8 0 17 5 5 6 1 17-3 6-15 10-8 0-17-6-5-6Z"/><path fill="var(--emblem-hi,#F2797D)" d="M0-11 2-2 10 1 2 3-1 11-3 2-10-1-2-3Z"/></g><g transform="translate(79 78) scale(0.64)"><path fill="var(--emblem-accent,#C92A2F)" d="M0-17 4-5 15-10 8 0 17 5 5 6 1 17-3 6-15 10-8 0-17-6-5-6Z"/><path fill="var(--emblem-hi,#F2797D)" d="M0-11 2-2 10 1 2 3-1 11-3 2-10-1-2-3Z"/></g>'
+  });
+  const emblem=(name,size=36,cls='')=>EMBLEM_PATHS[name]?`<svg class="forja-emblem${cls?' '+cls:''}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" focusable="false">${EMBLEM_PATHS[name]}</svg>`:'';
+  const cardioEmblemKey=type=>type==='esteira'?'esteira':type==='escada'?'escada':type==='bicicleta'?'bicicleta':'';
+  window.ForjaEmblems=Object.freeze({paths:EMBLEM_PATHS,svg:emblem});
   const CSESSION = window.ForjaCatalogSession;
   const EVO = window.ForjaEvolutionDashboard;
   const NCAT = window.ForjaNutritionCatalog;
@@ -459,7 +491,7 @@
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
     historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
-    evolutionView:'weight',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
+    evolutionView:'weight',evolutionCondMode:'treadmill',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
     evolutionWeightOpen:false,evolutionWeightListOpen:false,bodyExploreDisclosures:{},evolutionVolumeDays:30,evolutionTrainingOpen:false,
     evolutionMuscleView:'front',evolutionMuscleSelected:null,evolutionMuscleListOpen:false,evolutionMuscleMethodOpen:false,evolutionMuscleSideOpen:false,
   };
@@ -958,9 +990,8 @@
         row('routine','Rotina diária','clock','blue'))+
       group('Saúde',row('health','Health Connect','heartPulse','green',health?.syncSummary?.()||'')+
         (health?.isAutoSyncEnabled?toggle('Sincronização automática','activity',health.isAutoSyncEnabled(),'data-cp4-action="hc3-autosync-toggle"'):''))+
-      group('Dados e privacidade',row('data','Backup e restauração','database','blue')+row('export','Exportar dados','download','blue')+
-        row('privacy','Privacidade e segurança','shield','green'))+
-      group('Aplicativo',row('science','Base científica','info','blue')+row('about','Sobre o FORJA','info'))+'</div>';
+      group('Dados e privacidade',row('data','Dados e Backup','database','blue'))+
+      group('Aplicativo',row('science','Base científica','info','blue')+row('about','Sobre e Privacidade','shield','green'))+'</div>';
   }
   function render() {
     const main = document.getElementById('screen');
@@ -1331,9 +1362,11 @@
     const goal=(adjusted&&base?adjusted.values:base?.values)?.energyKcal;
     const kcal=totals.totals.energyKcal,quality=totals.counts.energyKcal;
     const approximate=quality.estimated>0||quality.unknown>0;
-    const value=totals.mealsRecorded?(kcal==null?'Calorias não informadas':(approximate?'≈ ':'')+fmt(kcal)+' kcal registradas'):'Sem registros hoje';
+    const kcalRound=kcal==null?null:Math.round(kcal),goalRound=goal>0?Math.round(goal):null;
+    const value=totals.mealsRecorded?(kcalRound==null?'Sem kcal':(approximate?'≈':'')+fmt(kcalRound)+(goalRound?' / '+fmt(goalRound):'')+' kcal'):'Sem registros hoje';
     const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
-    const target=(goal>0?'Meta: '+fmt(goal)+' kcal':'Meta não informada')+(protein==null?'':' · '+(proteinQuality.estimated||proteinQuality.unknown?'≈ ':'')+fmt(protein)+' g proteína');
+    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+Math.round(protein)+' g')+'</span></span>';
+    const partialHtml=quality.unknown&&kcal!=null?' · parcial':'';
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     if(!totals.mealsRecorded){
       const emptyTarget=goal>0?'Meta: '+fmt(goal)+' kcal':'Toque para registrar sua refeição';
@@ -1343,7 +1376,7 @@
         '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
     }
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small>'+esc(target)+(quality.unknown&&kcal!=null?' · subtotal parcial':'')+'</small></span>'+
+      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small class="home-nutrition-sub">'+proteinHtml+partialHtml+'</small></span>'+
       (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
@@ -1354,7 +1387,7 @@
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
     const sub=observed?fmt(latest.weight)+' kg'+(synced?' · Health Connect':compact?'':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
     return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
-      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
+      '<span class="home-row-head">'+fiBadge('pesoMeta','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
       (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
   function renderActiveWeek(day){
@@ -1394,8 +1427,8 @@
           const weekDone=SHARE?.weekDays?.(state,today())??0;
           const available=state.weeklyAvailability?.[window.ForjaWeeklyPlanner.weekDates(today())[0]];
           const weekGoal=available?new Set([...available.availableDays,...available.muayDays]).size:0;
-          if(!weekGoal)return '<div class="home-week-consistency"><span>Dias ativos nesta semana: <strong>'+weekDone+'</strong></span></div>';
-          return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} dias disponíveis"><span>Esta semana: <strong>${weekDone}/${weekGoal}</strong> dias ativos</span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
+          if(!weekGoal)return '';
+          return `<div class="home-week-consistency" aria-label="Constância semanal: ${weekDone} de ${weekGoal} dias disponíveis"><span>Semana: <strong>${weekDone}/${weekGoal}</strong></span><div class="home-week-track"><span style="width:${Math.min(100,Math.round(weekDone/weekGoal*100))}%"></span></div></div>`;
         })()}
 
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
@@ -1403,9 +1436,9 @@
           plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('startTrain')}<span>Iniciar treino ${next.id}</span></button>`:
           `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
         <div class="home-secondary-actions home-activity-chips">
-          <button class="button-inline home-chip-btn" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('layers','fi-sm')}<span>Outro bloco</span></button>
-          <button class="button-inline home-chip-btn" data-action="open-muay">${fi('flame','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
-          <button class="button-inline home-chip-btn" data-action="free-start">${fi('sliders','fi-sm')}<span>Treino livre</span></button>
+          <button class="button-inline home-chip-btn" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('otherBlocks','fi-sm')}<span>Outro bloco</span></button>
+          <button class="button-inline home-chip-btn" data-action="open-muay">${fi('resumeMuay','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
+          <button class="button-inline home-chip-btn" data-action="free-start">${fi('freeTrain','fi-sm')}<span>Treino livre</span></button>
         </div>
         ${!ui.draft&&!next.rest&&!missing?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
       </section>
@@ -1414,24 +1447,21 @@
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
         ${renderActiveWeek(today())}
-        ${window.ForjaHealthSessionUI?.get()?.renderWeekly()||''}
         ${renderHomeNutrition()}
         ${NUI.homeMealActions(state.nutrition)}
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
-            <summary><span class="home-row-head">${fiBadge('heartPulse','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
+            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
             <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
           </details>
         </div>
-        ${diary.homeClosing()}
         <div id="routine-live" aria-live="polite">${renderDailyRoutine()}</div>
       </section>
-      ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('alert','amber')}<div><strong>Joelho: avaliação pendente</strong>
+      ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('joelhoAlerta','amber')}<div><strong>Joelho: avaliação pendente</strong>
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div></div>
         <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
-      ${renderBalanceAlert()}
       ${renderReminderPanel('home')}
       ${!ROUTINE.status(state.dailyRoutine,today()).configured?`<button class="button-inline home-routine-setup" data-action="routine-manage">Configurar rotina diária (opcional)</button>`:''}`;
   }
@@ -2338,7 +2368,7 @@
         ${(hasLib||weeklyEffect(ui.plan,today()))&&effective.length?`<details class="training-preview"><summary>Ver exercícios</summary><p class="small muted" data-fa2-preview-ids="${esc(effective.map(ex=>ex.id).join(','))}">${effective.map(ex=>esc(ex.name)).join(' · ')}</p></details>`:''}
       </section>
       <section class="free-entrypoint free-entrypoint-compact" aria-label="Treino livre">
-        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head">${fiBadge('sliders','blue')}<span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button></section>
+        <button type="button" class="secondary full free-entry-btn" data-action="free-start"><span class="home-row-head"><span class="free-emblem-slot" aria-hidden="true">${emblem('treinoLivre',36,'forja-emblem-btn')}</span><span><strong>Treino livre</strong><small>Sem iniciar A/B/C/D</small></span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button></section>
       ${adjustmentControls()}
       <div class="plans-tools-grid" aria-label="Ferramentas de treino">
         ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
@@ -3005,7 +3035,6 @@
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
-      ${!ui.focusedMode?`<details class="card focused-session-options workout-fold workout-analysis" data-workout-fold="analysis" ${ui.workoutFoldOpen.analysis?'open':''}><summary>Análise e recomendações</summary><p class="small muted">Hoje: ${workToday.today.exercises} exercícios · ${workToday.today.sets} séries. Últimos 7 dias: ${workToday.week.exercises} exercícios · ${workToday.week.sets} séries.</p><p class="small muted">${p.type==='lower'?'Avalie o joelho ao conferir o treino e no dia seguinte. Se doer, não aumente a carga.':'Halteres: anote o peso de cada um, não a soma.'}</p>${renderSessionBalance()}${renderDosePanel(true)}</details>`:''}
       <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
         <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Conferir treino</button>
         <button type="button" class="secondary cancel-direct-btn" data-action="cancel" aria-label="Cancelar treino">Cancelar</button></div></div>`;
@@ -3102,18 +3131,18 @@
       <summary><span>Cardio <small>(opcional)</small></span><span class="cardio-total">${parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':''}</span></summary>`}
       <p class="small muted">Registre o tempo e, na esteira, a distância mostrada pelo aparelho.</p>
       <div class="cardio-rows">${rows.slice(0,5).map((row,i)=>`<div class="cardio-row">
-        <div class="field"><label for="cardio-type-${i}">Modalidade</label><select id="cardio-type-${i}" aria-label="Modalidade do cardio ${i+1}" data-cardio-field="type" data-cardio-index="${i}">
-          ${CARDIO.TYPES.map(type=>`<option value="${type.id}" ${row?.type===type.id?'selected':''} ${rows.some((other,n)=>n!==i&&other?.type===type.id)?'disabled':''}>${esc(type.label)}</option>`).join('')}</select></div>
-        <div class="field"><label for="cardio-minutes-${i}">Tempo (min)</label><input id="cardio-minutes-${i}" aria-label="Minutos de cardio ${i+1}" type="number" min="0" max="300" step="0.5" inputmode="decimal" placeholder="Ex.: 10" value="${esc(row?.minutes??'')}" data-cardio-field="minutes" data-cardio-index="${i}" /></div>
+        <div class="cardio-row-emblem-head">${cardioEmblemKey(row?.type)?emblem(cardioEmblemKey(row?.type),30,'cardio-row-emblem'):fi('addCardio','fi-lg')}<div class="field"><label for="cardio-type-${i}">Modalidade</label><select id="cardio-type-${i}" aria-label="Modalidade do cardio ${i+1}" data-cardio-field="type" data-cardio-index="${i}">
+          ${CARDIO.TYPES.map(type=>`<option value="${type.id}" ${row?.type===type.id?'selected':''} ${rows.some((other,n)=>n!==i&&other?.type===type.id)?'disabled':''}>${esc(type.label)}</option>`).join('')}</select></div></div>
+        <div class="field"><label for="cardio-minutes-${i}">${fi('clock','fi-sm')} Tempo (min)</label><input id="cardio-minutes-${i}" aria-label="Minutos de cardio ${i+1}" type="number" min="0" max="300" step="0.5" inputmode="decimal" placeholder="Ex.: 10" value="${esc(row?.minutes??'')}" data-cardio-field="minutes" data-cardio-index="${i}" /></div>
         <div class="cardio-treadmill-metrics" data-treadmill-index="${i}" ${row?.type==='esteira'?'':'hidden'}>
-          <div class="field"><label for="cardio-distance-${i}">Distância (km, opcional)</label>
+          <div class="field"><label for="cardio-distance-${i}">${fi('distRota','fi-sm')} Distância (km, opcional)</label>
             <input id="cardio-distance-${i}" type="number" min="0.001" max="300" step="any" inputmode="decimal" placeholder="Ex.: 1,2"
               value="${esc(row?.distanceKm??'')}" data-cardio-field="distanceKm" data-cardio-index="${i}" /></div>
-          <div class="cardio-treadmill-preview"><span>Velocidade média</span><strong data-treadmill-speed="${i}">${esc(treadmillSpeedText(row))}</strong></div>
+          <div class="cardio-treadmill-preview"><span class="fi-label">${fi('velPace','fi-sm')}<span>Velocidade média</span></span><strong data-treadmill-speed="${i}">${esc(treadmillSpeedText(row))}</strong></div>
           <p class="tiny muted">Use a distância acumulada em km. A média considera todo o tempo registrado.</p>
         </div>
         <div class="cardio-stair-pace" data-cardio-pace-index="${i}" ${row?.type==='escada'?'':'hidden'}>
-          <div class="field"><label for="cardio-speed-${i}">Ritmo médio (opcional)</label>
+          <div class="field"><label for="cardio-speed-${i}">${fi('escadaCardio','fi-sm')} Ritmo médio (opcional)</label>
             <input id="cardio-speed-${i}" aria-label="Ritmo médio da escada ${i+1}" type="number" min="1" max="240" step="any" inputmode="decimal"
               placeholder="Ex.: 55" value="${esc(row?.avgSpeed??'')}" data-cardio-field="avgSpeed" data-cardio-index="${i}" /></div>
           <div class="field"><label for="cardio-speed-unit-${i}">Unidade exibida</label><select id="cardio-speed-unit-${i}" data-cardio-field="speedUnit" data-cardio-index="${i}">
@@ -3541,87 +3570,25 @@
     const closed=known.filter(row=>!row.partial);
     const average=closed.length?Math.round(closed.reduce((sum,row)=>sum+row.steps,0)/closed.length):null;
     return '<section class="card progress-steps-card" aria-labelledby="progress-steps-title">'+
-      '<div class="row-between"><h2 class="section-title" id="progress-steps-title">Movimento diário</h2><span class="pill">'+known.length+'/'+days+' dias</span></div>'+
-      '<p class="small muted">Média dos dias informados (sem intervalos parciais): <strong>'+(average==null?'—':fmt(average)+' passos')+'</strong>. O gráfico não preenche dias ausentes com zero.</p>'+
-      '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+' dias</button>').join('')+'</div>'+
+      '<div class="row-between"><h2 class="section-title" id="progress-steps-title">Movimento diário</h2><span class="pill">'+known.length+'/'+days+'d</span></div>'+
+      '<div class="evo-steps-kpi"><strong>'+(average==null?'—':fmt(average))+'</strong><span>passos/dia (média)</span></div>'+
+      '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+'d</button>').join('')+'</div>'+
       '<div class="progress-steps-scroll"><div class="progress-steps-bars" style="--steps-count:'+days+'" role="group" aria-label="Passos registrados por dia">'+points.map((row,i)=>{
         const logged=row.steps!==undefined,ratio=logged?Math.max(2,Math.round(row.steps/maximum*100)):0;
         const speech=dateBR(row.date)+(logged?' · '+fmt(row.steps)+' passos'+(row.partial?' (parcial)':''):' · sem registro');
         return '<div class="progress-steps-day'+(logged?' known':' missing')+'" role="img" aria-label="'+speech+'" title="'+speech+'">'+
           (logged?'<span class="progress-steps-bar" style="height:'+ratio+'%"></span>':'<span class="progress-steps-unknown" aria-hidden="true">–</span>')+
           '<small>'+(days===28?(i%4===0?row.date.slice(8):''):row.date.slice(8))+'</small></div>';
-      }).join('')+'</div></div>'+
-      '<details id="progress-steps-editor" class="progress-steps-editor"><summary>Registrar ou corrigir passos</summary>'+
-        NUI.stepEditor(state.activitySteps,today(),'home')+
-        '<div class="nd-step-history mt-12">'+NUI.stepHistory(state.activitySteps,28)+'</div></details>'+
-      '<p class="tiny muted">Passos registrados, não calorias gastas. Registros mensais importados não viram dias individuais.</p></section>';
-  }
-  function progressMeasuresPanel(){
-    const rows=BODY.recent(state.bodyMeasurements||[]).filter(row=>Number.isFinite(row.values?.abdomen)).reverse();
-    const latest=rows.at(-1),previous=rows.length>=2?rows[0]:null;
-    if(!latest)return '<section class="card progress-measures-card"><h2 class="section-title">Circunferência abdominal</h2><p class="small muted">Sem aferição comparável. Registre o abdômen na altura do umbigo em Medidas corporais, no atalho acima, para ver tendências.</p></section>';
-    const delta=previous?Math.round((latest.values.abdomen-previous.values.abdomen)*10)/10:null;
-    const series=rows.slice(-10),vals=series.map(r=>r.values.abdomen),lo=Math.min(...vals)-2,hi=Math.max(...vals)+2;
-    const sx=i=>series.length===1?160:22+i*276/(series.length-1),sy=v=>97-(v-lo)/Math.max(1,hi-lo)*78;
-    const coords=series.map((r,i)=>sx(i).toFixed(1)+','+sy(r.values.abdomen).toFixed(1)).join(' ');
-    return '<section class="card progress-measures-card" aria-labelledby="progress-measures-title">'+
-      '<div class="row-between"><h2 id="progress-measures-title" class="section-title">Abdômen (umbigo)</h2><strong>'+fmt(latest.values.abdomen)+' cm</strong></div>'+
-      '<p class="small muted">Aferido em '+dateBR(latest.date)+(delta==null?' · só uma aferição':'; variação desde '+dateBR(previous.date)+': '+(delta>0?'+':'')+fmt(delta)+' cm')+'.</p>'+
-      (series.length>1?'<div class="chart-wrap"><svg viewBox="0 0 320 122" role="img" aria-label="Evolução de '+series.length+' medidas de abdômen; última '+fmt(latest.values.abdomen)+' centímetros">'+
-        '<line x1="18" y1="100" x2="302" y2="100" stroke="#526477" />'+
-        '<polyline fill="none" stroke="#80beff" stroke-width="3" stroke-linejoin="round" points="'+coords+'"/>'+
-        series.map((r,i)=>'<circle cx="'+sx(i).toFixed(1)+'" cy="'+sy(r.values.abdomen).toFixed(1)+'" r="3.5" fill="#c5f56b"/>').join('')+
-        '</svg></div>':'')+
-      '<p class="small muted">Use Medidas corporais, no atalho acima, para editar aferições.</p>'+
-      '<p class="tiny muted">Medidas diferentes ou feitas em condições distintas não devem ser interpretadas como perda de gordura comprovada.</p></section>';
+      }).join('')+'</div></div></section>';
   }
   function progressStrengthSummary(){
     const leaders=strengthOverview(90).leaders.slice(0,3);
     return '<section class="card progress-strength-card" aria-labelledby="progress-strength-title">'+
       '<h2 class="section-title" id="progress-strength-title">Força por exercício</h2>'+
-      (leaders.length?'<p class="small muted">Comparação dentro de cada exercício registrado nos últimos 90 dias.</p><ul class="mini-list">'+
-        leaders.map(item=>'<li><span><strong>'+esc(item.name)+'</strong><small class="progress-strength-period">'+dateBR(item.firstDate)+' → '+dateBR(item.lastDate)+'</small></span><strong>'+((item.percent||0)>=0?'+':'')+fmt(item.percent)+'%</strong></li>').join('')+'</ul>':
-        '<p class="small muted">São necessárias ao menos duas sessões comparáveis do mesmo exercício para mostrar uma tendência.</p>')+
-      '<p class="tiny muted">Carga, repetições, equipamento e esforço importam. Aumento de força não equivale diretamente a ganho de músculo.</p></section>';
-  }
-  function renderProgressLegacy() {
-    const goalPlan=PLANNER.plan(state,today());
-    const p=E.progress(state.weights,state.settings.startWeight,state.settings.targetWeight);
-    const days=PLANNER.dateOK(state.settings.goalDate)?dayGap(today(),state.settings.goalDate):null;
-    const all=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
-    const items=all.slice(-12), ys=items.map(x=>Number(x.weight));
-    const reference=[state.settings.startWeight,state.settings.targetWeight].filter(v=>v!=null&&Number(v)>0).map(Number);
-    const range=ys.concat(reference);
-    const min=range.length?Math.min(...range)-1:0;
-    const max=range.length?Math.max(...range)+1:1;
-    const x=i=>items.length===1?160:24+i*(272/(items.length-1));
-    const y=val=>122-((val-min)/Math.max(.1,max-min))*100;
-    const points=items.map((it,i)=>`${x(i)},${y(it.weight)}`).join(' ');
-    const bm=BODY.recent(state.bodyMeasurements||[])[0];
-    return `${headline('Acompanhe seu processo','Sua evolução.','Olhe a tendência do peso junto da força, recuperação e circunferência abdominal.')}
-      <button type="button" class="nutrition-quick-card" data-action="nutrition-open"><span><strong>Alimentação</strong><small>Refeições registradas e estimativas opcionais</small></span><span aria-hidden="true">›</span></button>
-      <button type="button" class="body-quick-card" data-action="body-open">
-        <span><strong>Medidas corporais</strong><small>${bm?'Última aferição: '+dateBR(bm.date)+' · '+Object.keys(bm.values).length+' regiões':'Circunferências por região e histórico'}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-      <div class="kpi-row"><div class="kpi"><strong>${p.current==null?'—':fmt(p.current)}</strong><span>kg atuais</span></div><div class="kpi"><strong>${p.lost==null?'—':fmt(-p.lost)}</strong><span>kg desde o início</span></div><div class="kpi"><strong>${days>0?days:'—'}</strong><span>dias até a meta</span></div></div>
-      <div class="card"><div class="row-between"><h2 class="section-title">Histórico de peso</h2>${tag(`${items.length} registro(s)`,'green')}</div>
-      <div class="chart-wrap mt-12"><svg viewBox="0 0 320 160" role="img" aria-label="Gráfico de peso registrado. ${p.current==null?'Sem pesagem':('Atual '+fmt(p.current)+' quilos')}. ${state.settings.targetWeight==null?'Sem meta de peso':('Meta '+fmt(state.settings.targetWeight)+' quilos')}.">
-      <line x1="18" y1="122" x2="305" y2="122" stroke="#526477" stroke-width="1" />
-      ${state.settings.targetWeight==null?'':`<line x1="18" y1="${y(state.settings.targetWeight)}" x2="305" y2="${y(state.settings.targetWeight)}" stroke="#c5f56b" stroke-dasharray="5 5" opacity=".7" /><text x="305" y="${Math.max(13,y(state.settings.targetWeight)-7)}" fill="#c5f56b" font-size="10" text-anchor="end">META ${fmt(state.settings.targetWeight)} kg</text>`}
-      ${items.length>1?`<polyline points="${points}" fill="none" stroke="#80beff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
-      ${items.map((it,i)=>`<circle cx="${x(i)}" cy="${y(it.weight)}" r="4" fill="#80beff" stroke="#152231" stroke-width="2"/>`).join('')}
-      ${items.length?`<text x="24" y="148" fill="#a7b7c7" font-size="10">${dateBR(items[0].date)}</text><text x="299" y="148" fill="#a7b7c7" font-size="10" text-anchor="end">${dateBR(items[items.length-1].date)}</text>`:''}
-      </svg></div><p class="chart-caption">Linha pontilhada: meta de peso. Oscilações diárias são normais.</p>
-      ${goalPlan.paceKgPerWeek!=null?`<div class="callout ${goalPlan.status==='review'?'warn':''}">Ritmo matemático do objetivo: <strong>${fmt(goalPlan.paceKgPerWeek)} kg/semana</strong>. Não representa previsão nem recomendação automática de déficit.</div>`:''}</div>
-      ${progressMeasuresPanel()}
-      ${progressStepsPanel()}
-      ${progressStrengthSummary()}
-      <details class="progress-advanced-radar mt-12" ${ui.progressRadarOpen?'open':''}><summary>Comparativo muscular avançado · radar</summary>${strengthSection(90)}</details>
-      ${renderGoalPlannerSummary(goalPlan)}
-      ${renderDosePanel()}
-      ${weightForm()}
-      <div class="section-row"><h2 class="section-title">Pesagens salvas</h2></div><div class="card"><ul class="mini-list">${all.slice().reverse().slice(0,15).map(it=>`<li><span>${dateBR(it.date)}${it.initial?' · referência inicial':''}</span><strong>${fmt(it.weight)} kg</strong></li>`).join('')}</ul></div>`;
+      (leaders.length?'<div class="evo-strength-lead">'+emblem('progressaoCarga',28,'evo-head-emblem')+'<span>Maior evolução nos últimos 90 dias</span></div><ul class="mini-list">'+
+        leaders.map(item=>'<li><span><strong>'+esc(item.name)+'</strong><small class="progress-strength-period">'+dateBR(item.firstDate)+' → '+dateBR(item.lastDate)+'</small></span><strong class="strength-leader-pct">'+fi('prRecorde','fi-sm')+((item.percent||0)>=0?'+':'')+fmt(item.percent)+'%</strong></li>').join('')+'</ul>':
+        '<div class="forja-empty-emblem-row">'+emblem('progressaoCarga',46,'forja-empty-emblem')+'<p class="evo-empty">Registre ≥2 sessões do mesmo exercício para ver a tendência (90d).</p></div>')+
+      '</section>';
   }
   function renderPerformanceTrends(){
     if(!PERF)return '';
@@ -3663,10 +3630,10 @@
       const name=native?card.querySelector('summary')?.textContent:heading?.textContent;
       if(!name)continue;
       const key=ui.evolutionView+'-'+(card.id||heading?.id||card.className);
-      const symbol=/muay/i.test(name)?'glove':/distribuição/i.test(name)?'pie':/média/i.test(name)?'bars':
-        /corrigir/i.test(name)?'edit':/recuperação/i.test(name)?'heartPulse':/comida|macro|kcal|nutri/i.test(name)?'utensils':/passos|diário/i.test(name)?'footprints':
-        /pesagem|peso/i.test(name)?'scale':/esteira|recuperação/i.test(name)?'activity':
-        /objetivo/i.test(name)?'target':/força|muay/i.test(name)?'dumbbell':
+      const symbol=/cardio|esteira/i.test(name)?'activity':/muay/i.test(name)?'glove':/distribuição|divisão/i.test(name)?'pie':/média|macros/i.test(name)?'bars':
+        /corrigir/i.test(name)?'edit':/recuperação/i.test(name)?'heartPulse':/calorias|comida|macro|kcal|nutri/i.test(name)?'utensils':/passos|diário|movimento/i.test(name)?'footprints':
+        /pesagem|peso/i.test(name)?'scale':
+        /objetivo/i.test(name)?'target':/força/i.test(name)?'dumbbell':
         /corpo|mapa/i.test(name)?'layers':/constância/i.test(name)?'calendar':'heartPulse';
       const fold=native?card:document.createElement('details');
       if(!native){
@@ -3704,6 +3671,10 @@
       summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
     }
+    const weightBtn=main.querySelector('#evo-weight-history .evo-body-register');
+    if(weightBtn&&!main.querySelector('#evo-weight-editor')){
+      weightBtn.insertAdjacentHTML('afterend',`<details id="evo-weight-editor" class="evo-inline-weight-editor"><summary hidden>Registrar ou corrigir pesagem</summary>${weightForm()}</details>`);
+    }
   }
   function volumeChart(day){
     const weeks=PR?.weeklyVolume?.(state.sessions,state.exercises,day)||[];
@@ -3715,9 +3686,10 @@
     const metric=(period,key)=>period.count?fmt(period[key]):'—';
     const muscleRows=[...new Set([...now.muscles.keys(),...before.muscles.keys()])];
     const common=[...now.strength.keys()].filter(id=>before.strength.has(id));
-    return `<figure class="volume-chart"><figcaption><b>Volume semanal</b><span>Últimas 6 semanas</span></figcaption>
-      <p class="sport-week">${now.count?now.count+(now.count===1?' treino':' treinos')+' · '+now.records+(now.records===1?' recorde':' recordes'):'Sem séries registradas'} nesta semana</p>
-      ${before.count&&now.count&&before.volume>0?'<p class="week-delta">Volume · '+(now.volume>before.volume?'+':'')+fmt((now.volume/before.volume-1)*100)+'% em relação aos mesmos dias da semana anterior</p>':''}
+    return `<figure class="volume-chart"><figcaption><b>Volume semanal</b><span>6 semanas</span></figcaption>
+      <div class="volume-kpi-chips"><span class="sport-week">${fi('dumbbell','fi-sm')}<span>${now.count?now.count+(now.count===1?' treino':' treinos'):'Sem séries'}</span></span>
+      <span class="sport-week is-pr" title="Recordes pessoais na semana">${fi('prRecorde','fi-sm')}<span>${now.records} PR</span></span>
+      ${before.count&&now.count&&before.volume>0?'<span class="week-delta-pill'+(now.volume<before.volume?' is-down':'')+'">'+fi('variacaoDelta','fi-sm'+(now.volume<before.volume?' is-down':''))+'<span>'+(now.volume>=before.volume?'+':'')+fmt((now.volume/before.volume-1)*100)+'% vs. sem. ant.</span></span>':''}</div>
       <div class="volume-columns">${weeks.map(w=>{
         const value=w.sessions?fmt(w.volume):'—';
         return `<div aria-label="Semana de ${dateBR(w.start)} · ${w.sessions?value+' kg':'sem registros'}">
@@ -3734,43 +3706,34 @@
       <p>— indica ausência de dados. Volume por carga registrada × repetições, sem aquecimentos. A última semana vai até hoje.</p>
       ${weeks.map(w=>'<p>'+dateBR(w.start)+' · '+(w.sessions?fmt(w.volume)+' kg':'Sem registros')+'</p>').join('')}</details></figure>`;
   }
-  function evolutionIndicator(day){
-    if(ui.evolutionView==='training')return '';
-    let value,label,icon;
-    if(ui.evolutionView==='nutrition'){
-      value=NUI.diaryView(state.nutrition,day).rows.filter(row=>row.date===day).length;
-      label='Registros de alimentação hoje';icon='layers';
-    }else{
-      const weight=PLANNER.latestWeight(state,day);
-      value=weight?fmt(weight.weight)+' kg':'—';
-      label=weight?'Último peso · '+dateBR(weight.date):'Registre o primeiro peso';icon='heartPulse';
-    }
-    return '<div class="evo-indicator">'+fiBadge(icon,'amber')+'<span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong></div>';
+  function renderConditioningCard(day){
+    const mode=ui.evolutionCondMode==='muay'?'muay':'treadmill';
+    const body=mode==='muay'?M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome):EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio);
+    return '<section id="evo-conditioning" class="evo-section evo-conditioning-card" aria-labelledby="evo-conditioning-title">'+
+      '<h2 id="evo-conditioning-title">Cardio e Muay Thai</h2>'+
+      '<div class="evo-cond-tabs" role="tablist" aria-label="Modalidade de condicionamento">'+
+      '<button type="button" role="tab" data-action="evo-cond-mode" data-mode="treadmill" aria-selected="'+(mode==='treadmill')+'" class="'+(mode==='treadmill'?'is-selected':'')+'">'+emblem('esteira',24,'evo-cond-emblem')+'<span>Esteira</span></button>'+
+      '<button type="button" role="tab" data-action="evo-cond-mode" data-mode="muay" aria-selected="'+(mode==='muay')+'" class="'+(mode==='muay'?'is-selected':'')+'">'+emblem('muayCasa',24,'evo-cond-emblem')+'<span>Muay Thai</span></button>'+
+      '</div><div class="evo-cond-body">'+body+'</div></section>';
   }
+  function evolutionIndicator(){return '';}
   function renderProgress(){
     const day=today();
     let content;
     if(ui.evolutionView==='nutrition'){
-      content=EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
+      content=EVO.renderNutritionUnified?EVO.renderNutritionUnified(state.nutrition,day,ui.evolutionPeriods.energy):EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
-        (window.ForjaHealthSessionUI?.get()?.renderWeekly(true)||'')+renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
-        renderPerformanceTrends()+
-        '<details class="evo-training-tools" '+(ui.evolutionTrainingOpen?'open':'')+'>'+
-        '<summary><strong>Constância e volume</strong></summary>'+
-        '<div class="evo-more-content">'+renderAdherencePanel()+renderDosePanel()+'</div></details></section>';
+        renderMuscleMap()+progressStrengthSummary()+renderConditioningCard(day)+'</section>';
     }else{
-      const bodyToolsHTML='<details class="evo-more-tools" '+(ui.evolutionExtrasOpen?'open':'')+'>'+
-        '<summary><strong>Objetivo e planejamento</strong></summary>'+
-        '<div class="evo-more-content">'+renderGoalPlannerSummary(PLANNER.plan(state,day))+'</div></details>'+
-        '<details id="evo-weight-editor" class="evo-editor-fold"><summary><strong>Registrar ou corrigir pesagem</strong></summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
-        weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
+        weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,
+        bodyToolsHTML:progressStepsPanel(),
         bodyExplorerHTML:renderBodyExplorer(),
-      })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
+      });
     }
     return '<div class="evo-shell">'+
-      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+
+      EVO.renderHeader(state,day,ui.evolutionView)+
       '<div class="evo-main">'+content+'</div></div>';
   }
   function muscleMapOptions(){
@@ -3845,9 +3808,11 @@
     if(view!=='weight'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     render();
     if(options.weightEditor){
+      const hist=document.getElementById('evo-weight-history');
+      if(hist)hist.open=true;
       const editor=document.getElementById('evo-weight-editor');
       if(editor)editor.open=true;
-      editor?.scrollIntoView({block:'start'});
+      (editor||hist)?.scrollIntoView({block:'start'});
       document.getElementById('new-weight')?.focus({preventScroll:true});
     }else if(options.section){
       const target=document.getElementById(options.section);
@@ -4144,11 +4109,11 @@
                 ${savedNote(en)}<details class="history-details"><summary>Ver todas as séries</summary><ol>${en.sets.map(set=>seriesHistory(set,ex||en)).join('')}</ol></details>
               </div><div class="text-right"><strong>${top?esc(loadLabel(top.load,ex||en)):'—'}</strong><br><span>${top?`${top.reps} ${resultUnit(ex)}`:''}</span></div></li>`;
             }).join('')}</ul>
-            ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span>${esc(CARDIO.label(item.type))}</span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
+            ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span class="cardio-hist-type">${cardioEmblemKey(item.type)?emblem(cardioEmblemKey(item.type),24,'cardio-hist-emblem'):fi('escadaCardio','fi-sm')}<span>${esc(CARDIO.label(item.type))}</span></span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
             ${session.skipped?.length?`<details class="history-skipped"><summary>Pulados nesta sessão · ${session.skipped.length}</summary><ul>${session.skipped.map(item=>
               `<li>${esc(exerciseFor(item.id)?.name||item.id)}<span>${item.reason==='sem-registro'?'Sem registro':esc(F.reasons[item.reason]||'Motivo não informado')}</span></li>`).join('')}</ul></details>`:''}
             ${session.notes?`<p class="small muted">Observações: ${esc(session.notes)}</p>`:''}
-            ${needsDay?(canAssess?`<div class="callout warn"><strong>Como ficou o joelho no dia seguinte?</strong>
+            ${needsDay?(canAssess?`<div class="callout warn"><strong class="fi-label">${fi('joelhoAlerta','fi-sm')}<span>Como ficou o joelho no dia seguinte?</span></strong>
               <div class="field-row mt-8"><div class="field"><label for="after-${esc(session.id)}">Dor após 24 h</label>
                 <select id="after-${esc(session.id)}" data-after-day="${esc(session.id)}">${painOptions('')}</select></div>
                 <div style="display:flex;align-items:end"><button class="secondary full" data-action="save-knee" data-id="${esc(session.id)}">Salvar</button></div></div></div>`:
@@ -4232,18 +4197,18 @@
       <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
       ${settingsPanel('reminders','Lembretes opcionais',renderReminderPreferences())}
       ${settingsPanel('routine','Rotina diária',renderDailyRoutineSettings())}
-      ${settingsPanel('data','Backup e restauração',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Seus dados</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
+      ${settingsPanel('data','Dados e Backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Backup e restauração</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
       <button class="primary full mt-12 btn-with-icon" data-action="export-json">${fi('download','fi-sm')} Criar backup</button>
       <button class="secondary full mt-12 btn-with-icon" data-action="import-json">${fi('upload','fi-sm')} Restaurar backup</button>
-        <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>`,true,'database','blue')}
-      ${settingsPanel('export','Exportar dados',`<section class="card"><p class="small muted">Arquivos para análise. Para restaurar o histórico, use um backup.</p>
+        <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>
+      <section class="card mt-12"><h2 class="section-title">Exportar para análise</h2><p class="small muted">Arquivos para planilhas ou IA. Para restaurar o histórico, use o backup acima.</p>
       <button class="secondary full mt-12" data-action="export-csv">Exportar séries (CSV)</button>
-      <button class="secondary full mt-12" data-action="export-ai">Exportar tudo para IA (JSON)</button><p class="tiny muted mt-8">O arquivo pode conter dados pessoais. Compartilhe apenas com serviços de confiança.</p></section>`)}
+      <button class="secondary full mt-12" data-action="export-ai">Exportar tudo para IA (JSON)</button><p class="tiny muted mt-8">O arquivo pode conter dados pessoais. Compartilhe apenas com serviços de confiança.</p></section>`,true,'database','blue')}
       ${settingsPanel('science','Base científica',(window.ForjaEvidence?.renderLibrary()||'').replace('<details ','<details open '))}
-      ${settingsPanel('about','Sobre o FORJA',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      ${settingsPanel('about','Sobre e Privacidade',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
-      <p class="small muted mt-12">Disponível offline após o primeiro acesso.</p></section>`)}
-      ${settingsPanel('privacy','Privacidade e segurança',`<section class="card"><p>Seus registros ficam neste aparelho.</p><p class="small muted">Antes de apagar os dados, salve uma cópia em um local seguro.</p>
+      <p class="small muted mt-12">Disponível offline após o primeiro acesso.</p></section>
+      <section class="card mt-12"><h2 class="section-title">Privacidade e segurança</h2><p class="small muted">Seus registros ficam salvos neste aparelho. Antes de apagar os dados, salve um backup em local seguro.</p>
       <button class="secondary full mt-12" data-action="history-data">Ir para backup</button>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
 `;
@@ -4355,7 +4320,7 @@
   }
   function renderSleepContext(){
     const last=HEALTH.metricHistory(state,'sleep',today())[0];
-    return last?'<small class="health-sleep-context">Sono · '+dateBR(last.date)+' · '+esc(sleepLabel(last))+'</small>':'';
+    return last?'<small class="health-sleep-context">'+fi('sonoRec','fi-sm')+'<span>'+dateBR(last.date)+' · '+esc(sleepLabel(last))+'</span></small>':'';
   }
   const metricLabels={bodyFat:'Gordura corporal',basal:'Metabolismo basal informado',sleep:'Sono · sessão principal'};
   function renderHealthReadings(){
@@ -6062,9 +6027,20 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       if(document.querySelector('.muscle-map-card'))refreshMuscleMap();else render();
       return;
     }
+    else if(action==='evo-cond-mode'){
+      const mode=btn.dataset.mode;
+      if(!['treadmill','muay'].includes(mode))return;
+      ui.evolutionCondMode=mode;
+      render();
+      return;
+    }
     else if(action==='evo-period'){
       const kind=btn.dataset.kind,days=Number(btn.dataset.days);
-      if(!['energy','macros','average','cardio','muayHome','body'].includes(kind)||![7,30,90].includes(days))return;
+      if(!['nutrition','energy','macros','average','cardio','muayHome','body'].includes(kind)||![7,30,90].includes(days))return;
+      if(kind==='nutrition'){
+        ui.evolutionPeriods.energy=ui.evolutionPeriods.macros=ui.evolutionPeriods.average=days;
+        render();return;
+      }
       ui.evolutionPeriods[kind]=days;
       if(kind!=='body'){render();return;}
       ui.evolutionWeightOpen=!!document.getElementById('evo-weight-history')?.open;
@@ -6076,9 +6052,11 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       ui.evolutionWeightLimit=Math.min(100,ui.evolutionWeightLimit+10);render();return;
     }
     else if(action==='evo-add-weight'){
+      const hist=document.getElementById('evo-weight-history');
+      if(hist)hist.open=true;
       const editor=document.getElementById('evo-weight-editor');
-      if(editor)editor.open=true;
-      editor?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth',block:'start'});
+      if(editor)editor.open=!editor.open||true;
+      editor?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth',block:'nearest'});
       document.getElementById('new-weight')?.focus({preventScroll:true});return;
     }
     else if(action==='progress-steps-days'){

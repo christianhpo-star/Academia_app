@@ -4985,6 +4985,7 @@ html[data-theme="light"] .evo-tabs button.is-selected:focus:not(:focus-visible){
 
 /* Grid dos cards de Evolução sem órfãos deslocados à direita + ícone expandSec */
 .evo-main .evo-pane{grid-auto-flow:dense}
+.evo-main .evo-pane>.evo-demand:not([open]):has(+.evo-demand[open]){grid-column:1/-1!important}
 .evo-main .evo-pane>.evo-demand:not([open])>summary>.evo-chevron{grid-column:2;grid-row:1;justify-self:end}
 .evo-main .evo-pane>.evo-demand[open]>summary>.evo-chevron{margin-left:auto}
 .evo-main .evo-demand>summary>.evo-chevron{margin-left:auto}
@@ -5113,6 +5114,121 @@ html[data-theme="light"] .progress-steps-unknown{background:#F4EFE7;border-color
 html[data-theme="light"] .callout.warn{background:#FBF4E4;border-color:#D9BA7C;color:#171717}
 html[data-theme="light"] .callout.warn strong{color:#6E4909}
 html[data-theme="light"] .callout.warn label{color:#5A4319}
+
+/* --- 7. Ondas 1–3: Evolução unificada (Cardio+Muay, Nutrição 1 período, Mapa com sugestões, Peso inline) --- */
+.evo-unified-period-bar{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.evo-unified-period-lbl{font-family:"Archivo",system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
+.evo-unified-period-bar .evo-periods{flex:1;margin:0}
+
+.evo-macro-share-wrap{margin:12px 0 8px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
+.evo-macro-share-title{font-size:11px;font-weight:700;color:var(--muted)}
+.evo-macro-share-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;background:var(--card2)}
+.evo-macro-share-bar>span{display:block;height:100%;min-width:3px;border-radius:2px}
+
+.evo-cond-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:4px 0 12px;border:1px solid var(--line);background:#1D1A19;border-radius:12px}
+.evo-cond-tabs button{min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font-family:"Archivo",system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.02em;transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+.evo-cond-tabs button.is-selected{background:rgba(166,30,34,.24);color:#F6B2B5;border-color:rgba(242,121,125,.55)}
+html[data-theme="light"] .evo-cond-tabs{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .evo-cond-tabs button{color:#554D45}
+html[data-theme="light"] .evo-cond-tabs button.is-selected{background:#FFFFFF;color:#A61E22;border-color:#A61E22;box-shadow:0 1px 4px rgba(23,23,23,.08)}
+.evo-cond-body>.evo-section{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.evo-cond-body>.evo-section>.evo-card-heading h2{display:none}
+.evo-cond-body>.evo-section>.evo-card-heading p{margin-top:0}
+
+.muscle-map-alternatives{margin-top:10px;padding:10px 12px;border-radius:10px;border-left:3px solid var(--brand);background:var(--brand-tint)}
+.muscle-map-alternatives strong{display:block;font-size:12px;color:var(--brand-light)}
+.muscle-map-alternatives p{margin:4px 0 0;font-size:12px;color:var(--text)}
+html[data-theme="light"] .muscle-map-alternatives{background:rgba(166,30,34,.06);border-left-color:#A61E22}
+html[data-theme="light"] .muscle-map-alternatives strong{color:#A61E22}
+html[data-theme="light"] .muscle-map-alternatives p{color:#171717}
+.muscle-map-gap-pill{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--brand-tint);color:var(--brand-light);vertical-align:middle}
+html[data-theme="light"] .muscle-map-gap-pill{background:rgba(166,30,34,.1);color:#A61E22}
+
+.evo-inline-weight-editor{margin:10px 0 4px}
+.evo-inline-weight-editor[open]>.card{margin:0;border:1px solid var(--line);animation:forjaRevealMotion 200ms cubic-bezier(0.16,1,0.3,1)}
+
+/* --- 8. Onda 4: Redução de carga textual e chips visuais compactos --- */
+.muscle-map-subfold{margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
+.muscle-map-subfold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;cursor:pointer;list-style:none;font-size:12.5px;font-weight:750;color:var(--text)}
+.muscle-map-subfold>summary::-webkit-details-marker{display:none}
+.muscle-map-subfold[open]>.muscle-progress-compare{animation:forjaRevealMotion 200ms cubic-bezier(0.16,1,0.3,1)}
+
+.evo-steps-kpi{display:flex;align-items:baseline;gap:7px;margin:4px 0 10px}
+.evo-steps-kpi strong{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:800;line-height:1.1;color:var(--text)}
+.evo-steps-kpi span{font-size:12px;color:var(--muted)}
+
+.volume-kpi-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.volume-kpi-chips .sport-week{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;margin:0;font-size:12px;border-radius:999px}
+.volume-kpi-chips .sport-week .fi{width:14px;height:14px}
+.week-delta-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:700;background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.week-delta-pill .fi{color:var(--lime)}
+.week-delta-pill.is-down .fi{color:var(--orange)}
+.fi.is-down{transform:scaleY(-1)}
+html[data-theme="light"] .week-delta-pill{background:#F4EFE7;border-color:#D5CBBC;color:#171717}
+html[data-theme="light"] .week-delta-pill .fi{color:#1E7A46}
+html[data-theme="light"] .week-delta-pill.is-down .fi{color:#A61E22}
+
+/* --- 9. FORJA LAB Athletic Emblems + 12 Duotone Icons (Theme-Adaptive SVG) --- */
+:root{--emblem-ink:#F3EDE3;--emblem-cut:#181717;--emblem-accent:#C92A2F;--emblem-hi:#F2797D}
+html[data-theme="light"]{--emblem-ink:#181717;--emblem-cut:#F7F4EE;--emblem-accent:#C92A2F;--emblem-hi:#E65358}
+.forja-emblem{display:inline-block;flex:none;vertical-align:middle}
+.forja-empty-emblem-row{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.forja-empty-emblem-row .evo-empty{margin:0;text-align:left}
+.forja-empty-emblem{width:46px;height:46px;flex:0 0 46px}
+
+/* Alimentação: 4 ícones Duotone de macronutrientes sem alterar ordem de DOM */
+.nd-simple .nd-quick-macro{position:relative;padding-top:10px}
+.nd-simple .nd-macro-ico{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;opacity:.92}
+.nd-macro-svg{width:16px;height:16px}
+.nd-macro-svg.is-protein{color:#FA989E}
+.nd-macro-svg.is-carbs{color:#9BD0FF}
+.nd-macro-svg.is-fat{color:#FFE66C}
+.nd-macro-svg.is-fiber{color:#B89169}
+html[data-theme="light"] .nd-macro-svg.is-protein{color:#B52D35}
+html[data-theme="light"] .nd-macro-svg.is-carbs{color:#1D5FA8}
+html[data-theme="light"] .nd-macro-svg.is-fat{color:#9B6B0A}
+html[data-theme="light"] .nd-macro-svg.is-fiber{color:#7C5834}
+.nd-nutrients-title,.nd-nutrient-lbl{display:inline-flex;align-items:center;gap:6px}
+
+/* Início: proteína + sono com ícones Duotone */
+.home-nutrition-sub{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.home-protein-chip{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#FA989E}
+html[data-theme="light"] .home-protein-chip{color:#A61E22}
+.health-sleep-context{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:10.5px;color:var(--muted)}
+.health-sleep-context .fi{color:#9BD0FF}
+html[data-theme="light"] .health-sleep-context .fi{color:#1D5FA8}
+
+/* Treinos: Emblema Treino Livre + Cardio modal/histórico */
+.free-emblem-slot{width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;background:rgba(201,42,47,.12);border:1px solid rgba(201,42,47,.26)}
+html[data-theme="light"] .free-emblem-slot{background:rgba(166,30,34,.08);border-color:rgba(166,30,34,.22)}
+.cardio-row-emblem-head{display:flex;align-items:center;gap:10px;grid-column:1 / -1}
+.cardio-row-emblem-head .field{flex:1 1 auto;min-width:0}
+.cardio-row-emblem{width:32px;height:32px;flex:0 0 32px}
+.cardio-hist-type{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.cardio-hist-emblem{width:24px;height:24px;flex:0 0 24px}
+
+/* Evolução + Histórico: Emblemas de aba, Força, Esteira KPIs, Macros e Meta de Peso */
+.evo-strength-lead{display:flex;align-items:center;gap:9px;margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.evo-head-emblem{width:28px;height:28px;flex:0 0 28px}
+.evo-fiber-lbl{display:inline-flex;align-items:center;gap:7px}
+.strength-leader-pct{display:inline-flex;align-items:center;gap:4px}
+.strength-leader-pct .fi{color:var(--orange)}
+html[data-theme="light"] .strength-leader-pct .fi{color:#A61E22}
+.volume-kpi-chips .sport-week.is-pr{color:#F2C36B;border-color:rgba(242,195,107,.35);background:rgba(242,195,107,.1)}
+html[data-theme="light"] .volume-kpi-chips .sport-week.is-pr{color:#8E5C00;border-color:rgba(155,107,10,.3);background:rgba(155,107,10,.09)}
+.evo-cond-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.evo-cond-emblem{width:24px;height:24px;flex:0 0 24px}
+.evo-kpi-lbl{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.evo-kpi-ico{width:13px;height:13px;opacity:.85}
+.evo-goal-chip{display:inline-flex;align-items:center;gap:4px}
+.evo-macro-ico,.evo-fiber-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto!important}
+.evo-fiber .evo-fiber-lbl{display:inline-flex;align-items:center;gap:7px;flex:1 1 auto}
+.evo-fiber .evo-fiber-lbl>span{flex:0 0 auto}
+.evo-fiber-ico{color:#B89169}
+html[data-theme="light"] .evo-fiber-ico{color:#7C5834}
+html[data-theme="light"] .evo-macro-legend[data-macro="fatG"] .evo-macro-ico{color:#9B6B0A!important}
+html[data-theme="light"] .evo-macro-legend[data-macro="proteinG"] .evo-macro-ico{color:#B52D35!important}
+html[data-theme="light"] .evo-macro-legend[data-macro="carbsG"] .evo-macro-ico{color:#1D5FA8!important}
 
 @keyframes forjaRevealMotion{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){

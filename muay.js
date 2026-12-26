@@ -22,8 +22,8 @@
     joelho_d:{img:'./assets/muay/strikes/muay-joelho.webp'},
     joelho_e:{img:'./assets/muay/strikes/muay-joelho.webp',mirror:true},
     cotovelo:{img:'./assets/muay/strikes/muay-cotovelo.webp'},
+    soco:{img:'./assets/muay/strikes/muay-soco.webp'},
     bloqueio:{img:'./assets/muay/strikes/muay-bloqueio.webp'},
-    soco:{img:'./assets/muay/strikes/muay-direto.webp'},
     chute:{img:'./assets/muay/strikes/muay-chute.webp'},
     joelho:{img:'./assets/muay/strikes/muay-joelho.webp'}
   });
@@ -331,8 +331,8 @@
         (items.length>previewKeys.slice(0,6).length?'<span class="muay-hist-more-ico">+'+(items.length-previewKeys.slice(0,6).length)+'</span>':'')+
         '</div>':'';
     const stateChips=[];
-    if(s.fatigue)stateChips.push('<span class="muay-hist-dot '+fatClass+'"><i aria-hidden="true"></i>Fadiga '+esc(fatigueLabels[s.fatigue])+'</span>');
-    if(s.kneePain!=null)stateChips.push('<span class="muay-hist-dot '+(Number(s.kneePain)>=4?'is-high':Number(s.kneePain)>0?'is-mod':'is-low')+'"><i aria-hidden="true"></i>Joelho '+esc(s.kneePain)+'/10</span>');
+    if(s.fatigue)stateChips.push('<span class="muay-hist-dot is-fatigue '+fatClass+'">'+muayIcon('fadigaPernas')+'<span>Fadiga '+esc(fatigueLabels[s.fatigue])+'</span></span>');
+    if(s.kneePain!=null)stateChips.push('<span class="muay-hist-dot is-knee '+(Number(s.kneePain)>=4?'is-high':Number(s.kneePain)>0?'is-mod':'is-low')+'">'+muayIcon('joelhoAlerta')+'<span>Joelho '+esc(s.kneePain)+'/10</span></span>');
     if(s.homeQuality!=null)stateChips.push('<span class="muay-hist-dot"><i aria-hidden="true"></i>Técnica '+esc(s.homeQuality)+'/5</span>');
     return '<details class="history-entry muay-record" data-history-id="'+esc(s.id)+'"'+(expanded?' open':'')+'>'+
       '<summary class="history-summary muay-hist-summary">'+
@@ -477,8 +477,22 @@
     repeat:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.65" fill="currentColor" fill-opacity="0.30"/><path d="M4.5 10.75A7.65 7.65 0 0 1 18.1 7.25"/><path d="M15.1 7.5H18.5V4.1"/><path d="M19.5 13.25A7.65 7.65 0 0 1 5.9 16.75"/><path d="M8.9 16.5H5.5V19.9"/></svg>',
     chooseOrCreate:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4.5" width="8" height="15" rx="2.25" fill="currentColor" fill-opacity="0.28"/><path d="M5.15 12.1L6.45 13.4L8.65 10.6"/><rect x="13.25" y="4.5" width="8" height="15" rx="2.25" fill="currentColor" fill-opacity="0.22"/><path d="M17.25 10.1V13.9"/><path d="M15.35 12H19.15"/></svg>',
     plus:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.85V18.65"/><path d="M14.85 16.75H18.65"/></svg>',
-    trash:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.75H18.65"/></svg>'
+    trash:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.75H18.65"/></svg>',
+    joelhoAlerta:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4 14 8Q17 9 16 12L12 21H7L10 13 3 11" fill="currentColor" fill-opacity="0.28"/><path d="M12 10.5 12.4 10.7M17 5 19 2.5M19.5 9 22 8M19 13 21.5 14.5"/></svg>',
+    fadigaPernas:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 6 10Q4 13 6.5 18L6 21.5H15Q15 19 11 18L12 11Q13 9 11 6L10 2.5" fill="currentColor" fill-opacity="0.28"/><path d="M20 3 16 9H21L17 15"/></svg>',
+    agachamento:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.75" r="2.25" fill="currentColor" fill-opacity="0.28"/><path d="M6.5 9.25H17.5"/><path d="M9.5 9.25L8 14.25L12 15.5L16 14.25L14.5 9.25Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14.25L6.25 19.75H9M16 14.25L17.75 19.75H15"/></svg>',
+    limbBoth:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 7L4 12L9.5 17V7Z" fill="currentColor" fill-opacity="0.28"/><path d="M14.5 7L20 12L14.5 17V7Z" fill="currentColor" fill-opacity="0.28"/><path d="M9.5 12H14.5"/></svg>',
+    limbLeft:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.75 12H10.5"/><path d="M10.5 6.25L4.25 12L10.5 17.75V6.25Z" fill="currentColor" fill-opacity="0.28"/></svg>',
+    limbRight:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.25 12H13.5"/><path d="M13.5 6.25L19.75 12L13.5 17.75V6.25Z" fill="currentColor" fill-opacity="0.28"/></svg>'
   });
+  const MUAY_EMBLEMS=Object.freeze({
+    ringueSaco:'<defs><radialGradient id="forja-muay-glow"><stop stop-color="var(--emblem-accent,#C92A2F)" stop-opacity=".75"/><stop offset="1" stop-color="var(--emblem-accent,#C92A2F)" stop-opacity="0"/></radialGradient></defs><circle cx="61" cy="53" r="38" fill="url(#forja-muay-glow)"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" d="M17 82V17H71M8 83H42M17 38 37 45M17 54 37 61M17 70 37 77"/><path fill="var(--emblem-ink,#F3EDE3)" d="M10 26H24V65H10Z"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" d="M61 17 50 33M61 17 72 33"/><path fill="var(--emblem-ink,#F3EDE3)" d="M45 38Q45 31 53 31H69Q77 31 77 38V74Q77 81 69 81H53Q45 81 45 74Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M45 40H77V49H45ZM45 68H77V74H45Z"/><path fill="var(--emblem-hi,#F2797D)" d="M81 32 89 23 91 30ZM81 41 95 38 91 44Z"/>',
+    muayCasa:'<path fill="var(--emblem-accent,#C92A2F)" d="M7 43 50 9 93 43 88 49 50 20 12 49Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M17 73H83L93 86H7Z"/><path fill="var(--emblem-hi,#F2797D)" d="M19 77H81L83 80H17Z"/><g transform="translate(3 9) scale(.94)"><g transform="translate(38 51) rotate(-28) scale(.97)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(63 50) rotate(28) scale(.97)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g></g><circle cx="50" cy="73" r="15" fill="var(--emblem-cut,#181717)"/><circle cx="50" cy="73" r="12" fill="var(--emblem-ink,#F3EDE3)"/><circle cx="50" cy="73" r="8" fill="var(--emblem-cut,#181717)"/><path fill="none" stroke="var(--emblem-hi,#F2797D)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M50 68V74L55 76"/>',
+    exhaustion:'<path fill="var(--emblem-accent,#C92A2F)" d="M48 73Q81 64 86 31 94 70 48 73M58 81Q90 71 93 52 94 80 58 81M9 42Q11 27 28 13L10 21Z"/><path fill="var(--emblem-hi,#F2797D)" d="M58 69Q78 60 83 45 80 62 58 69"/><circle cx="27" cy="26" r="8" fill="var(--emblem-ink,#F3EDE3)"/><path fill="var(--emblem-ink,#F3EDE3)" d="M27 36 38 33 51 49 65 35 84 19 94 18 91 25 70 41 52 60 45 64 37 85 20 85 24 79 30 78 37 56 23 43 11 62 6 58 18 35Z"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" d="M33 40 48 35 42 24"/><circle cx="42" cy="24" r="5" fill="var(--emblem-ink,#F3EDE3)"/><path fill="var(--emblem-accent,#C92A2F)" d="M56 48 78 41 73 50 54 55ZM54 59 70 57 64 63Z"/>',
+    combination:'<g transform="translate(48 61) rotate(76) scale(1.14)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><path fill="var(--emblem-accent,#C92A2F)" d="M11 26H34L29 17 50 29 29 41 34 32H7ZM49 19H66L62 11 83 22 62 34 66 25H45Z"/><path fill="var(--emblem-hi,#F2797D)" d="M51 19H66L64 21H49Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M18 86H47L41 91H12Z"/>',
+    sparring:'<path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" d="M72 84 36 57M28 84 65 55"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" d="M28 84 65 55"/><path fill="none" stroke="var(--emblem-ink,#F3EDE3)" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M28 84 65 55"/><g transform="translate(30 48) rotate(-16)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(70 48) rotate(16) scale(-1 1)"><path fill="var(--emblem-cut,#181717)" d="M-14 11Q-21 7-21-2V-13Q-21-26-8-27H2Q15-27 15-14V-6Q23-7 22 2Q21 10 13 15V25H-14Z"/><path fill="var(--emblem-ink,#F3EDE3)" d="M-12 10Q-19 5-19-3V-14Q-19-25-8-25H2Q13-25 13-14V-6Q6-5 5 3Q7-3 14-3Q22-3 19 5L12 12H-12ZM-12 15H12V24H-12Z"/><path fill="var(--emblem-accent,#C92A2F)" d="M-12 15H12V21H-12Z"/><path fill="var(--emblem-cut,#181717)" d="M-14-8Q-15-21-4-20Q-11-17-14-8"/></g><g transform="translate(50 22) scale(0.93)"><path fill="var(--emblem-accent,#C92A2F)" d="M0-17 4-5 15-10 8 0 17 5 5 6 1 17-3 6-15 10-8 0-17-6-5-6Z"/><path fill="var(--emblem-hi,#F2797D)" d="M0-11 2-2 10 1 2 3-1 11-3 2-10-1-2-3Z"/></g>'
+  });
+  const muayEmblem=(k,size=38,cls='')=>MUAY_EMBLEMS[k]?'<svg class="forja-emblem'+(cls?' '+cls:'')+'" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true" focusable="false">'+MUAY_EMBLEMS[k]+'</svg>':'';
   const SUBTAB_MEDIA=Object.freeze({
     bag:'./assets/muay/subtabs/muay-sub-bag.webp',
     mechanics:'./assets/muay/subtabs/muay-sub-mechanics.webp',
@@ -1289,14 +1303,14 @@
   function renderHomeProgress(sessions,today,days=30){
     const model=homeProgress(sessions,today,days);
     return '<section id="evo-muay-home" class="evo-section muay-home-progress" aria-label="Muay Thai em casa: evolução">'+
-      '<div class="evo-card-heading"><div><h2>Muay Thai em casa</h2><p>Prática registrada por foco, sem metas obrigatórias.</p></div></div>'+
+      '<div class="evo-card-heading"><div><h2>Muay Thai em casa</h2></div></div>'+
       '<div class="evo-periods" role="group" aria-label="Período de Muay Thai em casa">'+[7,30,90].map(n=>'<button type="button" data-action="evo-period" data-kind="muayHome" data-days="'+n+'" aria-pressed="'+(n===model.days)+'" class="'+(n===model.days?'is-selected':'')+'">'+n+' dias</button>').join('')+'</div>'+
-      '<p class="small muted">'+model.sessionCount+' sessão(ões) com exercícios do catálogo registrados.</p>'+
-      (model.sessionCount?'<div class="muay-home-progress-list">'+Object.entries(HOME_FOCUS).map(([id,title])=>'<div><strong>'+esc(title)+'</strong><span>'+model.byFocus[id].sessions+' sessão(ões)</span></div>').join('')+'</div>'+
-       '<details><summary>Última prática de cada ficha</summary>'+HOME_PLANS.map(p=>{const data=model.byPlan[p.id];return '<p class="small">'+esc(p.title)+': '+(data.lastDay?dateBR(data.lastDay)+(data.quality!=null?' · técnica percebida '+data.quality+'/5':''):'Sem registro no período')+'</p>';}).join('')+'</details>'+
+      (model.sessionCount?'<p class="small muted">'+model.sessionCount+' sessão(ões) no período</p>'+
+       '<div class="muay-home-progress-list">'+Object.entries(HOME_FOCUS).map(([id,title])=>'<div><strong>'+esc(title)+'</strong><span>'+model.byFocus[id].sessions+'</span></div>').join('')+'</div>'+
+       '<details><summary>Última prática por ficha</summary>'+HOME_PLANS.map(p=>{const data=model.byPlan[p.id];return '<p class="small">'+esc(p.title)+': '+(data.lastDay?dateBR(data.lastDay)+(data.quality!=null?' · '+data.quality+'/5':''):'—')+'</p>';}).join('')+'</details>'+
        '<details><summary>Último volume por exercício</summary>'+Object.entries(model.byDrill).map(([id,row])=>'<p class="small">'+esc(homeDrill(id).name)+' · '+esc(volumeText(row))+' · '+dateBR(row.day)+'</p>').join('')+'</details>':
-       '<p class="evo-empty">Registre um treino guiado ou exercícios do catálogo de casa para acompanhar sua prática.</p>')+
-      '<p class="evo-footnote">Frequência e autoavaliação não medem habilidade técnica validada. O volume de Muay Thai não equivale a séries de musculação.</p></section>';
+       '<div class="forja-empty-emblem-row">'+muayEmblem('muayCasa',46,'forja-empty-emblem')+'<p class="evo-empty">Sem treinos em casa registrados neste período.</p></div>')+
+      '</section>';
   }
   function renderEditor(d){
     const featured=new Set([6,7,8,0]);
@@ -1311,7 +1325,7 @@
       '<div class="muay-slider-block"><div class="muay-slider-head"><label for="muay-effort-slider">Esforço da sessão</label><strong data-slider-label>'+esc(d.intensity?effortLabel(effortVal):'5/10 · Moderado')+'</strong></div>'+
       '<input id="muay-effort-slider" class="muay-range" type="range" min="1" max="10" step="1" value="'+effortVal+'" data-muay-slider="intensity" data-muay-field="intensity"/>'+
       '<div class="muay-slider-scale"><span>1 Leve</span><span>5 Moderado</span><span>10 Máx.</span></div></div>'+
-      '<div class="muay-slider-block"><div class="muay-slider-head"><label for="muay-fatigue-slider">Fadiga das pernas</label><strong data-slider-label>'+esc(fatigueLabels[d.fatigue||'normal']||'Normal')+'</strong></div>'+
+      '<div class="muay-slider-block"><div class="muay-slider-head"><label for="muay-fatigue-slider" class="muay-fatigue-lbl">'+muayIcon('fadigaPernas')+'<span>Fadiga das pernas</span></label><strong data-slider-label>'+esc(fatigueLabels[d.fatigue||'normal']||'Normal')+'</strong></div>'+
       '<input id="muay-fatigue-slider" class="muay-range" type="range" min="0" max="2" step="1" value="'+fatVal+'" data-muay-slider="fatigue"/>'+
       '<div class="muay-slider-scale"><span>Normal</span><span>Moderada</span><span>Alta</span></div></div>'+
       '<div class="muay-quick-grid"><div class="field"><label for="muay-duration">Duração (min)</label>'+
@@ -1402,12 +1416,15 @@
     return quickCard+activitiesCard+saveBar;
   }
 
-  function academyChips(options,field,current,label){
+  function academyChips(options,field,current,label,iconMap=null,ariaMap=null){
     return '<div class="muay-academy-chips" data-muay-chip-group="'+esc(field)+'" role="group" aria-label="'+esc(label)+'">'+
-      Object.entries(options).map(([value,name])=>
-        '<button type="button" class="muay-academy-chip'+(String(current)===String(value)?' selected':'')+
-        '" data-action="muay-quick-choice" data-quick-field="'+esc(field)+'" data-value="'+esc(value)+
-        '" aria-pressed="'+(String(current)===String(value))+'">'+esc(name)+'</button>').join('')+'</div>';
+      Object.entries(options).map(([value,name])=>{
+        const ico=iconMap&&iconMap[value]?iconMap[value]:'';
+        const aria=ariaMap&&ariaMap[value]?' aria-label="'+esc(ariaMap[value])+'"':'';
+        return '<button type="button" class="muay-academy-chip'+(ico?' has-icon':'')+(String(current)===String(value)?' selected':'')+
+          '" data-action="muay-quick-choice" data-quick-field="'+esc(field)+'" data-value="'+esc(value)+
+          '" aria-pressed="'+(String(current)===String(value))+'"'+aria+'>'+ico+'<span>'+esc(name)+'</span></button>';
+      }).join('')+'</div>';
   }
   function renderAcademyEditor(d){
     const q=d.quick;
@@ -1415,13 +1432,27 @@
       Object.entries(QUICK_MODES).map(([mode,label])=>
         '<button type="button" data-action="muay-quick-mode" data-value="'+mode+
         '" class="muay-academy-mode'+(mode===q.mode?' selected':'')+'" aria-pressed="'+(mode===q.mode)+'">'+
-        esc(label)+'</button>').join('')+'</div>';
+        muayEmblem(mode,32,'muay-mode-emblem')+'<span>'+esc(label)+'</span></button>').join('')+'</div>';
+    const themePair=(base,size=26,cls='')=>
+      '<img class="muay-theme-ico is-theme-dark'+(cls?' '+cls:'')+'" src="'+base+'-dark.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">'+
+      '<img class="muay-theme-ico is-theme-light'+(cls?' '+cls:'')+'" src="'+base+'-light.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">';
+    const movementIcons={
+      soco:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('soco',28,false,'is-chip')+'</span>',
+      chute:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('chute_d',28,false,'is-chip')+'</span>',
+      agachamento:'<span class="muay-chip-duo-slot has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-mov-agachamento',24,'muay-mov-webp')+'</span>',
+      joelho:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('joelho_d',28,false,'is-chip')+'</span>'
+    };
+    const limbIcons={
+      both:'<span class="muay-chip-limb-ico has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-lado-ambos',26,'muay-lado-webp')+'</span>',
+      left:'<span class="muay-chip-limb-ico has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-lado-esquerdo',26,'muay-lado-webp')+'</span>',
+      right:'<span class="muay-chip-limb-ico has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-lado-direito',26,'muay-lado-webp')+'</span>'
+    };
     const movement=academyChips({soco:'Soco',chute:'Chute',agachamento:'Agachamento',joelho:'Joelho'},
-      'movement',q.movement,'Movimento para exaustão');
+      'movement',q.movement,'Movimento para exaustão',movementIcons);
     const limbs=q.movement==='agachamento'?
       '<p class="small muted">Agachamento: repetições bilaterais, sem divisão por lado.</p>':
-      academyChips({both:'Ambos (por lado)',left:'Esquerdo',right:'Direito'},
-        'limb',q.limb,'Lado que executou o movimento');
+      academyChips({both:'Ambos',left:'Esquerdo',right:'Direito'},
+        'limb',q.limb,'Lado que executou o movimento',limbIcons,{both:'Ambos (por lado)',left:'Esquerdo',right:'Direito'});
     const reps=academyChips({'20':'20','50':'50',ladder:'1→10 · 55',ladderCumulative:'1, 12, 123… · 220',custom:'Outro'},
       'preset',q.preset,'Quantidade ou escada de repetições');
     const to=Number(q.ladderTo);
@@ -1506,7 +1537,7 @@
       '<div class="field"><label for="muay-knee">Joelho após a aula</label>'+
       '<select id="muay-knee" data-muay-field="kneePain">'+
       select({'':'Não informado','0':'0 · Sem dor','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','10':'10'},d.kneePain)+'</select></div></div>'+
-      '<div class="muay-quick-question"><strong>Fadiga após a aula</strong>'+
+      '<div class="muay-quick-question"><strong class="muay-fatigue-lbl">'+muayIcon('fadigaPernas')+'<span>Fadiga após a aula</span></strong>'+
       quickChoice([['normal','Normal'],['moderada','Moderada'],['alta','Alta']],'muay-fatigue',d.fatigue)+'</div>'+
       '<div class="field mt-12"><label for="muay-day">Data</label>'+
       '<input id="muay-day" type="date" data-muay-field="day" value="'+esc(d.day)+'"></div>'+
@@ -1599,8 +1630,8 @@
       (muay.draft?(academyActive?renderAcademyEditor(muay.draft):renderEditor(muay.draft)):
         '<section class="card muay-start-card"><h2 class="section-title">Registrar treino realizado</h2>'+
         '<div class="muay-choices mt-12">'+
-        '<button type="button" class="muay-place-card is-home" data-action="muay-start" data-place="casa"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('home')+'</span><span class="muay-place-copy"><strong>Treino em casa</strong><small>Livre ou catálogo</small></span></button>'+
-        '<button type="button" class="muay-place-card is-academy" data-action="muay-start" data-place="academia"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('academy')+'</span><span class="muay-place-copy"><strong>Aula na academia</strong><small>Exaustão, combo ou sparring</small></span></button>'+
+        '<button type="button" class="muay-place-card is-home" data-action="muay-start" data-place="casa"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('muayCasa',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Treino em casa</strong><small>Livre ou catálogo</small></span></button>'+
+        '<button type="button" class="muay-place-card is-academy" data-action="muay-start" data-place="academia"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('ringueSaco',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Aula na academia</strong><small>Exaustão, combo ou sparring</small></span></button>'+
         '<button type="button" class="muay-place-card is-other" data-action="muay-start" data-place="outro"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('pin')+'</span><span class="muay-place-copy"><strong>Outro local</strong><small>Registro rápido</small></span></button>'+
         '</div></section>'+renderHomeChoices())+
       recovery+
@@ -1624,14 +1655,14 @@
       '<input id="pw-effort" class="muay-range" type="range" min="1" max="10" step="1" value="'+effortVal+'"/>'+
       '<div class="muay-slider-scale"><span>1 Leve</span><span>5 Mod.</span><span>10 Máx.</span></div></div>'+
       '<div class="muay-fatigue-motion" data-level="'+fatIdx+'">'+
-      '<div class="muay-slider-head"><span>Fadiga das pernas</span><strong id="pw-fat-label" class="muay-fat-badge">'+fatNames[fatIdx]+'</strong></div>'+
+      '<div class="muay-slider-head"><span class="muay-fatigue-lbl">'+muayIcon('fadigaPernas')+'<span>Fadiga das pernas</span></span><strong id="pw-fat-label" class="muay-fat-badge">'+fatNames[fatIdx]+'</strong></div>'+
       '<div class="muay-fatigue-segmented" role="radiogroup" aria-label="Fadiga das pernas">'+
       '<span class="muay-fatigue-thumb" aria-hidden="true"></span>'+
       fatNames.map((n,i)=>'<button type="button" class="muay-fat-opt'+(i===fatIdx?' is-active':'')+'" data-fat="'+i+'" role="radio" aria-checked="'+(i===fatIdx)+'">'+n+'</button>').join('')+
       '</div></div>'+
       '<div class="muay-post-dlg-grid">'+
       '<div class="field"><label for="pw-duration">Duração (min)</label><input id="pw-duration" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Ex.: 30" value="'+esc(d.duration??'')+'"/></div>'+
-      '<div class="field"><label for="pw-knee">Joelho (0–10)</label><select id="pw-knee">'+select({'':'Não inf.',0:'0 · Sem dor',1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10 · Máx.'},d.kneePain??'')+'</select></div>'+
+      '<div class="field"><label for="pw-knee" class="muay-knee-lbl">'+muayIcon('joelhoAlerta')+'<span>Joelho (0–10)</span></label><select id="pw-knee">'+select({'':'Não inf.',0:'0 · Sem dor',1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10 · Máx.'},d.kneePain??'')+'</select></div>'+
       '</div></div>'+
       '<footer class="muay-post-dlg-foot">'+
       '<button type="button" class="secondary" data-pw="skip">Pular e salvar</button>'+

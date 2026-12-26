@@ -68,6 +68,12 @@
   const id=p=>p+'-'+(root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
   const button=(action,text,attrs='',cls='secondary')=>`<button type="button" class="${cls}" data-nd="${action}" ${attrs}>${text}</button>`;
   const EXPAND_CHEVRON='<span class="nd-chevron" aria-hidden="true"><svg class="fi fi-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4.25" fill="currentColor" fill-opacity="0.22"/><path d="M8.75 9.5L12 6.25L15.25 9.5"/><path d="M8.75 14.5L12 17.75L15.25 14.5"/></svg></span>';
+  const MACRO_ICONS=Object.freeze({
+    proteinG:'<svg class="fi fi-sm nd-macro-svg is-protein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13C7 9 9 5 13 3.3A6 6 0 0 1 20.7 11C19 15 15 17 11 17Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14 5.4 16.6A2 2 0 1 0 4.8 20A2 2 0 1 0 8.2 19.1L11 16.5M13 7.5Q14.3 6 16 6.5"/></svg>',
+    carbsG:'<svg class="fi fi-sm nd-macro-svg is-carbs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15C2 9 6 6 12 6S22 9 22 15Q22 18 19 18H5Q2 18 2 15Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 7.5 8 11M11 6 13 10M16 6.7 18 10"/></svg>',
+    fatG:'<svg class="fi fi-sm nd-macro-svg is-fat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C10 5.6 4.8 10.5 4.8 14.6A7.2 7.2 0 0 0 19.2 14.6C19.2 10.5 14 5.6 12 2Z" fill="currentColor" fill-opacity="0.28"/><path d="M8.5 14.5Q8.5 17 11 18"/></svg>',
+    fiberG:'<svg class="fi fi-sm nd-macro-svg is-fiber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18C1.5 8 8.5 4.5 21 3C21 15 17.5 22 5 18Z" fill="currentColor" fill-opacity="0.28"/><path d="M2.5 21 16 8M9 14.7V10M12 12H16"/></svg>'
+  });
   const options=(obj,current)=>Object.entries(obj).map(([v,l])=>`<option value="${esc(v)}" ${v===String(current)?'selected':''}>${esc(l)}</option>`).join('');
   const field=(name,label,value='',extra='')=>`<div class="field"><label for="nd-${name}">${label}</label><input id="nd-${name}" name="${name}" value="${esc(value??'')}" ${extra}></div>`;
   const select=(name,label,obj,value)=>`<div class="field"><label for="nd-${name}">${label}</label><select id="nd-${name}" name="${name}">${options(obj,value)}</select></div>`;
@@ -389,7 +395,7 @@
       const value=totals.totals[k],count=totals.counts[k];
       const approx=count.estimated>0||count.unknown>0;
       return '<div class="nd-quick-macro" data-nutrient="'+k+'"><span>'+esc(nutrients[k])+'</span><strong>'+
-        (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong><small class="nd-quick-goal">'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
+        (value==null?'—':(approx?'≈':'')+fmt(value)+' g')+'</strong><small class="nd-quick-goal">'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small><span class="nd-macro-ico" aria-hidden="true">'+(MACRO_ICONS[k]||'')+'</span></div>';
     }).join('');
     const usual=isToday?usualMeals(archive,date,{rows:effective,external}):[];
     const nextMeal=isToday?nextMealType(effective,daily,date):null;
@@ -411,10 +417,10 @@
         ${progress!=null?'<div class="nd-daily-track" role="img" aria-label="'+esc(fmt(kcal)+' de '+fmt(goal)+' kcal registradas'+(energyApprox?' (valor aproximado ou parcial)':''))+'"><span style="width:'+progress.toFixed(1)+'%"></span></div>':''}
         ${goal>0&&kcal!=null&&!energyApprox&&daily.length?'<small class="nd-goal-gap">'+(kcal===goal?'Meta registrada':fmt(Math.abs(goal-kcal))+' kcal '+(kcal<goal?'abaixo':'acima')+' da meta')+'</small>':''}
         <div class="nd-quick-macros" aria-label="Macronutrientes registrados">${macroSummary}</div>
-        <details class="nd-nutrients"><summary><span>Fibras e detalhes dos registros</span>${EXPAND_CHEVRON}</summary>
+        <details class="nd-nutrients"><summary><span class="nd-nutrients-title">${MACRO_ICONS.fiberG}<span>Fibras e detalhes dos registros</span></span>${EXPAND_CHEVRON}</summary>
           <div class="nd-nutrient-grid">${['fiberG'].map(k=>{
             const count=totals.counts[k],value=totals.totals[k],approx=count.estimated>0||count.unknown>0;
-            return '<div class="nd-nutrient"><span>'+nutrients[k]+'</span><strong>'+(value!=null&&approx?'≈':'')+fmt(value)+' g</strong><small>'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
+            return '<div class="nd-nutrient"><span class="nd-nutrient-lbl">'+(MACRO_ICONS[k]||'')+nutrients[k]+'</span><strong>'+(value!=null&&approx?'≈':'')+fmt(value)+' g</strong><small>'+(target?.values[k]>0?'Meta '+fmt(target.values[k])+' g':'Sem meta')+'</small></div>';
           }).join('')}</div>
           <p class="nd-summary-note">Totais dos alimentos registrados. Não representa o consumo total do dia. — indica ausência de dados, não zero.</p>
           ${(hasEstimated||hasUnknown)?'<div class="nd-data-quality"><strong>Detalhes e incerteza</strong><p>Valores aproximados ou incompletos. Energia com composição informada: '+fmt(totals.confirmedTotals.energyKcal)+' kcal. '+(energyMeta.unknown?energyMeta.unknown+' alimento(s) sem calorias disponíveis. ':'')+'≈ indica estimativa ou subtotal parcial.</p></div>':''}
@@ -433,7 +439,7 @@
         const undoCopy=copy?button('undo-copy','Desfazer última cópia','data-id="'+esc(copy.id)+'"','ghost nd-undo-usual'):'';
         return mealCardHTML(type,label,rows,total,target,date,extra,type===nextMeal,undoCopy+shortcut);
       }).join('')}</div>
-      <details class="nd-more-options"><summary>Mais opções${EXPAND_CHEVRON}</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('close-day','Revisar sugestões de hoje')}${button('close-day-settings','Configurar fechamento diário')}</div></details>
+      <details class="nd-more-options"><summary>Mais opções${EXPAND_CHEVRON}</summary><div class="btnrow">${button('add','Adicionar outra refeição','data-meal="other"')}${button('goals','Configurar metas')}</div></details>
       <details class="nd-history" id="nd-history"><summary><span>Histórico alimentar · ${days.length} outros dias</span>${EXPAND_CHEVRON}</summary><div class="nd-day-list">${days.slice(0,limit).map(d=>button('day',dateBR(d)+' · '+combined.filter(e=>e.date===d).length+' registro(s) <span aria-hidden="true">›</span>',`data-date="${d}" aria-label="Abrir diário de ${dateBR(d)}"`,'button-inline nd-day-link')).join('')}${days.length>limit?button('more','Ver mais dias'):''}</div></details>
       </div>`;
   }
@@ -1137,7 +1143,7 @@
       ${select('source','Origem',{manual:'Ajustada por você',professional:'Informada por profissional'},current?.source==='professional'?'professional':'manual')}${field('from','Válida a partir de',today(),`type="date" min="${today()}" required`)}<p id="nd-macro-diff" class="small" aria-live="polite"></p>${button('balance','Recalcular carboidratos pelo saldo','','button-inline')}<button class="primary full mt-12" type="submit">Salvar metas manuais</button></form></details>
       <details class="mt-16"><summary>Como calculamos · fontes e limites</summary><p class="small">Mifflin–St Jeor: 10 × peso + 6,25 × altura − 5 × idade + constante. Repouso × atividade estima manutenção. Recomposição/manutenção começam na manutenção; redução de gordura em −10%; ganho em +5%. São pontos de partida, não garantia de resultado.</p><p class="small">Proteína: referência 1,6–2,2 g/kg com treino resistido, sugestão inicial 1,8. Gordura: referência 20–35% da energia, início em 25%. Carboidratos: saldo energético após proteína e gordura. Fibras: referência mínima 25 g/dia. Constantes de início são escolhas do produto, ajustáveis.</p><p class="small">Circunferências não viram gordura corporal estimada. Sem dados completos não inferimos baixa ingestão. Metas não mudam por uma pesagem ou sessão. Revisão de tendências em 2–4 semanas é uma janela operacional.</p><ul class="small"><li><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin et al., 1990</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/42867412/" target="_blank" rel="noopener">ISSN, 2026</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noopener">Morton et al., 2018</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26920240/" target="_blank" rel="noopener">AND/DC/ACSM, 2016</a></li><li><a href="https://www.who.int/publications/b/69157" target="_blank" rel="noopener">OMS: carboidratos e fibras</a></li></ul></details>
       <details class="mt-16"><summary>Histórico de metas (${(archive().settings.targets||[]).length})</summary>${(archive().settings.targets||[]).slice().sort((a,b)=>b.from.localeCompare(a.from)).map(t=>`<p class="small">${dateBR(t.from)} · ${esc(t.source)} · ${fmt(t.values.energyKcal)} kcal · ${esc(t.formula)}</p>`).join('')||'Nenhuma meta salva.'}</details>`;
-      dialog.querySelector('#nd-dialog-body').insertAdjacentHTML('beforeend','<details class="nd-goal-reference"><summary>Origem da meta e energia de repouso</summary>'+metabolismCardHTML(get(),archive(),day,current)+'</details>'+balanceHTML(archive(),get(),today()));
+      dialog.querySelector('#nd-dialog-body').insertAdjacentHTML('beforeend','<details class="nd-goal-reference"><summary>Origem da meta e energia de repouso</summary>'+metabolismCardHTML(get(),archive(),day,current)+'</details>');
       macroDiff();
       previewSuggestion(false);
     }

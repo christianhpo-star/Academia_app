@@ -6,6 +6,23 @@
   const N=root.ForjaNutrition||(typeof require==='function'?require('./nutrition.js'):null);
   const G=root.ForjaNutritionGoals||(typeof require==='function'?require('./nutrition-goals.js'):null);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const EVO_DUO=Object.freeze({
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    distRota:'<path d="M2 17.5A3 3 0 1 0 8 17.5A3 3 0 1 0 2 17.5ZM13 6.5A4.3 4.3 0 1 1 21.6 6.5Q21.6 9 17.3 13Q13 9 13 6.5Z" fill="currentColor" fill-opacity="0.28"/><path d="M17.2 6.5H17.4M8 17.5H14Q17.3 17.5 17.3 13"/>',
+    velPace:'<path d="M3.4 19A10 10 0 1 1 20.6 19Z" fill="currentColor" fill-opacity="0.28"/><path d="M12 15 17 9M12 5V7M5.5 10 7 11M11.3 15A.7.7 0 1 0 12.7 15A.7.7 0 1 0 11.3 15Z"/>',
+    pesoMeta:'<path d="M5 3H19Q21 3 21 5L20 19Q20 21 18 21H6Q4 21 4 19L3 5Q3 3 5 3Z" fill="currentColor" fill-opacity="0.28"/><path d="M7 8Q12 5 17 8M12 11 14 7M9 15.5 11.5 18 16 13.5"/>',
+    proteinG:'<path d="M7 13C7 9 9 5 13 3.3A6 6 0 0 1 20.7 11C19 15 15 17 11 17Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14 5.4 16.6A2 2 0 1 0 4.8 20A2 2 0 1 0 8.2 19.1L11 16.5M13 7.5Q14.3 6 16 6.5"/>',
+    carbsG:'<path d="M2 15C2 9 6 6 12 6S22 9 22 15Q22 18 19 18H5Q2 18 2 15Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 7.5 8 11M11 6 13 10M16 6.7 18 10"/>',
+    fatG:'<path d="M12 2C10 5.6 4.8 10.5 4.8 14.6A7.2 7.2 0 0 0 19.2 14.6C19.2 10.5 14 5.6 12 2Z" fill="currentColor" fill-opacity="0.28"/><path d="M8.5 14.5Q8.5 17 11 18"/>',
+    fiberG:'<path d="M5 18C1.5 8 8.5 4.5 21 3C21 15 17.5 22 5 18Z" fill="currentColor" fill-opacity="0.28"/><path d="M2.5 21 16 8M9 14.7V10M12 12H16"/>',
+    variacaoDelta:'<path d="M2.5 17 9 10.5 13 14.5 21 6.5V20H2.5Z" fill="currentColor" fill-opacity="0.28" stroke="none"/><path d="M2.5 17 9 10.5 13 14.5 21 6.5M14 6.5H21V13.5"/>'
+  });
+  const evoIco=(k,cls='')=>EVO_DUO[k]?'<svg class="fi fi-sm'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EVO_DUO[k]+'</svg>':'';
+  const EVO_EMBLEMS=Object.freeze({
+    inicioCardio:'<path fill="var(--emblem-ink,#F3EDE3)" d="M11 46 20 22 33 29 41 20 64 44 83 50Q92 52 91 61H61L44 54 20 53Z M9 50 17 58 43 59 60 66H91Q90 72 82 72H58L42 66H18L6 58Z"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M44 27 37 35M52 35 46 42M60 43 55 49"/><path fill="var(--emblem-accent,#C92A2F)" d="M6 82Q26 66 53 78T95 76Q82 93 50 84T6 82"/><path fill="var(--emblem-hi,#F2797D)" d="M22 78Q37 72 55 80L37 77Z"/>',
+    tendenciaNutri:'<path fill="var(--emblem-ink,#F3EDE3)" d="M9 48H90Q87 72 64 78V84H34V78Q12 71 9 48ZM13 44Q10 32 19 28 17 16 30 17 39 9 45 22 55 24 49 36L43 44Z"/><path fill="none" stroke="var(--emblem-cut,#181717)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M24 28 35 44M34 38 39 29"/><path fill="var(--emblem-accent,#C92A2F)" d="M54 30H62V44H54ZM66 21H74V44H66ZM78 11H86V44H78Z"/><path fill="var(--emblem-hi,#F2797D)" d="M78 11H86V15H78Z"/><path fill="var(--emblem-cut,#181717)" d="M17 54H83Q82 58 80 60H20Z"/>'
+  });
+  const evoEmblem=(k,size=46)=>EVO_EMBLEMS[k]?'<svg class="forja-emblem forja-empty-emblem" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true" focusable="false">'+EVO_EMBLEMS[k]+'</svg>':'';
   const fmt=(value,digits=1)=>value==null||!Number.isFinite(value)?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:digits}).format(value);
   const stamp=day=>day&&N.dateOk(day)?day.slice(8,10)+'/'+day.slice(5,7):'—';
   const toUTC=day=>Date.parse(day+'T12:00:00Z');
@@ -64,8 +81,8 @@
     return '<div class="evo-body-overview" aria-label="Resumo corporal">'+
       '<div class="evo-body-latest"><span>'+label+'</span><strong>'+val(latest)+'</strong><small>'+
       (latest?stamp(latest.date)+(outside?' · fora do período':''):'Sem registro')+'</small></div>'+
-      '<div class="evo-body-change"><span>Variação no período</span><strong>'+change+'</strong><small>'+period.days+' dias</small></div></div>'+
-      (isWeight?'<div class="evo-body-goals"><span>Peso inicial: '+fmt(initial)+' kg</span><span>Peso desejado: '+fmt(desired)+' kg</span></div>':'')+
+      '<div class="evo-body-change"><span class="evo-kpi-lbl">'+evoIco('variacaoDelta','evo-kpi-ico'+(period.change!=null&&period.change<0?' is-down':''))+'Variação no período</span><strong>'+change+'</strong><small>'+period.days+' dias</small></div></div>'+
+      (isWeight?'<div class="evo-body-goals"><span>Peso inicial: '+fmt(initial)+' kg</span><span class="evo-goal-chip">'+evoIco('pesoMeta','evo-goal-ico')+'Peso desejado: '+fmt(desired)+' kg</span></div>':'')+
       '<p class="evo-body-coverage">'+esc(explanation)+'</p>';
   }
   function weightSVG(model,periodInfo){
@@ -186,18 +203,18 @@
     const api=CARDIO||root.ForjaCardio;
     if(!api?.treadmillHistory)return '';
     const model=api.treadmillHistory(state?.sessions,day,days);
-    const kpi=(value,unit,label,digits=2)=>'<div><strong>'+fmt(value,digits)+(value!=null?' <small>'+unit+'</small>':'')+'</strong><span>'+label+'</span></div>';
+    const kpi=(value,unit,label,iconKey,digits=2)=>'<div><strong>'+fmt(value,digits)+(value!=null?' <small>'+unit+'</small>':'')+'</strong><span class="evo-kpi-lbl">'+evoIco(iconKey,'evo-kpi-ico')+label+'</span></div>';
     return '<section id="evo-treadmill" class="evo-section evo-treadmill-card" aria-labelledby="evo-treadmill-title">'+
-      '<div class="evo-card-heading"><div><h2 id="evo-treadmill-title">Evolução na esteira</h2><p>Distância e velocidade média registradas</p></div></div>'+
+      '<div class="evo-card-heading"><div><h2 id="evo-treadmill-title">Evolução na esteira</h2></div></div>'+
       periodButtons('cardio',model.days)+
-      '<div class="evo-weight-kpis">'+kpi(model.sessionCount?model.totalMinutes:null,'min','Tempo registrado',1)+
-      kpi(model.distanceKm,'km','Distância informada',3)+kpi(model.speedKmh,'km/h','Velocidade média')+'</div>'+
-      '<p class="evo-footnote">'+model.knownSessions+' de '+model.sessionCount+' sessões com distância informada. A velocidade do período considera somente o tempo dessas sessões.</p>'+
+      '<div class="evo-weight-kpis">'+kpi(model.sessionCount?model.totalMinutes:null,'min','Tempo','clock',1)+
+      kpi(model.distanceKm,'km','Distância','distRota',3)+kpi(model.speedKmh,'km/h','Vel. média','velPace')+'</div>'+
+      (model.sessionCount?'<p class="evo-footnote">'+model.knownSessions+' de '+model.sessionCount+' sessões com distância informada.</p>':'')+
       (model.knownSessions?'<div class="evo-treadmill-charts">'+treadmillPlot(model,'distanceKm','Distância por dia','km')+treadmillPlot(model,'speedKmh','Velocidade média por dia','km/h')+'</div>':
-      '<p class="evo-empty">'+(model.sessionCount?'As sessões deste período não têm distância informada.':'Nenhuma sessão de esteira registrada neste período.')+' Informe a distância no próximo cardio para acompanhar a evolução.</p>')+
+      '<div class="forja-empty-emblem-row">'+evoEmblem('inicioCardio',46)+'<p class="evo-empty">'+(model.sessionCount?'Sessões sem distância informada.':'Nenhuma sessão de esteira neste período.')+'</p></div>')+
       (model.rows.length?'<details class="evo-treadmill-history"><summary>Registros por dia ('+model.rows.length+')</summary><ul>'+model.rows.slice().reverse().map(row=>
         '<li><strong>'+stamp(row.day)+' · '+fmt(row.minutes)+' min</strong><span>'+(row.distanceKm!=null?fmt(row.distanceKm,3)+' km · '+fmt(row.speedKmh)+' km/h'+(row.knownSessions<row.sessionCount?' (parcial)':''):'Distância não informada')+'</span></li>').join('')+'</ul></details>':'')+
-      '<p class="evo-footnote">Compare treinos com duração, inclinação e esforço semelhantes. Aumentar a velocidade não é uma meta obrigatória.</p></section>';
+      '</section>';
   }
   function renderHeader(state,endDay,view){
     const views=[['weight','Corpo'],['training','Treinos'],['nutrition','Nutrição']];
@@ -330,7 +347,7 @@
       '<details class="evo-section evo-body-chart" id="evo-weight-history" '+(opts.weightOpen?'open':'')+'><summary id="evo-weight-heading">Histórico de peso</summary>'+
       periodButtons('body',days)+renderBodyComparison(period,'weight','kg',model.latest,model.initial,model.desired)+weightSVG(model,period)+
       '<button type="button" class="evo-cta evo-body-register" data-action="evo-add-weight">Adicionar uma pesagem</button>'+
-      '<p class="evo-footnote">Toque em uma pesagem para ver o corpo naquela data. Linha pontilhada: meta desejada. Referências iniciais não entram na variação. Oscilações diárias são normais; peso não identifica isoladamente mudanças de gordura ou músculo.</p>'+
+      '<p class="evo-footnote">Toque em um ponto para ver o corpo na data · pontilhado = meta.</p>'+
       '<details class="evo-history-fold" '+(opts.weightListOpen?'open':'')+'><summary>Pesagens registradas <span>'+model.all.length+'</span></summary>'+
       '<div class="evo-history-list">'+(model.history.length?model.history.map(row=>
         '<div class="evo-history-row"><strong>'+fmt(row.weight)+' kg</strong><span>'+new Date(toUTC(row.date)).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+(row.initial?' · referência':'')+'</span></div>').join(''):'<p class="evo-empty">Ainda não há pesagens.</p>')+'</div>'+
@@ -486,7 +503,35 @@
       '<button type="button" class="evo-link" data-action="nutrition-open">Registrar ou revisar refeições <span aria-hidden="true">›</span></button>'+
       '</section>';
   }
-  const api={moveDate,periodDays,weightModel,bodyPeriod,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderBodyExplorer,renderNutrition,renderTreadmill};
+  function renderNutritionUnified(nutrition,day,days=7){
+    const span=periodDays(days);
+    const target=G.active(nutrition?.settings||{},day)?.values||null;
+    const series=nutritionWindow(nutrition,day,span);
+    const knownEnergy=series.filter(r=>r.totals?.energyKcal!=null);
+    const summary=macroSummary(series);
+    const energyFactor={fatG:9,proteinG:4,carbsG:4};
+    const shareVals=macroLabels.map(([k])=>(summary.average[k]||0)*energyFactor[k]);
+    const shareTotal=shareVals.reduce((a,b)=>a+b,0);
+    const shareBar=shareTotal>0?'<div class="evo-macro-share-bar" role="img" aria-label="Divisão energética aproximada dos macros">'+
+      macroLabels.map(([,label,color],i)=>'<span style="width:'+(shareVals[i]/shareTotal*100).toFixed(1)+'%;background:'+color+'" title="'+label+': '+fmt(shareVals[i]/shareTotal*100,0)+'%"></span>').join('')+'</div>':'';
+    const shareLegend=macroLabels.map(([k,label,color],i)=>'<span class="evo-macro-legend" data-macro="'+k+'"><span class="evo-macro-ico" style="color:'+color+'">'+evoIco(k)+'</span><span>'+label+'</span><strong>'+(shareTotal>0?fmt(shareVals[i]/shareTotal*100,0)+'%':'—')+'</strong></span>').join('');
+    const fiber=summary.average.fiberG;
+    return '<section id="evo-panel-nutrition" class="evo-pane evo-pane-nutrition-unified" role="tabpanel" aria-labelledby="evo-tab-nutrition">'+
+      '<div class="evo-unified-period-bar"><span class="evo-unified-period-lbl">Período</span>'+periodButtons('nutrition',span)+'</div>'+
+      '<section class="evo-section" aria-labelledby="evo-energy-title"><h2 id="evo-energy-title">Calorias vs. meta (kcal)</h2>'+
+      '<div class="evo-section-description">'+(knownEnergy.length?knownEnergy.length+'/'+span+' dias registrados':'Sem registros no período')+'</div>'+
+      (!knownEnergy.length?'<div class="forja-empty-emblem-row">'+evoEmblem('tendenciaNutri',46)+'<p class="evo-empty">Sem calorias registradas neste período.</p></div>':drawEnergy(series,target?.energyKcal))+
+      '</section>'+
+      '<section class="evo-section" aria-labelledby="evo-averages-title"><h2 id="evo-averages-title">Macros · média (g) e divisão (%)</h2>'+
+      (summary.used?renderAverages(summary,target)+'<div class="evo-bar-legend">Média de '+summary.used+' dia(s) · traço = meta</div>'+
+        '<div class="evo-macro-share-wrap"><small class="evo-macro-share-title">Divisão calórica</small>'+shareBar+'<div class="evo-legend">'+shareLegend+'</div></div>':
+        '<div class="forja-empty-emblem-row">'+evoEmblem('tendenciaNutri',44)+'<p class="evo-empty">Sem macros registrados neste período.</p></div>')+
+      '<div class="evo-fiber"><span class="evo-fiber-lbl"><span class="evo-fiber-ico">'+evoIco('fiberG')+'</span><span>Fibras</span></span><strong>'+fmt(fiber,0)+' g'+
+      (Number.isFinite(target?.fiberG)?' / '+fmt(target.fiberG,0)+' g':'')+'</strong></div>'+
+      '</section>'+
+      '</section>';
+  }
+  const api={moveDate,periodDays,weightModel,bodyPeriod,measuresModel,groupVolume,renderGroupVolume,nutritionWindow,macroSummary,renderHeader,renderWeight,renderBodyExplorer,renderNutrition,renderNutritionUnified,renderTreadmill};
   root.ForjaEvolutionDashboard=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
