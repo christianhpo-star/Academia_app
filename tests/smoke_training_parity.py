@@ -52,15 +52,15 @@ def prepare(out):
                 name=before.split('./')[1].split('?')[0]
                 version,=re.findall(re.escape('./'+name+'?v=')+r'([\w-]+)"',source)
                 before,after=[s.replace('20261213-treino1',version) for s in (before,after)]
-            if path=='app.js' and 'home-steps-title' in before:
-                # Obsolete android-1.0.1 override: homeStepsCard() now renders the compact
-                # Passos | kcal strip and hides manual input natively when Health Connect is active.
+            if path=='app.js' and ('home-steps-title' in before or 'progress-steps-editor' in before):
+                # Obsolete android-1.0.1 overrides: homeStepsCard() now renders the compact
+                # Passos | kcal strip, and Wave 1 removed the duplicate step editor from Evolution.
                 continue
             assert source.count(before)==1,(path,count,'ambiguous overlay')
             source=source.replace(before,after,1)
             count+=1
         (android/path).write_text(source)
-    assert count==21
+    assert count==20
     for path,(ref,src) in BRIDGES.items():
         (android/path).write_bytes(git(ROOT,'show',ref+':'+src))
     changed={r['path'] for r in report['files'] if (android/r['path']).read_bytes()!=(web/r['path']).read_bytes()}
