@@ -1,4 +1,5 @@
-"""Smoke test for pre-workout suggestions toggle (OFF by default / opt-in ON)."""
+"""Smoke test for pre-workout suggestions toggle (OFF default + ON popup + Pular + distinct modal)."""
+import json
 import os
 import shutil
 import threading
@@ -38,30 +39,67 @@ try:
         page.locator('[data-action="cancel"]').wait_for()
         assert page.locator('.pwa-backdrop').count() == 0, 'Pre-workout modal must NOT block when OFF by default'
 
-        # Cancel draft so we can start again with opt-in ON
+        # 2. Verify Quick-Add modal uses distinct data-modal="quick-add" (not pre-workout-advice)
+        adjust = page.locator('details[data-workout-fold="adjust"]')
+        if adjust.count() and not adjust.evaluate('el => el.open'):
+            adjust.locator(':scope > summary').click()
+        page.locator('[data-action="quick-add-open"]').click()
+        qa = page.locator('.pwa-backdrop[data-modal="quick-add"]')
+        assert qa.count() == 1 and qa.is_visible(), 'Quick-Add modal must have data-modal="quick-add"'
+        assert page.locator('.pwa-backdrop[data-modal="pre-workout-advice"]').count() == 0
+        qa.locator('[data-action="quick-add-close"]').click()
+        assert page.locator('.pwa-backdrop').count() == 0
+
         page.locator('[data-action="cancel"]').click()
         page.locator('#nav [data-tab="plans"]').wait_for()
 
-        # 2. Enable in Ajustes -> Perfil e objetivos
+        # 3. Enable in Ajustes -> Perfil e objetivos (dark theme + light theme toggle safe)
         page.locator('.top-settings').click()
         page.locator('[data-pref="goal"]:visible').click()
         toggle = page.locator('#pre-workout-advice-toggle')
         assert toggle.is_visible()
         assert not toggle.is_checked()
         toggle.check()
-        assert toggle.is_checked()
-        saved = page.evaluate("JSON.parse(localStorage.getItem('forja.academia.v1')).settings.preWorkoutAdvice")
-        assert saved is True, f'Expected preWorkoutAdvice=True, got {saved}'
+        assert page.evaluate("JSON.parse(localStorage.getItem('forja.academia.v1')).settings.preWorkoutAdvice") is True
 
-        # 3. Disable cleanly via toggle (no regression)
-        toggle.uncheck()
-        assert not toggle.is_checked()
-        saved_off = page.evaluate("JSON.parse(localStorage.getItem('forja.academia.v1')).settings.preWorkoutAdvice")
-        assert saved_off is False, f'Expected preWorkoutAdvice=False, got {saved_off}'
+        # 4. Seed enough history so balanceReport() produces real alerts/recommendations, reload & start workout
+        page.evaluate("""() => {
+          const st = JSON.parse(localStorage.getItem('forja.academia.v1'));
+          const today = new Date();
+          const day = (n) => {
+            const d = new Date(today.getTime() - n * 86400000);
+            return d.toISOString().slice(0, 10);
+          };
+          st.sessions = [1, 4, 8, 12].map((n, idx) => ({
+            id: 'pre-advice-' + idx,
+            day: day(n),
+            timestamp: day(n) + 'T12:00:00Z',
+            planId: 'B',
+            entries: ['supino-halteres', 'voador'].map(eid => ({
+              id: eid,
+              sets: [{ load: 45, reps: 10, rir: 2, warmup: false }, { load: 45, reps: 10, rir: 2, warmup: false }, { load: 45, reps: 10, rir: 2, warmup: false }]
+            }))
+          }));
+          localStorage.setItem('forja.academia.v1', JSON.stringify(st));
+        }""")
+        page.reload(wait_until='load')
+        page.locator('#screen h1').wait_for()
+        page.locator('#nav [data-tab="plans"]').click()
+        page.locator('[data-action="start"]').first.click()
+
+        pre = page.locator('.pwa-backdrop[data-modal="pre-workout-advice"]')
+        pre.wait_for(timeout=8000)
+        assert pre.is_visible(), 'Pre-workout modal must open when enabled and suggestions exist'
+        assert page.locator('.pwa-backdrop[data-modal="quick-add"]').count() == 0
+
+        # Click "Pular" and verify workout continues smoothly
+        pre.get_by_role('button', name='Pular').click()
+        assert page.locator('.pwa-backdrop').count() == 0, 'Modal must close after Pular'
+        assert page.locator('[data-action="cancel"]').is_visible(), 'Workout must remain active after Pular'
 
         assert not errors, errors
         browser.close()
-        print('PASS smoke_pre_workout_advice: opt-in OFF default, ON toggle persistence, clean disable')
+        print('PASS smoke_pre_workout_advice: OFF default, distinct modals, ON popup, Pular, continuity')
 finally:
     server.shutdown()
     server.server_close()

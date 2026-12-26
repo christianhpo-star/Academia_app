@@ -3252,7 +3252,7 @@
         <button type="button" class="pwa-apply" data-action="pre-advice-catalog">+ Explorar</button>
       </div>
     </article>`:'';
-    return `<div class="pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-title">
+    return `<div class="pwa-backdrop" data-modal="pre-workout-advice" role="dialog" aria-modal="true" aria-labelledby="pwa-title">
       <div class="pwa-modal">
         <div class="pwa-mhead">
           <div class="pwa-mtitle">
@@ -3342,7 +3342,7 @@
         <div class="qa-bar"><i style="width:${pct}%"></i></div>
         <div class="qa-opts" role="group" aria-label="Tipo de cardio">${QUICK_CARDIO_PRESETS.map(p=>`<button type="button" class="qa-opt${p.key===preset.key?' is-active':''}" data-action="quick-add-cardio-opt" data-key="${esc(p.key)}">${esc(p.short)}</button>`).join('')}</div>
       </section>`:'';
-    return `<div class="pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="qa-title">
+    return `<div class="pwa-backdrop" data-modal="quick-add" role="dialog" aria-modal="true" aria-labelledby="qa-title">
       <div class="pwa-modal">
         <div class="pwa-mhead">
           <div class="pwa-mtitle">
@@ -4851,6 +4851,7 @@
       </form>`;
     if(!dlg.querySelector('input'))return;
     dlg.onclick=e=>{if(e.target.closest('[data-close]'))dlg.close();};
+    dlg.addEventListener('close',()=>dlg.remove(),{once:true});
     for(const slider of dlg.querySelectorAll('[data-score]')){
       const record=()=>{
         slider.name=slider.dataset.score;

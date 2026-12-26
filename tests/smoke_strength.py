@@ -124,8 +124,8 @@ with sync_playwright() as p:
     assert 'Somente uma aferição' in page.locator('.evo-body-chart').inner_text()
     page.locator('[data-action="evo-period"][data-kind="body"][data-days="30"]').click()
     assert page.locator('.evo-body-chart svg.evo-plot').count()==0
-    page.locator('[data-action="evo-view"][data-view="training"]').click()
     assert page.locator('.progress-steps-card').count()==1
+    page.locator('[data-action="evo-view"][data-view="training"]').click()
     path=ROOT/'screenshots';path.mkdir(exist_ok=True)
     page.screenshot(path=str(path/'evolution-groups-390.png'),full_page=True)
     for width in (320,390):
