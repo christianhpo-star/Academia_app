@@ -81,3 +81,49 @@
 3. Painéis auxiliares (`Histórico`, `Anilhas`, `Ajuste`, `Mapa muscular`, carrossel de substituição inline) são **limpos ao iniciar, cancelar, finalizar ou resetar** uma sessão.
 4. O drawer de histórico do exercício mostra **no máximo as últimas 3 sessões** + link para a aba **Histórico** (histórico completo).
 5. Não repetir métricas já visíveis em outra região (ex.: contagem de séries em `session-live-kpis` vs `focus-progress-label`, ou *"Última sessão"* dentro da recomendação quando já está na referência de cada série).
+
+
+## 4. Atualizações Oficiais — Fechamento 1.0.31 (26/12/2026)
+
+### 4.1 Ícones Opção B de Interface (`assets/brand/ui-*.webp`, 13/13)
+WebP `128×128` com fundo transparente (limiar recalibrado para tema claro/escuro), `26,4 + 10,3 KB`.
+
+| Situação | Arquivo | Onde é usado | Estado |
+| --- | --- | --- | --- |
+| **Movimento diário** | `ui-movimento-diario.webp` | Faixa de passos (Hoje) + card recolhido e título expandido (Evolução) | ✅ Aplicado |
+| **Meu corpo** | `ui-meu-corpo.webp` | Card recolhido e título expandido (Evolução) | ✅ Aplicado |
+| **Mapa muscular** | `ui-mapa-muscular.webp` | Card recolhido e título expandido (Evolução) | ✅ Aplicado |
+| **Força por exercício** | `ui-forca-exercicio.webp` | Card recolhido e título expandido (Evolução) | ✅ Aplicado |
+| **Calorias vs. meta (kcal)** | `ui-calorias-metas.webp` | Card recolhido e título expandido (Evolução) | ✅ Aplicado |
+| **Conta e nuvem** | `ui-conta-nuvem.webp` | Ajustes → Pessoal | ✅ Aplicado |
+| **Perfil e objetivos** | `ui-perfil-objetivos.webp` | Ajustes → Pessoal | ✅ Aplicado |
+| **Lembretes / Notificações** | `ui-lembretes.webp` | Ajustes → Pessoal | ✅ Aplicado |
+| **Rotina diária** | `ui-rotina-diaria.webp` | Ajustes → Pessoal | ✅ Aplicado |
+| **Health Connect** | `ui-health-connect.webp` | Ajustes → Saúde | ✅ Aplicado |
+| **Sincronização automática** | `ui-sincronizacao-automatica.webp` | Ajustes → Saúde | ✅ Aplicado |
+| **Base científica** | `ui-base-cientifica.webp` | Ajustes → Aplicativo | ✅ Aplicado |
+| **Sobre e Privacidade** | `ui-sobre-privacidade.webp` | Ajustes → Aplicativo | ✅ Aplicado |
+
+### 4.2 Categorias de Alimentos 3D (`assets/foods/cat-*.webp`, 12/12)
+WebP `160×160` (`15,7 KB` no total), aplicados em `nutrition-ui.js` (`foodCategoryImage()`) **apenas quando o alimento não possui foto real verificada (`food.image`)**:
+`cat-bebidas`, `cat-carboidratos`, `cat-doces`, `cat-frutas`, `cat-gorduras`, `cat-laticinios`, `cat-paes-massas`, `cat-peixes`, `cat-proteinas`, `cat-refeicoes`, `cat-suplementos`, `cat-vegetais`.
+
+### 4.3 Correções da Auditoria de Ícones (`AUDITORIA_ICONES.md` · 7 conflitos + 3 quebra-galhos)
+
+| Conflito corrigido | Escolha oficial aplicada | Arquivo |
+| --- | --- | --- |
+| `flame` abrindo Muay Thai | `FI_PATHS.glove` (`flame` fica exclusivo para `kcal`) | `app.js` |
+| `escadaCardio` em elíptico / outro cardio | `EMBLEM_PATHS.inicioCardio` quando não há emblema específico | `app.js` |
+| `repeat` em **Repetir treino** | `FI_PATHS.replay` (`repeat` fica exclusivo para repetições) | `app.js` |
+| `arrowUpRight` em **Compartilhar** | `FI_PATHS.shareNodes` (3 pontos conectados) | `app.js` |
+| `pesoMeta` no **Peso atual** (Hoje) | `FI_PATHS.scale` (`pesoMeta` fica para metas) | `app.js` |
+| `MUAY_ICONS.endurance` em **BPM** | `MUAY_ICONS.heartPulse` | `muay.js` |
+| `MUAY_ICONS.seriesFeitas` em **nº de exercícios** | `MUAY_ICONS.list` (`seriesFeitas`/`S` ficam exclusivos para séries) | `muay.js` |
+| Bloco desconhecido como **treino livre** | `FREE` separado de IDs desconhecidos/legados (`calendar-svg--neutral`) | `calendar.js` |
+| Gota/atividade em **Calorias** e **`bodyFat`** | `flame` para Calorias e `body` (silhueta) para `bodyFat` | `health-session-ui.js` |
+| Atalho **Backup e exportação** redundante no Histórico | Removido de `renderHistory()` (mantido em Ajustes → Dados e Backup) | `app.js` |
+
+### 4.4 Cobertura de Guias 3D (`assets/exercises/*.webp`)
+- **Musculação:** `123 / 123` (100% — Blocos A: `41`, B: `39`, C: `21`, D: `22`) em `exercise-visuals.js`.
+- **Muay em casa:** `44 / 44` (100%) em `muay-visuals.js`.
+- **Compartilhamento Muay ↔ Musculação:** `MUAY_SHARED_EXERCISES` (`plank`, `side-plank`, `dead-bug`, `bird-dog`, `bridge`, `calf`, `reverse-lunge → passada-reversa`) em `muscle-map.js`, sem dupla contagem no mesmo dia.
