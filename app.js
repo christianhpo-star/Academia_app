@@ -1457,7 +1457,7 @@
       <span class="home-strip-divider" aria-hidden="true"></span>
       <button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${!!ui.homeEnergyOpen}" aria-controls="home-energy-info" ${energy?'data-hc3-private':''} aria-label="${energyLabel}: ${esc(kcalText)}. Ver informações">${fi('flame')}<strong>${esc(kcalText)}</strong>${fi('info','fi-sm')}</button>
     </section>`;
-    const energyDetail=`<div id="home-energy-info" class="home-energy-drawer" data-hc3-private ${ui.homeEnergyOpen?'':'hidden'}>
+    const energyDetail=`<div id="home-energy-info" class="home-energy-drawer" ${energy?'data-hc3-private':''} ${ui.homeEnergyOpen?'':'hidden'}>
       ${ui.homeEnergyOpen&&energy?`<ul class="mini-list">${energy.items.map(it=>
         `<li class="home-energy-row"><span>${esc(it.label)}${it.minutes?' · '+fmt(it.minutes)+' min':''}</span><strong>${fmt(it.kcal)} kcal</strong></li>`).join('')}
         ${energy.fullDay&&Number.isFinite(energy.activeKcal)?`<li class="home-energy-row">Ativas (já incluídas)<strong>${fmt(energy.activeKcal)} kcal</strong></li>`:''}</ul>
@@ -3212,7 +3212,7 @@
     return `<div id="forja-offline-bar" class="forja-offline-bar" role="status" aria-live="polite"${off?'':' hidden'}>${heroBadge('offline','forja-offline-mascot',28)}<span>Offline</span></div>`;
   }
   function preWorkoutAdviceEnabled(){
-    return state.settings?.preWorkoutAdvice!==false;
+    return state.settings?.preWorkoutAdvice===true;
   }
   function exThumbTag(id,alt){
     const src=EX_VISUALS?.framesFor?.(id)?.[0]?.src||'';
@@ -4038,6 +4038,7 @@
       content=EVO.renderNutritionUnified?EVO.renderNutritionUnified(state.nutrition,day,ui.evolutionPeriods.energy):EVO.renderNutrition(state.nutrition,day,ui.evolutionPeriods);
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
+        (window.ForjaHealthSessionUI?.get()?.renderWeekly?.(true)||'')+
         renderMuscleMap()+progressStrengthSummary()+renderConditioningCard(day)+'</section>';
     }else{
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{

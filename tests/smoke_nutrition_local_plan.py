@@ -47,7 +47,7 @@ def backup_file(value):
 
 def export_backup(page, action='export-json'):
     page.locator('.top-settings').click()
-    page.locator('[data-pref="data"]:visible' if action=='export-json' else '[data-pref="export"]:visible').click()
+    page.locator('[data-pref="data"]:visible').click()
     with page.expect_download() as download:
         page.locator('[data-action="' + action + '"]').click()
     return json.loads(download.value.path().read_text(encoding='utf-8'))

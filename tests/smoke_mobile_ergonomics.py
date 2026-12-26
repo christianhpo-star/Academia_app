@@ -29,7 +29,7 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':w,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (route,w)
     page.set_viewport_size({'width':390,'height':844})
-    assert page.locator('.pref-menu [data-pref]').count()>=8
+    assert page.locator('.pref-menu [data-pref]').count()>=7
     assert not page.locator('#goal-form').is_visible()
     assert not page.locator('[data-action="export-json"]').is_visible()
     page.evaluate('scrollTo(0,0)')

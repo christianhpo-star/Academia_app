@@ -26,7 +26,7 @@ with sync_playwright() as p:
     page.wait_for_selector('.home-primary')
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
     assert page.locator('.hero').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     screenshots=root/'screenshots';screenshots.mkdir(exist_ok=True)

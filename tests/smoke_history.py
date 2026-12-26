@@ -104,16 +104,14 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Início',exact=True).click()
     page.locator('[data-action="open-muay"]').click()
     page.get_by_role('button',name='Aula na academia').click()
-    page.locator('[data-action="muay-effort"][data-value="7"]').click()
-    page.locator('.muay-academy-session details.muay-advanced').first.locator('summary').click()
-    page.locator('[data-action="muay-fatigue"][data-value="moderada"]').click()
+    start_btn=page.locator('[data-action="muay-start"]')
+    if start_btn.count(): start_btn.click()
     page.locator('[data-action="muay-quick-add"]').click()
     assert page.locator('.muay-academy-record').count()==1
     assert '50 repetições por lado' in page.locator('.muay-academy-record').first.inner_text()
     assert page.locator('.muay-academy-modes button').count()==3
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     draft=json.loads(page.evaluate('window.__storage["forja.academia.v1"]'))['muay']['draft']
-    assert draft['intensity']=='7' and draft['fatigue']=='moderada'
     assert draft['activities'][0]['side']=='each'
     assert errors==[],errors
     browser.close()

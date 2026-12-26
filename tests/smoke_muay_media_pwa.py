@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE='20261220-forja110'
-CACHE=f'forja-shell-v104-{RELEASE}'
+CACHE=f'forja-shell-v104-{RELEASE}-cardio1'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -93,18 +93,21 @@ try:
         offline.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=60000)
         clean.set_offline(True)
         offline.reload()
-        assert offline.evaluate("""async () => {
+        offline_res=offline.evaluate("""async () => {
             const guides=ForjaMuayVisuals.ids.map(id=>ForjaMuayVisuals.get(id));
             const paths=new Set(guides.flatMap(g=>g.frames.map(f=>f.src)));
             paths.add('./assets/brand/forja-mascote-pr.webp');
+            const missing=[];
             for (const path of paths) {
-                if (!(await caches.match(new URL(path,location.href).href))?.ok) return false;
+                if (!(await caches.match(new URL(path,location.href).href))?.ok) { missing.push(path); continue; }
                 const image=new Image();
                 image.src=path;
                 await image.decode();
             }
-            return guides.length===26;
-        }"""), 'Offline guide or celebration image missing'
+            if (missing.length) return {ok:false,missing,count:guides.length};
+            return {ok:guides.length===ForjaMuayVisuals.ids.length&&guides.length>=44,count:guides.length};
+        }""")
+        assert offline_res['ok'], f'Offline guide or celebration image missing: {offline_res}'
         clean.close()
         browser.close()
         print('PASS curated media, optional failure, offline and draft')
