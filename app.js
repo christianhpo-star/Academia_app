@@ -1308,8 +1308,8 @@
     const minutes=sensor?.minutes??(cardioOnly?cardio.totalMinutes:
       Number.isFinite(elapsed)&&elapsed>0?Math.max(1,Math.round(elapsed/60)):null);
     const metrics=[];
-    function metric(icon,value){
-      metrics.push('<span>'+fi(icon,'fi-sm')+esc(value)+'</span>');
+    function metric(icon,value,cls=''){
+      metrics.push('<span'+(cls?' class="lifting-metric '+cls+'"':' class="lifting-metric"')+'>'+fi(icon,'fi-sm')+esc(value)+'</span>');
     }
     if(minutes>0)metric('clock',fmt(Math.round(minutes))+' min');
     const worked=[];
@@ -1322,12 +1322,12 @@
       }
       if(worked.length)metric('dumbbell',worked.length+(worked.length===1?' exercício':' exercícios'));
       if(sets)metric('layers',sets+(sets===1?' série':' séries'));
-      if(records?.totalVolume>0)metric('anilhas','Volume '+fmt(records.totalVolume)+' kg');
-      if(records?.prs?.length)metric('prRecorde',records.prs.length+(records.prs.length===1?' PR':' PRs'));
-      if(cardio.totalMinutes)metric('activity','Cardio '+fmt(cardio.totalMinutes)+' min');
+      if(records?.totalVolume>0)metric('anilhas','Volume '+fmt(records.totalVolume)+' kg','is-vol');
+      if(records?.prs?.length)metric('prRecorde',records.prs.length+(records.prs.length===1?' PR':' PRs'),'is-pr');
+      if(cardio.totalMinutes)metric('activity','Cardio '+fmt(cardio.totalMinutes)+' min','is-cardio');
     }
-    if(sensor?.bpm>0)metric('heartPulse',fmt(Math.round(sensor.bpm))+' bpm');
-    if(sensor?.kcal>0)metric('flame',fmt(Math.round(sensor.kcal))+' kcal');
+    if(sensor?.bpm>0)metric('heartPulse',fmt(Math.round(sensor.bpm))+' bpm','is-bpm');
+    if(sensor?.kcal>0)metric('flame',fmt(Math.round(sensor.kcal))+' kcal','is-kcal');
     const regions=new Map();
     for(const entry of worked){
       const region=planRegions[ANATOMY?.describe(entry.id)?.main?.[0]]||exerciseFor(entry.id)?.muscle||'Outros';
@@ -1455,7 +1455,7 @@
       <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
         <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
           <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
-          ${tag(ui.draft?(FREE.isFree(ui.draft)?'Treino livre':`Bloco ${ui.draft.planId}`):display.badge,ui.draft||!next.rest?'green':'amber')}</div>
+          ${ui.draft?(FREE.isFree(ui.draft)?tag('Treino livre','green'):`<span class="home-block-ico" role="img" aria-label="Bloco ${esc(ui.draft.planId)}">${blockIcon(ui.draft.planId)}</span>`):plan&&!next.rest&&!missing?`<span class="home-block-ico" role="img" aria-label="Bloco ${esc(next.id)}">${blockIcon(next.id)}</span>`:tag(display.badge,!next.rest?'green':'amber')}</div>
         ${ui.draft||next.rest?`<p class="home-primary-summary">${ui.draft?'Sessão iniciada. Continue de onde parou.':esc(display.summary)}</p>`:''}
         ${(()=>{
           const weekDone=SHARE?.weekDays?.(state,today())??0;
@@ -1999,7 +1999,7 @@
         <p class="small muted" aria-live="polite">${availabilitySummary(w)}</p></div>`;
     });
     return `<details id="weekly-availability" class="plan-library-accordion">
-      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Agenda</span></span><small>${Object.keys(weeks).length?'Configurada':'Definir'}</small></summary>
+      <summary><span class="fi-label">${fiBadge('calendar','green')}<span>Agenda</span></span><small>${Object.keys(weeks).length?'Configurada':'Definir'}</small><span class="plans-tool-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
       <p class="small muted mb-8">Defina seu padrão uma vez e ajuste só em feriados ou mudanças de rotina.</p>
       <select aria-label="Semana de treino" data-choose-week>${[0,1].map(i=>{
         const dates=planner.weekDates(date,i);
@@ -2407,7 +2407,7 @@
       <div class="plans-tools-grid" aria-label="Ferramentas de treino">
         ${window.ForjaConsultiveUI?.renderPlansAssistant?.(state,p,today())||''}
         <details class="plan-exercises plan-editor-accordion" id="plan-editor" ${ui.planEditorReturn===p.id?'open':''}>
-          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+fi('info','fi-sm')+' '+planHints.size:''}</small></summary>
+          <summary><span class="fi-label">${fiBadge('edit','amber')}<span>Editar ficha</span></span><small>${activeCount}/${all.length}${planHints.size?' · '+fi('info','fi-sm')+' '+planHints.size:''}</small><span class="plans-tool-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
           ${planPicker(all,planHints)}
           <div class="plan-editor-actions"><button class="secondary" data-action="add-ex" data-plan="${ui.plan}">+ Adicionar exercício</button></div>
         </details>
@@ -2422,7 +2422,7 @@
           const candidates=state.exercises.filter(e=>e.group===ui.plan||tempChecked.has(e.id)||Boolean(uniSetsAPI?.classification(e.id)));
           const habitual=lib?.base.find(b=>b.id===ui.plan)?.exerciseIds.map(exerciseFor).filter(Boolean)||[];
           const ordered=[...Array.from(tempChecked,exerciseFor).filter(Boolean),...candidates.filter(e=>!tempChecked.has(e.id))];
-          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Ficha temporária</span></span><small>'+statusLabel+'</small></summary>'+
+          return '<details class="plan-exercises plan-library-accordion" id="fa2-plan-library"><summary><span class="fi-label">'+fiBadge('layers','blue')+'<span>Ficha temp.</span></span><small>'+statusLabel+'</small><span class="plans-tool-chevron" aria-hidden="true">'+fi('expandSec','fi-sm')+'</span></summary>'+
             '<p class="small muted">A temporária vale até a data final. Depois, a habitual volta automaticamente.</p>'+
             '<div class="row-between mt-8"><button type="button" class="secondary small-button" data-action="fa2-save-habitual">Salvar ficha habitual</button>'+
             (temp?'<button type="button" class="button-inline" data-action="fa2-clear-temporary">Voltar para habitual</button>':'')+'</div>'+

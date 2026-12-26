@@ -2857,7 +2857,7 @@ html:has(.nd-editor[open]){overflow:hidden}
 .home-primary .home-reason[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .home-recovery-action > span { display: inline-block; }
 .home-recovery[open] .home-recovery-action > span { transform: rotate(180deg); }
-.history-calendar-fold[open] > summary > span { transform: rotate(180deg); }
+.history-calendar-fold[open] > summary > .history-chevron { transform: rotate(180deg); }
 /* Keep the same 44px interaction minimum. Space is recovered from chrome and
    container padding, not by shrinking text, tap targets or hiding instructions. */
 @media (max-width:719px) {
@@ -5241,17 +5241,42 @@ html[data-theme="light"] .evo-macro-legend[data-macro="carbsG"] .evo-macro-ico{c
   .volume-chart details.volume-details[open]>div{animation:none!important}
 }
 
-/* Histórico de musculação e cardio */
-.history-card>.lifting-summary{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:13px 14px}
+/* Histórico de musculação e cardio — mesmas cores vibrantes do histórico de Muay Thai */
+.history-card>.lifting-summary{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:13px 14px;background:transparent}
+.history-entry.history-card[open]>.lifting-summary{background:transparent;border-bottom:1px solid rgba(255,255,255,.08)}
 .lifting-head,.lifting-title,.lifting-preview,.lifting-metrics,.lifting-record,.lifting-note{display:flex;align-items:center;gap:8px;min-width:0}
 .lifting-head,.lifting-title{justify-content:space-between}
-.lifting-head{font-size:12px;color:var(--muted);font-weight:650;flex-wrap:wrap}
+.lifting-head{font-size:11.5px;color:var(--muted);font-weight:700;flex-wrap:wrap}
 .lifting-head time,.lifting-metrics{font:700 12px/1.4 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
-.lifting-head time,.lifting-title .history-chevron,.lifting-metrics .fi,.lifting-note{color:var(--sport-ink)}
-.lifting-title strong{flex:1;min-width:0;overflow-wrap:anywhere;font:900 16px/1.2 Archivo,Inter,sans-serif;letter-spacing:-.02em;color:var(--text)}
-.lifting-title .history-chevron{display:inline-flex;flex:none}
+.lifting-head time{color:var(--brand-light,#ff8787);letter-spacing:.02em}
+.lifting-title .history-chevron,.lifting-metrics .fi,.lifting-note{color:var(--brand-light,#ff8787)}
+.lifting-title strong{flex:1;min-width:0;overflow-wrap:anywhere;font:900 16px/1.2 Archivo,Inter,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:var(--text)}
+.lifting-title .history-chevron{display:inline-flex;flex:none;transition:transform 240ms cubic-bezier(0.16,1,0.3,1)}
 .lifting-preview,.lifting-metrics{flex-wrap:wrap;color:var(--text)}
 .lifting-preview>span,.lifting-metrics>span{display:inline-flex;align-items:center;gap:4px}
+.lifting-metrics .lifting-metric.is-kcal,.lifting-metrics .lifting-metric.is-kcal .fi,.lifting-metrics .lifting-metric.is-pr,.lifting-metrics .lifting-metric.is-pr .fi{color:#ffca75}
+.lifting-metrics .lifting-metric.is-bpm,.lifting-metrics .lifting-metric.is-bpm .fi{color:#7cdda8}
+.lifting-metrics .lifting-metric.is-cardio,.lifting-metrics .lifting-metric.is-cardio .fi{color:#9bd0ff}
+.lifting-metrics .lifting-metric.is-vol,.lifting-metrics .lifting-metric.is-vol .fi{color:var(--text)}
+html[data-theme="light"] .history-entry.history-card[open]>.lifting-summary{border-bottom-color:rgba(29,25,22,.1)}
+html[data-theme="light"] .lifting-head time,html[data-theme="light"] .lifting-title .history-chevron,html[data-theme="light"] .lifting-metrics .fi,html[data-theme="light"] .lifting-note{color:#a61e22}
+html[data-theme="light"] .lifting-metrics .lifting-metric.is-kcal,html[data-theme="light"] .lifting-metrics .lifting-metric.is-kcal .fi,html[data-theme="light"] .lifting-metrics .lifting-metric.is-pr,html[data-theme="light"] .lifting-metrics .lifting-metric.is-pr .fi{color:#9e6200}
+html[data-theme="light"] .lifting-metrics .lifting-metric.is-bpm,html[data-theme="light"] .lifting-metrics .lifting-metric.is-bpm .fi{color:#1e7a46}
+html[data-theme="light"] .lifting-metrics .lifting-metric.is-cardio,html[data-theme="light"] .lifting-metrics .lifting-metric.is-cardio .fi{color:#1d5fa8}
+
+/* Início: ícone oficial do bloco no lugar da flag "Bloco A" */
+.home-block-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--lime)}
+.home-block-ico svg,.home-block-ico .block-glyph{width:34px;height:34px}
+html[data-theme="light"] .home-block-ico{color:#a61e22}
+
+/* Treinos: chevron expandSec padronizado em Assistente, Editar ficha, Agenda e Ficha temp. */
+html .plans-tools-grid>details>summary::after,
+html .plans-tools-grid>details:not([open])>summary::after,
+html .plans-tools-grid>details[open]>summary::after{content:none!important;display:none!important}
+.plans-tools-grid>details>summary{position:relative;padding-right:28px!important}
+.plans-tools-grid .plans-tool-chevron{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;color:var(--brand-light,#ff8787);transition:transform 220ms cubic-bezier(0.16,1,0.3,1);pointer-events:none}
+.plans-tools-grid>details[open]>summary .plans-tool-chevron{transform:translateY(-50%) rotate(180deg)}
+html[data-theme="light"] .plans-tools-grid .plans-tool-chevron{color:#a61e22}
 .lifting-preview{font-size:12px;color:var(--muted);gap:6px}
 .lifting-preview>span{min-width:0;max-width:100%;overflow-wrap:anywhere;font-weight:650}
 .lifting-preview>span>span{flex:none}
