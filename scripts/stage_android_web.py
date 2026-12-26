@@ -33,7 +33,7 @@ ALLOWED = ROOT_ASSETS | {
     for name in ('pr', 'pr-f', 'pr-dupla', 'alimentacao-m', 'convite-m', 'recuperacao-m', 'offline-f', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
     f'assets/brand/ui-{name}.webp'
-    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular')
+    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio')
 } | {
     f'assets/exercises/{name}.webp'
     for name in (
@@ -47,6 +47,7 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_crossover_polia', 'forja_3d_crucifixo_inverso', 'forja_3d_desenvolvimento',
         'forja_3d_elevacao_lateral', 'forja_3d_hack_squat', 'forja_3d_leg_press_45',
         'forja_3d_mesa_flexora', 'forja_3d_panturrilha', 'forja_3d_prancha',
+        'forja_3d_cardio_corrida', 'forja_3d_cardio_inclinada', 'forja_3d_cardio_bike', 'forja_3d_cardio_escada',
         'forja_3d_puxada_alta', 'forja_3d_remada_baixa_polia', 'forja_3d_remada_cavalinho',
         'forja_3d_remada_curvada', 'forja_3d_rosca_direta_halteres', 'forja_3d_rosca_martelo',
         'forja_3d_supino_inclinado_barra', 'forja_3d_supino_inclinado_halteres',

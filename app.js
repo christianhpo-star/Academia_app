@@ -1029,7 +1029,7 @@
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
-    main.innerHTML=renderOfflineBanner()+(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content+renderPreWorkoutAdviceModal();
+    main.innerHTML=renderOfflineBanner()+(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content+renderPreWorkoutAdviceModal()+renderQuickAddModal();
     ensureCoachPanel();
     if(selectedReads.length)for(const el of main.querySelectorAll('[data-health-read]')){
       if(selectedReads.includes(el.dataset.healthRead))el.checked=true;
@@ -3157,6 +3157,7 @@
         <div class="session-catalog-actions" role="group" aria-label="Ajustes de exercícios">
           <button type="button" class="secondary icon-action-btn" data-action="catalog-session-open" data-mode="replace">${fi('swapEx','fi-sm')}<span>Substituir</span></button>
           <button type="button" class="secondary icon-action-btn" data-action="catalog-session-open" data-mode="add">${fi('addEx','fi-sm')}<span>Adicionar</span></button>
+          <button type="button" class="secondary icon-action-btn" data-action="quick-add-open"><img class="pwa-ico sm" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /><span>Sugerir +</span></button>
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
@@ -3230,6 +3231,97 @@
           <button type="button" class="primary" data-action="pre-advice-close">Iniciar</button>
         </div>
         <label class="pwa-mute-row"><input type="checkbox" data-action="pre-advice-mute" ${preWorkoutAdviceEnabled()?'':'checked'} />Ocultar ao iniciar</label>
+      </div>
+    </div>`;
+  }
+  const QUICK_CARDIO_PRESETS=Object.freeze([
+    {key:'inclinada',type:'esteira',minutes:15,label:'Caminhada inclinada',short:'Inclinada · 15m',img:'./assets/exercises/forja_3d_cardio_inclinada.webp'},
+    {key:'escada',type:'escada',minutes:12,label:'Escada',short:'Escada · 12m',img:'./assets/exercises/forja_3d_cardio_escada.webp'},
+    {key:'bike',type:'bicicleta',minutes:20,label:'Bicicleta',short:'Bike · 20m',img:'./assets/exercises/forja_3d_cardio_bike.webp'},
+    {key:'corrida',type:'esteira',minutes:15,label:'Corrida leve',short:'Corrida · 15m',img:'./assets/exercises/forja_3d_cardio_corrida.webp'}
+  ]);
+  function quickAddAerobic7d(){
+    const now=today();
+    const cut=typeof shiftDay==='function'?shiftDay(now,-6):'';
+    const inRange=d=>d&&d<=now&&(!cut||d>=cut);
+    let mins=0,muayToday=false,kneePain=false;
+    for(const s of state.sessions||[]){
+      if(!inRange(s.date))continue;
+      if(Array.isArray(s.cardio))for(const c of s.cardio){const m=Number(c.minutes);if(Number.isFinite(m)&&m>0)mins+=m;}
+      if(s.entries)for(const en of Object.values(s.entries)){if(Number(en?.pain)>=4)kneePain=true;}
+    }
+    for(const m of state.muay?.sessions||[]){
+      if(!inRange(m.date))continue;
+      if(m.date===now)muayToday=true;
+      const d=Number(m.minutes??m.durationMin??0);if(Number.isFinite(d)&&d>0)mins+=d;
+      if(Number(m.kneePain)>=4)kneePain=true;
+    }
+    if(ui.draft?.entries)for(const en of Object.values(ui.draft.entries)){if(Number(en?.pain)>=4)kneePain=true;}
+    return {mins:Math.round(mins),target:150,show:mins<150&&!muayToday&&!kneePain&&ui.draft?.energy!=='leve'};
+  }
+  function quickAddStrengthItems(){
+    if(!ui.draft||!CRECO?.ranked)return [];
+    const ctx=catalogAdviceContext();
+    if(!ctx?.ready)return [];
+    const existing=new Set(Object.keys(ui.draft.entries||{}));
+    const pool=F.options(state.exercises,null).filter(ex=>ex&&!existing.has(ex.id));
+    return CRECO.ranked(pool,ctx,1).slice(0,3).map(row=>{
+      const ex=row.exercise||row;
+      const rec=row.recommendation||row;
+      const guide=CRECO?.prescription?.({exercise:ex,context:ctx,draft:ui.draft,strengthSessions:state.sessions,muaySessions:state.muay.sessions,settings:state.settings,today:today()});
+      const rx=guide?.sets&&guide?.reps?`${guide.sets}×${guide.reps}`:'';
+      return {id:ex.id,name:ex.name||ex.id,region:rec.region||'Equilíbrio',reason:rec.reason||'Baixo volume na semana',rx};
+    });
+  }
+  function renderQuickAddModal(){
+    if(!ui.quickAddOpen||!ui.draft||ui.tab!=='plans'||muayMode||FREE.isEditor(ui.draft))return '';
+    const items=quickAddStrengthItems();
+    const picked=new Set(ui.quickAddPicked||[]);
+    const cardio=quickAddAerobic7d();
+    const cKey=ui.quickAddCardioKey||'inclinada';
+    const preset=QUICK_CARDIO_PRESETS.find(p=>p.key===cKey)||QUICK_CARDIO_PRESETS[0];
+    const cPicked=Boolean(ui.quickAddCardioPicked)&&cardio.show;
+    const total=picked.size+(cPicked?1:0);
+    const pct=Math.min(100,Math.round((cardio.mins/cardio.target)*100));
+    const strengthHtml=items.length?items.map(it=>{
+      const on=picked.has(it.id);
+      return `<article class="qa-item${on?' is-picked':''}">
+        <div class="qa-thumb">${exThumbTag(it.id,it.name)}</div>
+        <div class="qa-meta">
+          <div class="qa-name">${esc(it.name)}</div>
+          <div class="qa-sub"><span class="pwa-chip amber"><img class="pwa-ico sm" src="./assets/brand/ui-mapa-muscular.webp" alt="" />${esc(it.region)}</span>${it.rx?`<span class="pwa-chip neutral">${esc(it.rx)}</span>`:''}</div>
+          <details class="pwa-reason"><summary>${fi('info','fi-sm')}Motivo</summary><div class="pwa-reason-tags"><span class="pwa-rtag">${esc(it.reason)}</span></div></details>
+        </div>
+        <button type="button" class="qa-pick" data-action="quick-add-toggle" data-ex="${esc(it.id)}" aria-pressed="${on?'true':'false'}">${on?'✓':'+ Add'}</button>
+      </article>`;
+    }).join(''):'<p class="tiny muted mb-0">Sem sugestões extras no momento. Use o Catálogo para buscar manualmente.</p>';
+    const cardioHtml=cardio.show?`<div class="qa-sec-label"><span><img class="pwa-ico sm" src="./assets/brand/ui-cardio.webp" alt="" />Opcional · Cardio</span><span class="qa-chip-cardio">OMS 150 min/sem</span></div>
+      <section class="qa-cardio${cPicked?' is-picked':''}">
+        <div class="qa-cardio-top">
+          <img class="qa-cardio-thumb" src="${esc(preset.img)}" alt="${esc(preset.label)}" loading="lazy" decoding="async" />
+          <div class="qa-meta"><div class="qa-name">${esc(preset.label)}</div><div class="qa-sub"><span class="qa-chip-cardio">${preset.minutes} min</span><span class="pwa-chip neutral">Baixo impacto</span></div></div>
+          <button type="button" class="qa-pick is-cardio" data-action="quick-add-cardio-toggle" aria-pressed="${cPicked?'true':'false'}">${cPicked?'✓':'+ Add'}</button>
+        </div>
+        <div class="qa-bar-meta"><span>7d registrados (cardio + Muay)</span><span>${cardio.mins} / ${cardio.target} min</span></div>
+        <div class="qa-bar"><i style="width:${pct}%"></i></div>
+        <div class="qa-opts" role="group" aria-label="Tipo de cardio">${QUICK_CARDIO_PRESETS.map(p=>`<button type="button" class="qa-opt${p.key===preset.key?' is-active':''}" data-action="quick-add-cardio-opt" data-key="${esc(p.key)}">${esc(p.short)}</button>`).join('')}</div>
+      </section>`:'';
+    return `<div class="pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="qa-title">
+      <div class="pwa-modal">
+        <div class="pwa-mhead">
+          <div class="pwa-mtitle">
+            <div class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></div>
+            <h3 id="qa-title">Adicionar rápido</h3>
+          </div>
+          <button type="button" class="pwa-close" data-action="quick-add-close" aria-label="Fechar">${fi('x','fi-sm')}</button>
+        </div>
+        <div class="qa-sec-label"><span><img class="pwa-ico sm" src="./assets/brand/ui-equilibrio-muscular.webp" alt="" />Sugeridos · Musculação</span><span>${total} sel.</span></div>
+        ${strengthHtml}
+        ${cardioHtml}
+        <div class="pwa-actions">
+          <button type="button" class="secondary" data-action="quick-add-catalog">Catálogo</button>
+          <button type="button" class="primary" data-action="quick-add-commit">${total?`✓ Inserir (${total})`:'Fechar'}</button>
+        </div>
       </div>
     </div>`;
   }
@@ -5851,6 +5943,47 @@ if(action==='home-energy-toggle'){
       if(!save()){state.bioimpedance=old;return;}
       ui.bioEditDate=null;ui.bioOpen=true;render();notify('Leitura excluída.');return;
     }
+    if(action==='quick-add-open'){
+      if(!ui.draft)return;
+      ui.quickAddOpen=true;ui.quickAddPicked=[];ui.quickAddCardioPicked=false;ui.quickAddCardioKey='inclinada';
+      render();return;
+    }
+    if(action==='quick-add-close'){ui.quickAddOpen=false;render();return;}
+    if(action==='quick-add-catalog'){ui.quickAddOpen=false;if(ui.draft)openSessionCatalog('add',null);return;}
+    if(action==='quick-add-toggle'){
+      const exId=btn.dataset.ex;if(!exId)return;
+      const list=Array.isArray(ui.quickAddPicked)?[...ui.quickAddPicked]:[];
+      const idx=list.indexOf(exId);if(idx>=0)list.splice(idx,1);else list.push(exId);
+      ui.quickAddPicked=list;render();return;
+    }
+    if(action==='quick-add-cardio-toggle'){ui.quickAddCardioPicked=!ui.quickAddCardioPicked;render();return;}
+    if(action==='quick-add-cardio-opt'){ui.quickAddCardioKey=btn.dataset.key||'inclinada';render();return;}
+    if(action==='quick-add-commit'){
+      const ids=Array.isArray(ui.quickAddPicked)?ui.quickAddPicked:[];
+      const addCardio=Boolean(ui.quickAddCardioPicked)&&quickAddAerobic7d().show;
+      if(!ids.length&&!addCardio){ui.quickAddOpen=false;render();return;}
+      let addedEx=0;
+      for(const exId of ids){
+        const target=F.prepareCatalog(exId,state.exercises);if(!target)continue;
+        const dayGuide=CRECO?.prescription?.({exercise:target.exercise,context:catalogAdviceContext(),draft:ui.draft,strengthSessions:state.sessions,muaySessions:state.muay.sessions,settings:state.settings,today:today()});
+        const res=CSESSION.prepare({draft:ui.draft,mode:'add',targetId:exId,exercise:target.exercise,dayPrescription:dayGuide});
+        if(res.ok){
+          if(target.isNew&&state.exercises.length<200){state.exercises.push({...target.exercise,active:false});save();}
+          ui.draft=res.draft;addedEx++;
+        }
+      }
+      if(addCardio){
+        const preset=QUICK_CARDIO_PRESETS.find(p=>p.key===(ui.quickAddCardioKey||'inclinada'))||QUICK_CARDIO_PRESETS[0];
+        if(!Array.isArray(ui.draft.cardio))ui.draft.cardio=[];
+        ui.draft.cardio.push({type:preset.type,minutes:String(preset.minutes),avgSpeed:'',speedUnit:'kmh',distanceKm:''});
+        ui.cardioOpen=true;
+      }
+      ui.quickAddOpen=false;ui.quickAddPicked=[];ui.quickAddCardioPicked=false;
+      persistDraft();render();
+      const parts=[];if(addedEx)parts.push(`${addedEx} exercício${addedEx>1?'s':''}`);if(addCardio)parts.push('cardio');
+      if(parts.length)notify(`Adicionado: ${parts.join(' + ')}.`);
+      return;
+    }
     if(action==='catalog-session-open'){
       if(!ui.draft)return;
       openSessionCatalog(btn.dataset.mode||'add',btn.dataset.source||null);return;
@@ -6679,6 +6812,7 @@ if(action==='home-energy-toggle'){
     ui.bodyExploreDate=date||null;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};refreshBodyExplorer('#body-explore-date');
   });
   screen.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&ui.quickAddOpen){ui.quickAddOpen=false;render();return;}
     if(event.key==='Escape'&&ui.preWorkoutAdviceOpen){ui.preWorkoutAdviceOpen=false;render();return;}
     const region=event.target.closest('[data-action="muscle-region"][role="button"],[data-action="body-explore-history"][role="button"]');
     if(region&&['Enter',' '].includes(event.key)){
