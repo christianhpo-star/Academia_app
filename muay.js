@@ -440,6 +440,19 @@
     plus:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.85V18.65"/><path d="M14.85 16.75H18.65"/></svg>',
     trash:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.75H18.65"/></svg>'
   });
+  const SUBTAB_MEDIA=Object.freeze({
+    bag:'./assets/muay/subtabs/muay-sub-bag.webp',
+    mechanics:'./assets/muay/subtabs/muay-sub-mechanics.webp',
+    posture:'./assets/muay/subtabs/muay-sub-posture.webp',
+    footwork:'./assets/muay/subtabs/muay-sub-footwork.webp',
+    balance:'./assets/muay/subtabs/muay-sub-balance.webp',
+    core:'./assets/muay/subtabs/muay-sub-core.webp',
+    endurance:'./assets/muay/subtabs/muay-sub-endurance.webp',
+    mobility:'./assets/muay/subtabs/muay-sub-mobility.webp'
+  });
+  const subtabIcon=(key,size=26)=>SUBTAB_MEDIA[key]
+    ?'<img class="muay-subtab-icon" src="'+SUBTAB_MEDIA[key]+'" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">'
+    :muayIcon(key);
   const muayIcon=key=>MUAY_ICONS[key]||'';
   function homeDose(row){return volumeText(row);}
   // Compact icon-based dose chips using official seriesFeitas / repeat / clock icons.
@@ -1055,7 +1068,7 @@
   function renderFreeBagFold(){
     const seq=freeBagState.strikes.length?freeBagState.strikes.join(' → '):'Toque nos golpes abaixo';
     return '<details class="muay-home-focus muay-freebag-fold" data-muay-fold="freebag"'+(OPEN_DETAILS.has('freebag')?' open':'')+'>'+
-      '<summary><span class="muay-focus-summary">'+muayIcon('bag')+'<span>Treino no saco livre</span><small class="muay-focus-count is-bag">Seq.</small></span>'+muayIcon('chevron')+'</summary>'+
+      '<summary><span class="muay-focus-summary">'+subtabIcon('bag',28)+'<span>Treino no saco livre</span><small class="muay-focus-count is-bag">Seq.</small></span>'+muayIcon('chevron')+'</summary>'+
       '<div class="muay-freebag-body">'+
       '<div class="muay-freebag-preview-box"><span class="tiny muted">SEQUÊNCIA</span><strong data-freebag-preview>'+esc((freeBagState.sets||3)+' × '+(freeBagState.minutes||3)+' min · '+seq)+'</strong></div>'+
       '<div class="muay-freebag-num-row">'+
@@ -1111,7 +1124,7 @@
         const doneSummary=doneItems.length?
           '<small class="muay-focus-done-summary">✓ '+esc(doneItems.slice(0,2).map(x=>x.name).join(', ')+(doneItems.length>2?' +'+(doneItems.length-2):''))+'</small>':'';
         return '<details class="muay-home-focus" data-muay-fold="focus:'+esc(focus)+'"'+(OPEN_DETAILS.has('focus:'+focus)?' open':'')+'>'+
-          '<summary><span class="muay-focus-summary">'+muayIcon(focus)+'<span class="muay-focus-label-wrap"><span>'+esc(label)+'</span>'+doneSummary+'</span>'+
+          '<summary><span class="muay-focus-summary">'+subtabIcon(focus,28)+'<span class="muay-focus-label-wrap"><span>'+esc(label)+'</span>'+doneSummary+'</span>'+
           '<small class="muay-focus-count'+(doneItems.length?' has-done':'')+'">'+(doneItems.length?doneItems.length+'/':'')+items.length+'</small></span>'+muayIcon('chevron')+'</summary>'+
           '<div class="muay-focus-list">'+items.map(row=>homeDrillCard(d,row)).join('')+'</div></details>';
       }).join('')+'</details>';

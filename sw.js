@@ -59,7 +59,15 @@ const VISUAL_FILES = [
   "./assets/muay/strikes/muay-jab.webp",
   "./assets/muay/strikes/muay-joelho.webp",
   "./assets/muay/strikes/muay-teep.webp",
-  "./assets/muay/strikes/muay-upper.webp"
+  "./assets/muay/strikes/muay-upper.webp",
+  "./assets/muay/subtabs/muay-sub-bag.webp",
+  "./assets/muay/subtabs/muay-sub-balance.webp",
+  "./assets/muay/subtabs/muay-sub-core.webp",
+  "./assets/muay/subtabs/muay-sub-endurance.webp",
+  "./assets/muay/subtabs/muay-sub-footwork.webp",
+  "./assets/muay/subtabs/muay-sub-mechanics.webp",
+  "./assets/muay/subtabs/muay-sub-mobility.webp",
+  "./assets/muay/subtabs/muay-sub-posture.webp"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(

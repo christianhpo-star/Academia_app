@@ -47,6 +47,9 @@ ALLOWED = ROOT_ASSETS | {
 } | {
     f'assets/muay/strikes/muay-{name}.webp'
     for name in ('bloqueio', 'chute', 'cotovelo', 'cruzado', 'direto', 'jab', 'joelho', 'teep', 'upper')
+} | {
+    f'assets/muay/subtabs/muay-sub-{name}.webp'
+    for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
 }
 
 
