@@ -60,6 +60,7 @@ const VISUAL_FILES = [
   "./assets/muay/strikes/muay-joelho.webp",
   "./assets/muay/strikes/muay-teep.webp",
   "./assets/muay/strikes/muay-upper.webp",
+  "./assets/muay/subtabs/muay-base-trocada.webp",
   "./assets/muay/subtabs/muay-sub-bag.webp",
   "./assets/muay/subtabs/muay-sub-balance.webp",
   "./assets/muay/subtabs/muay-sub-core.webp",

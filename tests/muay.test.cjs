@@ -42,12 +42,13 @@ test('HTML em observações e nomes é escapado',()=>{
   assert.doesNotMatch(html,/<script\b/i);
   assert.doesNotMatch(html,/<img\b[^>]*\bon\w+\s*=/i);
   assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  const academyHtml=M.renderPage({sessions:[],draft:{...d,place:'academia'}},today);
+  assert.match(academyHtml,/&lt;img src=x onerror=alert\(1\)&gt;/);
   const preview=M.renderPage(M.archive(),today);
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-sub-[a-z]+\.webp|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
+    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada)\.webp|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });
@@ -240,8 +241,9 @@ test('base trocada (destra + canhota), resumo de foco e treino no saco livre',()
  assert.match(html,/Treino no saco livre/);
  assert.match(html,/muay-focus-done-summary/);
  assert.match(html,/Base trocada/);
- assert.match(html,/muay-effort-slider/);
- assert.match(html,/muay-fatigue-slider/);
+ assert.doesNotMatch(html,/muay-effort-slider/);
+ assert.doesNotMatch(html,/muay-fatigue-slider/);
+ assert.equal(typeof M.openPostWorkoutDialog,'function');
  assert.match(html,/data-muay-stance-qty="ortho"/);
  assert.match(html,/data-muay-stance-qty="southpaw"/);
 });

@@ -63,8 +63,12 @@
       st.phase === 'rest' ? `Intervalo · próx. R${st.round + 1}` :
       st.phase === 'done' ? 'Treino de rounds concluído' : `Pronto · ${p.rounds} rounds`;
 
+    const clockIcon = '<span class="muay-round-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" fill="currentColor" fill-opacity="0.22"/><path d="M12 9.5v3.5l2.5 1.5"/><path d="M9.5 2.5h5"/><path d="M12 2.5V5"/></svg></span>';
+    const compactSub = st.phase === 'work' ? `Round ${st.round}/${p.rounds}` :
+      st.phase === 'rest' ? `Pausa · próx. R${st.round + 1}` :
+      st.phase === 'done' ? 'Concluído' : `${p.rounds}×${Math.round(p.workSec / 60)}m · ${Math.round(p.restSec / 60)}m`;
     return `<details class="card muay-round-fold" ${st.running || st.phase !== 'ready' ? 'open' : ''}>
-      <summary><span>Rounds</span><small>${esc(phaseLabel)}</small></summary>
+      <summary>${clockIcon}<span class="muay-round-copy"><strong>Rounds</strong><small>${esc(compactSub)}</small></span><span class="muay-round-pill-clock">${formatClock(st.remainingSec)}</span></summary>
       <div class="muay-round-body ${st.phase === 'rest' ? 'is-rest' : st.phase === 'work' ? 'is-work' : ''}">
 
         <div class="muay-round-presets" role="group" aria-label="Formato de rounds">

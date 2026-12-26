@@ -11,6 +11,7 @@
   const date=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?day.slice(8)+'/'+day.slice(5,7):'—';
   const stairPace=pace=>pace&&CARDIO?.paceLabel?.({type:'escada',...pace})||'';
   const LEVELS=['Sem registro','Menor volume','Intermediário','Maior volume'];
+  const EXPAND_CHEVRON='<span class="nd-chevron" aria-hidden="true"><svg class="fi fi-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4.25" fill="currentColor" fill-opacity="0.22"/><path d="M8.75 9.5L12 6.25L15.25 9.5"/><path d="M8.75 14.5L12 17.75L15.25 14.5"/></svg></span>';
   const validDays=days=>[7,30,90].includes(Number(days))?Number(days):30;
   function model(state,day,days=30){
     const strength=H.analyze({strengthSessions:state?.sessions||[],today:day,days:validDays(days)});
@@ -214,15 +215,15 @@
       '<p class="muscle-map-scale-note">Cores comparadas entre músculos dentro deste período.</p>'+activityLegend+'</div></div>'+
       '<p class="muscle-map-tap-hint">Toque no corpo para escolher um músculo.</p>'+
       '<p class="muscle-map-untracked"><i class="muscle-map-swatch is-untracked" aria-hidden="true"></i>Hachurado: região não estimada pelo catálogo.</p></div>'+
-      '<div class="muscle-map-reading"><div class="muscle-map-picker"><label for="muscle-map-select">Explorar músculo</label><select id="muscle-map-select" aria-controls="muscle-map-detail"><option value="">Escolha uma região</option>'+
-      data.regions.map(row=>'<option value="'+escape(row.id)+'"'+(row.id===selected?' selected':'')+'>'+escape(row.label)+' · '+LEVELS[row.level]+'</option>').join('')+'</select></div>'+
+      '<div class="muscle-map-reading"><div class="muscle-map-picker"><label for="muscle-map-select">Explorar músculo</label><div class="muscle-map-select-wrap"><select id="muscle-map-select" aria-controls="muscle-map-detail"><option value="">Escolha uma região</option>'+
+      data.regions.map(row=>'<option value="'+escape(row.id)+'"'+(row.id===selected?' selected':'')+'>'+escape(row.label)+' · '+LEVELS[row.level]+'</option>').join('')+'</select>'+EXPAND_CHEVRON+'</div></div>'+
       detail(data,selected,state)+(selected?'<button type="button" class="muscle-map-return" data-action="muscle-map-return">Voltar ao corpo</button>':'')+'</div></div>'+coverage+
-      '<details class="muscle-map-breakdown"'+(opts.listOpen?' open':'')+'><summary>Ver distribuição por região <span aria-hidden="true">⌄</span></summary>'+
+      '<details class="muscle-map-breakdown"'+(opts.listOpen?' open':'')+'><summary><span>Ver distribuição por região</span>'+EXPAND_CHEVRON+'</summary>'+
       (!noKnown?'<div class="muscle-map-insights">'+insight(data,data.most,'Mais presentes',selected)+
         insight(data,data.least,'Menor volume registrado',selected)+(data.sideCoveragePartial?'':insight(data,data.zero,'Sem registro no período',selected))+'</div>':'')+
       '<div class="muscle-map-region-list">'+
       data.regions.slice().sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,'pt-BR')).map(row=>regionButton(row,selected,'row')).join('')+'</div></details>'+
-      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary>Como ler o mapa <span aria-hidden="true">⌄</span></summary><div>'+stairSummary+muaySummary+
+      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary><span>Como ler o mapa</span>'+EXPAND_CHEVRON+'</summary><div>'+stairSummary+muaySummary+
       '<p>Menos registros ajudam a revisar a distribuição do treino; não indicam, por si só, falta de estímulo ou necessidade de aumentar séries.</p>'+
       '<p>O mapa usa as séries válidas dos treinos salvos: cada participação principal soma 1 e cada auxiliar soma 0,5. É a mesma convenção do quadro de volume, aplicada às regiões das ilustrações dos exercícios.</p>'+
       '<p>Menor volume: até um terço do maior valor da janela; intermediário: até dois terços; maior volume: acima disso. A escala é recalculada ao mudar o período. Um músculo pode aparecer em mais de uma vista; seu volume é o mesmo.</p>'+

@@ -1869,7 +1869,8 @@
     panel.showModal();
   }
   function renderMuay() {
-    return (MUAY_TIMER?'<div class="round-actions"><button type="button" class="secondary" data-action="mat-open">Modo tatame</button>'+MUAY_TIMER.renderFold(ui.muayTimer,esc)+'</div>':'')+M.renderPage(state.muay,today(),recoverySettings())+
+    const matBtn='<button type="button" class="secondary muay-mat-btn" data-action="mat-open" aria-label="Abrir Modo tatame em tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>Tatame</span></button>';
+    return (MUAY_TIMER?'<div class="round-actions">'+matBtn+MUAY_TIMER.renderFold(ui.muayTimer,esc)+'</div>':'')+M.renderPage(state.muay,today(),recoverySettings())+
       (!state.muay.draft?'<section class="card free-after-muay"><h2 class="section-title">Fez exercícios depois do Muay?</h2>'+
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
@@ -3669,7 +3670,10 @@
         /corpo|mapa/i.test(name)?'layers':/constância/i.test(name)?'calendar':'heartPulse';
       const fold=native?card:document.createElement('details');
       if(!native){
-        const summary=document.createElement('summary');summary.textContent=name.trim().replace('macronutrientes','macros').replace('Distribuição de macros','Divisão de macros');
+        const summary=document.createElement('summary');
+        const label=document.createElement('strong');
+        label.textContent=name.trim().replace('macronutrientes','macros').replace('Distribuição de macros','Divisão de macros');
+        summary.append(label);
         card.before(fold);fold.append(summary,card);
         fold.open=evolutionPanels.has(key);
         heading.classList.add('evo-fold-heading');
@@ -3679,6 +3683,12 @@
       }
       fold.classList.add('evo-demand');
       const summary=fold.querySelector(':scope > summary');
+      if(native&&!summary.querySelector('strong')){
+        const label=document.createElement('strong');
+        label.textContent=summary.textContent.trim();
+        summary.textContent='';
+        summary.append(label);
+      }
       // Mede antes do toggle nativo e desloca apenas os cartões que mudaram de posição.
       summary.addEventListener('click',()=>{
         if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -3687,11 +3697,12 @@
           if(!fold.isConnected)return;
           for(const [el,old] of positions){
             const rect=el.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
-            if(dx||dy)el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:180,easing:'ease-out'});
+            if(dx||dy)el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(0.16, 1, 0.3, 1)'});
           }
         });
       });
       summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
+      if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
     }
   }
   function volumeChart(day){
@@ -3713,7 +3724,7 @@
           <span class="volume-track">${!w.sessions?'<span aria-hidden="true">—</span>':w.volume===0?'<span>0</span>':''}<i style="height:${100*w.volume/peak}%"></i></span>
           <small>${dateBR(w.start).slice(0,5)}</small></div>`;
       }).join('')}</div>
-      <details><summary>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</summary>
+      <details class="volume-details"><summary><span>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</span><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
       <p>Mesmo trecho da semana · ${dateBR(before.start)} a ${dateBR(before.until)} → ${dateBR(now.start)} a ${dateBR(now.until)}</p>
       <p>Treinos · ${metric(before,'count')} → ${metric(now,'count')}<br>Volume (kg) · ${metric(before,'volume')} → ${metric(now,'volume')}<br>Recordes · ${metric(before,'records')} → ${metric(now,'records')}</p>
       <b>Séries por grupo muscular</b>
@@ -3724,11 +3735,9 @@
       ${weeks.map(w=>'<p>'+dateBR(w.start)+' · '+(w.sessions?fmt(w.volume)+' kg':'Sem registros')+'</p>').join('')}</details></figure>`;
   }
   function evolutionIndicator(day){
+    if(ui.evolutionView==='training')return '';
     let value,label,icon;
-    if(ui.evolutionView==='training'){
-      value=SHARE?.weekDays?.(state,day)??'—';
-      label='Dias ativos nesta semana';icon='dumbbell';
-    }else if(ui.evolutionView==='nutrition'){
+    if(ui.evolutionView==='nutrition'){
       value=NUI.diaryView(state.nutrition,day).rows.filter(row=>row.date===day).length;
       label='Registros de alimentação hoje';icon='layers';
     }else{
@@ -3748,20 +3757,20 @@
         (window.ForjaHealthSessionUI?.get()?.renderWeekly(true)||'')+renderMuscleMap()+renderBalanceProgress()+EVO.renderTreadmill(state,day,ui.evolutionPeriods.cardio)+M.renderHomeProgress(state.muay.sessions,day,ui.evolutionPeriods.muayHome)+progressStrengthSummary()+progressStepsPanel()+
         renderPerformanceTrends()+
         '<details class="evo-training-tools" '+(ui.evolutionTrainingOpen?'open':'')+'>'+
-        '<summary>Constância e volume <span aria-hidden="true">⌄</span></summary>'+
+        '<summary><strong>Constância e volume</strong></summary>'+
         '<div class="evo-more-content">'+renderAdherencePanel()+renderDosePanel()+'</div></details></section>';
     }else{
       const bodyToolsHTML='<details class="evo-more-tools" '+(ui.evolutionExtrasOpen?'open':'')+'>'+
-        '<summary>Objetivo e planejamento <span aria-hidden="true">⌄</span></summary>'+
+        '<summary><strong>Objetivo e planejamento</strong></summary>'+
         '<div class="evo-more-content">'+renderGoalPlannerSummary(PLANNER.plan(state,day))+'</div></details>'+
-        '<details id="evo-weight-editor" class="evo-editor-fold"><summary>Registrar ou corrigir pesagem</summary>'+weightForm()+'</details>';
+        '<details id="evo-weight-editor" class="evo-editor-fold"><summary><strong>Registrar ou corrigir pesagem</strong></summary>'+weightForm()+'</details>';
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
         weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,bodyToolsHTML,
         bodyExplorerHTML:renderBodyExplorer(),
       })+'<div data-health-readings>'+renderHealthReadings()+'</div>';
     }
     return '<div class="evo-shell">'+
-      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+(ui.evolutionView==='training'?volumeChart(day):'')+
+      EVO.renderHeader(state,day,ui.evolutionView)+evolutionIndicator(day)+
       '<div class="evo-main">'+content+'</div></div>';
   }
   function muscleMapOptions(){
@@ -4086,14 +4095,18 @@
     const combinedLabel=sessions.some(CARDIO.isStandalone)?'Musculação e cardio':'Musculação';
     const filters=[['all','Todos',sessions.length+muaySessions.length],['strength',combinedLabel,sessions.length],['muay','Muay Thai',muaySessions.length]];
     const calendar=CAL.render({strengthSessions:state.sessions,muaySessions:state.muay.sessions,month:ui.calendarMonth,selectedDay:ui.calendarDay,today:today(),plans:DATA.plans,exercises:state.exercises});
+    const activeDaysWeek=SHARE?.weekDays?.(state,today())??'—';
+    const weeklyVolumeHtml=volumeChart(today());
     return `${headline('Sessões e calendário','Histórico de treinos.')}
       ${celebrationHtml}
       ${recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
       <div class="history-filters" role="group" aria-label="Filtrar sessões por modalidade">
         ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
       </div>
+      <div class="evo-indicator history-weekly-strip">${fiBadge('dumbbell','amber')}<span>Dias ativos nesta semana</span><strong>${esc(String(activeDaysWeek))}</strong></div>
+      ${weeklyVolumeHtml}
       <details class="history-calendar-fold" ${ui.historyCalendarOpen?'open':''}>
-        <summary>Calendário de treinos</summary>
+        <summary><span>Calendário de treinos</span><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
         <div class="history-calendar-content">${calendar}</div>
       </details>
       ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
@@ -4110,7 +4123,7 @@
             <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
               <strong>${esc(planFor(session.planId).title)}</strong>
               <span>${cardioOnly?'Somente cardio · ':''}${session.afterMuayId?'Após Muay Thai · ':''}${esc(({leve:'Esforço leve',normal:'Esforço moderado',intenso:'Esforço intenso'})[session.energy]||'Esforço não informado')}${!cardioOnly&&cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span>${historyStats(session)}</span>
-            <span class="history-chevron" aria-hidden="true">⌄</span>
+            <span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>
           </summary>
           <div class="history-content">
             ${cardioOnly?'':sessionComparison(session)}
@@ -5972,18 +5985,25 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
       const result=M.finishDraft(d,today());if(result.error)return notify(result.error);
+      const commitSave=()=>{
+        const finalRes=M.finishDraft(d,today());if(finalRes.error)return notify(finalRes.error);
+        let original=null;
+        if(d.editingId){
+          const index=state.muay.sessions.findIndex(x=>x.id===d.editingId);
+          if(index<0)return notify('Registro original não encontrado.');
+          original=state.muay.sessions[index];
+          finalRes.session.timestamp=original.timestamp;
+          state.muay.sessions[index]=finalRes.session;
+        }else state.muay.sessions.push(finalRes.session);
+        state.muay.draft=null;
+        if(!save()){state.muay.draft=d;if(d.editingId){state.muay.sessions=state.muay.sessions.map(s=>s.id===d.editingId?original:s);}else state.muay.sessions.pop();return;}
+        ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');
+      };
+      if(d.place==='casa'&&!d.editingId&&typeof M.openPostWorkoutDialog==='function'){
+        M.openPostWorkoutDialog(d,commitSave);return;
+      }
       if(!confirm('Salvar o treino de Muay Thai de '+dateBR(result.session.day)+'?'))return;
-      let original=null;
-      if(d.editingId){
-        const index=state.muay.sessions.findIndex(x=>x.id===d.editingId);
-        if(index<0)return notify('Registro original não encontrado.');
-        original=state.muay.sessions[index];
-        result.session.timestamp=original.timestamp;
-        state.muay.sessions[index]=result.session;
-      }else state.muay.sessions.push(result.session);
-      state.muay.draft=null;
-      if(!save()){state.muay.draft=d;if(d.editingId){state.muay.sessions=state.muay.sessions.map(s=>s.id===d.editingId?original:s);}else state.muay.sessions.pop();return;}
-      ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');return;
+      commitSave();return;
     }
     if(action==='muay-cancel'){
       if(confirm('Descartar o rascunho de Muay Thai?')){

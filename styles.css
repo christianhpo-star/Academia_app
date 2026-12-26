@@ -4430,8 +4430,13 @@ html .t1-set-grid .compact-confirm{grid-column:1/-1;min-height:48px;background:v
 html .plans-tools-grid>details:not([open])>summary::after{content:'▾';line-height:1;font-size:14px}
 html .focused-series.is-performed>summary{border-inline-start:4px solid var(--sport-ink)}
 html .plans-tools-grid>details:not([open])>summary::after{content:'⌄';font-size:18px;color:var(--sport-ink)}
-html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:'⌄'!important;color:var(--sport-ink)!important}
-html :is(.history-calendar-fold,.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:'⌃'!important}
+html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:'⌄'!important;color:var(--sport-ink)!important}
+html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:'⌃'!important}
+html .history-calendar-fold>summary::after{content:none!important;display:none!important}
+html .history-chevron{display:inline-flex;align-items:center;justify-content:center;color:var(--brand-light);flex:none;transition:transform 240ms cubic-bezier(0.16,1,0.3,1)}
+html .history-chevron .fi{width:20px;height:20px}
+html .history-calendar-fold[open]>summary .history-chevron,html .history-entry[open] .history-chevron{transform:rotate(180deg)}
+html[data-theme="light"] .history-chevron{color:#A61E22}
 
 /* 1.0.31 · Leitura durante o treino e formulários */
 :root{--sport-copy:#e3ddd6;--sport-success:#b6e7c9;--sport-success-bg:#1b322e}
@@ -4816,3 +4821,305 @@ body{overflow-x:clip;width:100%;max-width:100%;min-width:0;box-sizing:border-box
 /* Manter barra inferior (#nav) com a mesma largura edge-to-edge dentro e fora do treino */
 .app-shell:has(.t1-session-scroll) .bottom-nav{width:calc(100% + 34px)!important;max-width:none!important;margin-left:-17px!important;margin-right:-17px!important;box-sizing:border-box}
 @media(min-width:720px){.app-shell:has(.t1-session-scroll) .bottom-nav{width:calc(100% + 68px)!important;margin-left:-34px!important;margin-right:-34px!important}}
+
+/* ==========================================================================
+   FORJA v13 · Alimentação (layout, espaçamento, tema claro/escuro),
+   Histórico (resumo semanal), Evolução (tema claro completo, Mapa Muscular,
+   Seletor de Região e ícones expandSec padronizados com Contrapelo Motion)
+   ========================================================================== */
+
+/* --- 1. Ícones de expansão padronizados (.nd-chevron / .evo-chevron) --- */
+html :is(.nd-nutrients,.nd-more-options,#nd-history,.nd-entry-actions,.nd-balance)>summary::after,
+html .evo-demand>summary::after,
+html .evo-more-tools>summary::after,
+html .evo-training-tools>summary::after,
+html .week-training .weekly-fold h2::after,
+html .muscle-map-breakdown>summary::after,
+html .muscle-map-method>summary::after,
+html .volume-chart details.volume-details>summary::after{content:none!important;display:none!important}
+
+.nd-chevron,.evo-chevron{display:inline-flex!important;align-items:center;justify-content:center;flex:none;color:var(--brand-light);transition:transform 240ms cubic-bezier(0.16,1,0.3,1),color 180ms ease}
+.nd-chevron .fi,.evo-chevron .fi{width:20px;height:20px}
+html[data-theme="light"] .nd-chevron,html[data-theme="light"] .evo-chevron{color:#A61E22}
+.evo-main .evo-demand>summary>.evo-chevron{display:inline-flex!important;margin-left:auto}
+.evo-main .evo-demand>summary>strong{font-weight:750;min-width:0}
+details[open]>summary>.nd-chevron,
+details[open]>summary>.evo-chevron,
+.volume-details[open]>summary .history-chevron{transform:rotate(180deg)}
+
+/* --- 2. Aba Alimentação: barra de data, cards de refeições, expandidos e editor --- */
+.nutrition-screen.nd-simple{padding-bottom:112px}
+.nd-simple .nd-date-stick{background:var(--bg)!important;border-color:transparent!important;padding:6px 0 8px}
+.nd-simple .nd-date-stick.nd-is-stuck{background:var(--bg)!important;border-bottom:1px solid var(--line)!important}
+html[data-theme="light"] .nd-simple .nd-date-stick.nd-is-stuck{box-shadow:0 4px 12px rgba(23,23,23,.08)}
+.nd-simple .nd-date-center{padding:4px 8px 4px 12px;gap:6px;align-items:center;min-height:48px}
+.nd-simple .nd-date-center label{align-items:flex-start;text-align:left;gap:1px}
+.nd-simple .nd-date-center label span{text-align:left}
+html .nd-simple .nd-date-center input{width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;font-size:0!important;line-height:0!important;color:transparent!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important;overflow:hidden;cursor:pointer;position:relative;flex:none}
+html .nd-simple .nd-date-center input::-webkit-datetime-edit,
+html .nd-simple .nd-date-center input::-webkit-datetime-edit-fields-wrapper,
+html .nd-simple .nd-date-center input::-webkit-datetime-edit-text,
+html .nd-simple .nd-date-center input::-webkit-datetime-edit-month-field,
+html .nd-simple .nd-date-center input::-webkit-datetime-edit-day-field,
+html .nd-simple .nd-date-center input::-webkit-datetime-edit-year-field{display:none!important;opacity:0!important;width:0!important;padding:0!important;margin:0!important}
+html .nd-simple .nd-date-center input::-webkit-calendar-picker-indicator{margin:0 auto;padding:6px;width:22px;height:22px;cursor:pointer;opacity:.92}
+html[data-theme="light"] .nd-simple .nd-date-center{background:#FFFFFF;border-color:var(--line)}
+html[data-theme="light"] .nd-simple .nd-date-center.nd-date-current{border-color:#A61E22}
+html[data-theme="light"] .nd-simple .nd-date-center.nd-date-current label span{color:#A61E22}
+html[data-theme="light"] .nd-simple .nd-date-stick .nd-date>button{background:#FFFFFF;border-color:var(--line);color:#171717}
+html[data-theme="light"] .nd-simple .nd-date-stick .nd-date>button:disabled{color:#8E857C}
+
+/* Resumo diário e macros rápidos */
+.nd-simple .nd-daily-summary{padding:14px 14px 4px;margin:4px 0 10px}
+.nd-simple .nd-quick-macros{gap:8px;margin-top:10px;padding:10px 0 6px;border-top:1px solid var(--line)}
+.nd-simple .nd-quick-macro{min-width:0;gap:2px}
+.nd-simple .nd-quick-macro strong{font-size:clamp(15px,4.2vw,19px)}
+html[data-theme="light"] .nd-simple .nd-quick-macros{border-top-color:var(--line)}
+html[data-theme="light"] .nd-simple .nd-quick-macro[data-nutrient="proteinG"] strong{color:#1E7A46}
+html[data-theme="light"] .nd-simple .nd-quick-goal{color:#665D54}
+.nd-simple .nd-nutrients>summary{padding:4px 0}
+.nd-simple .nd-nutrients[open]>.nd-nutrient-grid,
+.nd-simple .nd-more-options[open]>.btnrow,
+.nd-simple #nd-history[open]>.nd-day-list{animation:forjaRevealMotion 220ms cubic-bezier(0.16,1,0.3,1)}
+
+/* Cards de refeição: evitar sobreposição do ícone com o título e equilibrar grid 2 colunas */
+.nd-simple .nd-meals{gap:8px}
+.nd-simple .nd-meal-top{grid-template-columns:40px minmax(0,1fr) 44px;gap:10px;padding:11px 12px;min-height:66px;align-items:center}
+.nd-simple .nd-meal-top:has(.nd-photo-card-button){grid-template-columns:40px minmax(0,1fr) 44px 44px;gap:8px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;padding:11px 10px;min-height:0;align-items:center}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-symbol{grid-column:1;grid-row:1;width:34px;height:34px;border-radius:10px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-symbol svg{width:20px;height:20px}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-info{grid-column:1/-1;grid-row:1;padding-left:42px;min-width:0}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-info .section-title{font-size:14.5px;line-height:1.25}
+.nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-top button{width:100%;min-width:0;height:42px;border-radius:11px;justify-self:stretch}
+@media(max-width:355px){
+  .nd-simple .nd-meal-top:has(.nd-photo-card-button){grid-template-columns:34px minmax(0,1fr) 40px 40px;gap:6px;padding:10px 9px}
+  .nd-simple .nd-meal-top .nd-meal-symbol{width:34px;height:34px}
+  .nd-simple .nd-meals .nd-meal:not([data-recorded]):not([data-next-meal]):not(:has(.nd-usual)) .nd-meal-info{padding-left:40px}
+}
+
+/* Refeição registrada aberta: remover ruído duplicado e corrigir contraste no tema claro */
+[data-recorded] .meal-reopen{padding:4px 0 10px;border-top:1px solid var(--line)}
+[data-recorded] .meal-reopen .nd-meal-symbol{display:none!important}
+[data-recorded] .meal-reopen .nd-meal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 8px;min-height:0}
+[data-recorded] .meal-reopen .nd-meal-preview{display:none}
+[data-recorded] .meal-reopen .nd-meal-calories{font-size:13px}
+html[data-theme="light"] .nd-meals>[data-recorded].card{background:#FFFFFF;border-color:var(--line)}
+html[data-theme="light"] .nd-simple .nd-entry{border-color:var(--line)}
+html[data-theme="light"] .nd-simple .nd-entry-caption span{color:#554D45;font-weight:600}
+html[data-theme="light"] .nd-simple .nd-food-line{border-bottom-color:var(--line);color:#171717}
+html[data-theme="light"] .nd-simple .nd-food-energy{color:#171717;font-weight:750}
+html[data-theme="light"] .nd-simple .nd-food-energy small{color:#554D45}
+html[data-theme="light"] .nd-simple .nd-entry-actions>summary{color:#171717;font-weight:650;justify-content:space-between}
+html[data-theme="light"] .nd-simple .nd-food-thumb{background:#F4EFE7;border-color:#DDD4C6;color:#7C383A}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="yogurt"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="milk"]{background:#EAF2FA;border-color:#C7DCF0;color:#1E578A}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="drink"]{background:#F1ECF9;border-color:#D7CAF0;color:#5A3C96}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="whey"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="chicken"]{background:#FBECEE;border-color:#E7C3C7;color:#A61E22}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="rice"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="oats"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="banana"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="egg"]{background:#FBF4E4;border-color:#E6D4AA;color:#8A5A0A}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="beans"],
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="burger"]{background:#F6EDE7;border-color:#DEC8BA;color:#7D4424}
+html[data-theme="light"] .nd-simple .nd-food-thumb[data-food-icon="fruit"]{background:#EAF6EE;border-color:#C1E1CC;color:#1E7A46}
+html[data-theme="light"] .nd-simple .nd-more-options,
+html[data-theme="light"] .nd-simple #nd-history{border-color:var(--line);background:#FFFFFF}
+
+/* Editor / Composer de refeição */
+.nd-editor>.row-between h2:focus:not(:focus-visible){outline:none}
+html[data-theme="light"] .nd-dialog.nd-editor{background:#FAF7F2;border-color:var(--line)}
+html[data-theme="light"] .nd-editor>.row-between{border-bottom-color:var(--line)}
+html[data-theme="light"] .nd-editor .nd-editor-context strong{color:#171717}
+html[data-theme="light"] .nd-editor .nd-editor-context button{color:#A61E22}
+html[data-theme="light"] .nd-editor #nd-search{background:#FFFFFF;border-color:#C9BFAF;color:#171717}
+html[data-theme="light"] .nd-editor .nd-photo-trigger{background:#EBE3D6;border-color:#D5CBBC;color:#A61E22!important}
+html[data-theme="light"] .nd-editor .nd-editor-tabs{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .nd-editor .nd-editor-tabs button{color:#554D45}
+html[data-theme="light"] .nd-editor .nd-editor-tabs button[aria-pressed=true]{background:#FFFFFF;border-color:#A61E22;color:#A61E22}
+html[data-theme="light"] .nd-editor .nd-result{border-bottom-color:var(--line)}
+html[data-theme="light"] .nd-editor .nd-result:hover{background:#F0EAE0}
+html[data-theme="light"] .nd-editor .nd-result .nd-food-thumb{background:#F0EAE0;border-color:#D5CBBC;color:#171717}
+html[data-theme="light"] .nd-editor .nd-save-sticky button:disabled{border-color:#D5CBBC!important}
+
+/* --- 3. Histórico: Resumo semanal (Dias ativos + Volume semanal) --- */
+.history-weekly-strip{margin:0 0 10px}
+.volume-chart{margin:0 0 12px}
+.volume-chart details.volume-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding-top:12px;min-height:44px}
+.volume-chart details.volume-details>summary::-webkit-details-marker{display:none}
+.volume-chart details.volume-details[open]>p,
+.volume-chart details.volume-details[open]>div{animation:forjaRevealMotion 200ms cubic-bezier(0.16,1,0.3,1)}
+html[data-theme="light"] .volume-chart{background:#FFFFFF;border-color:var(--line)}
+
+/* --- 4. Evolução: Tokens de gráficos SVG + Tema claro completo + Motion --- */
+:root{
+  --evo-grid:#344658;
+  --evo-axis:#B0C0D0;
+  --evo-value:#F3F6FB;
+  --evo-line:#C5F56B;
+  --evo-dot-stroke:#142334;
+  --evo-donut-center:#262424;
+  --evo-donut-text:#E3DDD6;
+  --evo-target:#9DAFC0;
+  --evo-target-text:#C0D1E0;
+  --evo-bar-blue:#87BFF4;
+}
+html[data-theme="light"]{
+  --evo-grid:#DDD4C6;
+  --evo-axis:#5A5149;
+  --evo-value:#171717;
+  --evo-line:#1E7A46;
+  --evo-dot-stroke:#FFFFFF;
+  --evo-donut-center:#FFFFFF;
+  --evo-donut-text:#171717;
+  --evo-target:#8A7F75;
+  --evo-target-text:#5A5149;
+  --evo-bar-blue:#2E6EA3;
+}
+
+/* Sub-abas de Evolução sem anel azul ao clicar */
+.evo-tabs button:focus:not(:focus-visible){outline:none;box-shadow:none}
+.evo-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+html[data-theme="light"] .evo-tabs button.is-selected:focus:not(:focus-visible){box-shadow:0 2px 6px rgba(23,23,23,.08)}
+
+/* Grid dos cards de Evolução sem órfãos deslocados à direita + ícone expandSec */
+.evo-main .evo-pane{grid-auto-flow:dense}
+.evo-main .evo-pane>.evo-demand:not([open])>summary>.evo-chevron{grid-column:2;grid-row:1;justify-self:end}
+.evo-main .evo-pane>.evo-demand[open]>summary>.evo-chevron{margin-left:auto}
+.evo-main .evo-demand>summary>.evo-chevron{margin-left:auto}
+
+/* Seletores de período (7d / 30d / 90d) em dark e light */
+.evo-periods{background:#1D1A19;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.evo-periods button{color:var(--muted);border:1px solid transparent;border-radius:9px;transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+.evo-periods button.is-selected{background:rgba(166,30,34,.24);color:#F6B2B5;border-color:rgba(242,121,125,.55)}
+html[data-theme="light"] .evo-periods{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .evo-periods button{color:#554D45;background:transparent}
+html[data-theme="light"] .evo-periods button.is-selected{background:#FFFFFF;color:#A61E22;border-color:#A61E22;box-shadow:0 1px 4px rgba(23,23,23,.08)}
+
+/* Estados vazios, botões e links em Evolução */
+html[data-theme="light"] .evo-empty{background:#F7F2EA;border-color:#D5CBBC;color:#443A32}
+html[data-theme="light"] .evo-more-button{background:#EBE3D6;color:#171717;border-color:#D5CBBC}
+html[data-theme="light"] .evo-volume-track{background:#E3DACB}
+html[data-theme="light"] .evo-history-fold>summary span{color:#A61E22}
+.evo-link{background:var(--brand-tint);color:var(--brand-light);border:1px solid var(--brand-border)}
+html[data-theme="light"] .evo-link{background:#FFFFFF;color:#171717;border:1px solid var(--line)}
+html[data-theme="light"] .evo-link span{color:#A61E22}
+
+/* --- 5. Mapa Muscular + Seletor de Região (FORJA Identity + Tema Claro Completo) --- */
+.muscle-map-view{background:#1D1A19;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.muscle-map-view button{color:var(--muted);border:1px solid transparent;border-radius:9px;transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+.muscle-map-view button[aria-pressed="true"]{background:rgba(166,30,34,.24);color:#F6B2B5;border-color:rgba(242,121,125,.55);box-shadow:none}
+
+/* Seletor de região redesenhado na identidade FORJA */
+.muscle-map-picker{gap:6px;margin:0 0 12px}
+.muscle-map-picker label{font-family:"Archivo",system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muscle-map-select-wrap{position:relative;display:flex;align-items:center}
+.muscle-map-select-wrap select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:10px 42px 10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);color:var(--text);font-family:"Archivo",system-ui,sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;transition:border-color 180ms ease,box-shadow 180ms ease}
+.muscle-map-select-wrap select:focus-visible{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-tint)}
+.muscle-map-select-wrap .nd-chevron{position:absolute;right:12px;pointer-events:none}
+
+/* Lista de distribuição plana (sem box dentro de box!) */
+.muscle-map-breakdown>summary,.muscle-map-method>summary{color:var(--text);font-weight:750;font-size:13px}
+.muscle-map-region-list{display:grid;gap:0;padding:4px 0 8px}
+.muscle-map-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 4px;min-height:44px;color:var(--text);transition:background-color 150ms ease}
+.muscle-map-row:last-child{border-bottom:0}
+.muscle-map-row[aria-pressed="true"]{background:var(--brand-tint);border-radius:8px;padding-inline:8px;border-bottom-color:transparent}
+.muscle-map-row small{color:var(--muted);font-weight:600}
+
+/* Tema Claro completo para o Mapa Muscular */
+html[data-theme="light"] .muscle-map-card{--muscle-zero:#D5DCE3;--muscle-low:#4A7FA8;--muscle-mid:#1694A8;--muscle-high:#1E7A46}
+html[data-theme="light"] .muscle-map-view{background:#EBE3D6;border-color:var(--line)}
+html[data-theme="light"] .muscle-map-view button{color:#554D45}
+html[data-theme="light"] .muscle-map-view button[aria-pressed="true"]{background:#FFFFFF;color:#A61E22;border-color:#A61E22;box-shadow:0 1px 4px rgba(23,23,23,.08)}
+html[data-theme="light"] .muscle-map-canvas{background:radial-gradient(ellipse at 50% 30%,#FFFFFF 0%,#EFEAE2 78%);border-color:var(--line)}
+html[data-theme="light"] .muscle-map-key-title{color:#171717}
+html[data-theme="light"] .muscle-map-legend>span{color:#443A32;font-weight:600}
+html[data-theme="light"] .muscle-map-scale-note,
+html[data-theme="light"] .muscle-map-tap-hint,
+html[data-theme="light"] .muscle-map-untracked{color:#554D45}
+html[data-theme="light"] .muscle-map-swatch{border-color:#9C948A}
+html[data-theme="light"] .muscle-map-swatch.is-untracked{background:repeating-linear-gradient(135deg,#EAE4DA,#EAE4DA 3px,#8F867B 3px,#8F867B 4px)}
+html[data-theme="light"] .muscle-map-select-wrap select{background:#FFFFFF;border-color:#C9BFAF;color:#171717}
+html[data-theme="light"] .muscle-map-select-wrap select:hover{border-color:#A61E22}
+html[data-theme="light"] .muscle-map-detail{background:#F8F4EE;border-color:var(--line);color:#171717}
+html[data-theme="light"] .muscle-map-detail[data-selected-muscle]{border-left:3px solid #A61E22}
+html[data-theme="light"] .muscle-map-detail strong{color:#171717}
+html[data-theme="light"] .muscle-map-detail p{color:#443A32}
+html[data-theme="light"] .muscle-map-status{background:#EBE3D6;border-color:#C9BFAF;color:#443A32}
+html[data-theme="light"] .muscle-map-status.muscle-level-3{background:#E3F3E9;border-color:#1E7A46;color:#185438}
+html[data-theme="light"] .muscle-map-status.muscle-level-2{background:#E3F4F7;border-color:#1694A8;color:#0E6372}
+html[data-theme="light"] .muscle-map-status.muscle-level-1{background:#E8F1F8;border-color:#4A7FA8;color:#295270}
+html[data-theme="light"] .muscle-map-exercises{border-top-color:var(--line)}
+html[data-theme="light"] .muscle-map-exercises li{color:#171717}
+html[data-theme="light"] .muscle-map-exercises li span:last-child{color:#A61E22}
+html[data-theme="light"] .muscle-map-return{background:#FFFFFF;border-color:#C9BFAF;color:#A61E22}
+html[data-theme="light"] .muscle-map-empty{background:#F7F2EA;border-color:#D5CBBC;color:#171717}
+html[data-theme="light"] .muscle-map-empty p{color:#554D45}
+html[data-theme="light"] .muscle-map-coverage{background:#FBF4E4;border-color:#D9C293;color:#443A32}
+html[data-theme="light"] .muscle-map-breakdown,
+html[data-theme="light"] .muscle-map-method{border-top-color:var(--line)}
+html[data-theme="light"] .muscle-map-insight h3{color:#554D45}
+html[data-theme="light"] .muscle-map-chip{background:#FFFFFF;border-color:#D5CBBC;color:#171717}
+html[data-theme="light"] .muscle-map-chip[aria-pressed="true"]{background:rgba(166,30,34,.1);border-color:#A61E22;color:#A61E22}
+html[data-theme="light"] .muscle-map-stair-summary{background:#FBF4E4;border-color:#D9BA7C;color:#5A4319}
+html[data-theme="light"] .muscle-map-muay-summary{background:#F6EEFA;border-color:#D2B4E0;color:#4D2A63}
+
+/* Adaptação anatômica do SVG no tema claro (sem alterar PALETTE JS dos testes) */
+html[data-theme="light"] .muscle-map-canvas .muscle-body-outline{fill:#E0E5EA;stroke:#8A9BAC}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-lower-neutral{fill:#D3DAE2;stroke:#8E9FAF}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-keyline{stroke:#9BAAB8;opacity:.45}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-contours{stroke:#6B7E8F;opacity:.38}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-region[data-level="0"]{fill:#D5DCE3;stroke:#92A2B1}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-region[data-level="1"]{fill:#4A7FA8;stroke:#295270}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-region[data-level="2"]{fill:#1694A8;stroke:#0E6372}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-region[data-level="3"]{fill:#1E7A46;stroke:#12502D}
+html[data-theme="light"] .muscle-map-canvas .muscle-body-region[aria-pressed="true"] path{stroke:#A61E22;stroke-width:2.2}
+
+/* --- 6. Demais painéis da Evolução no Tema Claro (sem caixas pretas) --- */
+/* Regiões para acompanhar (Equilíbrio muscular) — lista plana hairline */
+.balance-region-list{display:grid;gap:0}
+.balance-region{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;display:grid;gap:3px}
+.balance-region:last-child{border-bottom:0}
+html[data-theme="light"] .balance-progress,
+html[data-theme="light"] .balance-session,
+html[data-theme="light"] .balance-home-alert{background:#FFFFFF;border-color:var(--line);color:#171717}
+html[data-theme="light"] .balance-region strong{color:#A61E22}
+html[data-theme="light"] .balance-region span{color:#171717}
+html[data-theme="light"] .balance-region small,
+html[data-theme="light"] .balance-region p{color:#554D45}
+
+/* Meu corpo (Body Explorer) na identidade FORJA */
+.body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF}
+html[data-theme="light"] .body-explorer .body-explore-controls{background:#EBE3D6;border:1px solid var(--line)}
+html[data-theme="light"] .body-explorer .body-explore-controls button{color:#554D45}
+html[data-theme="light"] .body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF}
+html[data-theme="light"] .body-floating-map{background:radial-gradient(ellipse at 50% 42%,rgba(166,30,34,.06) 0%,transparent 65%)}
+html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] span,
+html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] strong{color:#A61E22}
+html[data-theme="light"] .body-explore-date select{background:#FFFFFF;border-color:#C9BFAF;color:#171717}
+
+/* Peso, desempenho e recuperação + Dose + Passos no tema claro */
+html[data-theme="light"] .evo-performance-grid>div{background:#F8F4EE;border-color:var(--line)}
+html[data-theme="light"] .evo-performance-grid small{color:#554D45}
+html[data-theme="light"] .evo-performance-grid strong{color:#171717}
+html[data-theme="light"] .evo-performance-grid span,
+html[data-theme="light"] .evo-performance-note,
+html[data-theme="light"] .evo-performance-detail p{color:#443A32}
+html[data-theme="light"] .evo-performance-detail summary{color:#A61E22}
+html[data-theme="light"] .dose-header{background:#EBE3D6;color:#443A32}
+html[data-theme="light"] .dose-row{border-bottom-color:var(--line);color:#171717}
+html[data-theme="light"] .progress-steps-unknown{background:#F4EFE7;border-color:#C9BFAF;color:#554D45}
+html[data-theme="light"] .callout.warn{background:#FBF4E4;border-color:#D9BA7C;color:#171717}
+html[data-theme="light"] .callout.warn strong{color:#6E4909}
+html[data-theme="light"] .callout.warn label{color:#5A4319}
+
+@keyframes forjaRevealMotion{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .nd-chevron,.evo-chevron,.evo-periods button,.muscle-map-view button,.muscle-map-select-wrap select,.muscle-map-row{transition:none!important}
+  .nd-simple .nd-nutrients[open]>.nd-nutrient-grid,
+  .nd-simple .nd-more-options[open]>.btnrow,
+  .nd-simple #nd-history[open]>.nd-day-list,
+  .volume-chart details.volume-details[open]>p,
+  .volume-chart details.volume-details[open]>div{animation:none!important}
+}

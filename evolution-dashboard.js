@@ -81,18 +81,18 @@
     const x=d=>Number((43+(toUTC(d)-first)/span*305).toFixed(2));
     const coords=period.map(r=>({x:x(r.date),y:y(r.weight),r}));
     const path=coords.length>1?'M '+coords.map(p=>p.x+' '+p.y).join(' L '):'';
-    const ticks=[0,1,2,3,4].map(i=>{const value=bottom+spread*i/4;return '<g><line x1="39" x2="351" y1="'+y(value)+'" y2="'+y(value)+'" stroke="#344658" stroke-width="1"/>'+
-      '<text x="34" y="'+(y(value)+4)+'" fill="#B0C0D0" font-size="10" text-anchor="end">'+esc(fmt(value,0))+'</text></g>';}).join('');
-    const goal=reference!=null&&y(reference)>=20&&y(reference)<=188?'<line x1="43" x2="351" y1="'+y(reference)+'" y2="'+y(reference)+'" stroke="#9DAFC0" stroke-width="1.4" stroke-dasharray="5 4"/>'+
-      '<text x="351" y="'+(y(reference)-7)+'" font-size="10" text-anchor="end" fill="#C0D1E0">'+esc(fmt(reference))+' kg</text>':'';
-    const labels=[periodInfo.from,moveDate(periodInfo.from,Math.floor((periodInfo.days-1)/2)),periodInfo.endDay].map((day,index)=>'<text x="'+x(day)+
-      '" y="216" font-size="10" fill="#B0C0D0" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+stamp(day)+'</text>').join('');
+    const ticks=[0,1,2,3,4].map(i=>{const value=bottom+spread*i/4;return '<g><line class="evo-svg-grid" x1="39" x2="351" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--evo-grid,#344658)" stroke-width="1"/>'+
+      '<text class="evo-svg-axis" x="34" y="'+(y(value)+4)+'" fill="var(--evo-axis,#B0C0D0)" font-size="10" text-anchor="end">'+esc(fmt(value,0))+'</text></g>';}).join('');
+    const goal=reference!=null&&y(reference)>=20&&y(reference)<=188?'<line class="evo-svg-target" x1="43" x2="351" y1="'+y(reference)+'" y2="'+y(reference)+'" stroke="var(--evo-target,#9DAFC0)" stroke-width="1.4" stroke-dasharray="5 4"/>'+
+      '<text class="evo-svg-target-text" x="351" y="'+(y(reference)-7)+'" font-size="10" text-anchor="end" fill="var(--evo-target-text,#C0D1E0)">'+esc(fmt(reference))+' kg</text>':'';
+    const labels=[periodInfo.from,moveDate(periodInfo.from,Math.floor((periodInfo.days-1)/2)),periodInfo.endDay].map((day,index)=>'<text class="evo-svg-axis" x="'+x(day)+
+      '" y="216" font-size="10" fill="var(--evo-axis,#B0C0D0)" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+stamp(day)+'</text>').join('');
     const dots=coords.map(p=>{
-      const dot='<circle cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="'+(p.r.initial?'#9DAFC0':'#142334')+'" stroke-width="1.6" fill="'+(p.r.initial?'#142334':'#C5F56B')+'"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>';
+      const dot='<circle class="evo-svg-dot'+(p.r.initial?' is-initial':'')+'" cx="'+p.x+'" cy="'+p.y+'" r="4.6" stroke="'+(p.r.initial?'var(--evo-target,#9DAFC0)':'var(--evo-dot-stroke,#142334)')+'" stroke-width="1.6" fill="'+(p.r.initial?'var(--evo-dot-stroke,#142334)':'var(--evo-line,#C5F56B)')+'"><title>'+stamp(p.r.date)+' · '+fmt(p.r.weight)+' kg'+(p.r.initial?' · referência inicial':'')+'</title></circle>';
       return p.r.initial?dot:'<g role="button" tabindex="0" class="body-history-point" data-action="body-explore-history" data-date="'+p.r.date+'" aria-label="Ver corpo em '+stamp(p.r.date)+', '+fmt(p.r.weight)+' kg"><circle cx="'+p.x+'" cy="'+p.y+'" r="12" fill="transparent"/>'+dot+'</g>';
     }).join('');
     return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="group" aria-label="Linha de '+period.length+' pontos no período, '+periodInfo.count+' pesagens reais, última pesagem no período '+fmt(periodInfo.last?.weight)+' quilos, objetivo '+fmt(reference)+' quilos">'+
-      ticks+goal+(path?'<path d="'+path+'" fill="none" stroke="#C5F56B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+
+      ticks+goal+(path?'<path class="evo-svg-line" d="'+path+'" fill="none" stroke="var(--evo-line,#C5F56B)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'')+
       dots+labels+'</svg></div>';
   }
   const BODY=root.ForjaBodyMeasures||(typeof require==='function'?require('./body-measures.js'):null);
@@ -113,15 +113,15 @@
     const first=toUTC(periodInfo.from),range=Math.max(86400000,toUTC(periodInfo.endDay)-first);
     const x=d=>Number((43+(toUTC(d)-first)/range*305).toFixed(2));
     const coordinates=series.map(r=>[x(r.date),y(r.value)]);
-    const axes=[0,1,2,3,4].map(i=>{const v=bottom+spread*i/4;return '<g><line x1="39" y1="'+y(v)+'" x2="351" y2="'+y(v)+'" stroke="#344658"/><text x="34" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#B0C0D0">'+fmt(v,1)+'</text></g>';}).join('');
-    const path=series.length>1?'<polyline fill="none" stroke="#C5F56B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+
+    const axes=[0,1,2,3,4].map(i=>{const v=bottom+spread*i/4;return '<g><line x1="39" y1="'+y(v)+'" x2="351" y2="'+y(v)+'" stroke="var(--evo-grid,#344658)"/><text x="34" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--evo-axis,#B0C0D0)">'+fmt(v,1)+'</text></g>';}).join('');
+    const path=series.length>1?'<polyline fill="none" stroke="var(--evo-line,#C5F56B)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+
       coordinates.map(p=>p.join(',')).join(' ')+'"/>':'';
-    const dots=coordinates.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#C5F56B" stroke="#182636" stroke-width="2"><title>'+
+    const dots=coordinates.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="var(--evo-line,#C5F56B)" stroke="var(--evo-dot-stroke,#182636)" stroke-width="2"><title>'+
       stamp(series[i].date)+' · '+fmt(series[i].value)+' '+esc(unit)+'</title></circle>').join('');
     return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 372 230" role="img" aria-label="Evolução de '+esc(model.field.label)+
       '. '+series.length+' registros. Último valor: '+fmt(periodInfo.last?.value)+' '+esc(unit)+'.">'+axes+path+dots+
-      '<text x="43" y="215" font-size="10" fill="#B0C0D0">'+stamp(periodInfo.from)+'</text>'+
-      '<text x="348" y="215" font-size="10" text-anchor="end" fill="#B0C0D0">'+stamp(periodInfo.endDay)+'</text></svg></div>';
+      '<text x="43" y="215" font-size="10" fill="var(--evo-axis,#B0C0D0)">'+stamp(periodInfo.from)+'</text>'+
+      '<text x="348" y="215" font-size="10" text-anchor="end" fill="var(--evo-axis,#B0C0D0)">'+stamp(periodInfo.endDay)+'</text></svg></div>';
   }
   function groupVolume(state,endDay,days=30){
     const limit=periodDays(days),from=moveDate(endDay,1-limit);
@@ -166,21 +166,21 @@
     const start=toUTC(model.from),end=toUTC(model.endDay),span=Math.max(86400000,end-start);
     const x=day=>40+(toUTC(day)-start)/span*310;
     const y=value=>146-value/maximum*120;
-    const grid=[0,0.5,1].map(f=>'<line x1="40" x2="350" y1="'+y(maximum*f)+'" y2="'+y(maximum*f)+'" stroke="#344658"/>'+
-      '<text x="34" y="'+(y(maximum*f)+4)+'" text-anchor="end" font-size="10" fill="#b0c0d0">'+fmt(maximum*f,1)+'</text>').join('');
+    const grid=[0,0.5,1].map(f=>'<line x1="40" x2="350" y1="'+y(maximum*f)+'" y2="'+y(maximum*f)+'" stroke="var(--evo-grid,#344658)"/>'+
+      '<text x="34" y="'+(y(maximum*f)+4)+'" text-anchor="end" font-size="10" fill="var(--evo-axis,#b0c0d0)">'+fmt(maximum*f,1)+'</text>').join('');
     const dots=rows.map(row=>{
       const description=stamp(row.day)+' · '+fmt(row[metric],2)+' '+unit;
       if(metric==='distanceKm'){
         const width=Math.max(3,Math.min(18,300/model.days));
-        return '<rect x="'+(x(row.day)-width/2)+'" y="'+y(row[metric])+'" width="'+width+'" height="'+(146-y(row[metric]))+'" rx="2" fill="#87bff4"><title>'+esc(description)+'</title></rect>';
+        return '<rect x="'+(x(row.day)-width/2)+'" y="'+y(row[metric])+'" width="'+width+'" height="'+(146-y(row[metric]))+'" rx="2" fill="var(--evo-bar-blue,#87bff4)"><title>'+esc(description)+'</title></rect>';
       }
-      return '<circle cx="'+x(row.day)+'" cy="'+y(row[metric])+'" r="4" fill="#c5f56b" stroke="#142334"><title>'+esc(description)+'</title></circle>';
+      return '<circle cx="'+x(row.day)+'" cy="'+y(row[metric])+'" r="4" fill="var(--evo-line,#c5f56b)" stroke="var(--evo-dot-stroke,#142334)"><title>'+esc(description)+'</title></circle>';
     }).join('');
-    const line=metric==='speedKmh'&&rows.length>1?'<polyline points="'+rows.map(row=>x(row.day)+','+y(row[metric])).join(' ')+'" fill="none" stroke="#c5f56b" stroke-width="2" stroke-linejoin="round"/>':'';
+    const line=metric==='speedKmh'&&rows.length>1?'<polyline points="'+rows.map(row=>x(row.day)+','+y(row[metric])).join(' ')+'" fill="none" stroke="var(--evo-line,#c5f56b)" stroke-width="2" stroke-linejoin="round"/>':'';
     return '<div class="evo-treadmill-chart" data-treadmill-metric="'+metric+'"><h3>'+title+' ('+unit+')</h3>'+
       '<svg class="evo-plot" viewBox="0 0 372 175" role="img" aria-label="'+title+' em '+rows.length+' dia(s) com distância informada">'+grid+line+dots+
-      '<text x="40" y="166" font-size="10" fill="#b0c0d0">'+stamp(model.from)+'</text>'+
-      '<text x="350" y="166" text-anchor="end" font-size="10" fill="#b0c0d0">'+stamp(model.endDay)+'</text></svg></div>';
+      '<text x="40" y="166" font-size="10" fill="var(--evo-axis,#b0c0d0)">'+stamp(model.from)+'</text>'+
+      '<text x="350" y="166" text-anchor="end" font-size="10" fill="var(--evo-axis,#b0c0d0)">'+stamp(model.endDay)+'</text></svg></div>';
   }
   function renderTreadmill(state,day,days=30){
     const api=CARDIO||root.ForjaCardio;
@@ -367,10 +367,10 @@
     const grid=Array.from({length:tickCount+1},(_,i)=>{
       const n=max*i/tickCount;
       return '<g><line x1="'+left+'" x2="'+right+'" y1="'+scaleY(n)+'" y2="'+scaleY(n)+
-        '" stroke="#344658"/><text x="32" y="'+(scaleY(n)+3)+'" fill="#B0C0D0" text-anchor="end" font-size="9">'+fmt(n,0)+'</text></g>';
+        '" stroke="var(--evo-grid,#344658)"/><text x="32" y="'+(scaleY(n)+3)+'" fill="var(--evo-axis,#B0C0D0)" text-anchor="end" font-size="9">'+fmt(n,0)+'</text></g>';
     }).join('');
-    const targetLine=target!=null?'<line x1="'+left+'" x2="'+right+'" y1="'+scaleY(target)+'" y2="'+scaleY(target)+'" stroke="#929AA5" stroke-dasharray="5 4" stroke-width="1.3"/>'+
-      '<text x="'+right+'" y="'+Math.max(12,scaleY(target)-7)+'" fill="#B8C9D8" font-size="10" text-anchor="end">'+fmt(target,0)+' kcal</text>':'';
+    const targetLine=target!=null?'<line x1="'+left+'" x2="'+right+'" y1="'+scaleY(target)+'" y2="'+scaleY(target)+'" stroke="var(--evo-target,#929AA5)" stroke-dasharray="5 4" stroke-width="1.3"/>'+
+      '<text x="'+right+'" y="'+Math.max(12,scaleY(target)-7)+'" fill="var(--evo-target-text,#B8C9D8)" font-size="10" text-anchor="end">'+fmt(target,0)+' kcal</text>':'';
     // Only connect consecutive days with recorded values. Missing diary days are gaps, never zero.
     const paths=[];
     let current=[];
@@ -380,14 +380,14 @@
     }
     if(current.length>1)paths.push(current);
     const lines=paths.map(points=>'<path d="M '+points.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join(' L ')+
-      '" fill="none" stroke="#C5F56B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>').join('');
+      '" fill="none" stroke="var(--evo-line,#C5F56B)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>').join('');
     const points=series.map((r,i)=>r.totals?.energyKcal==null?'':'<circle cx="'+scaleX(i)+'" cy="'+scaleY(r.totals.energyKcal)+'" r="4.2"'+
-      ' stroke="'+(r.counts?.energyKcal?.estimated||r.counts?.energyKcal?.unknown?'#E6A055':'#142334')+
-      '" stroke-width="2" fill="#C5F56B"><title>'+stamp(r.date)+' · '+fmt(r.totals.energyKcal)+' kcal registradas'+
+      ' stroke="'+(r.counts?.energyKcal?.estimated||r.counts?.energyKcal?.unknown?'#E6A055':'var(--evo-dot-stroke,#142334)')+
+      '" stroke-width="2" fill="var(--evo-line,#C5F56B)"><title>'+stamp(r.date)+' · '+fmt(r.totals.energyKcal)+' kcal registradas'+
       (r.counts?.energyKcal?.estimated?' · estimadas':'')+'</title></circle>').join('');
     const labelDates=[series[0],series[Math.floor((series.length-1)/2)],series.at(-1)];
     const labels=labelDates.map((r,i)=>'<text x="'+scaleX(i===0?0:i===1?Math.floor((series.length-1)/2):series.length-1)+
-      '" y="207" font-size="10" fill="#B0C0D0" text-anchor="'+(i===0?'start':i===2?'end':'middle')+'">'+stamp(r.date)+'</text>').join('');
+      '" y="207" font-size="10" fill="var(--evo-axis,#B0C0D0)" text-anchor="'+(i===0?'start':i===2?'end':'middle')+'">'+stamp(r.date)+'</text>').join('');
     return '<div class="evo-chart"><svg class="evo-plot" viewBox="0 0 352 216" role="img" aria-label="Consumo calórico registrado em '+known.length+
       ' de '+series.length+' dias. Dias sem registro estão em branco">'+grid+targetLine+lines+points+labels+'</svg></div>';
   }
@@ -407,7 +407,7 @@
   function donutSegments(values,r,width){
     const safe=values.map(v=>Math.max(0,Number(v)||0));
     const total=safe.reduce((sum,v)=>sum+v,0),circ=2*Math.PI*r;
-    if(total<=0)return '<circle cx="175" cy="146" r="'+r+'" stroke="#33495B" stroke-width="'+width+'" fill="none"/>';
+    if(total<=0)return '<circle cx="175" cy="146" r="'+r+'" stroke="var(--evo-grid,#33495B)" stroke-width="'+width+'" fill="none"/>';
     let offset=0;
     return safe.map((value,i)=>{
       const len=circ*(value/total),markup='<circle cx="175" cy="146" r="'+r+'" fill="none" stroke="'+macroLabels[i][2]+
@@ -427,10 +427,10 @@
     const innerText=targetTotal?'Meu objetivo':'Sem meta';
     return '<div class="evo-ring-wrap"><svg viewBox="0 0 350 292" role="img" aria-label="Anel externo: proporção energética aproximada dos macronutrientes registrados, com 9 kcal por grama de gordura e 4 kcal por grama de proteína e carboidrato. Anel interno: metas. Fibras à parte.">'+
       donutSegments(values,100,35)+donutSegments(targets,65,28)+
-      '<circle cx="175" cy="146" r="46" fill="#142334"/>'+
-      '<text x="175" y="147" text-anchor="middle" font-size="13" font-weight="700" fill="#C0D1E0">'+innerText+'</text>'+
-      '<text x="175" y="166" text-anchor="middle" font-size="10" fill="#B0C0D0">'+(targetTotal?'Anel interno':'Configure metas')+'</text>'+
-      '<text x="175" y="282" text-anchor="middle" font-size="12" font-weight="700" fill="#C2D0DB">Minha ingestão · anel externo</text>'+
+      '<circle cx="175" cy="146" r="46" fill="var(--evo-donut-center,#142334)"/>'+
+      '<text x="175" y="147" text-anchor="middle" font-size="13" font-weight="700" fill="var(--evo-donut-text,#C0D1E0)">'+innerText+'</text>'+
+      '<text x="175" y="166" text-anchor="middle" font-size="10" fill="var(--evo-axis,#B0C0D0)">'+(targetTotal?'Anel interno':'Configure metas')+'</text>'+
+      '<text x="175" y="282" text-anchor="middle" font-size="12" font-weight="700" fill="var(--evo-donut-text,#C2D0DB)">Minha ingestão · anel externo</text>'+
       '</svg></div><div class="evo-legend">'+names+'</div>';
   }
   function renderAverages(summary,goal){
@@ -445,14 +445,14 @@
         '" rx="3" fill="'+color+'" opacity=".9"/>'+
         (Number.isFinite(target)?'<line x1="'+(center-25)+'" x2="'+(center+25)+'" y1="'+y(target)+'" y2="'+y(target)+
           '" stroke="'+color+'" stroke-width="2" stroke-dasharray="4 3"/>':'')+
-        '<text x="'+center+'" y="'+Math.max(19,isPresent?y(value)-9:28)+'" text-anchor="middle" fill="#F3F6FB" font-size="12" font-weight="700">'+
+        '<text x="'+center+'" y="'+Math.max(19,isPresent?y(value)-9:28)+'" text-anchor="middle" fill="var(--evo-value,#F3F6FB)" font-size="12" font-weight="700">'+
         (isPresent?fmt(value,0)+' g':'—')+'</text>'+
-        '<text x="'+center+'" y="200" text-anchor="middle" fill="#C5D4E3" font-size="11">'+label+'</text>'+
-        '<text x="'+center+'" y="218" text-anchor="middle" fill="#B6C8D8" font-size="9">'+
+        '<text x="'+center+'" y="200" text-anchor="middle" fill="var(--evo-donut-text,#C5D4E3)" font-size="11">'+label+'</text>'+
+        '<text x="'+center+'" y="218" text-anchor="middle" fill="var(--evo-axis,#B6C8D8)" font-size="9">'+
         (Number.isFinite(target)?'Meta '+fmt(target,0)+'g':'Sem meta')+'</text></g>';
     }).join('');
     return '<div class="evo-chart"><svg viewBox="0 0 350 231" class="evo-plot" role="img" aria-label="Média dos macronutrientes registrados, em gramas, comparada com metas indicadas por linhas tracejadas">'+
-      '<line x1="19" x2="335" y1="'+baseline+'" y2="'+baseline+'" stroke="#496071"/>'+bars+'</svg></div>';
+      '<line x1="19" x2="335" y1="'+baseline+'" y2="'+baseline+'" stroke="var(--evo-grid,#496071)"/>'+bars+'</svg></div>';
   }
   function renderNutrition(nutrition,day,periods){
     const target=G.active(nutrition?.settings||{},day)?.values||null;

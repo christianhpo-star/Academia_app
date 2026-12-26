@@ -50,7 +50,7 @@ ALLOWED = ROOT_ASSETS | {
 } | {
     f'assets/muay/subtabs/muay-sub-{name}.webp'
     for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
-}
+} | {'assets/muay/subtabs/muay-base-trocada.webp'}
 
 
 def git(repo, *args):
