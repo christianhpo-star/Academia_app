@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE='20261220-forja110'
-CACHE=f'forja-shell-v100-{RELEASE}'
+CACHE=f'forja-shell-v101-{RELEASE}'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -36,6 +36,11 @@ try:
             const cache=await caches.open(cacheName);
             const paths=['app.js','evidence-library.js','assets/muay/reverse-lunge-start.webp','assets/muay/reverse-lunge-end.webp'];
             const responses=await Promise.all(paths.map(path=>cache.match(new URL(path+'?v='+release,location.href).href)));
+            for (const movement of ['soco','chute','agachamento','joelho']) {
+                for (const theme of ['light','dark']) {
+                    responses.push(await cache.match('./assets/muay/subtabs/muay-'+movement+'-'+theme+'.webp'));
+                }
+            }
             return responses.every(response=>response && response.ok);
         }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
         page.get_by_role('button',name='Muay Thai',exact=True).click()
@@ -70,8 +75,7 @@ try:
         page.locator('.muay-home-guided').wait_for()
         assert page.evaluate("navigator.serviceWorker.controller.scriptURL")==worker_url
         assert page.evaluate("localStorage.getItem('forja.academia.v1')")==saved
-        page.locator('.muay-home-catalog > summary').click()
-        page.locator('.muay-home-focus').filter(has=page.locator('[data-home-drill="reverse-lunge"]')).locator('summary').click()
+        page.locator('[data-muay-cat-toggle="balance"]').click()
         page.locator('[data-home-drill="reverse-lunge"] [data-action="muay-visual-open"]').click()
         page.wait_for_function("document.querySelector('.muay-visual-stage img').complete && document.querySelector('.muay-visual-stage img').naturalWidth>0")
         visual.get_by_role('button',name='Próximo').click()
@@ -99,7 +103,7 @@ try:
                 image.src=path;
                 await image.decode();
             }
-            return guides.length===21;
+            return guides.length===26;
         }"""), 'Offline guide or celebration image missing'
         clean.close()
         browser.close()

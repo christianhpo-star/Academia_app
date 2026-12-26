@@ -73,9 +73,7 @@ with sync_playwright() as p:
     first=page.locator('[data-exercise="supino-halteres"]')
     assert 'Pode testar 20,5' in first.inner_text()
     first.get_by_role('button',name='Usar 20,5 kg/halter').click()
-    if first.locator('[data-action="open-series"][data-index="3"]').count():
-        first.locator('[data-action="open-series"][data-index="3"]').click()
-    assert '20,5' in first.inner_text() or first.locator('[data-field="load"]').last.input_value()=='20.5'
+    assert '20,5' in first.inner_text() or first.locator('[data-field="load"]').first.input_value()=='20.5'
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors,errors
     print('Smoke browser OK. Screenshots:',screenshots)

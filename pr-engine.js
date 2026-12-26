@@ -130,6 +130,93 @@
     };
   }
 
+  // Six Monday-based weeks. The last bucket ends today, never in the future.
+  // Compare only common, loaded exercises in the same block and recording format.
+  function comparableSession(target, sessions, exercises) {
+    if (!target.planId) return null;
+    const catalog = new Map(exercises.map(ex=>[ex.id,ex]));
+    function rows(session) {
+      const result = new Map();
+      for (const entry of session.entries || []) {
+        const ex = catalog.get(entry.id);
+        if (!ex || ex.timed || entry.skipped) continue;
+        const m = entryMetrics(entry,ex);
+        if (!m.totalVolume) continue;
+        const key = JSON.stringify([entry.id,!!entry.sideSeries,entry.unit || ex.unit]);
+        const row = result.get(key) || {name:ex.name,volume:0};
+        row.volume += m.totalVolume;
+        result.set(key,row);
+      }
+      return result;
+    }
+    const current = rows(target);
+    if (!current.size) return null;
+    const earlier = sessions.filter(s=>s.planId===target.planId && s.day<target.day)
+      .sort((a,b)=>b.day.localeCompare(a.day)||String(b.timestamp).localeCompare(String(a.timestamp)));
+    for (const session of earlier) {
+      const previous = rows(session);
+      const common = [...current.keys()].filter(key=>previous.has(key));
+      if (!common.length) continue;
+      const sum = map=>common.reduce((n,key)=>n+map.get(key).volume,0);
+      return {day:session.day,days:(Date.parse(target.day)-Date.parse(session.day))/86400000,
+        names:common.map(key=>current.get(key).name),before:sum(previous),after:sum(current)};
+    }
+    return null;
+  }
+
+  function weeklyProgress(sessions,exercises,day){
+    const end=Date.parse(day+'T12:00:00Z');
+    const iso=n=>new Date(end-n*86400000).toISOString().slice(0,10);
+    const elapsed=(new Date(end).getUTCDay()+6)%7;
+    const catalog=new Map(exercises.map(ex=>[ex.id,ex]));
+    return [7,0].map(offset=>{
+      const start=iso(offset+elapsed),until=iso(offset);
+      const muscles=new Map(),strength=new Map();
+      let count=0,records=0,volume=0;
+      for(const s of sessions){
+        if(!s.day||s.day<start||s.day>until)continue;
+        let active=false;
+        for(const entry of s.entries||[]){
+          const ex=catalog.get(entry.id);
+          const m=entryMetrics(entry,ex);
+          if(!m.workSets)continue;
+          active=true;
+          volume+=m.totalVolume;
+          const muscle=ex?.muscle||'Sem classificação';
+          muscles.set(muscle,(muscles.get(muscle)||0)+m.workSets);
+          if(m.best1RM&&!entry.sideSeries)strength.set(entry.id,Math.max(strength.get(entry.id)||0,m.best1RM));
+        }
+        if(!active)continue;
+        count++;
+        records+=detectSessionPRs(sessions,s.id,exercises)?.prs.length||0;
+      }
+      return {start,until,count,volume,records,muscles,strength};
+    });
+  }
+
+  function weeklyVolume(sessions, exercises, day) {
+    const end = new Date(day + 'T12:00:00Z');
+    if (!Number.isFinite(end.getTime()) || end.toISOString().slice(0,10) !== day) return [];
+    const start = end.getTime() - (35 + (end.getUTCDay()+6)%7)*86400000;
+    const catalog = new Map(exercises.map(ex=>[ex.id,ex]));
+    const weeks = Array.from({length:6},(_,i)=>({
+      start:new Date(start+i*604800000).toISOString().slice(0,10), sessions:0, volume:0
+    }));
+    for (const session of sessions) {
+      if (!session?.day || session.day>day || !Array.isArray(session.entries)) continue;
+      const bucket=weeks[Math.floor((Date.parse(session.day+'T12:00:00Z')-start)/604800000)];
+      if (!bucket) continue;
+      let sets=0;
+      for (const entry of session.entries) {
+        const metrics=entryMetrics(entry,catalog.get(entry.id));
+        sets+=metrics.workSets;
+        bucket.volume+=metrics.totalVolume;
+      }
+      if (sets) bucket.sessions++;
+    }
+    return weeks;
+  }
+
   function fmtNum(v) {
     return Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   }
@@ -222,6 +309,7 @@
 
   const api = Object.freeze({
     estimated1RM,
+    weeklyVolume, weeklyProgress, comparableSession,
     entryMetrics,
     detectSessionPRs,
     exerciseStats,

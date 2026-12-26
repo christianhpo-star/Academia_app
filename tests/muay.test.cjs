@@ -42,12 +42,13 @@ test('HTML em observações e nomes é escapado',()=>{
   assert.doesNotMatch(html,/<script\b/i);
   assert.doesNotMatch(html,/<img\b[^>]*\bon\w+\s*=/i);
   assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  const academyHtml=M.renderPage({sessions:[],draft:{...d,place:'academia'}},today);
+  assert.match(academyHtml,/&lt;img src=x onerror=alert\(1\)&gt;/);
   const preview=M.renderPage(M.archive(),today);
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
+    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada|mov-agachamento-(?:dark|light)|lado-(?:ambos|esquerdo|direito)-(?:dark|light))\.webp|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });
@@ -126,9 +127,9 @@ test('registros antigos incompletos são sinalizados sem conversão automática'
 });
 
 test('home training plans are optional, date-independent and start with no completed activities',()=>{
- assert.equal(M.HOME_PLANS.length,4);
- assert.equal(M.HOME_DRILLS.length,38);
- assert.equal(new Set(M.HOME_DRILLS.map(x=>x.id)).size,38);
+ assert.equal(M.HOME_PLANS.length,5);
+ assert.equal(M.HOME_DRILLS.length,44);
+ assert.equal(new Set(M.HOME_DRILLS.map(x=>x.id)).size,44);
  for(const p of M.HOME_PLANS){
   for(const day of ['2026-11-02','2026-11-03','2026-11-08']){
    const d=M.homeDraft(day,p.id);
@@ -196,4 +197,53 @@ test('free home catalog can combine unrelated focuses without fixed schedule or 
  assert.ok(M.validSession(s));
  assert.equal(M.homeActivity(M.draft(today,'academia'),'jab',true).error!==undefined,true);
  assert.match(M.renderPage(M.archive(),today),/Sem dias fixos/);
+});
+
+test('adaptive hybrid home generator respects recovery, bag, knee-safe and physiological order',()=>{
+ const knee=M.suggestHybridOptions([],today,{fatigue:'normal',kneePain:'2'});
+ assert.equal(knee.kneeSafe,true);
+ assert.equal(knee.minutes,15);
+ const light=M.suggestHybridOptions([{id:'s1',timestamp:today+'T10:00:00Z',day:today,place:'academia',kind:'aula',duration:50,intensity:8,fatigue:'moderada',kneePain:0,notes:'',activities:[M.activity('Chutes','reps',{quantity:50,side:'each',category:'exhaustion'})]}],today,{fatigue:'normal',kneePain:'0'});
+ assert.equal(light.kneeSafe,true);
+ const rested=M.suggestHybridOptions([],today,{fatigue:'normal',kneePain:'0'});
+ assert.equal(rested.kneeSafe,false);
+ const bagHybrid=M.buildHybridPlan({focuses:['bag','core'],minutes:25,hasBag:true,kneeSafe:false});
+ assert.equal(bagHybrid.items[0].drillId,'warmup');
+ assert.equal(bagHybrid.items.at(-1).drillId,'cooldown');
+ assert.ok(bagHybrid.items.some(it=>it.drillId.startsWith('bag-')));
+ assert.ok(bagHybrid.items.some(it=>M.homeDrill(it.drillId).focus==='core'));
+ const safeHybrid=M.buildHybridPlan({focuses:['mechanics','endurance'],minutes:15,hasBag:true,kneeSafe:true});
+ assert.ok(!safeHybrid.items.some(it=>['round-kick','teep','knees','bag-kicks','shadow-interval'].includes(it.drillId)));
+ assert.equal(safeHybrid.items[0].quantity,3);
+ assert.equal(safeHybrid.items.at(-1).quantity,2);
+ const noBag=M.buildHybridPlan({focuses:['bag','core'],minutes:25,hasBag:false,kneeSafe:false});
+ assert.ok(!noBag.items.some(it=>it.drillId.startsWith('bag-')));
+});
+
+test('base trocada (destra + canhota), resumo de foco e treino no saco livre',()=>{
+ const d=M.draft(today,'casa');
+ const jab=M.homeActivity(d,'jab',true).activity;
+ jab.stance='trocada'; jab.orthoQty=15; jab.southpawQty=15; jab.quantity=30;
+ d.activities.push(jab);
+ const bag=M.buildFreeBagActivity({sets:3,minutes:3,stance:'trocada',strikes:['Jab','Direto','Gancho','Low Kick']});
+ assert.equal(bag.sets,3);
+ assert.equal(bag.quantity,3);
+ assert.equal(bag.unit,'min');
+ assert.equal(bag.category,'combination');
+ assert.equal(bag.stance,'trocada');
+ assert.match(bag.name,/Saco livre · Jab → Direto → Gancho → Low Kick/);
+ d.activities.push(bag);
+ const {session,error}=M.finishDraft(d,today);
+ assert.equal(error,undefined);
+ assert.match(M.volumeText(session.activities[0]),/15 destra \+ 15 canhota/);
+ assert.ok(M.validSession(session));
+ const html=M.renderPage({sessions:[],draft:d},today);
+ assert.match(html,/Treino no saco livre/);
+ assert.match(html,/muay-focus-done-summary/);
+ assert.match(html,/Base trocada/);
+ assert.doesNotMatch(html,/muay-effort-slider/);
+ assert.doesNotMatch(html,/muay-fatigue-slider/);
+ assert.equal(typeof M.openPostWorkoutDialog,'function');
+ assert.match(html,/data-muay-stance-qty="ortho"/);
+ assert.match(html,/data-muay-stance-qty="southpaw"/);
 });

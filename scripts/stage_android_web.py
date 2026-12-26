@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 # Explicit review boundary: never copy entire repo, even when a new file is tracked.
-ROOT_ASSETS = set('''index.html styles.css sw.js manifest.webmanifest nutrition-prescription.json
+ROOT_ASSETS = set('''index.html styles.css muay.css sw.js manifest.webmanifest nutrition-prescription.json
 activity.js app.js body-measures.js calendar.js cardio.js catalog-advice.js
 catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
 evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
@@ -44,7 +44,17 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
         'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
     )
-}
+} | {
+    f'assets/muay/strikes/muay-{name}.webp'
+    for name in ('agachamento', 'bloqueio', 'chute', 'cotovelo', 'cruzado', 'direto', 'jab', 'joelho', 'soco', 'teep', 'upper')
+} | {
+    f'assets/muay/subtabs/muay-sub-{name}.webp'
+    for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
+} | {
+    f'assets/muay/subtabs/muay-{name}-{theme}.webp'
+    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento')
+    for theme in ('dark', 'light')
+} | {'assets/muay/subtabs/muay-base-trocada.webp'}
 
 
 def git(repo, *args):

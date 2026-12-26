@@ -53,8 +53,14 @@ with sync_playwright() as p:
     page.locator('#plan-editor > summary').click()
     assert page.locator('.science-plan-review,.science-reference,.science-library').count()==0
     plan=page.locator('#plan-editor')
+    page.locator('[data-region-choice="Posteriores"]').click()
     hint=plan.locator('.plan-exercise-item').filter(has=page.locator('[data-ex-active="flexora-d"]')).locator('.science-inline-hint')
-    assert 'bloco C' in hint.inner_text()
+    assert not hint.is_visible()
+    notice=hint.locator('..').locator('.plan-notice')
+    notice.click()
+    assert hint.is_visible() and 'bloco C' in hint.inner_text()
+    notice.click()
+    assert not hint.is_visible()
     assert plan.locator('.plan-exercise-item').count()==page.locator('[data-ex-active]').count()
     assert plan.locator('.plan-exercise-item').count()==page.locator('.plan-exercise-edit').count()
     assert plan.locator('.science-inline-hint').count()>0

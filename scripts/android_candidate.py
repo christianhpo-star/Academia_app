@@ -1,4 +1,4 @@
-"""FORJA 1.0.29 RC (Full Samsung real-device Light Theme audit parity across all tabs, catalog, Muay Thai, and workout).
+"""FORJA 1.0.31 RC (workout replay, Biset, progress, catalog and Muay Thai timer).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,10 +16,12 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '28040fc25224e9e45f78fa9e491e693d2a959ed3'
+WEB_FILES = 162
+FINAL_FILES = WEB_FILES + len(BRIDGES) + 1  # notifications
+WEB = '091470ba734345d9138fc83d7e6c3af0eb9cb1d1'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 29, '1.0.29'
+CODE, VERSION = 31, '1.0.31'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -72,7 +74,7 @@ def project(out):
         (tools/name).write_bytes(blob(NATIVE,'android-build/candidate/'+name))
     work=out/'project'
     proof=lock.prepare_locked(ROOT,WEB,work,APP+'.debug',tools)
-    require(len(proof['files'])==127 and proof['commit']==WEB,'Unexpected source')
+    require(len(proof['files'])==WEB_FILES and proof['commit']==WEB,'Unexpected source')
     require(release.APP_ID==APP and release.SERVER['hostname']=='localhost' and
             release.SERVER['androidScheme']=='https','Origin drift')
     cfg=release.config_for(APP,'FORJA')
@@ -151,9 +153,9 @@ def project(out):
             src=data.decode()
             for step in recipe[name]:
                 before,after=step['before'],step['after']
-                if name=='app.js' and 'home-steps-title' in before:
-                    # Obsolete android-1.0.1 override: homeStepsCard() now renders the compact
-                    # Passos | kcal strip and hides manual input natively when Health Connect is active.
+                if name=='app.js' and ('home-steps-title' in before or 'progress-steps-editor' in before):
+                    # Obsolete android-1.0.1 overrides: homeStepsCard() now renders the compact
+                    # Passos | kcal strip, and Wave 1 removed the duplicate step editor from Evolution.
                     continue
                 if name=='index.html':
                     before,after=[v.replace('20261213-treino1','20261220-forja110') for v in (before,after)]
@@ -194,19 +196,19 @@ def inspect(apk,report,signed):
     original=sha(apk.read_bytes())
     release.check_identity(APP,CODE,25,CERT,WEB)
     badging=release.command(aapt,'dump','badging',apk)
-    require(re.search(r"^package: name='br\.com\.forja\.app' versionCode='29' versionName='1\.0\.29'",badging,re.M)
+    require(re.search(rf"^package: name='br\.com\.forja\.app' versionCode='{CODE}' versionName='{re.escape(VERSION)}'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
     require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
-    require(release.check_bundle(apk,report,WEB,APP)==132,'Incorrect packaged files')
+    require(release.check_bundle(apk,report,WEB,APP)==FINAL_FILES,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)
     require(rules['exclusions']==18,'Unexpected compiled policy')
     if signed:
         signer=bt/('apksigner.bat' if os.name=='nt' else 'apksigner')
         release.check_certificate(release.command(signer,'verify','--print-certs',apk),CERT)
     require(original==sha(apk.read_bytes()),'APK changed')
-    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,'131 assets, 18 exclusions, 12 health reads, SHA256',original)
+    print('PASS FORJA RC',APP,VERSION,CODE,'signed check',signed,FINAL_FILES,'assets, 18 exclusions, 12 health reads, SHA256',original)
 
 
 if __name__=='__main__':

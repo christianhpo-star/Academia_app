@@ -73,19 +73,20 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':800})
         buttons=page.locator('.plan-block-selector .plan-block-choice')
         assert buttons.count()==4
+        assert not page.locator('.workout-queue-compact').count()
+        assert page.locator('[data-block-status=next]').count()==1
+        assert page.locator('[data-block-status=pending], [data-block-status=done]').count()==3
         for index,label in enumerate(labels):
             button=buttons.nth(index)
-            assert label in button.inner_text()
+            assert label in (button.get_attribute('aria-label') or '')
             assert button.is_visible()
             metrics=button.evaluate("""el=>{
-              const e=el.getBoundingClientRect(),t=el.querySelector('.plan-choice-name').getBoundingClientRect();
+              const e=el.getBoundingClientRect();
               return {left:e.left,right:e.right,top:e.top,bottom:e.bottom,
-                textLeft:t.left,textRight:t.right,textWidth:el.querySelector('.plan-choice-name').scrollWidth,
-                textClientWidth:el.querySelector('.plan-choice-name').clientWidth}
+                scrollW:el.scrollWidth,clientW:el.clientWidth}
             }""")
             assert metrics['left']>=0 and metrics['right']<=width+1,(width,label,metrics)
-            assert metrics['textRight']<=metrics['right']+1,(width,label,metrics)
-            assert metrics['textWidth']<=metrics['textClientWidth']+1,(width,label,metrics)
+            assert metrics['scrollW']<=metrics['clientW']+1,(width,label,metrics)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'overflow {width}'
         if width in [320,390]:page.screenshot(path=str(shots/f'blocks-{width}.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':800})
@@ -95,9 +96,23 @@ with sync_playwright() as p:
     page.locator('.plan-editor-accordion > summary').click()
     assert page.locator('.plan-exercise-item').first.is_visible()
     assert page.locator('.plan-exercise-item').count()>0
-    assert page.locator('.plan-exercise-item .plan-exercise-index').first.inner_text()=='01'
-    assert page.locator('.plan-exercise-item h3').first.inner_text()=='Supino reto com halteres'
-    assert 'séries' in page.locator('.plan-exercise-meta').first.inner_text()
+    assert not page.locator('.plan-exercise-index').count()
+    tabs=page.locator('[data-region-choice]')
+    assert tabs.count()>1
+    assert 'Peito' in tabs.first.inner_text()
+    tabs.nth(1).click()
+    assert tabs.nth(1).get_attribute('aria-pressed')=='true'
+    assert not page.locator('.plan-exercise-item').first.is_visible()
+    toggle=page.locator('[data-region-page]:visible input[data-ex-active]').first
+    checked=toggle.is_checked()
+    toggle.click()
+    assert toggle.evaluate('e=>e===document.activeElement')
+    assert toggle.is_checked()!=checked and tabs.nth(1).get_attribute('aria-pressed')=='true'
+    toggle.click()
+    tabs.first.click()
+    assert '+' not in page.locator('.plan-exercise-meta').first.inner_text()
+    assert page.locator('.plan-exercise-item h3').first.inner_text().startswith('Supino reto com halteres')
+    assert '×' in page.locator('.plan-exercise-meta').first.inner_text()
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'plan list overflow at {width}'
@@ -118,7 +133,6 @@ with sync_playwright() as p:
             assert card.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'workout card clipping at {width}'
     page.set_viewport_size({'width':390,'height':800})
     supino=page.locator('[data-exercise="supino-halteres"]')
-    assert supino.locator('.set-history-empty').count()==1
     # The bench press uses the bilateral/unilateral series editor.
     assert supino.locator('.series-heading').count()==4
     assert supino.locator('[data-action="complete-series"]').count()==1
@@ -139,29 +153,26 @@ with sync_playwright() as p:
     page.locator('[data-action="start"][data-plan="B"]').click()
     expand_workout(page)
     supino=page.locator('[data-exercise="supino-halteres"]')
-    cards=supino.locator('.previous-workout-reference')
-    for i,load in enumerate(['14','16','18','18']):
-        heading=supino.locator('.series-heading').nth(i)
-        if heading.get_attribute('aria-expanded')!='true':heading.click()
-        assert load in cards.locator('.history-metric').first.inner_text()
-    supino.locator('.series-heading').first.click()
-    first=cards.first
-    assert first.locator('.history-metric').count()==3
-    assert '14' in first.locator('.history-metric').nth(0).inner_text()
-    assert '12' in first.locator('.history-metric').nth(1).inner_text()
-    assert '2' in first.locator('.history-metric').nth(2).inner_text()
-    assert 'REFERÊNCIA ANTERIOR' in first.inner_text()
+    first=supino.locator('.ref-inline-bar').first
+    assert first.locator('.ref-chip').count()==3
+    assert '14' in first.locator('.ref-chip').nth(0).inner_text()
+    assert '12' in first.locator('.ref-chip').nth(1).inner_text()
+    assert '2' in first.locator('.ref-chip').nth(2).inner_text()
     assert supino.locator('.exercise-last-session').count()==1
-    first_metrics=first.locator('.history-metric')
+    first_metrics=first.locator('.ref-chip')
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'overflow in workout {width}'
         for metric in first_metrics.all():
             assert metric.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'clipped metric at {width}'
         if width in [320,390]:page.screenshot(path=str(shots/f'previous-series-{width}.png'),full_page=True)
+    first.locator('[data-action="apply-previous-load"]').click()
+    assert float(supino.locator('[data-field="load"]').first.input_value())==14
+    assert supino.locator('[data-field="reps"]').first.input_value()==''
+    assert supino.locator('[data-field="rir"]').first.input_value()==''
     # Editing a new set recomputes feedback without erasing the reference.
     supino.locator('[data-field="reps"]').nth(0).fill('10')
-    assert '14' in first.locator('.history-metric').nth(0).inner_text()
+    assert '14' in first.locator('.ref-chip').nth(0).inner_text()
     assert not errors,errors
     print('PASS UX: block names 320/390/768, prior series metrics, no overflow, dynamic comparison')
     browser.close()

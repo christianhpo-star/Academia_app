@@ -97,7 +97,6 @@ def run():
             expected_b_legacy = [e['id'] for e in s_legacy['state']['exercises'] if e['group'] == 'B' and e['active']] if s_legacy['state'] else s_legacy['draft']['draft']['plannedIds']
             assert s_legacy['draft']['draft']['plannedIds'] == expected_b_legacy
             results['FA26'] = f'PASS (compatibilidade sem planLibrary preservada: {len(expected_b_legacy)} exercícios)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
@@ -154,7 +153,6 @@ def run():
             assert started_before == base_b_ids
             evidence['FA17'] = {'date': '2026-12-28', 'expected': base_b_ids, 'found': started_before}
             results['FA17'] = 'PASS (antes da vigência iniciou composição habitual)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
@@ -246,7 +244,6 @@ def run():
             assert started_after == base_b_ids
             evidence['FA20'] = {'date': '2027-01-06', 'expected': base_b_ids, 'found': started_after}
             results['FA20'] = 'PASS (após vencimento retornou à composição habitual ao iniciar treino)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 

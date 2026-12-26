@@ -37,7 +37,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Iniciar treino A').click()
     expand_workout(page)
     adjust=page.locator('.workout-fold[data-workout-fold="adjust"]')
-    assert adjust.locator('summary').inner_text()=='Ajustar treino'
+    assert adjust.locator(':scope > summary').inner_text()=='Ajustar treino'
     assert adjust.evaluate('node=>node.open')
     assert adjust.locator('[data-action="catalog-session-open"][data-mode="add"]').is_visible()
     page.locator('[data-exercise="pulley-aberto"] .t1-exercise-tools > summary').click()

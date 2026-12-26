@@ -5,10 +5,10 @@ const path=require('node:path');
 const M=require('../muay.js');
 const V=require('../muay-visuals.js');
 const approved=['reverse-lunge','rope-march','thoracic','leg-raise','adductors'];
-const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim'.split(' ');
+const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim bag-jab-cross bag-kicks bag-knees bag-combos bag-bursts'.split(' ');
 const worker=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
 test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
- assert.equal(M.HOME_DRILLS.length,38);
+ assert.equal(M.HOME_DRILLS.length,44);
  assert.deepEqual([...V.ids].sort(),[...approved,...branded].sort());
  for(const row of M.HOME_DRILLS){
   const guide=V.get(row.id),thumb=V.thumbnail(row);
@@ -37,7 +37,7 @@ test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
 });
 test('preview exposes the reviewed guides without a workout; other drills retain text',()=>{
  const html=M.renderPage(M.archive(),'2026-11-29');
- assert.match(html,/Guias visuais disponíveis \(21\)/);
+ assert.match(html,/Guias visuais disponíveis \(26\)/);
  for(const id of V.ids)assert.ok(html.includes('data-drill="'+id+'"'));
  assert.doesNotMatch(html,/Ver demonstração de Teep/);
  const draft=M.homeDraft('2026-11-29','posture');

@@ -2,6 +2,18 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const F=require('../focus.js');
 const row=(load='',reps='',warmup=false)=>({load,reps,rir:'',warmup});
+
+test('previous load only uses an equivalent unrecorded series',()=>{
+ const en={id:'supino-halteres',sets:[row()]};
+ const prev=[row(14,10)];
+ assert.equal(F.previousLoad(en,0,prev),'14');
+ assert.deepEqual(en.sets,[row()]);
+ for(const target of [row(12,8),row('','',true),{...row(),editedLoad:true},{...row(),execution:'unilateral'}]){
+   assert.equal(F.previousLoad({...en,sets:[target]},0,prev),null);
+ }
+ assert.equal(F.previousLoad(en,0,[row(14,10,true)]),null);
+ assert.equal(F.previousLoad(en,0,[row(14)]),null);
+});
 test('empty planned rows are never counted as executed',()=>{
  const entries={a:{id:'a',sets:[row(25,''),row(25,'')]},b:{id:'b',sets:[row(30,8)]}};
  assert.deepEqual(F.summary(entries),{total:2,completed:1,effectiveSets:1,

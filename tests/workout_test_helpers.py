@@ -22,7 +22,7 @@ def expand_workout(page, *, sections=True):
             assert panel.evaluate('node=>node.open')
             assert panel.locator('.exercise-card').is_visible()
         if sections:
-            for key in ('adjust','analysis','finish'):
+            for key in ('adjust','finish'):
                 if key=='finish' and page.locator('[data-action="finish"]:visible').count()==1:
                     continue
                 open_fold(page,key)

@@ -102,20 +102,13 @@ with sync_playwright() as p:
     progress=page.evaluate("""id=>ForjaFocus.summary(JSON.parse(window.__testStorage['forja.academia.draft.v1']).draft.entries).byExercise[id]""",first)
     assert progress['done']==1 and not progress['finished'],progress
     page.locator('.focus-exercise-list > summary').click()
-    assert '1 série efetiva registrada' in entry.locator('[data-exercise-count]').inner_text()
-    assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
     tools_panel=entry.locator('.focus-exercise-tools')
     assert not tools_panel.evaluate('node => node.open')
     assert entry.locator('[data-action="add-set"]').is_visible()
     tools_panel.locator('summary').click()
     assert tools_panel.evaluate('node => node.open')
-    entry.locator('[data-action="quick-current"]').click()
-    assert tools_panel.evaluate('node => node.open')
-    entry=page.locator('[data-exercise="'+first+'"]')
-    assert entry.locator('[data-field="load"]').first.input_value()=='55'
-    assert entry.locator('[data-field="reps"]').first.input_value()==''
-    assert entry.locator('[data-field="rir"]').first.input_value()==''
-    assert '1 série efetiva registrada' in page.locator('.focus-progress-label').inner_text()
+    assert entry.locator('[data-action="remove-set"]').is_visible()
+    assert entry.locator('[data-action="quick-current"]').count()==0
     data=page.evaluate('JSON.parse(window.__testStorage["forja.academia.draft.v1"]).draft')
     assert data['entries'][first]['sets'][1]['reps']==''
     page.get_by_role('button',name='Ver ficha completa').click()

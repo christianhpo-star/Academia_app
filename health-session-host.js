@@ -171,9 +171,10 @@
             Math.abs((a.end-a.start)/60000-mins)<=Math.min(3,mins*0.2);
         };
         // Only a unique, typed close-out within the current session archive can be linked by the sync policy.
+        const muayWindow=candidates[0]?.kind==='martial_arts'&&delta(candidates[0])<=90*60000;
         const autoEligible=!!(candidates.length===1&&!d.linkedLocalId&&
-          candidates[0].day>=window.fromDay&&candidates[0].day<=anchorDay&&(delta(candidates[0])<=15*60000||cardioMatches(candidates[0]))&&
-          (a.kind===candidates[0].kind||a.kind==='other'&&a.sourceType==='58'&&candidates[0].kind==='strength')&&
+          candidates[0].day>=window.fromDay&&candidates[0].day<=anchorDay&&(delta(candidates[0])<=15*60000||muayWindow||cardioMatches(candidates[0]))&&
+          (a.kind===candidates[0].kind||a.kind==='other'&&a.sourceType==='58'&&['strength','martial_arts'].includes(candidates[0].kind))&&
           ![...items.values()].some(b=>b.status==='live'&&key(b)!==d.key&&!ignored.has(key(b))&&a.start<b.end&&b.start<a.end));
         // Expose only the display fields needed to identify this observation, under
         // the same foreground permission checks; never put source identifiers in DOM.
