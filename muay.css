@@ -1169,6 +1169,517 @@ html[data-theme="light"] .muay-hybrid-reason .muay-ico {
   color: #1d5fa8;
 }
 
+/* #2 & #3 Redesigned performed activity card (matching Treino tab) + Light theme fix */
+.muay-fast-card {
+  background: var(--card, #1d1b1a);
+  border: 1px solid var(--line);
+}
+
+.muay-compact-activity.muay-workout-style-card {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--card, #1d1b1a);
+  display: grid;
+  gap: 10px;
+}
+
+.muay-workout-style-card .muay-compact-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.muay-act-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.muay-act-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--brand-tint, #3c2021);
+  border: 1px solid rgba(185, 82, 85, 0.4);
+  color: var(--brand-light);
+  font-size: 11.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  transform: skewX(-6deg);
+  flex: 0 0 auto;
+}
+
+.muay-act-title-wrap {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.muay-workout-style-card .muay-activity-title {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.muay-act-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.muay-meta-chip.is-stance {
+  background: rgba(155, 208, 255, 0.14);
+  color: var(--blue, #9bd0ff);
+}
+
+.muay-act-remove {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.muay-act-remove .muay-ico {
+  width: 18px;
+  height: 18px;
+}
+
+.muay-act-remove:hover,
+.muay-act-remove:active {
+  color: var(--brand-light);
+  border-color: rgba(242, 121, 125, 0.45);
+}
+
+.muay-act-inputs,
+.muay-stance-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.muay-act-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.muay-act-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.muay-act-field label .muay-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--brand-light);
+}
+
+.muay-act-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface, #242120);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* #4 Base trocada toggle */
+.muay-stance-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.muay-stance-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.muay-stance-toggle .muay-ico {
+  width: 13px;
+  height: 13px;
+}
+
+.muay-stance-toggle.is-active {
+  border-color: rgba(155, 208, 255, 0.5);
+  background: rgba(155, 208, 255, 0.12);
+  color: var(--blue, #9bd0ff);
+}
+
+.muay-stance-total {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--lime, #8bd6a5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* #5 Focus tab done summary */
+.muay-focus-label-wrap {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.muay-focus-done-summary {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--lime, #8bd6a5);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.muay-focus-count.has-done {
+  background: rgba(139, 214, 165, 0.16);
+  color: var(--lime, #8bd6a5);
+}
+
+.muay-focus-count.is-bag {
+  background: rgba(242, 121, 125, 0.14);
+  color: var(--brand-light);
+}
+
+/* #6 Treino no saco livre fold inside catalog */
+.muay-freebag-fold {
+  border-color: rgba(185, 82, 85, 0.35);
+}
+
+.muay-freebag-body {
+  display: grid;
+  gap: 10px;
+  padding: 2px 0 12px;
+}
+
+.muay-freebag-preview-box {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(242, 121, 125, 0.08);
+}
+
+.muay-freebag-preview-box strong {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.muay-freebag-num-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.muay-freebag-strikes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.muay-freebag-strike {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card, #1d1b1a);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.muay-freebag-strike:active {
+  border-color: var(--brand-light);
+  color: var(--brand-light);
+}
+
+.muay-freebag-actions {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 7px;
+  align-items: center;
+}
+
+.muay-freebag-actions button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* Light theme overrides for #2, #3, #4, #5, #6 */
+html[data-theme="light"] .muay-fast-card,
+html[data-theme="light"] .muay-compact-activity.muay-workout-style-card {
+  background: #ffffff;
+  border-color: rgba(29, 25, 22, 0.14);
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-act-badge {
+  background: rgba(166, 30, 34, 0.09);
+  border-color: rgba(166, 30, 34, 0.3);
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-act-field label .muay-ico,
+html[data-theme="light"] .muay-focus-count.is-bag {
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-act-field input,
+html[data-theme="light"] .muay-freebag-strike {
+  background: #f7f4ef;
+  border-color: rgba(29, 25, 22, 0.16);
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-act-remove {
+  background: #f7f4ef;
+  border-color: rgba(29, 25, 22, 0.14);
+  color: #554d45;
+}
+
+html[data-theme="light"] .muay-meta-chip.is-stance,
+html[data-theme="light"] .muay-stance-toggle.is-active {
+  background: rgba(29, 95, 168, 0.1);
+  border-color: rgba(29, 95, 168, 0.32);
+  color: #1d5fa8;
+}
+
+html[data-theme="light"] .muay-stance-toggle {
+  background: #f7f4ef;
+  border-color: rgba(29, 25, 22, 0.15);
+  color: #554d45;
+}
+
+html[data-theme="light"] .muay-stance-total,
+html[data-theme="light"] .muay-focus-done-summary,
+html[data-theme="light"] .muay-focus-count.has-done {
+  color: #1e7a46;
+}
+
+html[data-theme="light"] .muay-focus-count.has-done {
+  background: rgba(30, 122, 70, 0.11);
+}
+
+html[data-theme="light"] .muay-freebag-preview-box {
+  background: rgba(166, 30, 34, 0.06);
+  border-color: rgba(166, 30, 34, 0.22);
+}
+
+html[data-theme="light"] .muay-freebag-preview-box strong {
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-activity-section .muay-compact-head span {
+  color: #554d45;
+}
+
+/* Rectangular Treino-style selectors + Post-workout sliders */
+.muay-b-filters-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.muay-b-chip,
+.muay-freebag-strike,
+.muay-stance-toggle,
+.muay-meta-chip,
+.muay-dose-chip {
+  border-radius: 9px;
+}
+
+.muay-b-chip,
+.muay-freebag-strike {
+  min-height: 40px;
+}
+
+.muay-custom-other-btn {
+  margin-top: 8px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.muay-post-workout {
+  padding: 0 12px;
+}
+
+.muay-post-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px 0;
+}
+
+.muay-post-summary::-webkit-details-marker {
+  display: none;
+}
+
+.muay-post-summary strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.muay-post-summary small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.muay-post-body {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 14px;
+  display: grid;
+  gap: 14px;
+}
+
+.muay-slider-block {
+  display: grid;
+  gap: 6px;
+}
+
+.muay-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.muay-slider-head label {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.muay-slider-head strong {
+  font-weight: 800;
+  color: var(--brand-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.muay-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+.muay-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--brand-light);
+  border: 2px solid var(--card, #1d1b1a);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.muay-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--brand-light);
+  border: 2px solid var(--card, #1d1b1a);
+}
+
+.muay-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+html[data-theme="light"] .muay-post-summary strong,
+html[data-theme="light"] .muay-slider-head label {
+  color: #1d1916;
+}
+
+html[data-theme="light"] .muay-slider-head strong {
+  color: #a61e22;
+}
+
+html[data-theme="light"] .muay-range {
+  background: rgba(29, 25, 22, 0.14);
+}
+
+html[data-theme="light"] .muay-range::-webkit-slider-thumb,
+html[data-theme="light"] .muay-range::-moz-range-thumb {
+  background: #a61e22;
+  border-color: #ffffff;
+}
+
+html[data-theme="light"] .muay-custom-other-btn {
+  border-color: rgba(29, 25, 22, 0.2);
+  color: #554d45;
+}
+
 .muay-build-plan-btn {
   display: inline-flex;
   align-items: center;
@@ -1497,3 +2008,8 @@ html[data-theme="light"] .muay-b-pool-main .muay-ico,
 html[data-theme="light"] .muay-btn-del {
   color: #a61e22;
 }
+
+/* Ícones PNG/WebP transparentes dos golpes do Muay Thai (STRIKE_MEDIA) */
+.muay-strike-icon{object-fit:contain;background:#1C1B1B;border-radius:8px;padding:2px;flex-shrink:0}
+.muay-strike-icon.is-step{width:26px;height:26px;border-radius:6px}
+.muay-strike-icon.is-mirror{transform:scaleX(-1)}

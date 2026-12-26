@@ -73,6 +73,7 @@
 | **Refeição · Lanche** | `MEAL_SYMBOLS.snack` | AI Studio `forjaIcons.ts` (`lanche`) | `currentColor` | ✅ Aplicado (Início e Alimentação) |
 | **Refeição · Jantar** | `MEAL_SYMBOLS.dinner` | AI Studio `forjaIcons.ts` (`jantar`) | `currentColor` | ✅ Aplicado (Início e Alimentação) |
 | **Refeição · Ceia** | `MEAL_SYMBOLS.supper` | AI Studio `forjaIcons.ts` (`ceia`) | `currentColor` | ✅ Aplicado (Alimentação) |
+| **Muay Thai · Golpes (9 ícones)** | `STRIKE_MEDIA` (`muay-jab`, `muay-direto`, `muay-cruzado`, `muay-upper`, `muay-teep`, `muay-chute`, `muay-joelho`, `muay-cotovelo`, `muay-bloqueio`) | Prancha 3×3 FORJA LAB (`assets/muay/strikes/*.webp`, transparentes 256×256; cópias PNG em `svgs-forja/muay-golpes-png/`) | Paleta `#F3EDE3` / `#9BD0FF` / `#A61E22` (`is-mirror` para `E`) | ✅ Aplicado (`muay.js`) |
 
 ## 3. Regras de Densidade e Memória Associativa
 1. **Reúso obrigatório entre abas:** sempre que outra aba (Home, Treinos, Ficha completa, Histórico, Evolução, Muay Thai) representar o mesmo conceito, **reutilize o mesmo ícone de `FI_PATHS`** (`startTrain` para iniciar, `addCardio` para cardio, `seriesFeitas` + `repeat` para metadados `séries × reps`, `addSet`/`removeSet` para ajustar séries, `swapEx` para substituir, `removeEx` para retirar).
