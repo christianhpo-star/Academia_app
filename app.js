@@ -4201,8 +4201,7 @@
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
-      </section>`:''}
-      <button type="button" class="button-inline history-data-link btn-with-icon" data-action="history-data">${fi('database','fi-sm')}<span>Backup e exportação</span></button>`;
+      </section>`:''}`;
   }
   function renderEditor() {
     const edit=ui.editor;
