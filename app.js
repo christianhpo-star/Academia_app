@@ -64,7 +64,7 @@
     edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     carga:'<path d="M6.5 7.25H17.5C18.35 7.25 19.08 7.85 19.24 8.68L20.75 18.1C20.95 19.35 19.98 20.5 18.72 20.5H5.28C4.02 20.5 3.05 19.35 3.25 18.1L4.76 8.68C4.92 7.85 5.65 7.25 6.5 7.25Z" fill="currentColor" fill-opacity="0.28"/><path d="M9 7.25V6C9 4.35 10.35 3 12 3C13.65 3 15 4.35 15 6V7.25"/><circle cx="12" cy="12.5" r="2.25" fill="currentColor" fill-opacity="0.32"/><path d="M7.5 17H16.5"/>',
     repeat:'<circle cx="12" cy="12" r="2.65" fill="currentColor" fill-opacity="0.30"/><path d="M4.5 10.75A7.65 7.65 0 0 1 18.1 7.25"/><path d="M15.1 7.5H18.5V4.1"/><path d="M19.5 13.25A7.65 7.65 0 0 1 5.9 16.75"/><path d="M8.9 16.5H5.5V19.9"/>',
-    seriesFeitas:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="7.25" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.95 16.35L16.2 17.6L18.65 15.05"/>',
+    seriesFeitas:'<rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" fill="currentColor" fill-opacity="0.18" stroke="none"/><rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" stroke="currentColor" stroke-width="1.9"/><g transform="translate(12 12) skewX(-12) translate(-12 -12)" fill="currentColor" stroke="none"><text x="12" y="16.4" text-anchor="middle" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="13.2" font-weight="900">S</text></g>',
     drop:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M8.75 8.25H12.2C14.55 8.25 16.1 9.75 16.1 12C16.1 14.25 14.55 15.75 12.2 15.75H8.75V8.25Z" fill="none"/>',
     warmup:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M7.25 8.25L9 15.75L12 10.5L15 15.75L16.75 8.25"/>',
     expandCard:'<rect x="7.25" y="7.25" width="9.5" height="9.5" rx="2.25" fill="currentColor" fill-opacity="0.24" stroke="none"/><path d="M14.75 4H20V9.25"/><path d="M14 10L20 4"/><path d="M9.25 20H4V14.75"/><path d="M10 14L4 20"/>',
@@ -395,7 +395,19 @@
   if(uniUIAPI&&uniStorage){
     uniWorkoutUI=uniUIAPI.create({
       gateway:uniStorage.gateway,
-      onChange:(id,next)=>{if(ui.draft?.entries?.[id]){ui.draft.entries[id]=next;ui.draftSavedAt=new Date().toISOString();ui.draftSaveOk=true;}},
+      sideIcon:k=>ladoIcon(k==='both'?'ambos':k==='left'?'esquerdo':'direito'),
+      badge:i=>seriesBadge(i),
+      onChange:(id,next)=>{if(ui.draft?.entries?.[id]){
+        const prior=ui.draft.entries[id].sideSeries;
+        ui.draft.entries[id]=next;
+        ui.draftSavedAt=new Date().toISOString();
+        ui.draftSaveOk=true;
+        const complete=row=>row?.left.status==='performed'&&row.right.status==='performed';
+        if(next.sideSeries.some(row=>complete(row)&&!complete(prior.find(old=>old.slotId===row.slotId)))){
+          ui.focusedExercise=id;
+          if(maybeStartAutoRest(id))mountRestTimer();
+        }
+      }},
       onReview:()=>render()
     });
   }
@@ -2582,7 +2594,7 @@
         '<span>'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+
         '</span><span>RIR</span></div>'+
         en.sets.map((set,index)=>
-          '<div class="free-set-row"><span class="free-set-number">'+(index+1)+'</span>'+
+          '<div class="free-set-row"><span class="free-set-number" aria-label="Série '+(index+1)+'">'+seriesBadge(index,set.warmup)+'</span>'+
           '<input aria-label="Série '+(index+1)+', carga de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="load" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="'+(SETS.allowsZero(ex)?'0':'kg')+
           '" value="'+esc(set.load)+'">'+
@@ -2591,7 +2603,7 @@
           '" step="1" inputmode="numeric" placeholder="'+(SETS.isTimed(ex)?'Seg':'Reps')+'" value="'+esc(set.reps)+'">'+
           '<input aria-label="Série '+(index+1)+', RIR de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="rir" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.rir)+'">'+
-          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'')+drops(set,en.id,index)+'</div>').join('')+'</div>')+
+          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'<button type="button" class="secondary free-confirm" data-action="quick-set-confirm" data-ex="'+esc(ex.id)+'" data-index="'+index+'">Conferir série '+(index+1)+'</button>')+drops(set,en.id,index)+'</div>').join('')+'</div>')+
         exerciseNote(en)+
         (hasSideSeries(en)?'':'<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
           (en.sets.length>=12?'disabled':'')+'>+ Série</button>'+
@@ -2605,6 +2617,7 @@
       '<div class="callout workout-status-callout '+(ui.draftSaveOk?'good':'warn')+'"><strong>'+
       (editing?(ui.recovered?'Edição recuperada.':'Registro original protegido até salvar.'):(ui.recovered?'Treino livre recuperado.':'Treino em andamento'))+'</strong>'+
       '<span class="draft-status" id="draft-status" role="status">'+esc(draftStatusText())+'</span></div>'+
+      (!editing&&entries.length?renderRestTimer():'')+
       '<section class="card free-workout-meta"><div class="row-between"><div><strong>'+(editing?esc(planFor(d.planId).title):'Registro avulso')+'</strong>'+
       '</div>'+
       '<span class="pill green">'+(editing?'Edição':'Só hoje')+'</span></div>'+
@@ -2702,12 +2715,20 @@
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
     return SETS.parts(r).map((v,k)=>(SETS.paired(r)?(k?'D ':'E '):'')+fmt(v.load)+' kg × '+Number(v.reps)).join(' · ')+(r.drops?.length?' · '+r.drops.length+' drop'+(r.drops.length>1?'s':''):'');
   }
+  function ladoIcon(side,size=16){
+    const base=`./assets/muay/subtabs/muay-lado-${side}`;
+    const label=side==='ambos'?'Ambos os lados':side==='esquerdo'?'Lado esquerdo':'Lado direito';
+    return `<span class="set-lado-ico" role="img" title="${label}" aria-label="${label}"><img class="muay-theme-ico is-theme-dark" src="${base}-dark.webp" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"/><img class="muay-theme-ico is-theme-light" src="${base}-light.webp" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"/></span>`;
+  }
   function compactResultHtml(r,id){
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
-    const parts=SETS.parts(r).map((v,k)=>{
-      const side=SETS.paired(r)?(k?'<b>D</b> ':'<b>E</b> '):'';
-      return `<span class="set-res-chip">${side}${fi('carga','fi-sm')}<span>${esc(fmt(v.load))} kg</span></span><span class="set-res-chip">${fi('repeat','fi-sm')}<span>${esc(Number(v.reps))}</span></span>`;
-    }).join('<span class="set-res-sep">·</span>');
+    const raw=SETS.parts(r),paired=SETS.paired(r);
+    const same=paired&&raw.length===2&&Number(raw[0].load)===Number(raw[1].load)&&Number(raw[0].reps)===Number(raw[1].reps);
+    const unit=exerciseFor(id.id||id)?.unit||'kg';
+    const parts=(same?raw.slice(0,1):raw).map((v,k)=>{
+      const side=paired?ladoIcon(same?'ambos':k?'direito':'esquerdo'):'';
+      return '<span class="set-res-group">'+side+'<span class="set-res-chip">'+fi('carga','fi-sm')+'<span>'+esc(fmt(v.load))+' '+esc(unit)+'</span></span><span class="set-res-chip">'+fi('repeat','fi-sm')+'<span>'+esc(Number(v.reps))+'<span class="sr-only"> repetições</span></span></span></span>';
+    }).join('');
     const dropTxt=r.drops?.length?`<span class="set-res-chip">${fi('drop','fi-sm')}<span>+${r.drops.length}</span></span>`:'';
     return parts+dropTxt;
   }
@@ -2738,7 +2759,7 @@
       const stateIcon=locked?`<span class="set-lock-ico" aria-label="Conclua a série anterior">${fi('lock','fi-sm')}</span>`:(done||open||SETS.started(r)?setLiveIcon(done):'');
       const expandIcon=!locked?`<span class="expand-sec-ico${open?' is-open':''}" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`:'';
       const dropPack=open?drops(r,en.id,i,true):{list:'',btn:''};
-      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · </span><small>'+kindLbl+'</small></span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
+      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · '+kindLbl+'</span>'+(!done&&!r.warmup?'<small>'+kindLbl+'</small>':'')+'</span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
       return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
         compactRef+
         (copySidesButton(r,attrs)?'<div class="row-between mixed-meta-row">'+copySidesButton(r,attrs)+'</div>':'')+
@@ -2979,12 +3000,32 @@
       }else notify('Aviso externo indisponível. O cronômetro continua no app.');
     }).catch(()=>{if(ui.restTimer===timer)notify('Falha no aviso externo. O cronômetro continua no app.');});
   }
+  function autoRestEnabled(){
+    return state.settings?.autoRestTimer!==false;
+  }
+  function maybeStartAutoRest(exId,restart=false){
+    if(!autoRestEnabled()||FREE.isHistoryEdit(ui.draft))return false;
+    if(restart){
+      const elapsed=FOCUS.elapsedRest(ui.restTimer);
+      if(elapsed)(ui.restLog??=[]).push(elapsed);
+      ui.restTimer=null;
+    }
+    if(FOCUS.restRemaining(ui.restTimer)<=0){
+      ui.restSeconds=ui.exerciseRest.get(exId)??ui.restSeconds??90;
+      const timer=FOCUS.startRest(ui.restSeconds);
+      ui.restTimer=timer;
+      scheduleRestNotice(timer);
+      return true;
+    }
+    return false;
+  }
   function renderRestTimer(){
     return '<div class="focus-rest" id="focus-rest" role="group" aria-label="Cronômetro de descanso opcional">'+
       '<div class="focus-rest-copy"><svg class="focus-rest-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="focus-rest-track" cx="18" cy="18" r="15.5"/><circle class="focus-rest-progress" id="focus-rest-progress" cx="18" cy="18" r="15.5"/></svg><div><span>Descanso</span><strong id="focus-rest-time" role="timer" aria-live="off" aria-label="Tempo restante">--:--</strong></div></div>'+
       '<select id="focus-rest-duration" aria-label="Duração do descanso deste exercício">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
       '<div class="focus-rest-adjust" id="focus-rest-adjust" hidden><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="-15">-15s</button><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="15">+15s</button><button type="button" class="ghost small-button" data-action="rest-skip">Pular</button></div>'+
+      '<label class="focus-rest-auto"><input type="checkbox" data-action="toggle-auto-rest"'+(autoRestEnabled()?' checked':'')+' /><span>Auto após série</span></label>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
       (window.ForjaNotificationsBridge?.openExactAlarmSettings?'<button type="button" class="button-inline" id="rest-exact-alarm" style="grid-column:1/-1" data-action="rest-exact-alarm" hidden>'+fi('clock','fi-sm')+' Permitir alarme exato (tela bloqueada)</button>':'')+
       '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
@@ -3068,14 +3109,9 @@
   function advanceBiset(id,index){
     const move=FOCUS.bisetNext(ui.draft,id,index);
     if(!move)return false;
-    if(move.rest){
-      const elapsed=FOCUS.elapsedRest(ui.restTimer);
-      if(elapsed)(ui.restLog??=[]).push(elapsed);
-      ui.restTimer=FOCUS.startRest(ui.restSeconds);
-      scheduleRestNotice(ui.restTimer);
-    }
+    const resting=move.rest&&maybeStartAutoRest(id,true);
     showBisetExercise(move.id,move.index);
-    notify(move.index<0?'Biset concluído.':(move.rest?'Descanso · depois ':'Próximo · ')+exerciseFor(move.id).name);
+    notify(move.index<0?'Biset concluído.':(resting?'Descanso · depois ':'Próximo · ')+exerciseFor(move.id).name);
     return true;
   }
   function sessionGroups(draft){
@@ -3140,7 +3176,7 @@
           </div>`:''}
           <div class="focus-utilities"><button type="button" class="secondary small-button focus-cardio-quick btn-with-icon" data-action="focus-cardio" aria-haspopup="dialog" aria-label="${cardioSummary.totalMinutes?'Cardio '+fmt(cardioSummary.totalMinutes)+' min':'Adicionar cardio'}">${fi('addCardio','fi-sm')}<span>${cardioSummary.totalMinutes?fmt(cardioSummary.totalMinutes)+' min':'Cardio'}</span></button></div>
         </div>` : ''}
-        ${selected&&(ui.focusedMode||FOCUS.pairs(ui.draft).length||ui.restTimer)?renderRestTimer():''}
+        ${selected?renderRestTimer():''}
 
       </section>
       <section class="session-exercises" aria-labelledby="session-exercises-title">
@@ -3596,9 +3632,15 @@
       const opts=['',...Array.from({length:11},(_,i)=>String(i))];
       // Keep a malformed recovered value visible and reviewable, never silently clear it.
       const current=String(set.rir??'');if(!opts.includes(current))opts.push(current);
-      return '<select'+attrs+name+' title="Repetições em reserva (opcional)">'+opts.map(n=>'<option value="'+esc(n)+'" '+(current===n?'selected':'')+'>'+(n===''?(focused?'Não informado':'—'):esc(n))+'</option>').join('')+'</select>';
+      return '<select'+attrs+name+' title="Repetições em reserva (opcional)">'+opts.map(n=>'<option value="'+esc(n)+'" '+(current===n?'selected':'')+'>'+(n===''?'—':esc(n))+'</option>').join('')+'</select>';
     }
     return '<input type="number" min="'+(load?0:timed?5:1)+'" max="'+(load?1500:timed?300:100)+'" step="'+(load?'any':'1')+'" inputmode="'+(load?'decimal':'numeric')+'" placeholder="—"'+attrs+name+' value="'+esc(set[field])+'">';
+  }
+  function focusedSetResultHtml(set,ex){
+    if(!SETS.performed(set,ex))return esc(focusedSetSummary(set,ex));
+    const unit=ex.unit||'kg';
+    const loadVal=SETS.allowsZero(ex)&&!Number(set.load)?'0 '+unit:fmt(set.load)+' '+unit;
+    return `<span class="set-res-chip">${fi('carga','fi-sm')}<span>${esc(loadVal)}</span></span><span class="set-res-chip">${fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')}<span>${esc(set.reps)}${SETS.isTimed(ex)?' s':'<span class="sr-only"> repetições</span>'}</span></span>`;
   }
   function renderFocusedSets(en,ex,previous){
     if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
@@ -3608,22 +3650,16 @@
     ui.focusedSetByExercise[en.id]=active;
     const loadTitle=(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')';
     const countTitle=SETS.isTimed(ex)?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
-    function focusedSetResultHtml(set,ex){
-      if(!SETS.performed(set,ex))return esc(focusedSetSummary(set,ex));
-      const unit=ex.unit||'kg';
-      const loadVal=SETS.allowsZero(ex)&&!Number(set.load)?'0 '+unit:fmt(set.load)+' '+unit;
-      return `<span class="set-res-chip">${fi('carga','fi-sm')}<span>${esc(loadVal)}</span></span><span class="set-res-chip">${fi('repeat','fi-sm')}<span>${esc(set.reps)}</span></span>`;
-    }
     return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
       const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
       const warning=focusedSetWarning(set,en,ex);
       const kindCode=set.warmup?'W':set.failure?'F':'N';
       const kindLabel=set.warmup?'Aquecimento':set.failure?'Falha':done?'Concluída':'Efetiva';
-      return '<details class="focused-series'+(done?' is-performed':'')+(set.warmup?' is-warmup':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span class="focused-series-lead">'+seriesBadge(i,set.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' de '+en.sets.length+' · </span><small>'+kindLabel+'</small></span></span><span class="focused-series-tail"><span class="focused-series-result" data-series-result>'+focusedSetResultHtml(set,ex)+'</span>'+(done||i===active?setLiveIcon(done):'')+'</span></summary>'+
+      return '<details class="focused-series'+(done?' is-performed':'')+(set.warmup?' is-warmup':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span class="focused-series-lead">'+seriesBadge(i,set.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' de '+en.sets.length+' · '+kindLabel+'</span>'+(!done&&!set.warmup?'<small>'+kindLabel+'</small>':'')+'</span></span><span class="focused-series-tail"><span class="focused-series-result" data-series-result>'+focusedSetResultHtml(set,ex)+'</span>'+(done||i===active?setLiveIcon(done):'')+'</span></summary>'+
       '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="secondary small-button serie-tipo-badge '+(set.warmup?'is-warmup':set.failure?'is-failure':'is-work')+'" data-action="toggle-warmup"'+attrs+'>'+kindCode+' · '+kindLabel+'</button></div>'+
       '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day,en.id,i,set)+'</div>'+
       '<div class="focused-set-fields"><label class="focused-number-field"><span class="focused-field-label">'+fi('carga','fi-sm')+'<span>'+esc(loadTitle)+'</span></span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
-      '<label class="focused-number-field"><span class="focused-field-label">'+fi('repeat','fi-sm')+'<span>'+esc(countTitle)+'</span></span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
+      '<label class="focused-number-field"><span class="focused-field-label">'+fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')+'<span>'+esc(countTitle)+'</span></span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
       '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
       '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
       drops(set,en.id,i)+'<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
@@ -3653,15 +3689,7 @@
     const panel=[...document.querySelectorAll('.focused-series')].find(node=>node.dataset.exerciseId===exId&&Number(node.dataset.focusedSet)===index);if(!panel)return;
     panel.classList.toggle('is-performed',performed);
     const resultEl=panel.querySelector('[data-series-result]');
-    if(resultEl){
-      if(performed){
-        const unit=ex.unit||'kg';
-        const loadVal=SETS.allowsZero(ex)&&!Number(set.load)?'0 '+unit:fmt(set.load)+' '+unit;
-        resultEl.innerHTML=`<span class="set-res-chip">${fi('carga','fi-sm')}<span>${esc(loadVal)}</span></span><span class="set-res-chip">${fi('repeat','fi-sm')}<span>${esc(set.reps)}</span></span>`;
-      }else{
-        resultEl.textContent=focusedSetSummary(set,ex);
-      }
-    }
+    if(resultEl)resultEl.innerHTML=focusedSetResultHtml(set,ex);
     const liveSvg=panel.querySelector('.forja-set-live');
     if(liveSvg){liveSvg.classList.toggle('is-logged',performed);liveSvg.classList.toggle('is-executing',!performed);}
     const msg=focusedSetWarning(set,en,ex),warning=panel.querySelector('[data-series-warning]');warning.hidden=!msg;warning.textContent=msg;
@@ -3741,10 +3769,8 @@
       ${pair?`<div class="biset-strip"><strong>Biset ${label}</strong><button type="button" class="button-inline" data-action="biset-switch" data-ex="${esc(partner)}">Ir para ${label[0]}${pair.indexOf(partner)+1} · ${esc(exerciseFor(partner)?.name)} →</button></div>`:''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title">${ui.focusedMode?'':`<p class="section-eyebrow">EXERCÍCIO ${index+1} · <span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p>`}<h3 class="${ex.name.length>30?'is-xlong-title':ex.name.length>22?'is-long-title':''}">${esc(ex.name)}</h3>
-        ${en.dayPrescription?'<p class="small workout-day-guidance"><strong>Ajuste para hoje:</strong> '+esc(en.dayPrescription.reason)+
-          ' Faixa '+en.dayPrescription.low+'–'+en.dayPrescription.high+' '+repsLabel(ex)+', RIR '+esc(en.dayPrescription.rirTarget)+
-          '. A ficha original não mudou.</p>':''}</div>
-        <div class="workout-target-chips workout-target-side"><span class="target-chip">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+' / lado'):(en.sets.length+' séries')}</span></span><span class="target-chip">${fi('repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${ui.focusedMode?'reps':repsLabel(ex)}</span></span></div></div>
+        ${en.dayPrescription?`<details class="workout-day-guidance-fold"><summary><img class="pwa-ico sm" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /><span>Ajuste hoje · ${en.dayPrescription.low}–${en.dayPrescription.high} ${SETS.isTimed(ex)?'s':'reps'}</span></summary><p class="small workout-day-guidance-body">${esc(en.dayPrescription.reason)} · RIR ${esc(en.dayPrescription.rirTarget)} · Ficha original mantida.</p></details>`:''}</div>
+        <div class="workout-target-chips workout-target-side"><span class="target-chip" aria-label="${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries')}">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+'/lado'):en.sets.length}</span></span><span class="target-chip" aria-label="${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}">${fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high}${SETS.isTimed(ex)?'s':''}</span></span></div></div>
       ${modeSwitch(en,ex)}
       ${ui.focusedMode?seriesEditor:''}
       ${(()=>{
@@ -4334,13 +4360,47 @@
       if(status)status.textContent='Não foi possível gerar o PNG. Altere o estilo e tente novamente.';
     }
   }
-  function downloadSharePNG() {
+  function blobToBase64(blob){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');
+      reader.onerror=()=>reject(new Error('Falha ao ler PNG'));
+      reader.readAsDataURL(blob);
+    });
+  }
+  function isNativeAndroid(){
+    return window.Capacitor?.getPlatform?.()==='android'||window.Capacitor?.isNativePlatform?.()===true;
+  }
+  function shareBridge(){
+    if(window.ForjaShareBridge)return window.ForjaShareBridge;
+    const plugin=window.Capacitor?.Plugins?.ForjaShare;
+    if(!isNativeAndroid()||!plugin)return null;
+    return {
+      savePng:(data,name)=>plugin.savePng({data,name}),
+      sharePng:(data,name)=>plugin.sharePng({data,name})
+    };
+  }
+  async function downloadSharePNG() {
     const model=shareModel(),blob=ui.shareBlob;
     if(!model||!blob)return notify('A figurinha ainda não está pronta.');
+    const name=STICKER.filename(model);
+    const bridge=shareBridge();
+    if(bridge?.savePng){
+      try{
+        const b64=await blobToBase64(blob);
+        const res=await bridge.savePng(b64,name);
+        if(res?.ok===true)return notify('PNG salvo na galeria (Pictures/FORJA).');
+        return notify(res?.error||'Não foi possível salvar o PNG na galeria.');
+      }catch(err){
+        console.warn('Falha ao salvar PNG nativo',err);
+        return notify('Não foi possível salvar o PNG na galeria.');
+      }
+    }
+    if(isNativeAndroid())return notify('Galeria indisponível nesta versão. Tente compartilhar a imagem.');
     const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download=STICKER.filename(model);document.body.appendChild(a);a.click();a.remove();
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
-    notify('PNG salvo.');
+    notify('Download do PNG iniciado.');
   }
   function copySharePNG() {
     if(!ui.shareBlob)return notify('A figurinha ainda não está pronta.');
@@ -4350,12 +4410,25 @@
       .then(()=>notify('Imagem copiada. Cole no editor do Instagram se ele permitir.'))
       .catch(()=>notify('O navegador não permitiu copiar a imagem. Use Salvar PNG.'));
   }
-  function nativeSharePNG() {
+  async function nativeSharePNG() {
     const model=shareModel(),blob=ui.shareBlob;
     if(!model||!blob)return notify('A figurinha ainda não está pronta.');
+    const name=STICKER.filename(model);
+    const bridge=shareBridge();
+    if(bridge?.sharePng){
+      try{
+        const b64=await blobToBase64(blob);
+        const res=await bridge.sharePng(b64,name);
+        if(res?.ok===true)return;
+        return notify(res?.error||'Não foi possível compartilhar o arquivo.');
+      }catch(err){
+        console.warn('Falha ao compartilhar PNG nativo',err);
+        return notify('Não foi possível compartilhar o arquivo.');
+      }
+    }
     if(typeof File!=='function'||!navigator.canShare||!navigator.share)
       return notify('Compartilhamento de arquivos indisponível. Use Salvar PNG.');
-    const file=new File([blob],STICKER.filename(model),{type:'image/png'});
+    const file=new File([blob],name,{type:'image/png'});
     if(!navigator.canShare({files:[file]}))
       return notify('Seu aparelho não aceita compartilhar esse arquivo. Use Salvar PNG.');
     navigator.share({files:[file]}).catch(err=>{
@@ -4558,6 +4631,13 @@
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
 `;
   }
+  // Capture before blur moves focus to the confirmation button.
+  document.addEventListener('pointerdown',event=>{
+    const button=event.target.closest?.('[data-action="complete-series"],[data-action="quick-set-confirm"]');
+    const field=document.activeElement;
+    if(button&&field?.matches('input[data-ex][data-field][data-index]')&&
+       field.dataset.ex===button.dataset.ex&&field.dataset.index===button.dataset.index)collectDraft({target:field});
+  },true);
   function collectDraft(event) {
     const el=event.target;
     if(!ui.draft) return;
@@ -5502,6 +5582,7 @@ if(action==='home-energy-toggle'){
       syncRestTimer();return;
     }
     if(action==='focus-toggle'){
+      if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores em edição antes de continuar.');
       if(!ui.draft)return;
       ui.focusedMode=!ui.focusedMode;
       if(ui.focusedMode)ui.focusedSetByExercise={};
@@ -5527,6 +5608,8 @@ if(action==='home-energy-toggle'){
       let next=i;
       if(action==='open-series')next=btn.getAttribute('aria-expanded')==='true'?-1:i;
       if(action==='complete-series'){
+        const active=document.activeElement;
+        if(active?.matches?.('input[data-ex][data-field][data-index]'))collectDraft({target:active});
         if(!SETS.normalizeSeries(row,en))return notify('Confira carga, repetições e RIR. Cada drop precisa reduzir a carga.');
         next=en.sets.findIndex((s,k)=>k>i&&!SETS.normalizeSeries(s,en));
         if(next<0)next=en.sets.findIndex(s=>!SETS.normalizeSeries(s,en));
@@ -5543,6 +5626,7 @@ if(action==='home-energy-toggle'){
       }
       if(!persistDraft())return notify('Não foi possível salvar o rascunho.');
       if(action==='complete-series'&&advanceBiset(id,i))return;
+      if(action==='complete-series')maybeStartAutoRest(id);
       ui.focusedSetByExercise[id]=next;
       render();
       const headings=[...document.querySelectorAll('.series-heading')].filter(b=>b.dataset.ex===id);
@@ -5587,11 +5671,13 @@ if(action==='home-energy-toggle'){
       return;
     }
     if(action==='quick-set-confirm'){
+      const active=document.activeElement;
+      if(active?.matches?.('input[data-ex][data-field][data-index]'))collectDraft({target:active});
       const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
       if(!row)return;
       if(row.drops?.length&&!SETS.normalizeSeries(row,en))return notify('Confira as cargas e repetições de cada drop.');
       if(!FOCUS.performed(row,en.id))return notify('Informe a carga e as repetições realmente executadas nesta série.');
-      if(btn.closest('.focused-series,.t1-set-grid')){
+      if(btn.closest('.focused-series,.t1-set-grid,.free-set-row')){
         const ex=exerciseFor(en.id),warning=focusedSetWarning(row,en,ex);
         if(row.rir!==''&&row.rir!=null&&(!Number.isInteger(Number(row.rir))||Number(row.rir)<0||Number(row.rir)>10))return notify('Confira o RIR de 0 a 10, ou deixe sem informar.');
         if(warning&&!confirm(warning+' Manter este valor?'))return;
@@ -5600,12 +5686,14 @@ if(action==='home-energy-toggle'){
           ui.focusedExercise=en.id;
           ui.restSeconds=ui.exerciseRest.get(en.id)??90;
         }
-        if(advanceBiset(en.id,i))return;
-        if(FOCUS.restRemaining(ui.restTimer)<=0){
-          const timer=FOCUS.startRest(ui.restSeconds);
-          ui.restTimer=timer;
-          scheduleRestNotice(timer);
+        if(btn.matches('.free-confirm')){
+          ui.focusedExercise=en.id;
+          const started=maybeStartAutoRest(en.id);
+          if(started)mountRestTimer();
+          return notify(started?'Série conferida · descanso iniciado.':'Série conferida.');
         }
+        if(advanceBiset(en.id,i))return;
+        const startedRest=maybeStartAutoRest(en.id);
         const next=en.sets.findIndex((set,index)=>index>i&&!SETS.performed(set,ex));
         ui.focusedSetByExercise[en.id]=next>=0?next:en.sets.findIndex(set=>!SETS.performed(set,ex));
         render();
@@ -5613,7 +5701,7 @@ if(action==='home-energy-toggle'){
           const nextField=[...document.querySelectorAll('.t1-set-grid [data-field="load"]')].find(el=>el.dataset.ex===en.id&&Number(el.dataset.index)===ui.focusedSetByExercise[en.id]);
           (nextField||document.getElementById('focus-rest-duration'))?.focus();
         }else document.querySelector('.focused-series[open]')?.scrollIntoView({block:'nearest'});
-        return notify('Série conferida · descanso iniciado.');
+        return notify(startedRest?'Série conferida · descanso iniciado.':'Série conferida.');
       }
       notify('Série registrada no rascunho automático.');return;
     }
@@ -5985,6 +6073,7 @@ if(action==='home-energy-toggle'){
       return;
     }
     if(action==='catalog-session-open'){
+      if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores em edição antes de continuar.');
       if(!ui.draft)return;
       openSessionCatalog(btn.dataset.mode||'add',btn.dataset.source||null);return;
     }
@@ -6611,6 +6700,7 @@ if(action==='home-energy-toggle'){
   document.getElementById('nav').addEventListener('click',event=>{
     if (loadFailure) return;
     const btn=event.target.closest('[data-tab]');if(!btn)return;
+    if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores em edição antes de continuar.');
     ui.editor=null;ui.tab=btn.dataset.tab;
     if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;
@@ -6777,6 +6867,16 @@ if(action==='home-energy-toggle'){
   });
   screen.addEventListener('change',event=>{
     const el=event.target;
+    if(el.matches('[data-action="toggle-auto-rest"]')){
+      const previous=autoRestEnabled();
+      state.settings.autoRestTimer=Boolean(el.checked);
+      if(!save()){
+        el.checked=state.settings.autoRestTimer=previous;
+        return notify('Não foi possível salvar a preferência de descanso.');
+      }
+      notify(state.settings.autoRestTimer?'Descanso automático ativado.':'Descanso automático desativado.');
+      return;
+    }
     if(el.matches('[data-action="toggle-pre-workout-advice"]')){
       state.settings.preWorkoutAdvice=Boolean(el.checked);save();
       notify(state.settings.preWorkoutAdvice?'Sugestões pré-treino ativadas.':'Sugestões pré-treino desativadas.');

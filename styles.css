@@ -2047,7 +2047,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .focused-series>summary::-webkit-details-marker{display:none}
 .focused-series>summary::after{content:'⌄';color:#c1d6e2;text-align:center}
 .focused-series[open]>summary::after{transform:rotate(180deg)}
-.focused-series>summary span:first-child{display:grid;gap:2px}
+.focused-series>summary>.focused-series-lead{gap:4px}
 .focused-series>summary small{font-size:10px;color:#c9c6c5}
 .focused-series-result{text-align:right;overflow-wrap:anywhere;color:#cac7c6;font-variant-numeric:tabular-nums}
 .focused-series.is-performed .focused-series-result{color:#d7f4ba;font-weight:700}
@@ -5592,3 +5592,37 @@ html[data-theme="light"] .qa-bar i{background:#0F6A8C}
 .qa-opt{min-height:32px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card,#1E1C1C);color:var(--muted);font-size:10px;font-weight:800;cursor:pointer}
 .qa-opt.is-active{border-color:rgba(110,193,228,.55);background:rgba(110,193,228,.14);color:#6EC1E4}
 html[data-theme="light"] .qa-opt.is-active{border-color:rgba(15,106,140,.4);background:rgba(15,106,140,.1);color:#0F6A8C}
+
+/* Fix #4: Prevent unilateral set result chips from breaking char-by-char or overlapping labels */
+.mixed-series-heading{flex-wrap:wrap!important;gap:6px 8px!important}
+.mixed-series-heading.is-performed:has(.set-res-group){flex-wrap:nowrap!important}
+.mixed-series-heading.is-performed .focused-series-meta:not(:has(small)){position:absolute}
+.mixed-series-heading.is-performed .focused-series-tail{flex:1 1 0}
+.focused-series.is-performed>summary{grid-template-columns:auto minmax(0,1fr) 12px}
+.focused-set-reference:empty{display:none}
+.focused-series-lead{flex:0 0 auto;white-space:nowrap}
+.focused-series-tail{flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.focused-series-result{overflow-wrap:normal!important;word-break:normal!important;white-space:normal;flex-wrap:wrap;justify-content:flex-end;gap:4px 8px!important;line-height:1.2}
+.free-set-row .free-confirm{grid-column:1/-1;min-height:44px}
+.free-set-number .series-glyph{width:24px;height:24px;color:var(--forja-accent)}
+.set-res-group{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+.uni-card-host .u-side strong{display:inline-flex;align-items:center;gap:5px}
+.uni-card-host .series-glyph{width:24px;height:24px;color:var(--forja-accent)}
+.set-res-chip{white-space:nowrap!important;flex:0 0 auto}
+.set-lado-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px}
+.set-lado-ico img{width:16px;height:16px;object-fit:contain;display:block}
+html:not([data-theme="light"]) .set-lado-ico .is-theme-light{display:none!important}
+html[data-theme="light"] .set-lado-ico .is-theme-dark{display:none!important}
+
+/* Fix #2: Eliminate WebView tap delay on confirm buttons */
+.complete-main-btn,.focused-series-confirm,.mixed-series-heading,.focused-series > summary{touch-action:manipulation}
+
+/* Fix #6: Compact collapsible day guidance pill instead of wall of text */
+.workout-day-guidance-fold{margin-top:6px;display:block}
+.workout-day-guidance-fold summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;min-height:44px;box-sizing:border-box;color:var(--forja-accent);background:var(--forja-selection-surface);border:1px solid var(--forja-selection-border)}
+.workout-day-guidance-fold summary::-webkit-details-marker{display:none}
+.workout-day-guidance-body{margin:6px 0 0!important;padding:8px 10px!important;border-radius:10px;background:rgba(139,214,165,.08);border:1px solid rgba(139,214,165,.28);font-size:12px;line-height:1.4}
+
+/* Fix #3: Optional auto-rest toggle inside rest timer */
+.focus-rest-auto{min-height:44px;grid-column:1 / -1;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;color:var(--muted);cursor:pointer;justify-self:start;margin-top:2px}
+.focus-rest-auto input{width:20px;height:20px;margin:0;accent-color:var(--forja-accent)}

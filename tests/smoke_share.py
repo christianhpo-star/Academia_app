@@ -56,6 +56,12 @@ def saved_share(context, seed, errors, folder):
       return corner===0&&top===0&&body===0&&ctx.getImageData(0,0,1080,880).data.some((x,i)=>i%4===3&&x>0);
     }"""),'Canvas must have a truly transparent border'
     assert page.locator('[data-action="share-download"]').is_enabled()
+    for reply in ('false','undefined','{ok:false}', 'JSON.stringify({ok:false})','{ok:true}'):
+        page.evaluate("document.querySelector('#toast').textContent=''; window.ForjaShareBridge={savePng:()=>("+reply+")}")
+        page.locator('[data-action="share-download"]').click()
+        page.wait_for_function("document.querySelector('#toast').textContent.length>0")
+        assert ('PNG salvo' in page.locator('#toast').text_content())==(reply=='{ok:true}')
+    page.evaluate('delete window.ForjaShareBridge')
     assert page.locator('input[type="file"]').count()>=2
     assert page.locator('#share-mode').input_value()=='volume'
     page.locator('.share-preview').screenshot(path=str(folder/'sticker-strength.png'))

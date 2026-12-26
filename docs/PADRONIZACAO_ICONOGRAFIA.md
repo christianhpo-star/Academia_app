@@ -26,7 +26,7 @@
 | **Repetições (`reps`)** | `FI_PATHS.repeat` | AI Studio `forjaIcons.ts` (`repeticoes-exercicio`) | `--brand-light` | ✅ Aplicado |
 | **Drop set (`+ Drop` / `Drop N`)** | `FI_PATHS.drop` | AI Studio `forjaIcons.ts` (`serie-dropset`) | `--brand-light` | ✅ Aplicado |
 | **Biset** | `FI_PATHS.biset` | AI Studio `forjaIcons.ts` (`superset-elo`) | `--brand-light` | ✅ Aplicado |
-| **Meta de séries (`X séries`)** | `FI_PATHS.seriesFeitas` | AI Studio `forjaIcons.ts` (`series-feitas`) | `--brand-light` | ✅ Aplicado |
+| **Meta de séries (`X séries`) / ícone oficial de série** | Badge quadrado arredondado `S` itálico (`FI_PATHS.seriesFeitas` / `MUAY_ICONS.seriesFeitas`, mesma geometria de `seriesBadge()`) | Padrão oficial confirmado pelo usuário (26/12/2026) | `--brand` (claro) / `--brand-light` (escuro) | ✅ Obrigatório em **todo** lugar que represente série (nunca usar lista de barras genérica nem texto sem ícone) |
 | **Barra rápida · Histórico** | `FI_PATHS.graficoEx` | AI Studio `forjaIcons.ts` (`grafico-exercicio`) | Ativo: `--brand-light` | ✅ Aplicado |
 | **Barra rápida · Anilhas** | `FI_PATHS.anilhas` | AI Studio `forjaIcons.ts` (`calculadora-anilhas`) | Ativo: `--brand-light` | ✅ Aplicado |
 | **Barra rápida · Ajuste fixo** | `FI_PATHS.pinNota` | AI Studio `forjaIcons.ts` (`pin-nota`) | Ativo: `--brand-light` | ✅ Aplicado |
@@ -127,3 +127,15 @@ WebP `160×160` (`15,7 KB` no total), aplicados em `nutrition-ui.js` (`foodCateg
 - **Musculação:** `123 / 123` (100% — Blocos A: `41`, B: `39`, C: `21`, D: `22`) em `exercise-visuals.js`.
 - **Muay em casa:** `44 / 44` (100%) em `muay-visuals.js`.
 - **Compartilhamento Muay ↔ Musculação:** `MUAY_SHARED_EXERCISES` (`plank`, `side-plank`, `dead-bug`, `bird-dog`, `bridge`, `calf`, `reverse-lunge → passada-reversa`) em `muscle-map.js`, sem dupla contagem no mesmo dia.
+
+### 4.5 Regra Oficial de Lados do Corpo e Séries (Obrigatório em todo o app)
+
+| Conceito / Situação | Ícone oficial | Quando usar | Regra de texto |
+| --- | --- | --- | --- |
+| **Série (meta / badge / cabeçalho)** | Badge quadrado arredondado com **`S` itálico** (`FI_PATHS.seriesFeitas` / `MUAY_ICONS.seriesFeitas` / `seriesBadge()`) | **Sempre** que representar série (`[S] 4`, `[W]`, `[S1]`, `[S2]`…) | **Não** escrever `"série"`/`"séries"` ao lado do ícone (usar `aria-label` para leitores de tela) |
+| **Repetições / tempo** | `FI_PATHS.repeat` | Meta ou resumo de repetições (`[repeat] 12–20`) ou segundos (`[repeat] 20–40s`) | **Não** escrever `"reps"`/`"repetições"` ao lado do ícone (manter `s` apenas para exercícios isométricos/tempo) |
+| **Estado da série concluída** | `✓` (`.forja-set-live.is-logged`) + badge `[S1]` / `[W]` | Linhas recolhidas de séries concluídas ou de aquecimento | **Não** exibir texto `"Concluída"`/`"Aquec."` visível (preservar em `.sr-only`) |
+| **Ambos os lados (simétrico)** | `assets/muay/subtabs/muay-lado-ambos-{dark,light}.webp` (`ladoIcon('ambos')`) | **Quando peso E repetições forem iguais** nos dois lados em séries unilaterais (ex.: E = 16kg×12 e D = 16kg×12 → 1 chip único `[lado-ambos] [carga] 16 kg [repeat] 12`) e no seletor do Muay | **Não** usar letras soltas `E`/`D` |
+| **Lado esquerdo** | `assets/muay/subtabs/muay-lado-esquerdo-{dark,light}.webp` (`ladoIcon('esquerdo')`) | Quando os lados tiverem **peso OU repetições diferentes** (exibir junto ao `lado-direito`) ou quando só o lado esquerdo estiver selecionado | **Não** usar letra `E` solta |
+| **Lado direito** | `assets/muay/subtabs/muay-lado-direito-{dark,light}.webp` (`ladoIcon('direito')`) | Quando os lados tiverem **peso OU repetições diferentes** (exibir junto ao `lado-esquerdo`) ou quando só o lado direito estiver selecionado | **Não** usar letra `D` solta |
+| **Novos assets 1.0.31 (`ui-*.webp` Opção B)** | `ui-sugestoes-treino`, `ui-troca-exercicio`, `ui-alivio-fadiga`, `ui-equilibrio-muscular`, `ui-cardio` | Pré-treino, Adicionar rápido, pílula `Ajuste hoje`, descanso auto (`ui-alivio-fadiga`) e indicador de cardio | Preferir sempre o PNG/WebP real ao ícone genérico |

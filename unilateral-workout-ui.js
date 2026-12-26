@@ -29,7 +29,7 @@
  }
  // The gateway is a future transactional writer of the complete v2 draft.
  // Merely loading the editor or importing a side entry cannot authorize it.
- function create({gateway,onChange=()=>{},onReview=()=>{},ask,editor=E}={}){
+ function create({gateway,sideIcon,badge,onChange=()=>{},onReview=()=>{},ask,editor=E}={}){
   if(!methods(gateway,['enabled','read','compareAndWrite'])||!methods(editor,['mount']))throw Error('unilateral_gateway_required');
   const mounted=new Map(),selection=new Map();
   const enabled=()=>gateway.enabled()===true;
@@ -40,7 +40,7 @@
    const before=gateway.read();
    if(!validRecord(before)||!hasSide(before.draft.entries[id]))return fail('invalid_draft');
    const initial=clone(before.draft.entries[id]);
-   const view=editor.mount(host,{entry:initial,name,ask,embedded:true,viewState:selection.get(id),
+   const view=editor.mount(host,{entry:initial,name,ask,sideIcon,badge,embedded:true,viewState:selection.get(id),
     commit(next,expected){
      try{
       if(!enabled())return false;

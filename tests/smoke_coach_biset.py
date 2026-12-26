@@ -131,5 +131,50 @@ with sync_playwright() as pw:
     assert not preview.count() and state()['sessions']==history
     assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).draft',key)==draft
     assert not errors,errors
+    page.close()
+    for theme in ('dark','light'):
+        page=browser.new_page(viewport={'width':320,'height':844},has_touch=True,service_workers='block')
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda d:d.accept('halter-unilateral-lab') if d.type=='prompt' else d.accept())
+        page.route('**/*',serve)
+        page.goto(ORIGIN)
+        page.evaluate("theme=>document.documentElement.dataset.theme=theme",theme)
+        page.locator('#nav [data-tab=plans]').tap()
+        page.locator('[data-action=select-plan][data-plan=C]').tap()
+        page.locator('[data-action=start][data-plan=C]').tap()
+        page.locator('[data-full-exercise=bulgaro]>summary').tap()
+        page.locator('[data-action=enable-unilateral][data-ex=bulgaro]').tap()
+        host=page.locator('[data-uni-host=bulgaro]')
+        host.locator('[data-u-action=split]').tap()
+        for side in ('left','right'):
+            fields=host.locator('[data-u-fields='+side+']')
+            fields.locator('[data-field=load]').fill('14')
+            fields.locator('[data-field=result]').fill('10')
+            assert not page.locator('#focus-rest-adjust').is_visible()
+            fields.locator('[data-u-action=confirm]').tap()
+        assert page.locator('#focus-rest-adjust').is_visible()
+        action('focus-toggle')
+        action('focus-toggle')
+        assert host.locator('[data-u-action=select]').count()==3
+        assert host.locator('.u-values').count()==2
+        assert host.locator('.set-lado-ico img:visible').count()==2
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        page.close()
+    page=browser.new_page(service_workers='block')
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/*',serve)
+    page.goto(ORIGIN)
+    action('start')
+    expand_workout(page)
+    page.locator('[data-action=toggle-auto-rest]').uncheck()
+    action('superset-toggle')
+    action('biset-pair')
+    for index in (0,1):
+        card=page.locator('.is-superset').nth(index)
+        card.locator('input[data-field=load]').first.fill('20')
+        card.locator('input[data-field=reps]').first.fill('10')
+        card.locator('[data-action=complete-series]').click()
+        assert not page.locator('#focus-rest-adjust').is_visible()
+    assert not errors,errors
     browser.close()
     print('PASS received plan, rollback, rounds, A1/A2, rest, recovery and history')

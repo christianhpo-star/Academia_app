@@ -116,7 +116,10 @@ def project(out):
         "implementation project(':capacitor-android')\n    implementation 'com.google.android.gms:play-services-auth:21.2.0'")
     require(re.search(rf'(?m)^\s*versionCode\s+{CODE}\s*$',text),'Wrong version code')
     gradle.write_text(text,encoding='utf-8')
-    fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" /></paths>',encoding='utf-8')
+    share_path='native/android-share/ForjaSharePlugin.java'
+    with_share=bool(git(ROOT,'ls-tree','--name-only',WEB,'--',share_path).strip())
+    share_cache='<cache-path name="forja_share" path="forja-share/" />' if with_share else ''
+    fp.write_text('<paths><cache-path name="forja_camera" path="forja-camera/" />'+share_cache+'</paths>',encoding='utf-8')
     root=ET.fromstring(overlay.health_manifest(main))
     for p in ('android.permission.health.READ_EXERCISE','android.permission.health.READ_HEART_RATE',
               'android.permission.health.READ_TOTAL_CALORIES_BURNED',
@@ -140,6 +143,10 @@ def project(out):
     activity.with_name('ForjaNotificationsPlugin.java').write_bytes(notifications)
     activity.with_name('ForjaGoogleAuthPlugin.java').write_bytes(blob(WEB,'native/android-google-auth/ForjaGoogleAuthPlugin.java'))
     source=blob(NATIVE,NAT+'MainActivity.java').decode()
+    if with_share:
+        activity.with_name('ForjaSharePlugin.java').write_bytes(blob(WEB,share_path))
+        source=replace(source,'super.onCreate(savedInstanceState);',
+                       'registerPlugin(ForjaSharePlugin.class);\n        super.onCreate(savedInstanceState);')
     activity.write_bytes(replace(source,'super.onCreate(savedInstanceState);',
         'registerPlugin(ForjaHealthSessionsPlugin.class);\n        registerPlugin(ForjaHealthEnrichmentPlugin.class);\n        registerPlugin(ForjaNotificationsPlugin.class);\n        registerPlugin(ForjaGoogleAuthPlugin.class);\n        super.onCreate(savedInstanceState);').encode())
     recipe=json.loads(blob(NATIVE,NAT+'patches.json'))['patches']

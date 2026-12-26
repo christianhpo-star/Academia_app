@@ -40,7 +40,8 @@
   function imageAt(src){
     return new Promise(resolve=>{
       const img=new Image();
-      img.crossOrigin='anonymous';
+      const resolved=new URL(src,document.baseURI);
+      if(['http:','https:'].includes(resolved.protocol)&&resolved.origin!==location.origin)img.crossOrigin='anonymous';
       img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;
     });
   }
