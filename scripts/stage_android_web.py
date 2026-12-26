@@ -44,6 +44,9 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
         'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
     )
+} | {
+    f'assets/muay/strikes/muay-{name}.webp'
+    for name in ('bloqueio', 'chute', 'cotovelo', 'cruzado', 'direto', 'jab', 'joelho', 'teep', 'upper')
 }
 
 

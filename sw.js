@@ -50,7 +50,16 @@ const VISUAL_FILES = [
   "./assets/exercises/forja_3d_supino_start.webp",
   "./assets/exercises/forja_3d_supino_top.webp",
   "./assets/exercises/forja_3d_terra_end.webp",
-  "./assets/exercises/forja_3d_terra_start.webp"
+  "./assets/exercises/forja_3d_terra_start.webp",
+  "./assets/muay/strikes/muay-bloqueio.webp",
+  "./assets/muay/strikes/muay-chute.webp",
+  "./assets/muay/strikes/muay-cotovelo.webp",
+  "./assets/muay/strikes/muay-cruzado.webp",
+  "./assets/muay/strikes/muay-direto.webp",
+  "./assets/muay/strikes/muay-jab.webp",
+  "./assets/muay/strikes/muay-joelho.webp",
+  "./assets/muay/strikes/muay-teep.webp",
+  "./assets/muay/strikes/muay-upper.webp"
 ];
 self.addEventListener('install', event => {
   event.waitUntil(
