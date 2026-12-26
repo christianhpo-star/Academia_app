@@ -2048,6 +2048,29 @@ html[data-theme="light"] .muay-round-pill-clock{background:rgba(166,30,34,0.08);
 .muay-act-inputs .muay-qty-single[hidden]{display:none!important}
 .muay-stance-summary{display:flex;justify-content:flex-end;margin-top:6px}
 .muay-post-dialog{width:min(94vw,390px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--surface,#1F1D1C);color:var(--text);box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.post-checkin[open]{box-sizing:border-box;width:min(calc(100vw - 24px),390px);max-width:none;overflow:auto;max-height:90dvh}
+.post-checkin .muay-post-dlg-head{gap:8px;padding:12px}
+.post-checkin .muay-post-dlg-head h2{text-transform:none;font-size:17px;line-height:1.2;text-wrap:balance}
+.post-checkin .muay-post-dlg-head p{font-size:12px}
+html[data-theme="light"] .post-checkin .muay-post-dlg-head p{color:#a61e22}
+.post-checkin .muay-post-dlg-head>div{flex:1}
+.post-checkin .muay-post-dlg-head button{min-width:44px;min-height:44px;font-size:24px}
+.post-scale>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.post-scale label{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px}
+.post-scale .fi{width:20px;height:20px;color:#f2797d}
+.post-scale output{font-weight:800;font-variant-numeric:tabular-nums;color:#f2797d}
+html[data-theme="light"] .post-scale :is(output,.fi){color:#a61e22}
+.post-scale input[type=range]{--fill:0%;--accent:#f2797d;appearance:none;display:block;width:100%;height:44px;padding:0;margin:0;border:none;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill)) center/100% 7px no-repeat}
+html[data-theme="light"] .post-scale input[type=range]{--accent:#a61e22}
+.post-scale input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:var(--accent);border:3px solid var(--surface,#241f1e);box-shadow:0 0 0 1px var(--accent)}
+.post-scale input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent)}
+.post-scale input:not([name]){opacity:.7}
+.post-endpoints{font-size:12px;color:var(--muted)}
+.post-checkin .post-hero{object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+ .post-checkin .post-hero{animation:forja-ask .32s ease-out}
+ @keyframes forja-ask{from{opacity:0;transform:translateY(6px) rotate(-4deg)}to{opacity:1;transform:none}}
+}
 .muay-post-dialog::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
 .muay-post-dlg-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
 .muay-post-dlg-head p{margin:0 0 2px;letter-spacing:.08em;font-weight:700;color:var(--brand-light,#ff8787)}

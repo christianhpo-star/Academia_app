@@ -195,7 +195,7 @@
     (value.contact===undefined || (Object.hasOwn(SPARRING_CONTACT,value.contact) && value.category==='sparring'));
   const validDraft = value => !!value && typeof value === 'object' &&
     dateOk(value.day) && Object.hasOwn(places, value.place) && Object.hasOwn(kinds, value.kind) &&
-    optional(value.duration, 1, 360, true) && optional(value.intensity, 1, 10, true) &&
+    optional(value.duration, 1, 360, true) && optional(value.intensity, 0, 10, true) && optional(value.fatigueScore, 0, 10, true) &&
     optional(value.kneePain, 0, 10, true) && Object.hasOwn(fatigueLabels, value.fatigue) &&
     textOk(value.notes, 2000) && Array.isArray(value.activities) && value.activities.length <= 30 &&
     value.activities.every(a => validActivity(a)) &&
@@ -237,7 +237,7 @@
       timestamp: new Date().toISOString(),
       day: raw.day, place: raw.place, kind: raw.kind,
       duration: numeric(raw.duration), intensity: numeric(raw.intensity),
-      fatigue: raw.fatigue, kneePain: numeric(raw.kneePain),
+      fatigue: raw.fatigue, ...(raw.fatigueScore!=null?{fatigueScore:numeric(raw.fatigueScore)}:{}), kneePain: numeric(raw.kneePain),
       notes: raw.notes.trim().slice(0, 1000), activities: values,
       ...(raw.quick?{fastVersion:2}:{}),
       ...(raw.homePlanId?{homePlanId:raw.homePlanId}:{}),
@@ -333,7 +333,7 @@
         (items.length>previewKeys.slice(0,6).length?'<span class="muay-hist-more-ico">+'+(items.length-previewKeys.slice(0,6).length)+'</span>':'')+
         '</div>':'';
     const stateChips=[];
-    if(s.fatigue)stateChips.push('<span class="muay-hist-dot is-fatigue '+fatClass+'">'+muayIcon('fadigaPernas')+'<span>Fadiga '+esc(fatigueLabels[s.fatigue])+'</span></span>');
+    if(s.fatigue)stateChips.push('<span class="muay-hist-dot is-fatigue '+fatClass+'">'+muayIcon('fadigaPernas')+'<span>Fadiga '+esc(s.fatigueScore!=null?s.fatigueScore+'/10':fatigueLabels[s.fatigue])+'</span></span>');
     if(s.kneePain!=null)stateChips.push('<span class="muay-hist-dot is-knee '+(Number(s.kneePain)>=4?'is-high':Number(s.kneePain)>0?'is-mod':'is-low')+'">'+muayIcon('joelhoAlerta')+'<span>Joelho '+esc(s.kneePain)+'/10</span></span>');
     if(s.homeQuality!=null)stateChips.push('<span class="muay-hist-dot"><i aria-hidden="true"></i>Técnica '+esc(s.homeQuality)+'/5</span>');
     return '<details class="history-entry muay-record" data-history-id="'+esc(s.id)+'"'+(expanded?' open':'')+'>'+
@@ -1550,16 +1550,13 @@
       '<div class="row-between"><h2 id="muay-academy-records" class="section-title">Blocos do treino</h2>'+
       '<span class="small muted">'+(count?'Último registrado':'Sem blocos')+'</span></div>'+
       blocks+
-      '<div class="muay-quick-question"><strong>Esforço da sessão (opcional)</strong>'+
-      quickChoice([['5','5/10'],['7','7/10'],['9','9/10']],'muay-effort',d.intensity)+'</div>'+
-      '<details class="muay-advanced" data-muay-panel="session"><summary>Duração, recuperação e observações</summary>'+
+      '<details class="muay-advanced" data-muay-panel="session"><summary>Duração e observações</summary>'+
       '<div class="muay-academy-number-row mt-12"><div class="field"><label for="muay-duration">Duração total da aula (min)</label>'+
       '<input id="muay-duration" type="number" min="1" max="360" step="1" inputmode="numeric" data-muay-field="duration" value="'+esc(d.duration)+'" placeholder="Ex.: 50"></div>'+
-      '<div class="field"><label for="muay-knee">Joelho após a aula</label>'+
-      '<select id="muay-knee" data-muay-field="kneePain">'+
-      select({'':'Não informado','0':'0 · Sem dor','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','10':'10'},d.kneePain)+'</select></div></div>'+
-      '<div class="muay-quick-question"><strong class="muay-fatigue-lbl">'+muayIcon('fadigaPernas')+'<span>Fadiga após a aula</span></strong>'+
-      quickChoice([['normal','Normal'],['moderada','Moderada'],['alta','Alta']],'muay-fatigue',d.fatigue)+'</div>'+
+      '</div>'+
+      (d.editingId?['intensity','fatigueScore','kneePain'].map((field,i)=>
+        '<label class="field">'+['Esforço','Fadiga das pernas','Joelho'][i]+' <output>'+(d[field]!==''&&d[field]!=null?esc(d[field])+'/10':'—')+'</output>'+
+        '<input type="range" class="muay-range" min="0" max="10" step="1" data-muay-rating="'+field+'" value="'+esc(d[field]||0)+'"></label>').join(''):'')+
       '<div class="field mt-12"><label for="muay-day">Data</label>'+
       '<input id="muay-day" type="date" data-muay-field="day" value="'+esc(d.day)+'"></div>'+
       '<div class="field mt-12"><label for="muay-notes">Observações</label>'+
@@ -1661,76 +1658,6 @@
       (last.length?last.map(s=>sessionCard(s)).join(''):'<p class="small muted">Nenhum treino registrado até agora.</p>')+
       '<button type="button" class="secondary full" data-action="navigate" data-to="history">Ver histórico completo</button>':'');
   }
-  function openPostWorkoutDialog(d,onConfirm){
-    if(!root.document)return false;
-    const dlg=document.createElement('dialog');
-    dlg.className='muay-post-dialog';
-    dlg.setAttribute('aria-labelledby','muay-post-dlg-title');
-    let effortVal=Number(d.intensity)||5;
-    let fatIdx=fatigueIndex(d.fatigue||'normal');
-    const fatKeys=['normal','moderada','alta'];
-    const fatNames=['Normal','Moderada','Alta'];
-    dlg.innerHTML='<header class="muay-post-dlg-head"><div><p class="tiny muted">PÓS-TREINO</p><h2 id="muay-post-dlg-title">Como você terminou?</h2></div>'+
-      '<button type="button" class="ghost small-button muay-post-close" data-pw="close" aria-label="Fechar">✕</button></header>'+
-      '<div class="muay-post-dlg-body">'+
-      '<div class="muay-slider-block"><div class="muay-slider-head"><label for="pw-effort">Esforço da sessão</label><strong id="pw-effort-label">'+esc(effortLabel(effortVal))+'</strong></div>'+
-      '<input id="pw-effort" class="muay-range" type="range" min="1" max="10" step="1" value="'+effortVal+'"/>'+
-      '<div class="muay-slider-scale"><span>1 Leve</span><span>5 Mod.</span><span>10 Máx.</span></div></div>'+
-      '<div class="muay-fatigue-motion" data-level="'+fatIdx+'">'+
-      '<div class="muay-slider-head"><span class="muay-fatigue-lbl">'+muayIcon('fadigaPernas')+'<span>Fadiga das pernas</span></span><strong id="pw-fat-label" class="muay-fat-badge">'+fatNames[fatIdx]+'</strong></div>'+
-      '<div class="muay-fatigue-segmented" role="radiogroup" aria-label="Fadiga das pernas">'+
-      '<span class="muay-fatigue-thumb" aria-hidden="true"></span>'+
-      fatNames.map((n,i)=>'<button type="button" class="muay-fat-opt'+(i===fatIdx?' is-active':'')+'" data-fat="'+i+'" role="radio" aria-checked="'+(i===fatIdx)+'">'+n+'</button>').join('')+
-      '</div></div>'+
-      '<div class="muay-post-dlg-grid">'+
-      '<div class="field"><label for="pw-duration">Duração (min)</label><input id="pw-duration" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Ex.: 30" value="'+esc(d.duration??'')+'"/></div>'+
-      '<div class="field"><label for="pw-knee" class="muay-knee-lbl">'+muayIcon('joelhoAlerta')+'<span>Joelho (0–10)</span></label><select id="pw-knee">'+select({'':'Não inf.',0:'0 · Sem dor',1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10 · Máx.'},d.kneePain??'')+'</select></div>'+
-      '</div></div>'+
-      '<footer class="muay-post-dlg-foot">'+
-      '<button type="button" class="secondary" data-pw="skip">Pular e salvar</button>'+
-      '<button type="button" class="primary" data-pw="save">Salvar treino</button>'+
-      '</footer>';
-    const setFat=idx=>{
-      fatIdx=idx;
-      const box=dlg.querySelector('.muay-fatigue-motion');
-      if(box){
-        box.dataset.level=String(idx);
-        box.classList.remove('is-pulsing');
-        void box.offsetWidth;
-        box.classList.add('is-pulsing');
-      }
-      const lbl=dlg.querySelector('#pw-fat-label');
-      if(lbl)lbl.textContent=fatNames[idx];
-      dlg.querySelectorAll('[data-fat]').forEach((b,i)=>{
-        b.classList.toggle('is-active',i===idx);
-        b.setAttribute('aria-checked',String(i===idx));
-      });
-    };
-    dlg.querySelector('#pw-effort')?.addEventListener('input',e=>{
-      effortVal=Number(e.target.value);
-      const lbl=dlg.querySelector('#pw-effort-label');
-      if(lbl)lbl.textContent=effortLabel(effortVal);
-    });
-    dlg.addEventListener('click',e=>{
-      const fBtn=e.target.closest('[data-fat]');
-      if(fBtn){setFat(Number(fBtn.dataset.fat));return;}
-      const act=e.target.closest('[data-pw]')?.dataset.pw;
-      if(act==='close'){dlg.close();return;}
-      if(act==='skip'){dlg.close();onConfirm?.(false);return;}
-      if(act==='save'){
-        d.intensity=String(effortVal);
-        d.fatigue=fatKeys[fatIdx]||'normal';
-        d.duration=dlg.querySelector('#pw-duration')?.value||'';
-        d.kneePain=dlg.querySelector('#pw-knee')?.value||'';
-        dlg.close();
-        onConfirm?.(true);
-      }
-    });
-    dlg.addEventListener('close',()=>dlg.remove(),{once:true});
-    document.body.appendChild(dlg);
-    if(typeof dlg.showModal==='function'){dlg.showModal();return true;}
-    dlg.remove();return false;
-  }
   root.AcademiaMuay = {
     PRESETS, HOME_FOCUS, HOME_DRILLS, HOME_PLANS, homeDrill, homePlan, homePrescription, homeDraft, homeActivity, homeProgress, renderHomeProgress,
     loadCustomPlans, saveCustomPlans, deleteCustomPlan, openCustomPlanBuilder, openHybridBuilder,
@@ -1742,7 +1669,7 @@
     archive, activity, draft, ensureArchive, validDraft, validSession, legacyReview,
     readiness,readinessCard,
     validArchive, finishDraft, draftFromSession, volumeText, sortedSessions,
-    muayIcon, activityStrikeKey, STRIKE_MEDIA, renderPage, historySection, sessionCard, activityBadge, openPostWorkoutDialog,
+    muayIcon, activityStrikeKey, STRIKE_MEDIA, renderPage, historySection, sessionCard, activityBadge,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.AcademiaMuay;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

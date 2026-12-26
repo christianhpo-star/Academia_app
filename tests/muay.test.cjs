@@ -243,7 +243,7 @@ test('base trocada (destra + canhota), resumo de foco e treino no saco livre',()
  assert.match(html,/Base trocada/);
  assert.doesNotMatch(html,/muay-effort-slider/);
  assert.doesNotMatch(html,/muay-fatigue-slider/);
- assert.equal(typeof M.openPostWorkoutDialog,'function');
+ assert.equal(M.openPostWorkoutDialog,undefined,'the host owns the shared post-save dialog');
  assert.match(html,/data-muay-stance-qty="ortho"/);
  assert.match(html,/data-muay-stance-qty="southpaw"/);
 });

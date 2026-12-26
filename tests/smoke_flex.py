@@ -41,6 +41,7 @@ with sync_playwright() as p:
     assert adjust.evaluate('node=>node.open')
     assert adjust.locator('[data-action="catalog-session-open"][data-mode="add"]').is_visible()
     page.locator('[data-exercise="pulley-aberto"] .t1-exercise-tools > summary').click()
+    page.once('dialog',lambda d:d.accept())
     page.locator('[data-action="flex-withdraw"][data-ex="pulley-aberto"]').click()
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0
     page.locator('[data-skip-reason="pulley-aberto"]').select_option('tempo')
@@ -57,9 +58,15 @@ with sync_playwright() as p:
     target.locator('[data-field="load"]').first.fill('45')
     target.locator('[data-field="reps"]').first.fill('10')
     target.locator('[data-field="rir"]').first.fill('2')
-    assert page.get_by_role('heading',name='Volume por grupo muscular').count()==1
-    assert 'Costas' in page.locator('.dose-card').inner_text()
-    assert 'Mantenha o volume' in page.locator('.dose-card').inner_text()
+    def dose_summary(active):
+        return page.evaluate('''active=>{
+          const s=JSON.parse(window.__testStorage['forja.academia.v1']);
+          const draft=active?JSON.parse(window.__testStorage['forja.academia.draft.v1']).draft:null;
+          return ForjaDose.renderPanel(ForjaDose.analyze({strengthSessions:s.sessions,muaySessions:s.muay.sessions,
+            exercises:s.exercises,draft,settings:s.settings,today:new Date().toLocaleDateString('sv-SE')}),{duringWorkout:active});
+        }''',active)
+    panel=dose_summary(True)
+    assert 'Volume por grupo muscular' in panel and 'Costas' in panel and 'Mantenha o volume' in panel
 
     snapshot=page.evaluate('structuredClone(window.__testStorage)')
     page.close()
@@ -77,8 +84,8 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':320,'height':740})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'overflow at 320'
     page.screenshot(path=str(screenshot/'flex-training-320.png'),full_page=True)
-    page.get_by_role('button',name='Conferir treino',exact=True).click()
-    page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     stored=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(stored['sessions'])==1
     saved=stored['sessions'][0]
@@ -102,8 +109,7 @@ with sync_playwright() as p:
     assert page.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
     assert page.locator('.muscle-map-card svg[data-muscle-body-view="front"]').count()==1
     assert page.locator('.muscle-map-card [data-muscle-region="biceps"]').get_attribute('data-level')!='0'
-    page.locator('.evo-training-tools > summary').click()
-    assert 'Costas' in page.locator('.dose-card').inner_text()
+    assert 'Costas' in dose_summary(False)
 
     assert not errors,errors
     print('PASS flexible workout: skip only today, optional reason, catalogue, reload, completed history and 320px')

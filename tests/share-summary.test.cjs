@@ -2,6 +2,24 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const SHARE=require('../share-summary.js');
 const STICKER=require('../share-sticker.js');
+test('Profile overrides, hidden artwork and both genders in every Hero family',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  for(const muay of [true,false]){
+    for(const key of ['m','f','both','none'])assert.equal(STICKER.resolveHero(muay,'auto',key),key);
+    assert.equal(STICKER.resolveHero(muay,'none','both'),'none');
+    assert.equal(STICKER.resolveHero(muay,'f','none'),'f');
+  }
+  for(const kind of ['pr','muaythai','alimentacao','convite','recuperacao','offline']){
+    const paths=mode=>STICKER.heroSources(kind,mode);
+    assert.deepEqual(paths('none'),[]);
+    assert.notDeepEqual(paths('m'),paths('f'));
+    assert.equal(paths('both').length,kind==='pr'?1:2);
+    for(const src of [...paths('m'),...paths('f'),...paths('both')]){
+      assert.ok(fs.existsSync(path.resolve(__dirname,'..',src)),src);
+      assert.ok(fs.readFileSync(path.resolve(__dirname,'../sw.js'),'utf8').includes(src));
+    }
+  }
+});
 const DATA=require('../data.js');
 const warm=(load,reps)=>({load,reps,rir:2,warmup:true});
 const set=(load,reps)=>({load,reps,rir:2,warmup:false});

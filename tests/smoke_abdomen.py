@@ -184,8 +184,8 @@ def check_logging(context, seed, errors, folder):
     exercise.locator('[data-field="load"]').first.fill('')
     exercise.locator('[data-field="reps"]').first.fill('12')
     exercise.locator('[data-field="rir"]').first.select_option('2')
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     exercise.locator('[data-field="load"]').first.fill('0')
@@ -196,8 +196,8 @@ def check_logging(context, seed, errors, folder):
     pulley = page.locator('[data-exercise="pulley-aberto"]')
     pulley.locator('[data-field="load"]').first.fill('0')
     pulley.locator('[data-field="reps"]').first.fill('10')
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     pulley.locator('[data-field="load"]').first.fill('')
@@ -222,15 +222,15 @@ def check_logging(context, seed, errors, folder):
     assert pending.evaluate('node => node.open')
     assert pending.locator('[data-field="reps"]').input_value() == ''
     before = snapshot(page)[DRAFT_KEY]
-    exercise.locator('.ex-anatomy > summary').click()
+    exercise.locator('[data-action="anatomy-panel-toggle"]').click()
     for width in (320, 390, 412):
         page.set_viewport_size({'width': width, 'height': 960})
         assert_width(page, exercise)
         exercise.screenshot(path=str(folder / f'abdomen-session-{width}.png'))
     draft = json.loads(snapshot(page)[DRAFT_KEY])['draft']
     assert draft['entries']['abdominal-solo']['sets'][1]['reps'] == ''
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     saved = state_of(page)
     assert len(saved['sessions']) == 1
     recorded = saved['sessions'][0]
@@ -304,8 +304,8 @@ def check_logging(context, seed, errors, folder):
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
     ex.locator('[data-field="rir"]').first.select_option('2')
-    inverse.get_by_role('button', name='Conferir treino', exact=True).click()
-    inverse.get_by_role('button', name='Salvar treino', exact=True).click()
+    inverse.locator('[data-action="finish"]').click()
+    if inverse.locator('.post-checkin').count(): inverse.locator('.post-checkin [data-close]').last.click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'
     assert recorded[0]['sets'][0]['load'] == 0

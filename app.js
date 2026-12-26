@@ -1029,7 +1029,7 @@
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
-    main.innerHTML=(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content;
+    main.innerHTML=renderOfflineBanner()+(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content+renderPreWorkoutAdviceModal();
     ensureCoachPanel();
     if(selectedReads.length)for(const el of main.querySelectorAll('[data-health-read]')){
       if(selectedReads.includes(el.dataset.healthRead))el.checked=true;
@@ -1578,7 +1578,7 @@
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
-            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>${sleepToday?'Sono':'Recuperação'}</strong><small>${sleepToday?sleepDuration(sleepToday.sleepMinutes??sleepToday.sessionMinutes)+(sleepToday.sleepMinutes==null?' de sessão':''):esc(checkLabel)}</small></span></span></summary>
+            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>${sleepToday?'Sono':'Recuperação'}</strong><small>${sleepToday?sleepDuration(sleepToday.sleepMinutes??sleepToday.sessionMinutes):esc(checkLabel)}</small></span></span></summary>
             <div class="home-recovery-body"><span data-health-sleep>${renderSleepContext()}</span>${renderRecoveryCheckin()}</div>
           </details>
         </div>
@@ -2635,7 +2635,7 @@
       '<p id="free-completion-status" class="small muted">'+esc(freeCompletionText(d))+'</p>'+
       (editing&&(d.kneeNextDay!==''||entries.some(en=>editExerciseFor(en.id)?.knee))?
         '<div class="field mt-12"><label for="edit-knee-next-day">Joelho no dia seguinte (se avaliado)</label><select id="edit-knee-next-day" data-draft-meta="kneeNextDay">'+painOptions(d.kneeNextDay)+'</select></div>':'')+
-      '<div class="free-completion-actions"><button type="button" class="primary full" data-action="finish">'+(editing?'Conferir alterações':'Conferir treino')+'</button>'+
+      workoutExtras(d)+'<div class="free-completion-actions"><button type="button" class="primary full" data-action="finish">'+(editing?'Salvar alterações':'Salvar treino')+'</button>'+
       '<button type="button" class="button-inline" data-action="cancel">'+(editing?'Cancelar edição':'Descartar rascunho')+'</button></div></section></div>';
   }
 
@@ -2950,6 +2950,11 @@
     if(effect)ui.draft.adjustedIds=[...new Set([effect.remove&&effect.change.source,effect.add&&effect.change.target].filter(Boolean))];
     planned.forEach(ex => {ui.draft.entries[ex.id]={id:ex.id,sets:workoutSets(ex,effect),pain:''};ui.draft.plannedIds.push(ex.id);});
     persistDraft();
+    ui.preWorkoutAdviceOpen=false;
+    if(preWorkoutAdviceEnabled()){
+      const rep=balanceReport(ui.draft);
+      if(rep.ready&&(rep.recommendations?.length||rep.alerts?.some(a=>a.options?.length)))ui.preWorkoutAdviceOpen=true;
+    }
     render();window.scrollTo(0,0);
   }
   // Timer taps never update exercise records. Only the completed session saves rest totals.
@@ -3155,14 +3160,78 @@
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
+      ${workoutExtras(ui.draft)}
       <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
-        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Conferir treino</button>
+        <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Salvar treino</button>
         <button type="button" class="secondary cancel-direct-btn" data-action="cancel" aria-label="Cancelar treino">Cancelar</button></div></div>`;
   }
   function balanceReport(draft=ui.draft){
     return BALANCE?.evaluate?.({strengthSessions:state.sessions,muaySessions:state.muay.sessions,
       exercises:state.exercises,draft,settings:state.settings,today:today()})||
       {ready:false,alerts:[],recommendations:[],message:'Recomendações indisponíveis.'};
+  }
+  function renderOfflineBanner(){
+    const off=typeof navigator!=='undefined'&&navigator.onLine===false;
+    return `<div id="forja-offline-bar" class="forja-offline-bar" role="status" aria-live="polite"${off?'':' hidden'}>${heroBadge('offline','forja-offline-mascot',28)}<span>Offline</span></div>`;
+  }
+  function preWorkoutAdviceEnabled(){
+    return state.settings?.preWorkoutAdvice!==false;
+  }
+  function exThumbTag(id,alt){
+    const src=EX_VISUALS?.framesFor?.(id)?.[0]?.src||'';
+    return src?`<img src="${esc(src)}" alt="${esc(alt||'')}" loading="lazy" decoding="async" />`:'';
+  }
+  function renderPreWorkoutAdviceModal(){
+    if(!ui.preWorkoutAdviceOpen||!ui.draft||ui.tab!=='plans'||muayMode||FREE.isEditor(ui.draft))return '';
+    const report=balanceReport(ui.draft);
+    const swap=report.ready&&report.recommendations?.[0]||null;
+    const alertItem=report.ready&&report.alerts?.find(a=>a.options?.length&&(!swap||a.label!==swap.region))||null;
+    const count=(swap?1:0)+(alertItem?1:0);
+    if(!count)return '';
+    const swapCard=swap?`<article class="pwa-sugg">
+      <div class="pwa-sugg-top">
+        <span class="pwa-chip"><img class="pwa-ico sm" src="./assets/brand/ui-troca-exercicio.webp" alt="" />Troca</span>
+        <span class="pwa-chip neutral"><img class="pwa-ico sm" src="./assets/brand/ui-alivio-fadiga.webp" alt="" />${esc(swap.region||'Ajuste')}</span>
+      </div>
+      <div class="pwa-swap">
+        <div class="pwa-ex-tile old">${exThumbTag(swap.sourceId,swap.sourceName)}<span class="pwa-ex-name">${esc(swap.sourceName)}</span></div>
+        <span class="pwa-arrow" aria-hidden="true">→</span>
+        <div class="pwa-ex-tile target">${exThumbTag(swap.targetId,swap.targetName)}<span class="pwa-ex-name">${esc(swap.targetName)}</span></div>
+      </div>
+      <div class="pwa-sugg-foot">
+        <details class="pwa-reason"><summary>${fi('info','fi-sm')}Motivo</summary><div class="pwa-reason-tags"><span class="pwa-rtag">${esc(swap.reason||'Equilíbrio da sessão')}</span></div></details>
+        <button type="button" class="pwa-apply" data-action="pre-advice-swap" data-id="${esc(swap.id)}"><img class="pwa-ico sm" src="./assets/brand/ui-troca-exercicio.webp" alt="" />Trocar</button>
+      </div>
+    </article>`:'';
+    const opt=alertItem?.options?.[0];
+    const balCard=alertItem&&opt?`<article class="pwa-sugg">
+      <div class="pwa-sugg-top">
+        <span class="pwa-chip amber"><img class="pwa-ico sm" src="./assets/brand/ui-equilibrio-muscular.webp" alt="" />Equilíbrio</span>
+        <span class="pwa-chip neutral"><img class="pwa-ico sm" src="./assets/brand/ui-mapa-muscular.webp" alt="" />${esc(alertItem.label)}</span>
+      </div>
+      <div class="pwa-ex-tile target">${exThumbTag(opt.id,opt.name)}<div><div class="pwa-ex-name">${esc(opt.name)}</div><div class="tiny muted">${esc(alertItem.reason||'Baixo volume na semana')}</div></div></div>
+      <div class="pwa-sugg-foot">
+        <details class="pwa-reason"><summary>${fi('info','fi-sm')}Motivo</summary><div class="pwa-reason-tags"><span class="pwa-rtag">${esc(alertItem.reason||'Equilíbrio semanal')}</span></div></details>
+        <button type="button" class="pwa-apply" data-action="pre-advice-catalog">+ Explorar</button>
+      </div>
+    </article>`:'';
+    return `<div class="pwa-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-title">
+      <div class="pwa-modal">
+        <div class="pwa-mhead">
+          <div class="pwa-mtitle">
+            <div class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></div>
+            <h3 id="pwa-title">Ajustes do dia <span class="pwa-count">${count}</span></h3>
+          </div>
+          <button type="button" class="pwa-close" data-action="pre-advice-close" aria-label="Fechar">${fi('x','fi-sm')}</button>
+        </div>
+        ${swapCard}${balCard}
+        <div class="pwa-actions">
+          <button type="button" class="secondary" data-action="pre-advice-close">Pular</button>
+          <button type="button" class="primary" data-action="pre-advice-close">Iniciar</button>
+        </div>
+        <label class="pwa-mute-row"><input type="checkbox" data-action="pre-advice-mute" ${preWorkoutAdviceEnabled()?'':'checked'} />Ocultar ao iniciar</label>
+      </div>
+    </div>`;
   }
   function renderBalanceAlert(){
     const report=balanceReport(null);
@@ -3249,7 +3318,7 @@
     const parsed=CARDIO.parse(rows);
     return `${inModule?'<section id="session-cardio-panel" class="session-cardio cardio-module-form"><p class="cardio-module-total">Tempo registrado: <strong class="cardio-total">'+(parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':'')+'</strong></p>':`<details id="session-cardio-panel" class="card session-cardio" ${ui.cardioOpen?'open':''}>
       <summary><span>Cardio <small>(opcional)</small></span><span class="cardio-total">${parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':''}</span></summary>`}
-      <p class="small muted">Registre o tempo e, na esteira, a distância mostrada pelo aparelho.</p>
+      <p class="small muted" data-cardio-preview>${esc(cardioPreview(parsed))}</p>
       <div class="cardio-rows">${rows.slice(0,5).map((row,i)=>`<div class="cardio-row">
         <div class="cardio-row-emblem-head">${cardioEmblemKey(row?.type)?emblem(cardioEmblemKey(row?.type),30,'cardio-row-emblem'):fi('addCardio','fi-lg')}<div class="field"><label for="cardio-type-${i}">Modalidade</label><select id="cardio-type-${i}" aria-label="Modalidade do cardio ${i+1}" data-cardio-field="type" data-cardio-index="${i}">
           ${CARDIO.TYPES.map(type=>`<option value="${type.id}" ${row?.type===type.id?'selected':''} ${rows.some((other,n)=>n!==i&&other?.type===type.id)?'disabled':''}>${esc(type.label)}</option>`).join('')}</select></div></div>
@@ -3300,9 +3369,15 @@
     updateCardioSummary();refreshReview();
     return true;
   }
+  function cardioPreview(parsed){
+    if(!parsed.ok||!parsed.totalMinutes)return 'Registre o tempo e, na esteira, a distância mostrada pelo aparelho.';
+    return parsed.entries.map(item=>CARDIO.label(item.type)+' · '+fmt(item.minutes)+' min'+(CARDIO.paceLabel(item)?' · '+CARDIO.paceLabel(item):'')).join(' + ');
+  }
   function updateCardioSummary() {
     const total=document.querySelector('.session-cardio .cardio-total');
     const parsed=CARDIO.parse(ui.draft?.cardio);
+    const preview=document.querySelector('[data-cardio-preview]');
+    if(preview)preview.textContent=cardioPreview(parsed);
     if(total)total.textContent=parsed.ok&&parsed.totalMinutes?fmt(parsed.totalMinutes)+' min':'';
     document.querySelectorAll('[data-treadmill-speed]').forEach(el=>{
       const row=ui.draft?.cardio?.[Number(el.dataset.treadmillSpeed)];
@@ -4279,6 +4354,7 @@
             ${window.ForjaHealthSessionUI?.get()?.historyMetrics?.('workout:'+session.id,session.day)||''}${cardio.entries.length?`<section class="cardio-history" aria-label="Cardio deste treino"><h3>Cardio · ${fmt(cardio.totalMinutes)} min</h3><ul>${cardio.entries.map(item=>`<li><span class="cardio-hist-type">${cardioEmblemKey(item.type)?emblem(cardioEmblemKey(item.type),24,'cardio-hist-emblem'):emblem('inicioCardio',24,'cardio-hist-emblem')}<span>${esc(CARDIO.label(item.type))}</span></span><strong>${fmt(item.minutes)} min${CARDIO.paceLabel(item)?'<small class="cardio-pace-history">'+esc(CARDIO.paceLabel(item))+'</small>':''}</strong></li>`).join('')}</ul></section>`:''}
             ${session.skipped?.length?`<details class="history-skipped"><summary>Pulados nesta sessão · ${session.skipped.length}</summary><ul>${session.skipped.map(item=>
               `<li>${esc(exerciseFor(item.id)?.name||item.id)}<span>${item.reason==='sem-registro'?'Sem registro':esc(F.reasons[item.reason]||'Motivo não informado')}</span></li>`).join('')}</ul></details>`:''}
+            ${session.postWorkout?`<p class="small muted">${[['fatigueScore','Fadiga das pernas'],['kneePain','Joelho após treino'],['intensity','Esforço']].filter(([key])=>session.postWorkout[key]!=null).map(([key,label])=>label+' '+esc(session.postWorkout[key])+'/10').join(' · ')}</p>`:''}
             ${session.notes?`<p class="small muted">Observações: ${esc(session.notes)}</p>`:''}
             ${needsDay?(canAssess?`<div class="callout warn"><strong class="fi-label">${fi('joelhoAlerta','fi-sm')}<span>Como ficou o joelho no dia seguinte?</span></strong>
               <div class="field-row mt-8"><div class="field"><label for="after-${esc(session.id)}">Dor após 24 h</label>
@@ -4370,7 +4446,8 @@
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
-      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>`,false,'target')}
+      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>
+      <section class="card mt-12"><div class="pwa-toggle-row"><label class="pwa-toggle-label" for="pre-workout-advice-toggle"><span class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></span><span>Sugestões pré-treino</span></label><input id="pre-workout-advice-toggle" class="switch" type="checkbox" role="switch" data-action="toggle-pre-workout-advice" ${preWorkoutAdviceEnabled()?'checked':''} /></div></section>`,false,'target')}
       ${settingsPanel('reminders','Lembretes opcionais',renderReminderPreferences())}
       ${settingsPanel('routine','Rotina diária',renderDailyRoutineSettings())}
       ${settingsPanel('data','Dados e Backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Backup e restauração</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
@@ -4383,7 +4460,7 @@
       ${settingsPanel('science','Base científica',(window.ForjaEvidence?.renderLibrary()||'').replace('<details ','<details open '))}
       ${settingsPanel('about','Sobre e Privacidade',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
       <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
-      <p class="small muted mt-12">Disponível offline após o primeiro acesso.</p></section>
+      <div class="forja-empty-inline mt-12">${heroBadge('offline','forja-empty-mascot-sm',36)}<div><strong>Disponível offline</strong><span class="tiny muted">Funciona sem rede após o primeiro acesso.</span></div></div></section>
       <section class="card mt-12"><h2 class="section-title">Privacidade e segurança</h2><p class="small muted">Seus registros ficam salvos neste aparelho. Antes de apagar os dados, salve um backup em local seguro.</p>
       <button class="secondary full mt-12" data-action="history-data">Ir para backup</button>
       <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
@@ -4399,6 +4476,9 @@
       row[field]=el.value;
       persistDraft();if(field==='type'||field==='speedUnit')updateCardioChoices();
       updateCardioSummary();refreshReview();return;
+    }
+    if(el.dataset.exPain&&ui.draft.entries[el.dataset.exPain]){
+      ui.draft.entries[el.dataset.exPain].pain=el.value;persistDraft();return;
     }
     if(el.dataset.draftMeta) {ui.draft[el.dataset.draftMeta]=el.value;persistDraft();return;}
     if(el.dataset.exNote&&ui.draft.entries[el.dataset.exNote]){
@@ -4564,96 +4644,77 @@
     return '<details class="exercise-note"><summary>'+(en.note?'Editar observação':'+ Observação')+'</summary>'+
       '<textarea rows="2" maxlength="1000" aria-label="Observação do exercício" data-ex-note="'+esc(en.id)+'" placeholder="Ex.: banco na posição 3">'+esc(en.note||'')+'</textarea></details>';
   }
-  function openWorkoutReview(){
-    if(!ui.draft||document.getElementById('finish-sheet'))return;
-    if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores por lado antes de conferir.');
-    const draft=ui.draft,editing=FREE.isHistoryEdit(draft);
-    const entries=Object.values(draft.entries);
-    const logged=entries.filter(en=>hasSideSeries(en)?
-      window.ForjaUnilateralEntry.counts(en,'draft').logicalWorkSlots>0:SETS.workSets(en).length>0);
-    const cardio=CARDIO.parse(draft.cardio);
-    if(!logged.length&&!(FREE.isFree(draft)&&cardio.ok&&cardio.totalMinutes>0))return finishWorkout();
-    const knees=logged.filter(en=>editExerciseFor(en.id)?.knee);
-    const unlogged=entries.filter(en=>en.note?.trim()&&!logged.includes(en));
-    const dialog=document.createElement('dialog');
-    dialog.id='finish-sheet';
-    dialog.setAttribute('aria-labelledby','finish-title');
-    const effort=draft.finalEffort??(editing?draft.energy:'');
-    const options=[['leve','Leve'],['normal','Moderado'],['intenso','Intenso']];
-    dialog.innerHTML=`<header><h2 id="finish-title">${editing?'Conferir alterações':'Conferir treino'}</h2>
-      <button type="button" class="button-inline" data-back aria-label="Voltar ao treino">×</button></header>
-      <div class="finish-content">
-        <div class="finish-summary">${renderReviewContent()}</div>
-        ${unlogged.length?'<p class="small">Sem série efetiva, a observação não será salva em '+unlogged.map(e=>esc(editExerciseFor(e.id)?.name||e.id)).join(', ')+'.</p>':''}
-        ${knees.length?`<section class="finish-knee"><h3>Dor no joelho neste treino?</h3>
-          <button type="button" class="secondary full" data-zero>Sem dor em todos</button>
-          <details class="pain-list" ${knees.some(e=>Number(e.pain)>0)?'open':''}><summary>Avaliar por exercício</summary>
-          ${knees.map((e,i)=>`<label>${esc(editExerciseFor(e.id).name)}<select data-knee="${i}">${painOptions(e.pain)}</select></label>`).join('')}</details>
-          <small role="status" id="knee-status"></small></section>`:''}
-        <section><h3 id="effort-label">Esforço neste treino <small>(opcional)</small></h3>
-          <div class="effort-choices" role="group" aria-labelledby="effort-label">${options.map(([value,label])=>`<button type="button" data-effort="${value}" aria-pressed="${effort===value}">${label}</button>`).join('')}</div>
+  function workoutExtras(draft){
+    const knees=Object.values(draft.entries).filter(en=>editExerciseFor(en.id)?.knee);
+    return `<details class="exercise-note"><summary>Observações${knees.length?' e joelho':''}</summary>
+      <textarea data-draft-meta="notes" aria-label="Observação geral do treino" maxlength="1000" rows="2">${esc(draft.notes||'')}</textarea>
+      ${knees.map(en=>`<label class="field">Joelho · ${esc(editExerciseFor(en.id).name)}<select data-ex-pain="${esc(en.id)}">${painOptions(en.pain)}</select></label>`).join('')}
+    </details>`;
+  }
 
-        </section>
-        <details class="exercise-note" ${draft.notes?'open':''}><summary>Observação geral</summary>
-          <textarea aria-label="Observação geral do treino" maxlength="1000" rows="2">${esc(draft.notes||'')}</textarea></details>
-      </div>
-      <footer><button type="button" class="secondary" data-back>Voltar</button>
-      <button type="button" class="primary" data-save>${editing?'Salvar alterações':'Salvar treino'}</button></footer>`;
-    const find=s=>dialog.querySelector(s);
-    const pending=()=>knees.findIndex(e=>e.pain==null||e.pain==='');
-    function updatePain(){
-      if(!knees.length)return;
-      const zero=pending()<0&&knees.every(e=>Number(e.pain)===0);
-      find('[data-zero]').setAttribute('aria-pressed',String(zero));
-      find('#knee-status').textContent=!zero&&pending()<0?'Avaliação individual registrada.':'';
+  // Open only after durable save. Closing never mutates a session.
+  function askAfterWorkout(session,muay=false){
+    const dlg=document.createElement('dialog');
+    if(!dlg.showModal)return;
+    dlg.className='muay-post-dialog post-checkin';
+    dlg.setAttribute('aria-labelledby','post-title');
+    const scale=(id,label,icon,low,high)=>`<div class="post-scale">
+      <div><label for="post-${id}">${fi(icon)} ${label}</label><output for="post-${id}">—</output></div>
+      <input id="post-${id}" type="range" min="0" max="10" step="1" value="0" data-score="${id}" aria-valuetext="Não informado">
+      <div class="post-endpoints"><span>0 · ${low}</span><span>10 · ${high}</span></div>
+    </div>`;
+    const showDuration=muay&&session.place==='casa'&&!session.duration;
+    dlg.innerHTML=`<header class="muay-post-dlg-head">
+      ${heroBadge('recuperacao','post-hero',64)}
+      <div><p>Treino salvo</p><h2 id="post-title">Como você terminou?</h2></div>
+      <button type="button" class="button-inline" data-close aria-label="Fechar">×</button></header>
+      <form><div class="muay-post-dlg-body">
+        ${muay&&session.fatigue?'':scale('fatigueScore','Fadiga das pernas','fadigaPernas','Nenhuma','Máxima')}
+        ${muay&&session.kneePain!=null?'':scale('kneePain','Dor no joelho agora','joelhoAlerta','Sem dor','Máxima')}
+        ${(muay?session.intensity!=null:session.energy)?'':scale('intensity','Esforço','activity','Repouso','Máximo')}
+        ${showDuration?'<label class="field">Duração (min)<input name="duration" type="number" min="1" max="360" inputmode="numeric"></label>':''}
+        <small role="status">Respostas opcionais</small></div>
+        <footer class="muay-post-dlg-foot"><button class="secondary" type="button" data-close>Pular</button><button class="primary" type="submit">Registrar</button></footer>
+      </form>`;
+    if(!dlg.querySelector('input'))return;
+    dlg.onclick=e=>{if(e.target.closest('[data-close]'))dlg.close();};
+    for(const slider of dlg.querySelectorAll('[data-score]')){
+      const record=()=>{
+        slider.name=slider.dataset.score;
+        slider.setAttribute('aria-valuetext',slider.value+' de 10');
+        slider.style.setProperty('--fill',Number(slider.value)*10+'%');
+        slider.closest('.post-scale').querySelector('output').textContent=slider.value+'/10';
+      };
+      slider.oninput=record;
+      slider.onclick=record;
+      slider.onkeydown=e=>{if(e.key==='Home'||e.key==='ArrowLeft'||e.key==='ArrowDown')record();};
     }
-    function saveAnswers(){
-      const ok=persistDraft();
-      if(!ok)find('.finish-summary').textContent='Não foi possível salvar as respostas. Confira o armazenamento.';
-      return ok;
-    }
-    dialog.addEventListener('input',event=>{
-      if(event.target.matches('textarea')){draft.notes=event.target.value;saveAnswers();}
-    });
-    dialog.addEventListener('change',event=>{
-      if(!event.target.matches('[data-knee]'))return;
-      knees[Number(event.target.dataset.knee)].pain=event.target.value;
-      updatePain();saveAnswers();
-    });
-    dialog.addEventListener('click',event=>{
-      const btn=event.target.closest('button');
-      if(!btn)return;
-      if(btn.hasAttribute('data-back'))return dialog.close();
-      if(btn.hasAttribute('data-zero')){
-        if(knees.some(e=>Number(e.pain)>0)&&!confirm('Substituir as avaliações de dor já preenchidas por zero?'))return;
-        knees.forEach(e=>e.pain='0');
-        dialog.querySelectorAll('[data-knee]').forEach(s=>s.value='0');
-        find('.pain-list').open=false;
-        updatePain();saveAnswers();
+    dlg.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      const answer={};
+      for(const [k,v] of new FormData(e.target))if(v!=='')answer[k]=Number(v);
+      // Preserve exact ratings. Categories are compatibility labels for legacy views.
+      if(muay&&answer.fatigueScore!=null)answer.fatigue=answer.fatigueScore<4?'normal':answer.fatigueScore<8?'moderada':'alta';
+      if(!muay&&answer.intensity!=null)answer.energy=answer.intensity<4?'leve':answer.intensity<8?'normal':'intenso';
+      if(!Object.keys(answer).length)return dlg.close();
+      const rows=muay?state.muay.sessions:state.sessions;
+      const index=rows.findIndex(s=>s.id===session.id);
+      const failed=()=>{dlg.querySelector('[role=status]').textContent='Treino salvo. Não foi possível registrar as respostas.';};
+      if(index<0||JSON.stringify(rows[index])!==JSON.stringify(session))return failed();
+      if(!muay&&state.version===2){
+        const snap=uniStorage?.snapshot();
+        if(!snap?.ok||!uniStorage.setPostWorkout(snap.raw,session.id,answer).ok)return failed();
+        state=uniStorage.snapshot().state;
+      }else{
+        const updated=muay?{...session,...answer}:{...session,postWorkout:answer,energy:answer.energy||session.energy};
+        if(muay&&!M.validSession(updated))return failed();
+        rows[index]=updated;
+        if(!save()){rows[index]=session;return failed();}
       }
-      if(btn.dataset.effort){
-        draft.finalEffort=btn.getAttribute('aria-pressed')==='true'?'':btn.dataset.effort;
-        dialog.querySelectorAll('[data-effort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.effort===draft.finalEffort)));
-        saveAnswers();
-      }
-      if(btn.hasAttribute('data-save')){
-        const i=pending();
-        if(i>=0){
-          find('.pain-list').open=true;
-          find('[data-knee="'+i+'"]').focus();
-          find('#knee-status').textContent='Selecione a dor de 0 a 5+.';
-          return;
-        }
-        if(unlogged.length&&!confirm('Salvar sem as observações dos exercícios que ficaram sem série efetiva?'))return;
-        if(!saveAnswers())return;
-        dialog.close();
-        finishWorkout();
-      }
-    });
-    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-    updatePain();
-    document.body.append(dialog);
-    dialog.showModal();
+      dlg.close();render();notify('Respostas registradas.');
+    };
+    dlg.onclose=()=>dlg.remove();
+    document.body.append(dlg);dlg.showModal();
   }
   function finishWorkout() {
     const hasSide=Object.values(ui.draft?.entries||{}).some(hasSideSeries);
@@ -4711,12 +4772,12 @@
       }
       if (!sets.some(s=>!s.warmup)) continue;
       const hasPain=raw.pain!==''&&raw.pain!=null;
-      if(ex.knee&&!hasPain&&(!editing||!originalEntry))
-        return showWorkoutIssue(raw.id,`Informe a dor no joelho (mesmo que zero) em ${ex.name}.`);
       if(ex.knee&&hasPain&&(!Number.isInteger(Number(raw.pain))||Number(raw.pain)<0||Number(raw.pain)>5))
         return showWorkoutIssue(raw.id,'Confira a avaliação de dor no joelho em '+ex.name+'.');
       result.push({...(editing&&originalEntry?originalEntry:{}),id:ex.id,sets,pain:ex.knee?(hasPain?Number(raw.pain):null):(editing?originalEntry?.pain??null:null)});
     }
+    const lostNotes=Object.values(ui.draft.entries).filter(en=>en.note?.trim()&&!result.some(row=>row.id===en.id));
+    if(lostNotes.length&&(result.length||free&&cardio.totalMinutes>0)&&!confirm('Salvar sem as observações dos exercícios que ficaram sem série efetiva?'))return;
     for(const entry of result){
       const note=String(ui.draft.entries[entry.id]?.note||'').trim().slice(0,1000);
       if(note)entry.note=note;else delete entry.note;
@@ -4781,6 +4842,7 @@
         'Cardio salvo no histórico. Nenhuma série de musculação adicionada; fichas A/B/C/D inalteradas.'):
       skippedCount?`Treino salvo. ${skippedCount} exercício(s) sem registro marcado(s) como pulado(s).`:
       'Treino salvo. Histórico e treinos pendentes atualizados.');
+    if(savedSession?.entries.length)askAfterWorkout(savedSession);
   }
   function saveKnee(id) {
     const session=state.sessions.find(s=>s.id===id);
@@ -5090,6 +5152,17 @@ if(action==='avail-preset'){
     if(action==='balance-dismiss'){ui.balanceDismissed=true;ui.balancePending=null;render();return;}
     if(action==='balance-show'){ui.balanceDismissed=false;render();return;}
     if(action==='balance-cancel'){ui.balancePending=null;render();return;}
+    if(action==='pre-advice-close'){ui.preWorkoutAdviceOpen=false;render();return;}
+    if(action==='pre-advice-swap'){
+      const id=btn.dataset.id;
+      if(id&&ui.draft){ui.balancePending={id};applyBalanceSwap(id);}
+      ui.preWorkoutAdviceOpen=false;render();return;
+    }
+    if(action==='pre-advice-catalog'){
+      ui.preWorkoutAdviceOpen=false;
+      if(ui.draft){ui.catalogSession={mode:'add'};render();}
+      return;
+    }
     if(action==='share-open'){openShare(btn.dataset.id,btn.dataset.kind==='muay');return;}
     if(action==='share-back'){
       ui.tab='history';ui.share=null;ui.shareBlob=null;shareRenderVersion++;
@@ -5339,6 +5412,7 @@ if(action==='home-energy-toggle'){
     if(action==='focus-toggle'){
       if(!ui.draft)return;
       ui.focusedMode=!ui.focusedMode;
+      if(ui.focusedMode)ui.focusedSetByExercise={};
       if(!ui.focusedMode&&ui.focusedExercise)ui.fullExerciseOpen[ui.focusedExercise]=true;
       render();const scroll=document.querySelector('.t1-session-scroll');if(scroll)scroll.scrollTop=0;
       if(!ui.focusedMode&&ui.focusedExercise){
@@ -6150,26 +6224,20 @@ if(action==='home-energy-toggle'){
     }
     if(action==='muay-finish'){
       const d=state.muay.draft;if(!d)return;
-      const result=M.finishDraft(d,today());if(result.error)return notify(result.error);
-      const commitSave=()=>{
-        const finalRes=M.finishDraft(d,today());if(finalRes.error)return notify(finalRes.error);
-        let original=null;
-        if(d.editingId){
-          const index=state.muay.sessions.findIndex(x=>x.id===d.editingId);
-          if(index<0)return notify('Registro original não encontrado.');
-          original=state.muay.sessions[index];
-          finalRes.session.timestamp=original.timestamp;
-          state.muay.sessions[index]=finalRes.session;
-        }else state.muay.sessions.push(finalRes.session);
-        state.muay.draft=null;
-        if(!save()){state.muay.draft=d;if(d.editingId){state.muay.sessions=state.muay.sessions.map(s=>s.id===d.editingId?original:s);}else state.muay.sessions.pop();return;}
-        ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');
-      };
-      if(d.place==='casa'&&!d.editingId&&typeof M.openPostWorkoutDialog==='function'){
-        M.openPostWorkoutDialog(d,commitSave);return;
-      }
-      if(!confirm('Salvar o treino de Muay Thai de '+dateBR(result.session.day)+'?'))return;
-      commitSave();return;
+      const finalRes=M.finishDraft(d,today());if(finalRes.error)return notify(finalRes.error);
+      let original=null;
+      if(d.editingId){
+        const index=state.muay.sessions.findIndex(x=>x.id===d.editingId);
+        if(index<0)return notify('Registro original não encontrado.');
+        original=state.muay.sessions[index];
+        finalRes.session.timestamp=original.timestamp;
+        state.muay.sessions[index]=finalRes.session;
+      }else state.muay.sessions.push(finalRes.session);
+      state.muay.draft=null;
+      if(!save()){state.muay.draft=d;if(d.editingId){state.muay.sessions=state.muay.sessions.map(s=>s.id===d.editingId?original:s);}else state.muay.sessions.pop();return;}
+      ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');
+      if(!d.editingId)askAfterWorkout(finalRes.session,true);
+      return;
     }
     if(action==='muay-cancel'){
       if(confirm('Descartar o rascunho de Muay Thai?')){
@@ -6217,7 +6285,7 @@ if(action==='home-energy-toggle'){
         if(heaviest) {heaviest.load=rec.next;persistDraft();render();notify('Carga sugerida aplicada à série mais pesada. Ajuste conforme sua execução.');}
       }
     }
-    else if(action==='finish')openWorkoutReview();
+    else if(action==='finish'&&ui.draft)finishWorkout();
     else if(action==='evo-view'){
       openProgress(btn.dataset.view,{focusTab:true});return;
     }
@@ -6575,7 +6643,17 @@ if(action==='home-energy-toggle'){
     const output=input.parentElement.querySelector('output');if(output)output.textContent=value.toLocaleString('pt-BR',{maximumFractionDigits:1})+(id==='bodyFatPercent'?' %':id==='weight'||id==='skeletalMuscleKg'?' kg':' cm');
   });
   screen.addEventListener('change',event=>{
-    const id=event.target.id;
+    const el=event.target;
+    if(el.matches('[data-action="toggle-pre-workout-advice"]')){
+      state.settings.preWorkoutAdvice=Boolean(el.checked);save();
+      notify(state.settings.preWorkoutAdvice?'Sugestões pré-treino ativadas.':'Sugestões pré-treino desativadas.');
+      return;
+    }
+    if(el.matches('[data-action="pre-advice-mute"]')){
+      state.settings.preWorkoutAdvice=!el.checked;save();
+      return;
+    }
+    const id=el.id;
     if(id!=='catalog-shelf'&&id!=='catalog-gear')return;
     ui[id==='catalog-shelf'?'shelf':'gear']=event.target.value;
     ui.catalogLimit=12;render();document.getElementById(id)?.focus({preventScroll:true});
@@ -6601,6 +6679,7 @@ if(action==='home-energy-toggle'){
     ui.bodyExploreDate=date||null;ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};refreshBodyExplorer('#body-explore-date');
   });
   screen.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&ui.preWorkoutAdviceOpen){ui.preWorkoutAdviceOpen=false;render();return;}
     const region=event.target.closest('[data-action="muscle-region"][role="button"],[data-action="body-explore-history"][role="button"]');
     if(region&&['Enter',' '].includes(event.key)){
       event.preventDefault();if(!event.repeat)handleAction(region);return;
@@ -6652,6 +6731,14 @@ if(action==='home-energy-toggle'){
       const list=document.getElementById('free-exercise-results');
       if(list)list.innerHTML=renderFreeOptions();
       return;
+    }
+    const rating=event.target.dataset.muayRating;
+    if(['intensity','fatigueScore','kneePain'].includes(rating)&&state.muay.draft){
+      const v=Number(event.target.value);
+      state.muay.draft[rating]=v;
+      if(rating==='fatigueScore')state.muay.draft.fatigue=v<4?'normal':v<8?'moderada':'alta';
+      event.target.closest('label').querySelector('output').textContent=v+'/10';
+      save();return;
     }
     collectDraft(event);updateMuayField(event);
     if(ui.draft && (event.target.dataset.draftMeta==='energy' || event.target.dataset.exPain)){
@@ -6815,4 +6902,7 @@ if(action==='home-energy-toggle'){
     if(document.readyState==='complete')registerOffline();
     else window.addEventListener('load',registerOffline,{once:true});
   }
+  const syncOfflineBar=()=>{const bar=document.getElementById('forja-offline-bar');if(bar)bar.hidden=navigator.onLine!==false;};
+  window.addEventListener('online',syncOfflineBar);
+  window.addEventListener('offline',syncOfflineBar);
 })();

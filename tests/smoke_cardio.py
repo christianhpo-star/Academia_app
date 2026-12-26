@@ -51,12 +51,7 @@ def close_cardio(page):
 
 
 def review_text(page):
-    close_cardio(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    txt = page.locator('#finish-sheet .finish-summary').inner_text()
-    page.locator('#finish-sheet [data-back]').first.click()
-    open_cardio(page)
-    return txt
+    return page.locator('[data-cardio-preview]').inner_text()
 
 
 def check_optional(context, seed, errors):
@@ -65,8 +60,8 @@ def check_optional(context, seed, errors):
     assert not page.locator('#focus-cardio-dialog').count()
     assert 'cardio' not in json.loads(snapshot(page)[DRAFT_KEY])['draft']
     strength_set(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     saved = state_of(page)['sessions']
     assert len(saved) == 1 and 'cardio' not in saved[0]
     page.locator('.history-card > summary').first.click()
@@ -79,16 +74,16 @@ def check_optional(context, seed, errors):
     open_cardio(page)
     add_row(page, 'esteira', '10')
     close_cardio(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     open_cardio(page)
     assert DRAFT_KEY in snapshot(page)
     minutes(page, 0).fill('')
     close_cardio(page)
     strength_set(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert len(state_of(page)['sessions']) == 1
     assert 'cardio' not in state_of(page)['sessions'][0]
     page.close()
@@ -145,8 +140,8 @@ def check_cardio(context, seed, errors, folder):
     for invalid in ('-1', '301'):
         minutes(page, 0).fill(invalid)
         close_cardio(page)
-        page.get_by_role('button', name='Conferir treino', exact=True).click()
-        if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+        page.locator('[data-action="finish"]').click()
+        if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
         assert state_of(page)['sessions'] == []
         open_cardio(page)
         assert DRAFT_KEY in snapshot(page)
@@ -154,16 +149,16 @@ def check_cardio(context, seed, errors, folder):
     minutes(page, 0).fill('10')
     speed.fill('241')
     close_cardio(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert 'velocidade média da escada' in page.locator('#toast').inner_text()
     open_cardio(page)
     speed.fill('57.5')
     distance.fill('1200')
     close_cardio(page)
-    page.get_by_role('button',name='Conferir treino',exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions']==[]
     assert 'distância da esteira' in page.locator('#toast').inner_text()
     open_cardio(page)
@@ -201,8 +196,8 @@ def check_cardio(context, seed, errors, folder):
     assert minutes(page, 1).input_value() == '8'
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'] == original_entries
     close_cardio(page)
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state = state_of(page)
     assert len(state['sessions']) == 1
     saved = state['sessions'][0]
@@ -308,7 +303,6 @@ def check_cardio(context, seed, errors, folder):
     restored.locator('[data-free-exercise="pulley-aberto"] [data-field="reps"]').first.fill('11')
     restored.locator('#cardio-distance-0').fill('1.4')
     assert state_of(restored)==original
-    restored.get_by_role('button',name='Conferir alterações').click()
     restored.get_by_role('button',name='Salvar alterações').click()
     corrected_state=state_of(restored)
     assert len(corrected_state['sessions'])==1

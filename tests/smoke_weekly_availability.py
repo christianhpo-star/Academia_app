@@ -157,8 +157,8 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     fold.locator('input[data-field="reps"]').first.fill('10')
     fold.locator('input[data-field="reps"]').first.blur()
     page.click('[data-action="finish"]')
-    page.wait_for_selector('#finish-sheet [data-save]')
-    page.click('#finish-sheet [data-save]')
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")')
     saved=snap(page)['state']
     assert len(saved['sessions'])==4 and saved['sessions'][:3]==clean['state']['sessions']

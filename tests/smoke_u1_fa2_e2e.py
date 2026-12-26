@@ -142,10 +142,8 @@ def run():
 
             # U07: Finish mixed workout once
             page.click('[data-action="finish"]')
-            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
-            if page.locator('#finish-sheet [data-zero]').count():
-                page.click('#finish-sheet [data-zero]')
-            page.click('#finish-sheet [data-save]')
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
             page.wait_for_timeout(400)
             print('U07 toast:', page.locator('#toast').inner_text())
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
@@ -167,8 +165,8 @@ def run():
             if page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').count():
                 page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').select_option('0')
             page.click('[data-action="finish"]')
-            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
-            page.click('#finish-sheet [data-save]')
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
             page.wait_for_timeout(300)
             assert len(snap(page)['state']['sessions']) == 2
             results['U08'] = 'PASS (treino convencional A após v2 finalizado)'

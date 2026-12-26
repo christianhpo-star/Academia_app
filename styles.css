@@ -5514,3 +5514,51 @@ html[data-theme="light"] .forja-uid-code{background:rgba(0,0,0,.06)}
 /* Muay Thai place preview selector + explicit start button */
 .muay-place-card.is-selected{border-color:var(--brand-border);background:var(--brand-tint);box-shadow:0 0 0 1px var(--brand-border) inset}
 .muay-start-cta{min-height:48px;font-weight:800;margin-top:4px;grid-column:1 / -1}
+
+/* Pre-workout suggestions (compact icon-first modal + settings toggle) */
+.pwa-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.pwa-toggle-label{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px}
+.pwa-ico{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
+.pwa-ico.sm{width:16px;height:16px}
+.pwa-ico-box{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;background:var(--surface-2,rgba(255,255,255,.04));border:1px solid var(--line)}
+.pwa-backdrop{position:fixed;inset:0;z-index:950;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:rgba(10,9,9,.64);backdrop-filter:blur(3px)}
+html[data-theme="light"] .pwa-backdrop{background:rgba(31,27,24,.32)}
+@media(min-width:520px){.pwa-backdrop{align-items:center}}
+.pwa-modal{width:100%;max-width:400px;max-height:86vh;overflow-y:auto;background:var(--card,#1E1C1C);color:var(--text,#F3EDE3);border:1px solid var(--brand-border,#B95255);border-radius:20px;padding:14px;box-shadow:0 18px 48px rgba(0,0,0,.42)}
+.pwa-mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pwa-mtitle{display:flex;align-items:center;gap:9px;min-width:0}
+.pwa-mtitle h3{margin:0;font-size:15px;font-weight:900;display:flex;align-items:center;gap:6px}
+.pwa-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand,#A61E22);color:#fff;font-size:11px;font-weight:900}
+.pwa-close{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;flex:0 0 auto}
+.pwa-sugg{background:var(--surface-2,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px}
+.pwa-sugg-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pwa-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 8px 3px 5px;border-radius:999px;background:var(--brand-tint);color:var(--brand-light);border:1px solid var(--brand-border)}
+.pwa-chip.amber{background:rgba(242,195,107,.14);color:var(--amber,#F2C36B);border-color:rgba(242,195,107,.45)}
+html[data-theme="light"] .pwa-chip.amber{background:rgba(158,98,0,.10);color:#8A5600;border-color:rgba(158,98,0,.35)}
+.pwa-chip.neutral{background:var(--card,#1E1C1C);color:var(--muted);border-color:var(--line)}
+.pwa-swap{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:6px}
+.pwa-ex-tile{display:flex;align-items:center;gap:7px;background:var(--card,#1E1C1C);border:1px solid var(--line);border-radius:11px;padding:5px;min-width:0}
+.pwa-ex-tile.target{border-color:rgba(139,214,165,.55);background:rgba(139,214,165,.12)}
+html[data-theme="light"] .pwa-ex-tile.target{border-color:rgba(30,122,70,.45);background:rgba(30,122,70,.08)}
+.pwa-ex-tile img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:0 0 auto;background:rgba(0,0,0,.18)}
+.pwa-ex-name{font-size:11px;font-weight:800;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pwa-ex-tile.old .pwa-ex-name{color:var(--muted);text-decoration:line-through}
+.pwa-ex-tile.target .pwa-ex-name{color:var(--lime)}
+.pwa-arrow{display:grid;place-items:center;color:var(--lime);font-weight:900;font-size:15px}
+.pwa-sugg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.pwa-reason{flex:1;min-width:0}
+.pwa-reason summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--muted);background:var(--card,#1E1C1C);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.pwa-reason summary::-webkit-details-marker{display:none}
+.pwa-reason-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pwa-rtag{display:inline-flex;align-items:center;font-size:10px;font-weight:750;padding:3px 7px;border-radius:7px;background:var(--card,#1E1C1C);border:1px solid var(--line);color:var(--muted)}
+.pwa-apply{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--brand-border);background:var(--brand-tint);color:var(--brand-light);font-size:12px;font-weight:800;cursor:pointer;flex:0 0 auto}
+.pwa-actions{display:flex;gap:8px;margin-top:10px}
+.pwa-actions button{flex:1;min-height:44px}
+.pwa-actions .primary{flex:1.4}
+.pwa-mute-row{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:9px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer}
+.pwa-mute-row input{width:16px;height:16px;margin:0}
+
+/* Offline live indicator (only visible when !navigator.onLine) */
+.forja-offline-bar{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;padding:6px 12px;border-radius:12px;border:1px solid var(--brand-border);background:var(--brand-tint);color:var(--brand-light);font-size:12px;font-weight:800}
+.forja-offline-bar[hidden]{display:none!important}
+.forja-offline-mascot{width:28px;height:28px;object-fit:contain;border-radius:6px;flex:0 0 auto}

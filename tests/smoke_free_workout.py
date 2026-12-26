@@ -41,10 +41,11 @@ with sync_playwright() as p:
     page.on('pageerror',lambda err:errors.append(str(err)))
     # Save a single Muay academy block using the new fast editor.
     page.get_by_role('button',name='Muay Thai',exact=True).click()
-    page.get_by_role('button',name='Aula na academia').click()
+    page.locator('[data-action="muay-select-place"][data-place="academia"]').click()
+    page.locator('[data-action="muay-start"]').click()
     page.locator('[data-action="muay-quick-add"]').click()
-    page.once('dialog', lambda d: d.accept())
     page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.locator('.post-checkin [data-close]').last.click()
     assert page.locator('.history-entry.muay-record').count()==1
     assert page.locator('.free-after-muay [data-action="free-start"]').count()==1
 
@@ -117,8 +118,8 @@ with sync_playwright() as p:
     assert page.locator('#cardio-minutes-0').input_value()=='10'
     assert page.locator('#cardio-distance-0').input_value()=='1.25'
     assert page.locator('#cardio-speed-1').input_value()=='55'
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['muay']['sessions'])==1
     assert len(state['sessions'])==1
@@ -149,14 +150,14 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="home"]').click()
     page.locator('[data-action="free-start"]').first.click()
     assert page.locator('.free-exercise-card').count()==0
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert page.get_by_role('heading',name='Treino livre').count()==1
     page.locator('[data-action="cardio-add"]').click()
     page.locator('#cardio-type-0').select_option('bicicleta')
     page.locator('#cardio-minutes-0').fill('15')
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     updated=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(updated['sessions'])==2
     standalone=updated['sessions'][-1]
@@ -224,12 +225,10 @@ with sync_playwright() as p:
       window.__oldSetItem=localStorage.setItem;
       localStorage.setItem=function(k,v){if(k==='forja.academia.v1')throw Error('synthetic quota');return window.__oldSetItem(k,v)};
     }""")
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
     assert page.get_by_role('heading',name='Editar treino').count()==1
     page.evaluate('localStorage.setItem=window.__oldSetItem')
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     revised=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(revised['sessions'])==2
@@ -256,7 +255,6 @@ with sync_playwright() as p:
     page.locator('#cardio-type-0').select_option('esteira')
     page.locator('#cardio-minutes-0').fill('20')
     page.locator('#cardio-distance-0').fill('2')
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     revised2=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert revised2['sessions'][1]['id']==standalone['id']

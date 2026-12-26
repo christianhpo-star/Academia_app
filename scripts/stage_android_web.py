@@ -30,10 +30,10 @@ ALLOWED = ROOT_ASSETS | {
     for phase in ('start', 'end')
 } | {
     f'assets/brand/forja-mascote-{name}.webp'
-    for name in ('pr', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
+    for name in ('pr', 'pr-f', 'pr-dupla', 'alimentacao-m', 'convite-m', 'recuperacao-m', 'offline-f', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
     f'assets/brand/ui-{name}.webp'
-    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica')
+    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular')
 } | {
     f'assets/exercises/{name}.webp'
     for name in (

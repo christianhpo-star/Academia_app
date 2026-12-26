@@ -51,11 +51,7 @@ def series_field(card,selector,index):
 
 def notes(page):
     page.keyboard.press('Tab')
-    page.locator('[data-action="finish"]').click()
-    if not page.locator('#finish-sheet').count():
-        page.wait_for_timeout(200)
-        page.locator('[data-action="finish"]').click()
-    panel=page.locator('#finish-sheet details:has(textarea)')
+    panel=page.locator('details:has([data-draft-meta="notes"])')
     if not panel.evaluate('e=>e.open'):
         panel.locator('summary').click()
     return panel.locator('textarea')
@@ -100,7 +96,7 @@ with sync_playwright() as p:
     # Leaving a focused textarea fires change after input and legitimately
     # updates the autosave timestamp. Verify that it preserves the draft, then
     # take the exact byte snapshot used to test navigation and export purity.
-    page.locator('#finish-sheet footer [data-back]').click()
+    page.locator('[data-draft-meta="notes"]').blur()
     snapshot = storage_snapshot(page)
     settled = json.loads(snapshot['forja.academia.draft.v1'])
     assert settled['draft'] == json.loads(raw)['draft']
@@ -205,7 +201,7 @@ with sync_playwright() as p:
     assert series_field(supino,'[data-field="reps"]',3).input_value() == '10'
     assert series_field(supino,'[data-field="rir"]',3).input_value() == '2'
     assert 'Muay Thai antes do treino' in notes(page).input_value()
-    page.locator('#finish-sheet footer [data-back]').click()
+    page.locator('[data-draft-meta="notes"]').blur()
     page.get_by_role('button', name='Início', exact=True).click()
     assert 'Continuar treino' in page.locator('#screen').inner_text()
     page.locator('.home-primary [data-action="resume"]').click()
@@ -217,7 +213,7 @@ with sync_playwright() as p:
         series_field(supino,'[data-field="rir"]',i).fill('5' if i == 0 else '2')
     page.keyboard.press('Tab')
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
@@ -293,7 +289,7 @@ with sync_playwright() as p:
     }""")
     failed.keyboard.press('Tab')
     failed.locator('[data-action="finish"]').click()
-    failed.locator('#finish-sheet [data-save]').click()
+    if failed.locator('.post-checkin').count(): failed.locator('.post-checkin [data-close]').last.click()
     assert 'Não foi possível salvar o histórico' in failed.locator('#toast').inner_text()
     failing_snapshot = storage_snapshot(failed)
     assert 'forja.academia.draft.v1' in failing_snapshot

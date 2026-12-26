@@ -221,9 +221,7 @@ def run():
 
             # FA24 & FA13: Finish temporary workout -> check saved session & check FA13 + FA08
             page.click('[data-action="finish"]')
-            if page.locator('#finish-sheet [data-zero]').count():
-                page.click('#finish-sheet [data-zero]')
-            page.click('#finish-sheet [data-save]')
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
             s24 = snap(page)['state']
             assert len(s24['sessions']) == 1 and s24['sessions'][0]['plannedIds'] == temp_target_ids

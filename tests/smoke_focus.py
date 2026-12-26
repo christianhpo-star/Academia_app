@@ -32,8 +32,8 @@ with sync_playwright() as p:
     assert total>=3,total
     assert page.locator('.full-exercise-fold').count()==total
     assert page.locator('.full-exercise-fold[open],.workout-fold[open]').count()==0
-    assert page.locator('.session-cardio').evaluate('node=>!node.open')
-    assert page.locator('.workout-analysis').count()==1
+    assert page.locator('#focus-cardio-dialog').count()==0
+    assert page.locator('[data-action="focus-cardio"]').is_visible()
     assert page.locator('.exercise-card:visible').count()==0
     initial_storage=page.evaluate('structuredClone(window.__testStorage)')
     page.locator('[data-action="full-expand"]').click()
@@ -115,12 +115,12 @@ with sync_playwright() as p:
     assert page.locator('.exercise-card').count()==total
     assert page.locator('.full-exercise-fold[open]').count()==1
     assert page.locator('.full-exercise-fold[open]').get_attribute('data-full-exercise')==first
-    assert page.locator('.workout-analysis').count()==1
-    assert page.locator('.session-cardio').count()==1
-    assert not page.locator('.session-cardio').evaluate('node=>node.open')
+    assert page.locator('[data-action="focus-cardio"]').is_visible()
+    page.locator('[data-action="focus-cardio"]').click()
+    assert page.locator('#focus-cardio-dialog').is_visible()
     assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
-    assert page.locator('[data-action="focus-cardio"]').count()==0
+    dialog.locator('footer [data-action="focus-cardio-close"]').click()
     fold=page.locator('.full-exercise-fold[data-full-exercise="'+first+'"]')
     assert fold.evaluate('node=>node.open')
     assert 'Parcial' in fold.locator('[data-full-status]').inner_text()
@@ -150,15 +150,17 @@ with sync_playwright() as p:
     page=app(ctx,snapshot,errors)
     assert page.locator('.exercise-card').count()==total # default full mode on new session
     assert page.locator('.full-exercise-fold[open],.workout-fold[open]').count()==0
-    assert page.locator('.session-cardio').evaluate('node=>!node.open')
+    assert page.locator('#focus-cardio-dialog').count()==0
     page.locator('.full-exercise-fold[data-full-exercise="'+first+'"] > summary').click()
     if page.locator('[data-exercise="'+first+'"] [data-action="open-series"][data-index="0"]').count():
         page.locator('[data-exercise="'+first+'"] [data-action="open-series"][data-index="0"]').click()
     assert page.locator('[data-exercise="'+first+'"] [data-field="reps"]').first.input_value()=='10'
+    page.locator('[data-action="focus-cardio"]').click()
     assert page.locator('[data-cardio-field="minutes"]').first.input_value()=='12'
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
-    page.get_by_role('button',name='Conferir treino',exact=True).click()
-    page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.locator('#focus-cardio-dialog footer [data-action="focus-cardio-close"]').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['sessions'])==1
     saved=next(x for x in state['sessions'][0]['entries'] if x['id']==first)

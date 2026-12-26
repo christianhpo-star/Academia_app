@@ -27,7 +27,7 @@
       const isSignup=mode==='signup';
       return `<section class="card forja-auth-card" aria-label="Conta e nuvem">
         <div class="forja-auth-hero">
-          <img class="auth-mascot-badge" src="./assets/brand/forja-mascote-convite.webp" alt="" width="48" height="48" loading="lazy" decoding="async"/>
+          ${globalThis.ForjaHero?.badge('convite','auth-mascot-badge',48)??'<img class="auth-mascot-badge" src="./assets/brand/forja-mascote-convite.webp" alt="" width="48" height="48" loading="lazy" decoding="async"/>'}
           <div>
             <strong class="forja-auth-title">FORJA LAB</strong>
             <p class="small muted mb-0">${esc(label)}</p>

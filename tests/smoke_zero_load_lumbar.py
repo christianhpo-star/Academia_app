@@ -34,7 +34,7 @@ with sync_playwright() as p:
             card.locator('[data-field="rir"]').last.fill('1')
     assert '2 exercícios' in page.locator('#free-count').inner_text()
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=json.loads(snapshot(page)[KEY])
     assert len(state['sessions'])==1
     saved=state['sessions'][0]
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     lombar.locator('[data-field="rir"]').first.fill('2')
     lombar.locator('[data-field="rir"]').first.blur()
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     revised=json.loads(snapshot(page)[KEY])
     assert len(revised['sessions'])==1
     assert revised['sessions'][0]['id']==saved['id']

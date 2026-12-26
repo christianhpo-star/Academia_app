@@ -227,7 +227,7 @@
     return `PR de volume · ${fmtNum(pr.value)} ${pr.unit} (antes ${fmtNum(pr.previous)})`;
   }
 
-  function renderCelebrationCard(summary, sessionTitle, escFn) {
+  function renderCelebrationCard(summary, sessionTitle, escFn, heroBadge) {
     if (!summary) return '';
     const esc = escFn || (v => String(v ?? ''));
     const mins = summary.durationSec ? Math.max(1, Math.round(summary.durationSec / 60)) : null;
@@ -236,7 +236,7 @@
     return `<section class="card pr-celebration-card" aria-label="Resumo da sessão concluída">
       <div class="row-between">
         <div class="pr-hero-head">
-          <img class="pr-mascot-badge" src="${mascot}" alt="" width="52" height="52" loading="lazy" decoding="async"/>
+          ${heroBadge?heroBadge(prs.length?'pr':'recuperacao','pr-mascot-badge',52):`<img class="pr-mascot-badge" src="${mascot}" alt="" width="52" height="52" loading="lazy" decoding="async"/>`}
           <div>
             <span class="eyebrow">${prs.length ? 'Novo recorde pessoal' : 'Treino concluído'}</span>
             <h2 class="section-title">${esc(sessionTitle || 'Sessão salva')}</h2>

@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     expand_workout(page)
     assert page.locator('.biset-strip').count()==2
     action('finish')
-    page.locator('dialog [data-save]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state()['sessions'][-1]['bisets']==[pair[::-1]]
     page.locator('[data-tab=history]').click()
     assert 'Biset A1' in page.locator('#screen').text_content()
