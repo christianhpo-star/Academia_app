@@ -2012,4 +2012,12 @@ html[data-theme="light"] .muay-btn-del {
 /* Ícones PNG/WebP transparentes dos golpes do Muay Thai (STRIKE_MEDIA) */
 .muay-strike-icon{object-fit:contain;background:#1C1B1B;border-radius:8px;padding:2px;flex-shrink:0}
 .muay-strike-icon.is-step{width:26px;height:26px;border-radius:6px}
+.muay-strike-icon.is-chip{width:24px;height:24px;border-radius:6px}
+.muay-strike-icon.is-drill{width:38px;height:38px;border-radius:10px;background:transparent}
 .muay-strike-icon.is-mirror{transform:scaleX(-1)}
+.muay-strike-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
+.muay-strike-plus{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:999px;background:var(--brand,#A61E22);color:#FFFFFF;font-size:11px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--surface,#242120);box-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none}
+html[data-theme="light"] .muay-strike-plus{border-color:#FFFFFF}
+.muay-freebag-strike.has-icon{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px}
+.muay-freebag-strike.has-icon .muay-strike-plus{width:13px;height:13px;font-size:10px;top:-3px;right:-3px}
+.muay-drill-strike-fallback{background:#1C1B1B;padding:4px}

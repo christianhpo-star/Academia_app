@@ -47,7 +47,7 @@ test('HTML em observações e nomes é escapado',()=>{
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
+    assert.match(tag,/\bsrc="\.\/assets\/(?:muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|muay\/strikes\/muay-[a-z]+\.webp|exercises\/forja_3d_muay_[a-z_]+\.webp)"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });
@@ -217,4 +217,31 @@ test('adaptive hybrid home generator respects recovery, bag, knee-safe and physi
  assert.equal(safeHybrid.items.at(-1).quantity,2);
  const noBag=M.buildHybridPlan({focuses:['bag','core'],minutes:25,hasBag:false,kneeSafe:false});
  assert.ok(!noBag.items.some(it=>it.drillId.startsWith('bag-')));
+});
+
+test('base trocada (destra + canhota), resumo de foco e treino no saco livre',()=>{
+ const d=M.draft(today,'casa');
+ const jab=M.homeActivity(d,'jab',true).activity;
+ jab.stance='trocada'; jab.orthoQty=15; jab.southpawQty=15; jab.quantity=30;
+ d.activities.push(jab);
+ const bag=M.buildFreeBagActivity({sets:3,minutes:3,stance:'trocada',strikes:['Jab','Direto','Gancho','Low Kick']});
+ assert.equal(bag.sets,3);
+ assert.equal(bag.quantity,3);
+ assert.equal(bag.unit,'min');
+ assert.equal(bag.category,'combination');
+ assert.equal(bag.stance,'trocada');
+ assert.match(bag.name,/Saco livre · Jab → Direto → Gancho → Low Kick/);
+ d.activities.push(bag);
+ const {session,error}=M.finishDraft(d,today);
+ assert.equal(error,undefined);
+ assert.match(M.volumeText(session.activities[0]),/15 destra \+ 15 canhota/);
+ assert.ok(M.validSession(session));
+ const html=M.renderPage({sessions:[],draft:d},today);
+ assert.match(html,/Treino no saco livre/);
+ assert.match(html,/muay-focus-done-summary/);
+ assert.match(html,/Base trocada/);
+ assert.match(html,/muay-effort-slider/);
+ assert.match(html,/muay-fatigue-slider/);
+ assert.match(html,/data-muay-stance-qty="ortho"/);
+ assert.match(html,/data-muay-stance-qty="southpaw"/);
 });

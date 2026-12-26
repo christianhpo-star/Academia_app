@@ -6193,6 +6193,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
   // H1: one foreground controller, installed only on the verified Android bridge.
   const healthSessionUI=window.ForjaHealthSessionUI?.install({today,getState:()=>state,render,notify,
     allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
+    canViewEnergy:()=>!loadFailure&&!ui.editor&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
   document.querySelector('.top-theme')?.addEventListener('click',()=>{

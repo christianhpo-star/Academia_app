@@ -32,7 +32,7 @@ function parse(raw){
     (!ids(c.selected,k=>keys.has(k))||!ids(c.retained,()=>true))))throw Error('archive_unavailable');
   return a;
 }
-function create({plugin,host,storage,exclusive,allowed,today,getState,render,confirmAction,saveFile,now=Date.now}){
+function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,today,getState,render,confirmAction,saveFile,now=Date.now}){
   if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
   let busy=false,epoch=0,version=0,snapshot=null,dailyEnergy=null,dailyActive=null,trainingTotals=null,status='',grants=null,mealPage=0,workoutPage=0;
   const live=()=>allowed()===true;
@@ -435,7 +435,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     }catch(_){}
   }
   function dailyEnergySummary(day){
-    if(!live()||root.document?.visibilityState==='hidden')return null;
+    if(root.document?.visibilityState==='hidden'||(!live()&&canViewEnergy()!==true))return null;
     if(grants?.totalCalories&&dailyEnergy?.day===day){
       const totalKcal=dailyEnergy.totalKcal;
       return {day,totalKcal,fullDay:true,items:[{id:'total',label:'Gasto total · Health Connect',kcal:totalKcal}]};

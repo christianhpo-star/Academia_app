@@ -59,9 +59,9 @@
   // Independent, optional home prescriptions. Dosages are conservative practical
   // starting points, not validated rankings or a mandatory weekly rotation.
   const HOME_FOCUS=Object.freeze({
-    mechanics:'Mecânica e coordenação',posture:'Postura, guarda e deslocamento',
-    balance:'Equilíbrio e estabilidade',endurance:'Resistência',
-    core:'Core e estabilidade',mobility:'Mobilidade'
+    mechanics:'Golpes e técnica',posture:'Postura e guarda',
+    footwork:'Deslocamento',balance:'Equilíbrio e estabilidade',
+    core:'Core',endurance:'Resistência',mobility:'Mobilidade'
   });
   const HOME_DRILLS=Object.freeze([
     ['warmup','Aquecimento dinâmico','mobility','min',1,5,'total','Movimentos confortáveis e progressivos; sem impacto.'],
@@ -74,8 +74,8 @@
     ['knees','Joelhadas alternadas','mechanics','reps',3,12,'each','Controle do tronco, postura e coordenação.'],
     ['elbow','Cotovelada controlada no ar','mechanics','reps',2,10,'each','Movimento lento, sem impacto nem extensão forçada.'],
     ['stance','Manutenção da base e guarda','posture','sec',3,45,'total','Mantenha base estável, ombros relaxados e respiração natural.'],
-    ['footwork','Deslocamento em quatro direções','posture','min',3,1,'total','Passos curtos; não cruze os pés nem force o joelho.'],
-    ['pivot','Mudança de ângulo e pivô','posture','reps',3,10,'each','Gire de forma confortável e mantenha a base.'],
+    ['footwork','Deslocamento em quatro direções','footwork','min',3,1,'total','Passos curtos; não cruze os pés nem force o joelho.'],
+    ['pivot','Mudança de ângulo e pivô','footwork','reps',3,10,'each','Gire de forma confortável e mantenha a base.'],
     ['check','Bloqueio com retorno à base','posture','reps',3,10,'each','Eleve e retorne com controle, sem saltos.'],
     ['single-leg','Equilíbrio sobre uma perna','balance','sec',2,30,'each','Apoie-se em uma parede se precisar.'],
     ['knee-hold','Sustentação do joelho elevado','balance','sec',3,20,'each','Mantenha o tronco estável e a amplitude confortável.'],
@@ -417,6 +417,7 @@
     pin:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14c-2-.7-2.6-2.7-2.6-4.7 0-2.6 2-4 4.6-4h2.6c2.6 0 3.9 2 3.9 4.6 0 2-.7 3.3-2 4V17H6.5z" fill="currentColor" fill-opacity="0.28"/><path d="M6.5 14H13"/><path d="M17.5 10.2 21 13.7l-1 1-1-.3-2.1 2.1.3 1-1 1-3.5-3.5 1-1 1 .3 2.1-2.1-.3-1z" fill="currentColor" fill-opacity="0.32"/><path d="M14.4 16.9 11.4 19.9"/></svg>',
     mechanics:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
     posture:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+    footwork:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>',
     balance:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
     endurance:'<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>',
     // Contrapelo official alongamento.svg for Estabilidade / Mobilidade / Core
@@ -873,13 +874,33 @@
       }).join('')+'</div>'+renderCustomPlansSection()+renderAvailableVisuals()+
       '<p class="tiny muted muay-home-safety">Sem equipamentos obrigatórios. Se houver dor ou fadiga alta, reduza, adapte ou descanse.</p></section>';
   }
+  const FREE_BAG_STRIKE_KEY=Object.freeze({
+    Jab:'jab',Direto:'direto',Cruzado:'cruzado',Gancho:'cruzado',Upper:'upper',
+    'Low Kick':'chute_d','Chute circular':'chute_d',Teep:'teep',Joelhada:'joelho_d',Cotovelada:'cotovelo'
+  });
+  const DRILL_STRIKE_KEY=Object.freeze({
+    jab:'jab',cross:'direto','jab-cross':'direto',hook:'cruzado',
+    'round-kick':'chute_d','slow-kick':'chute_d',teep:'teep','teep-hold':'teep','teep-time':'teep',
+    knees:'joelho_d','knee-time':'joelho_d','knee-hold':'joelho_d',elbow:'cotovelo',check:'bloqueio',
+    'punch-time':'direto','bag-jab-cross':'direto','bag-kicks':'chute_d','bag-teep':'teep','bag-knees':'joelho_d'
+  });
+  function strikeBadgeHtml(key,size=30,withPlus=false,cls=''){
+    const media=STRIKE_MEDIA[key];
+    if(!media)return '';
+    const img='<img class="muay-strike-thumb muay-strike-icon'+(media.mirror?' is-mirror':'')+(cls?' '+cls:'')+'" src="'+media.img+'" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">';
+    return withPlus?'<span class="muay-strike-wrap">'+img+'<span class="muay-strike-plus" aria-hidden="true">+</span></span>':img;
+  }
   function homeDrillCard(d,row){
     const loggedItem=d.activities.find(a=>a.homeDrillId===row.id);
     const logged=Boolean(loggedItem);
     const thumb=visualGuide()?.thumbnail(row)||'';
+    const strikeKey=DRILL_STRIKE_KEY[row.id];
+    const fallback=!thumb&&strikeKey&&STRIKE_MEDIA[strikeKey]
+      ?'<span class="muay-drill-fallback muay-drill-strike-fallback" aria-hidden="true">'+strikeBadgeHtml(strikeKey,38,false,'is-drill')+'</span>'
+      :'<span class="muay-drill-fallback" aria-hidden="true">'+muayIcon(row.focus)+'</span>';
     return '<div class="muay-home-drill'+(logged?' is-logged':'')+'" data-home-drill="'+esc(row.id)+'">'+
       '<div class="muay-home-visual-row'+(thumb?'':' no-visual')+'">'+
-      (thumb||'<span class="muay-drill-fallback" aria-hidden="true">'+muayIcon(row.focus)+'</span>')+
+      (thumb||fallback)+
       '<div class="muay-home-visual-info"><div class="muay-drill-title-row"><strong>'+esc(row.name)+'</strong>'+
       (logged?'<span class="muay-done-pill">'+muayIcon('check')+'Feito</span>':'')+'</div>'+
       doseChips(row,logged)+'<p>'+esc(row.cue)+'</p></div></div>'+
@@ -1046,7 +1067,10 @@
         '<button type="button" class="muay-b-chip'+(freeBagState.stance===val?' is-selected':'')+'" data-freebag-action="stance" data-value="'+val+'" aria-pressed="'+(freeBagState.stance===val)+'">'+esc(lbl)+'</button>'
       ).join('')+'</div>'+
       '<div class="muay-freebag-strikes" role="group" aria-label="Adicionar golpe">'+
-      FREE_BAG_STRIKES.map(s=>'<button type="button" class="muay-freebag-strike" data-freebag-action="add-strike" data-strike="'+esc(s)+'">+ '+esc(s)+'</button>').join('')+
+      FREE_BAG_STRIKES.map(s=>{
+        const badge=strikeBadgeHtml(FREE_BAG_STRIKE_KEY[s],24,true,'is-chip');
+        return '<button type="button" class="muay-freebag-strike'+(badge?' has-icon':'')+'" data-freebag-action="add-strike" data-strike="'+esc(s)+'" aria-label="Acrescentar '+esc(s)+'">'+(badge?badge:'+ ')+'<span>'+esc(s)+'</span></button>';
+      }).join('')+
       '</div>'+
       '<div class="muay-freebag-actions">'+
       '<button type="button" class="ghost small-button" data-freebag-action="undo"'+(!freeBagState.strikes.length?' disabled':'')+'>Desfazer</button>'+
@@ -1267,10 +1291,9 @@
         '</strong> no protocolo completo.</p>':'')+
       '</div>';
     const strikes=Object.entries(COMBO_STRIKES).map(([key,label])=>{
-      const media=STRIKE_MEDIA[key];
-      const thumb=media?'<img class="muay-strike-thumb muay-strike-icon'+(media.mirror?' is-mirror':'')+'" src="'+media.img+'" alt="" width="30" height="30" loading="lazy" decoding="async">':'';
+      const badge=strikeBadgeHtml(key,30,true);
       return '<button type="button" class="muay-strike-add" data-action="muay-combo-add" data-value="'+key+
-        '"'+(q.combo.length>=12?' disabled':'')+' aria-label="Acrescentar '+esc(label)+' à sequência">'+thumb+'<span>+ '+esc(label)+'</span></button>';
+        '"'+(q.combo.length>=12?' disabled':'')+' aria-label="Acrescentar '+esc(label)+' à sequência">'+badge+'<span>'+esc(label)+'</span></button>';
     }).join('');
     const comboSteps=q.combo.length?
       '<ol class="muay-combo-steps">'+q.combo.map((id,i)=>{
