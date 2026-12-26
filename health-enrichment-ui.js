@@ -412,7 +412,7 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
       try{
         const result=await plugin.read({kind:'totalCalories',aggregateDay:true,start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
         if(current(token,day)&&result?.status==='ok'&&Number.isFinite(result.totalKcal)&&result.totalKcal>0)
-          dailyEnergy={day,totalKcal:result.totalKcal};
+          dailyEnergy={day,totalKcal:result.totalKcal,readAt:now()};
       }catch(_){ /* Keep activity-only details available. */ }
     }
     if(!current(token,day)||!grants.activeCalories)return;
@@ -420,7 +420,7 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
       const b=await plugin.read({kind:'activeCalories',start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
       if(!current(token,day)||b?.status!=='ok')return;
       if(Object.hasOwn(b,'totalKcal')){
-        dailyActive=Number.isFinite(b.totalKcal)&&b.totalKcal>=0?{day,totalKcal:b.totalKcal,aggregate:true}:null;
+        dailyActive=Number.isFinite(b.totalKcal)&&b.totalKcal>=0?{day,totalKcal:b.totalKcal,aggregate:true,readAt:now()}:null;
         return;
       }
       if(!Array.isArray(b.rows))return;
@@ -431,14 +431,16 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
         const kcal=Number(r?.kcal);
         if(Number.isFinite(kcal)&&kcal>0)total+=kcal;
       }
-      dailyActive={day,totalKcal:Math.round(total*10)/10};
+      dailyActive={day,totalKcal:Math.round(total*10)/10,readAt:now()};
     }catch(_){}
   }
   function dailyEnergySummary(day){
     if(root.document?.visibilityState==='hidden'||(!live()&&canViewEnergy()!==true))return null;
     if(grants?.totalCalories&&dailyEnergy?.day===day){
       const totalKcal=dailyEnergy.totalKcal;
-      return {day,totalKcal,fullDay:true,items:[{id:'total',label:'Gasto total · Health Connect',kcal:totalKcal}]};
+      const active=grants.activeCalories&&dailyActive?.day===day?dailyActive.totalKcal:null;
+      return {day,totalKcal,fullDay:true,readAt:dailyEnergy.readAt,
+        activeKcal:active!=null&&active<=totalKcal?active:null,items:[{id:'total',label:'Gasto total · Health Connect',kcal:totalKcal}]};
     }
     if(!grants?.activeCalories)return null;
     const seen=new Set(),items=[];
@@ -465,7 +467,7 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
     const total=aggregated?activeTotal:Math.max(workoutTotal,activeTotal);
     const rest=Math.round((total-workoutTotal)*10)/10;
     if(rest>0)items.push({id:'daily-active',label:aggregated?'Atividade diária (Health Connect)':'Atividade diária (Samsung Health)',kcal:rest,minutes:null});
-    return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items}:null;
+    return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items,readAt:dailyActive?.day===day?dailyActive.readAt:null}:null;
   }
   function renderDailyEnergy(day){
     const summary=dailyEnergySummary(day);

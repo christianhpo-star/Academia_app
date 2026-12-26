@@ -995,6 +995,9 @@
   }
   function render() {
     const main = document.getElementById('screen');
+    // Retry a blocked foreground read after navigation, outside the render stack.
+    if(window.ForjaHealthSessionUI?.get()?.resumePending)
+      queueMicrotask(()=>window.ForjaHealthSessionUI.get()?.resumePending());
     const previousWorkoutScroll=main.querySelector('.t1-session-scroll')?.scrollTop||0;
     if(ui.tab!=='settings'){
       settingsPage='';
@@ -1107,15 +1110,17 @@
     const cards=item=>'<div class="reminder-secondary"><strong>'+esc(item.headline)+'</strong><p>'+esc(item.reason)+'</p>'+
       '<div class="reminder-actions">'+actionButton(item,'Conferir','reminder-open')+
       actionButton(item,'Lembrar depois','reminder-snooze',14)+actionButton(item,'Dispensar','reminder-dismiss')+'</div></div>';
-    return '<aside class="reminder-panel" aria-labelledby="reminders-title"><span class="reminder-subtle-badge">Revisão sugerida</span>'+
-      '<h2 id="reminders-title">'+esc(focus.headline)+'</h2><p class="small">'+esc(focus.reason)+'</p>'+
+    const sleep=focus.id==='recovery-sleep';
+    return '<details class="reminder-panel home-review"><summary>'+fi(sleep?'sonoRec':'info')+
+      '<strong id="reminders-title">'+esc(sleep?'Sono curto hoje':focus.headline)+'</strong><span>Revisar ›</span></summary>'+
+      '<p class="small">'+esc(focus.reason)+'</p>'+
       '<div class="reminder-actions">'+actionButton(focus,'Conferir','reminder-open')+
       actionButton(focus,'Lembrar em 14 dias','reminder-snooze',14)+actionButton(focus,'Dispensar','reminder-dismiss')+'</div>'+
       '<details class="reminder-why"><summary>Por que apareceu?</summary><p>'+esc(focus.footnote)+
       ' É um lembrete de qualidade dos dados, não uma exigência ou diagnóstico.</p></details>'+
       (rest.length?'<details class="reminder-more"><summary>Outras sugestões ('+rest.length+')</summary>'+
         rest.map(cards).join('')+'</details>':'')+
-      '<button type="button" class="reminder-manage" data-action="reminder-manage">Gerenciar lembretes</button></aside>';
+      '<button type="button" class="reminder-manage" data-action="reminder-manage">Gerenciar lembretes</button></details>';
   }
   function renderReminderPreferences(){
     const report=REM.assess(state,today());
@@ -1357,23 +1362,23 @@
     const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
     const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
     const stepsText=current?fmt(current.steps)+' passos':'— passos';
-    const kcalText=energy?.fullDay?'≈ '+fmt(energy.totalKcal)+' kcal':energy?fmt(energy.totalKcal)+' kcal ativas':'— kcal';
-    const rightEl=energy
-      ? `<button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${ui.homeEnergyOpen?'true':'false'}" data-hc3-private aria-label="${energy.fullDay?'Gasto total':'Calorias ativas'} de hoje: ${esc(kcalText)}. Ver detalhes">${fi('flame','fi-sm is-amber')}<strong>${esc(kcalText)}</strong></button>`
-      : window.ForjaHealthSessionUI?.get()?
-        `<button type="button" class="home-strip-item is-muted" data-action="top-settings-health" aria-label="Total diário indisponível. Abrir conexões de saúde">${fi('flame','fi-sm')}<strong>— kcal</strong></button>`
-      : `<span class="home-strip-item is-muted" aria-label="Calorias gastas hoje não registradas">${fi('flame','fi-sm')}<strong>${esc(kcalText)}</strong></span>`;
-    const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">`+
-      `<button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints','fi-sm is-green')}<strong class="home-steps-total">${esc(stepsText)}</strong></button>`+
-      `<span class="home-strip-divider" aria-hidden="true"></span>`+
-      rightEl+`</section>`;
-    const energyDetail=energy&&ui.homeEnergyOpen?`<div class="home-energy-drawer" data-hc3-private aria-label="Detalhe de calorias por sessão"><ul class="mini-list">${energy.items.map(it=>{
-      const icName=/Muay/i.test(it.label)?'flame':/Cardio/i.test(it.label)?'activity':'dumbbell';
-      const tone=/Muay/i.test(it.label)?'is-amber':/Cardio/i.test(it.label)?'is-blue':'is-green';
-      return `<li class="home-energy-row"><span class="fi-label">${fi(icName,'fi-sm '+tone)}<span>${esc(it.label)}${it.minutes?`<small class="home-energy-min"> · ${fmt(it.minutes)} min</small>`:''}</span></span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`;
-    }).join('')}</ul><p class="tiny muted mb-0 mt-8">${energy.fullDay?'Estimativa desde a meia-noite. Inclui repouso e atividade. A cobertura pode ser parcial.':'Total diário indisponível. Estes valores mostram apenas atividade física.'}</p></div>`:'';
+    const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
+    const energyLabel=energy&&!energy.fullDay?'Calorias ativas':'Gasto de hoje';
+    const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">
+      <button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints')}<strong class="home-steps-total">${current?fmt(current.steps):'—'}</strong></button>
+      <span class="home-strip-divider" aria-hidden="true"></span>
+      <button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${!!ui.homeEnergyOpen}" aria-controls="home-energy-info" ${energy?'data-hc3-private':''} aria-label="${energyLabel}: ${esc(kcalText)}. Ver informações">${fi('flame')}<strong>${esc(kcalText)}</strong>${fi('info','fi-sm')}</button>
+    </section>`;
+    const energyDetail=`<div id="home-energy-info" class="home-energy-drawer" data-hc3-private ${ui.homeEnergyOpen?'':'hidden'}>
+      ${ui.homeEnergyOpen&&energy?`<ul class="mini-list">${energy.items.map(it=>
+        `<li class="home-energy-row"><span>${esc(it.label)}${it.minutes?' · '+fmt(it.minutes)+' min':''}</span><strong>${fmt(it.kcal)} kcal</strong></li>`).join('')}
+        ${energy.fullDay&&Number.isFinite(energy.activeKcal)?`<li class="home-energy-row">Ativas (já incluídas)<strong>${fmt(energy.activeKcal)} kcal</strong></li>`:''}</ul>
+        <p>${energy.fullDay?'Estimativa desde a meia-noite, com repouso e atividade. A cobertura pode ser parcial.':'Só atividade física. O total com repouso está indisponível.'}</p>
+        <small>Health Connect${energy.readAt?' · Leitura às '+new Date(energy.readAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}</small>`:
+        'Sem leitura de calorias hoje.'+(window.ForjaHealthSessionUI?.get()?'<button type="button" class="button-inline" data-action="top-settings-health">Abrir Saúde</button>':'')}
+    </div>`;
     const manualForm=autoSteps?'':`<div class="card home-steps-quick home-steps-manual" aria-label="Registrar passos manualmente">${NUI.stepEditor(state.activitySteps,day,'home')}</div>`;
-    return strip+energyDetail+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day,trainingStats)||'')+manualForm;
+    return '<div class="home-activity-card">'+strip+energyDetail+renderActiveWeek(day)+'</div>'+(window.ForjaHealthSessionUI?.get()?.renderTrainingTotals?.(day,trainingStats)||'')+manualForm;
   }
   function saveHomeSteps(form){
     const fd=new FormData(form),date=String(fd.get('date')||''),count=String(fd.get('steps')||'').trim();
@@ -1399,13 +1404,13 @@
     const kcalRound=kcal==null?null:Math.round(kcal),goalRound=goal>0?Math.round(goal):null;
     const value=totals.mealsRecorded?(kcalRound==null?'Sem kcal':(approximate?'≈':'')+fmt(kcalRound)+(goalRound?' / '+fmt(goalRound):'')+' kcal'):'Sem registros hoje';
     const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
-    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+Math.round(protein)+' g')+'</span></span>';
+    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+Math.round(protein)+' g proteína')+'</span></span>';
     const partialHtml=quality.unknown&&kcal!=null?' · parcial':'';
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     if(!totals.mealsRecorded){
-      const emptyTarget=goal>0?'Meta: '+fmt(goal)+' kcal':'Toque para registrar sua refeição';
+      const emptyTarget=goal>0?'Meta: '+fmt(goal)+' kcal':'';
       return '<button type="button" class="home-muay-link home-nutrition-link home-nutrition-empty" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-        '<span class="home-row-head"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"/><span class="home-nutrition-body"><strong>Comeu algo?</strong><span id="home-nutrition-info"><b>Alimentação de hoje</b><small>'+esc(emptyTarget)+'</small></span>'+
+        '<span class="home-row-head"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"/><span class="home-nutrition-body"><strong>Comeu algo?</strong><span id="home-nutrition-info">'+(emptyTarget?'<small>'+esc(emptyTarget)+'</small>':'')+'</span>'+
         (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
         '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
     }
@@ -1419,21 +1424,32 @@
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
-    const sub=observed?fmt(latest.weight)+' kg'+(synced?' · Health Connect':compact?'':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
+    const sub=observed?fmt(latest.weight)+' kg'+(compact?'':synced?' · Health Connect':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
     return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
       '<span class="home-row-head">'+fiBadge('pesoMeta','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
       (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
   function renderActiveWeek(day){
     const dates=window.ForjaWeeklyPlanner?.weekDates(day)||[];
-    const strength=new Set(state.sessions.map(s=>s.day));
+    const strength=new Set(),cardio=new Set();
+    for(const session of state.sessions){
+      if(!dates.includes(session.day))continue;
+      const standalone=CARDIO.isStandalone(session);
+      if(!standalone)strength.add(session.day);
+      if(standalone||CARDIO.summarize(session.cardio).totalMinutes>0)cardio.add(session.day);
+    }
     const muay=new Set(state.muay.sessions.map(s=>s.day));
     return '<div class="active-week" role="group" aria-label="Atividades da semana">'+dates.map((date,i)=>{
-      const kinds=[strength.has(date)?'Treino':'',muay.has(date)?'Muay Thai':''].filter(Boolean);
+      const activities=[
+        strength.has(date)&&['Musculação',fi('dumbbell')],
+        muay.has(date)&&['Muay Thai',emblem('guardaCruzada',18)],
+        cardio.has(date)&&['Cardio',emblem('inicioCardio',18)]
+      ].filter(Boolean);
+      const kinds=activities.map(([label])=>label);
       const label=dateBR(date)+' · '+(kinds.join(' e ')||(date>day?'Futuro':'Sem registros'));
       return '<button type="button" data-action="week-day" data-date="'+date+'" aria-label="'+esc(label)+'" '+
         (date===day?'aria-current="date" ':'')+(date>day?'disabled':'')+'><span>'+['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]+'</span><b>'+
-        (kinds.length===2?fi('dumbbell','fi-sm')+fi('flame','fi-sm'):kinds.length?fi(muay.has(date)?'flame':'dumbbell','fi-sm'):date.slice(8))+'</b></button>';
+        (activities.slice(0,activities.length>2?1:2).map(([,icon])=>icon).join('')+(activities.length>2?'<span class="week-more" aria-hidden="true">+</span>':'')||date.slice(8))+'</b></button>';
     }).join('')+'</div>';
   }
   function renderHome() {
@@ -1450,8 +1466,10 @@
     const pending=dueKnee(),check=checkin();
     const checkLabel=check?.energy?({'baixa':'Pouca energia','boa':'Bem recuperado','normal':'Energia normal'}[check.energy]||'Parcial'):check?'Parcial':'Informar';
     const block=ui.draft?planFor(ui.draft.planId):null;
+    const sleep=HEALTH.metricHistory(state,'sleep',today())[0];
+    const sleepToday=sleep?.date===today()?HEALTH.sleepSummary(sleep):null;
     const cloudBanner=window.ForjaAuthUI?.renderHomeBanner?.(cloudSync?.getSnapshot?.())||'';
-    return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(dateBR(today()))}</time></header>
+    return `<header class="home-day-heading"><h1 class="page-title">Hoje</h1><time datetime="${today()}">${esc(new Date(today()+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}</time></header>
       <section class="home-primary home-primary-compact card" aria-labelledby="home-primary-title">
         <div class="home-primary-head"><div class="home-primary-titles"><span class="home-step-label">${ui.draft?'EM ANDAMENTO':display.step}</span>
           <h2 id="home-primary-title">${ui.draft?esc(block.title):plan?esc(plan.title):esc(display.title)}</h2></div>
@@ -1467,32 +1485,30 @@
 
         ${next.rest&&!ui.draft?`<p class="home-rest-reason">${esc(next.reason)}</p>`:''}
         ${ui.draft?`<button class="primary full home-main-action btn-with-icon" data-action="resume">${fi('dumbbell')}<span>Continuar treino</span></button>`:
-          plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}">${fi('startTrain')}<span>Iniciar treino ${next.id}</span></button>`:
+          plan?`<button class="primary full home-main-action btn-with-icon" data-action="start" data-plan="${next.id}" aria-label="Iniciar treino ${next.id}">${fi('startTrain')}<span>Iniciar treino</span></button>`:
           `<button class="secondary full home-main-action" data-action="${display.action==='history'?'history-review':'navigate'}" data-to="${display.action}">${esc(display.actionLabel)}</button>`}
         <div class="home-secondary-actions home-activity-chips">
           <button class="button-inline home-chip-btn" data-action="navigate" data-to="plans" aria-label="Escolher outro bloco">${fi('otherBlocks','fi-sm')}<span>Outro bloco</span></button>
-          <button class="button-inline home-chip-btn" data-action="open-muay">${fi('resumeMuay','fi-sm')}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
-          <button class="button-inline home-chip-btn" data-action="free-start">${fi('freeTrain','fi-sm')}<span>Treino livre</span></button>
+          <button class="button-inline home-chip-btn" data-action="open-muay">${emblem('guardaCruzada',26)}<span>${state.muay.draft?'Continuar Muay':'Muay Thai'}</span></button>
+          <button class="button-inline home-chip-btn" data-action="free-start">${emblem('treinoLivre',26)}<span>Treino livre</span></button>
         </div>
-        ${!ui.draft&&!next.rest&&!missing?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary>${fi('info','fi-sm')}<span>Por que este treino?</span></summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
+        ${!ui.draft&&!next.rest&&!missing?(()=>{const hs=HEALTH?.recoverySignals?.(state,today());return `<details class="home-reason home-reason-compact"><summary aria-label="Por que este treino?">${fi('info')}</summary>${plan?.subtitle?`<p>${esc(plan.subtitle)}</p>`:''}<p>${esc(next.reason)}</p>${hs?.reasons?.length?`<p class="small muted" data-health-reason>Health Connect · ${esc(hs.reasons.join(' '))}</p>`:''}</details>`;})():''}
       </section>
       ${cloudBanner}
       <section class="home-task-section" aria-labelledby="home-daily-records">
-        <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Registros de hoje</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
+        <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Atividade</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
-        ${renderActiveWeek(today())}
-        ${renderHomeNutrition()}
-        ${NUI.homeMealActions(state.nutrition)}
+        <div class="home-food-card">${renderHomeNutrition()}${NUI.homeMealActions(state.nutrition)}</div>
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
-            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>Recuperação</strong><small>${esc(checkLabel)}</small><span data-health-sleep>${renderSleepContext()}</span></span></span></summary>
-            <div class="home-recovery-body">${renderRecoveryCheckin()}</div>
+            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>${sleepToday?'Sono':'Recuperação'}</strong><small>${sleepToday?sleepDuration(sleepToday.sleepMinutes??sleepToday.sessionMinutes)+(sleepToday.sleepMinutes==null?' de sessão':''):esc(checkLabel)}</small></span></span></summary>
+            <div class="home-recovery-body"><span data-health-sleep>${renderSleepContext()}</span>${renderRecoveryCheckin()}</div>
           </details>
         </div>
         <div id="routine-live" aria-live="polite">${renderDailyRoutine()}</div>
       </section>
-      ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('joelhoAlerta','amber')}<div><strong>Joelho: avaliação pendente</strong>
+      ${pending.length?`<div class="callout warn home-pending"><div class="home-row-head">${fiBadge('joelhoAlerta','amber')}<div><strong>Avaliação do joelho</strong>
         <p>${pending.length} ${pending.length===1?'treino pendente':'treinos pendentes'} após 24 h</p></div></div>
         <button class="button-inline" data-action="history-knee" aria-label="Avaliar no histórico">Avaliar <span aria-hidden="true">›</span></button></div>`:''}
       ${window.ForjaConsultiveUI?.renderHomePending?.(state,today())||''}
@@ -5056,7 +5072,10 @@ if(action==='avail-preset'){
     if(action==='home-meal-open'){diary.openTodayMeal(btn.dataset.meal);return;}
     if(action==='home-meal-resume'){diary.resumeDraft();return;}
     if(action==='home-weight-open'){openProgress('weight',{weightEditor:true});return;}
-if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();return;}
+if(action==='home-energy-toggle'){
+      ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
+      document.querySelector('[data-action="home-energy-toggle"]')?.focus({preventScroll:true});return;
+    }
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }

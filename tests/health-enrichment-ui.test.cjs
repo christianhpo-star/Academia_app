@@ -170,6 +170,8 @@ test('daily total includes activity once, watch disclosure starts closed',async(
   await c.syncFromParent();
   const summary=c.dailyEnergySummary(local.date);
   assert.equal(summary.totalKcal,2100);
+  assert.equal(summary.activeKcal,300);
+  assert.ok(Number.isFinite(summary.readAt));
   assert.equal(summary.fullDay,true);
   assert.match(c.renderTrainingTotals(local.date),/^<details [^>]*><summary>.*60 min/);
   assert.doesNotMatch(c.renderTrainingTotals(local.date),/<details[^>]* open/);

@@ -116,3 +116,32 @@ test('cold start syncs without pageshow and does not repeat an existing sync',as
   await f.ui.autoSync();
   assert.equal(f.calls.length,3);
 });
+test('blocked launch reads calories once when the screen becomes available',async()=>{
+  let visible=false,reads=0;
+  const f=fixture({allowed:()=>visible,enrichment:{
+    async refreshEnergy(){reads++;},dailyEnergySummary:()=>({totalKcal:410}),
+    async syncFromParent(){return {ok:true};}
+  }});
+  await f.ui.syncOnLaunch();
+  assert.equal(reads,0);
+  visible=true;
+  await f.ui.resumePending();
+  await f.ui.resumePending();
+  assert.equal(reads,1);
+  assert.equal(f.calls.length,3);
+});
+test('foreground during invalidated read restarts once after it settles',async()=>{
+  let release,reads=0;
+  const f=fixture({enrichment:{
+    invalidate(){},dailyEnergySummary:()=>null,
+    async refreshEnergy(){if(++reads===1)await new Promise(r=>{release=r;});},
+    async syncFromParent(){return {ok:true};}
+  }});
+  const first=f.ui.autoSync();
+  f.ui.invalidate();
+  await f.ui.autoSync();
+  await f.ui.autoSync();
+  release();await first;await settle();
+  assert.equal(reads,2);
+  assert.equal(f.calls.length,3);
+});
