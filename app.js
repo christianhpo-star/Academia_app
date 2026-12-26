@@ -3534,7 +3534,6 @@
           ${!hasSideSeries(en)?`<button type="button" class="secondary small-button ex-qbtn${ui.bisetPicker===ex.id||pair?' is-active':''}" data-action="superset-toggle" data-ex="${esc(ex.id)}" aria-expanded="${ui.bisetPicker===ex.id}">${fi('biset','fi-sm')}<span>${pair?'Desfazer':'Biset'}</span></button>`:''}
           ${hasVisuals?`<button type="button" class="secondary small-button ex-qbtn${howOpen?' is-active':''}" data-action="how-exec-toggle" data-ex="${esc(ex.id)}" aria-expanded="${howOpen}">${fi('duvidaExec','fi-sm')}<span>Execução</span></button>`:''}
         </div>
-        ${howOpen&&hasVisuals?EX_VISUALS.renderFold(ex.id,ex.name,esc).replace('<details class="ex-visual-fold">','<details class="ex-visual-fold" open>'):''}
         ${!pair&&ui.bisetPicker===ex.id?`<div class="biset-picker"><strong>${String.fromCharCode(65+groups.length)}1 · ${esc(ex.name)}</strong>
           <p>Escolha ${String.fromCharCode(65+groups.length)}2. Descanse após o par.</p>
           ${choices.map(e=>`<button type="button" class="secondary" data-action="biset-pair" data-ex="${esc(ex.id)}" data-partner="${esc(e.id)}">${esc(exerciseFor(e.id)?.name)}</button>`).join('')||'<p>Adicione outro exercício sem registro por lado.</p>'}</div>`:''}
