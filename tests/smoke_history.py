@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 html=re.sub(r'<script defer src="./[^"]+"></script>','',(ROOT/'index.html').read_text())
 html=re.sub(r'<link rel="stylesheet" href="./styles.css\\?v=[^"]+" />','',html)
-scripts=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','unilateral-bootstrap.js','app.js']
+scripts=['data.js','training-sets.js','engine.js','muay.js','calendar.js','flex.js','free-workout.js','dose.js','focus.js','catalog-advice.js','body-measures.js','activity.js','health-import.js','nutrition-goals.js','goal-planner.js','reminders.js','daily-routine.js','nutrition.js','nutrition-catalog.js','nutrition-balance.js','nutrition-ui.js','evolution-dashboard.js','cardio.js','unilateral-bootstrap.js','pr-engine.js','app.js']
 with sync_playwright() as p:
     path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
     opts={'headless':True,'args':['--no-sandbox']}
@@ -64,6 +64,11 @@ with sync_playwright() as p:
     for script in scripts:page.add_script_tag(path=str(ROOT/script))
     page.get_by_role('button',name='Histórico',exact=True).click()
     assert page.locator('.history-card').count()==3
+    first=page.locator('.history-card > summary').first
+    assert first.locator('time').get_attribute('datetime')=='2026-11-14'
+    assert first.locator('.block-glyph').get_attribute('aria-label')=='Bloco B'
+    assert '1 série' in first.inner_text() and '200 kg' in first.inner_text()
+    assert first.locator('.lifting-preview').is_visible()
     assert page.locator('.muay-record').count()==3
     assert page.locator('.history-card[open]').count()==0
     assert page.locator('.muay-record[open]').count()==0

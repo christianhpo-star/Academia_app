@@ -52,7 +52,7 @@ ALLOWED = ROOT_ASSETS | {
     for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
 } | {
     f'assets/muay/subtabs/muay-{name}-{theme}.webp'
-    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito')
+    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento')
     for theme in ('dark', 'light')
 } | {'assets/muay/subtabs/muay-base-trocada.webp'}
 

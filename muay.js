@@ -31,12 +31,12 @@
   const SPARRING_EXCHANGE = Object.freeze({one:'1 por 1',three:'3 golpes',free:'Livre'});
   const SPARRING_RULES = Object.freeze({boxing:'Somente boxe',kicks:'Boxe e chutes'});
   const SPARRING_CONTACT = Object.freeze({technical:'Técnico / sem contato',light:'Contato leve',controlled:'Controlado'});
-  const quickDefaults = () => ({mode:'exhaustion',movement:'chute',limb:'both',preset:'50',quantity:'50',
+  const quickDefaults = () => ({mode:'exhaustion',movement:'chute',limb:'both',preset:'custom',quantity:'50',
     ladderTo:'10',combo:[],sequenceMinutes:'5',exchange:'one',rules:'boxing',rounds:'3',
     roundMinutes:'3',contact:'light'});
   const validQuick = q => !!q && typeof q==='object' && !Array.isArray(q) &&
     Object.hasOwn(QUICK_MODES,q.mode) && Object.hasOwn(QUICK_MOVEMENTS,q.movement) &&
-    Object.hasOwn(QUICK_LIMBS,q.limb) && ['20','50','ladder','ladderCumulative','custom'].includes(q.preset) &&
+    Object.hasOwn(QUICK_LIMBS,q.limb) && ['20','50','ladder','ladderDesc','ladderCumulative','custom'].includes(q.preset) &&
     optional(q.quantity,1,3000,true) && optional(q.ladderTo,2,20,true) &&
     Array.isArray(q.combo) && q.combo.length<=12 && q.combo.every(v=>Object.hasOwn(COMBO_STRIKES,v)) &&
     optional(q.sequenceMinutes,1,90,true) && Object.hasOwn(SPARRING_EXCHANGE,q.exchange) &&
@@ -186,7 +186,7 @@
     (value.homeDrillId===undefined || (textOk(value.homeDrillId,80)&&value.homeDrillId.length>0)) &&
     (value.movement===undefined || Object.hasOwn(QUICK_MOVEMENTS,value.movement)) &&
     (value.limb===undefined || Object.hasOwn(QUICK_LIMBS,value.limb)) &&
-    (value.pattern===undefined || ['fixed','ladder','ladderCumulative'].includes(value.pattern)) &&
+    (value.pattern===undefined || ['fixed','ladder','ladderDesc','ladderCumulative'].includes(value.pattern)) &&
     (value.ladderTo===undefined || integer(value.ladderTo,2,20)) &&
     (value.combo===undefined || (Array.isArray(value.combo) && value.combo.length<=12 &&
       value.combo.every(v=>Object.hasOwn(COMBO_STRIKES,v)) && value.category==='combination')) &&
@@ -269,6 +269,7 @@
       (a.contact?' · '+(SPARRING_CONTACT[a.contact]||'contato não informado'):'');
     const series = a.sets == null || a.sets === '' ? '' : String(a.sets) + (Number(a.sets) === 1 ? ' série' : ' séries');
     const pattern=a.pattern==='ladder'?' · escada 1→'+a.ladderTo:
+      a.pattern==='ladderDesc'?' · escada '+a.ladderTo+'→1':
       a.pattern==='ladderCumulative'?' · escada 1, 12, 123…':'';
     const stanceTxt=a.stance==='trocada'&&a.orthoQty!=null&&a.orthoQty!==''&&a.southpawQty!=null&&a.southpawQty!==''?
       ' · '+a.orthoQty+' destra + '+a.southpawQty+' canhota':
@@ -369,7 +370,7 @@
       const squat=q.movement==='agachamento';
       const limb=squat?'bilateral':q.limb;
       const side=limb==='both'?'each':'total';
-      const ladder=['ladder','ladderCumulative'].includes(q.preset),to=Number(q.ladderTo);
+      const ladder=['ladder','ladderDesc','ladderCumulative'].includes(q.preset),to=Number(q.ladderTo);
       if(ladder&&!integer(q.ladderTo,2,20))return {error:'Informe o último degrau da escada.'};
       const quantity=ladder?(q.preset==='ladderCumulative'?to*(to+1)*(to+2)/6:to*(to+1)/2):
         Number(q.preset==='custom'?q.quantity:q.preset);
@@ -1427,6 +1428,13 @@
           '" aria-pressed="'+(String(current)===String(value))+'"'+aria+'>'+ico+'<span>'+esc(name)+'</span></button>';
       }).join('')+'</div>';
   }
+  // SVGs compartilhados de escada de chutes. A direção muda apenas nas barras e na seta.
+  const ladderFigure='<svg class="muay-ladder-icon" aria-hidden="true" viewBox="0 0 64 64" width="26" height="26" fill="currentColor">'+
+    '<circle cx="12" cy="13" r="6"/><path d="M13 21Q17 18 22 20L30 28 40 20 53 8 61 6 60 11 45 26 30 37 25 42 22 55 25 59 9 59 10 56 15 54 17 39 21 34 13 27 7 41 3 40 7 26Q8 23 13 21Z"/><path d="M19 23 30 21 26 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="11" r="3.8"/>';
+  const ladderIcons={
+    ladder:ladderFigure+'<g fill="var(--forja-accent,#D4373D)"><path d="M33 55H39V60H33ZM43 50H49V60H43ZM53 45H59V60H53Z"/><path d="M35 45 57 32M48 31 58 31 56 39" fill="none" stroke="var(--forja-accent,#D4373D)" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/></g></svg>',
+    ladderDesc:ladderFigure+'<g fill="var(--forja-accent,#D4373D)"><path d="M33 45H39V60H33ZM43 50H49V60H43ZM53 55H59V60H53Z"/><path d="M38 32 58 43M50 44 59 44 57 35" fill="none" stroke="var(--forja-accent,#D4373D)" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/></g></svg>'
+  };
   function renderAcademyEditor(d){
     const q=d.quick;
     const modeTabs='<div class="muay-academy-modes" role="group" aria-label="Escolher modalidade do bloco">'+
@@ -1437,12 +1445,10 @@
     const themePair=(base,size=26,cls='')=>
       '<img class="muay-theme-ico is-theme-dark'+(cls?' '+cls:'')+'" src="'+base+'-dark.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">'+
       '<img class="muay-theme-ico is-theme-light'+(cls?' '+cls:'')+'" src="'+base+'-light.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async">';
-    const movementIcons={
-      soco:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('soco',28,false,'is-chip')+'</span>',
-      chute:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('chute_d',28,false,'is-chip')+'</span>',
-      agachamento:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('agachamento',28,false,'is-chip')+'</span>',
-      joelho:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('joelho_d',28,false,'is-chip')+'</span>'
-    };
+    const movementIcons=Object.fromEntries(Object.keys(QUICK_MOVEMENTS).map(key=>[
+      key,'<span class="muay-chip-ico-slot" aria-hidden="true">'+
+        themePair('./assets/muay/subtabs/muay-'+key,34,'muay-movement-image')+'</span>'
+    ]));
     const limbIcons={
       both:'<span class="muay-chip-limb-ico has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-lado-ambos',26,'muay-lado-webp')+'</span>',
       left:'<span class="muay-chip-limb-ico has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-lado-esquerdo',26,'muay-lado-webp')+'</span>',
@@ -1454,20 +1460,31 @@
       '<p class="small muted">Agachamento: repetições bilaterais, sem divisão por lado.</p>':
       academyChips({both:'Ambos',left:'Esquerdo',right:'Direito'},
         'limb',q.limb,'Lado que executou o movimento',limbIcons,{both:'Ambos (por lado)',left:'Esquerdo',right:'Direito'});
-    const reps=academyChips({'20':'20','50':'50',ladder:'1→10 · 55',ladderCumulative:'1, 12, 123… · 220',custom:'Outro'},
-      'preset',q.preset,'Quantidade ou escada de repetições');
-    const to=Number(q.ladderTo);
+    const isLadder=['ladder','ladderDesc','ladderCumulative'].includes(q.preset);
+    const to=Number(q.ladderTo)||10;
     const ladderSum=q.preset==='ladderCumulative'?to*(to+1)*(to+2)/6:to*(to+1)/2;
+    const reps=academyChips({
+      custom:'Livre',
+      ladder:'1→'+to,
+      ladderDesc:to+'→1'
+    },'preset',isLadder?q.preset:'custom','Formato de repetições',ladderIcons,{
+      ladder:'Repetições crescentes de 1 até '+to,
+      ladderDesc:'Repetições decrescentes de '+to+' até 1'
+    });
     const exhaustion='<div class="muay-academy-form" aria-label="Bloco de exaustão">'+
       '<h3>Movimento</h3>'+movement+
       (q.movement==='agachamento'?'':'<h3>Lado</h3>')+limbs+'<h3>Repetições</h3>'+reps+
-      (q.preset==='custom'?'<div class="field muay-academy-number"><label for="muay-quick-quantity">Repetições '+(q.movement==='agachamento'?'totais':'no lado escolhido')+'</label>'+
-        '<input id="muay-quick-quantity" type="number" min="1" max="3000" step="1" inputmode="numeric" value="'+esc(q.quantity)+'" data-muay-quick-field="quantity"></div>':'')+
-      (['ladder','ladderCumulative'].includes(q.preset)?'<p class="muay-academy-help" role="note">'+
-        (q.preset==='ladderCumulative'?'Escada acumulada: rodada 1 faz 1; rodada 2 faz 1+2; rodada 3 faz 1+2+3; e assim até '+q.ladderTo+'. ':
-          'Escada simples: rodada 1 faz 1; rodada 2 faz 2; e assim até '+q.ladderTo+'. ')+
-        'São <strong>'+ladderSum+' repetições '+(q.movement==='agachamento'?'no total':'por lado selecionado')+
-        '</strong> no protocolo completo.</p>':'')+
+      (!isLadder?'<div class="field muay-academy-number"><label for="muay-quick-quantity">Repetições '+(q.movement==='agachamento'?'totais':'no lado escolhido')+'</label>'+
+        '<input id="muay-quick-quantity" type="number" min="1" max="3000" step="1" inputmode="numeric" value="'+esc(q.quantity)+'" data-muay-quick-field="quantity"></div>':
+        '<div class="muay-academy-number-row">'+
+        '<div class="field"><label for="muay-ladder-to">'+(q.preset==='ladderDesc'?'Começar em':'Subir até')+'</label>'+
+        '<input id="muay-ladder-to" type="number" min="2" max="20" step="1" inputmode="numeric" value="'+esc(q.ladderTo)+'" data-muay-quick-field="ladderTo"></div>'+
+        '<div class="field muay-ladder-total-box"><span>Total</span><strong>'+ladderSum+' reps'+(q.movement==='agachamento'?'':'/lado')+'</strong></div></div>'+
+        '<p class="muay-academy-help" role="note">'+
+        (q.preset==='ladderDesc'?'Descendente: '+to+', '+(to-1)+', '+(to-2)+'… até 1.':
+          q.preset==='ladderCumulative'?'Escada acumulada: 1, 1+2, 1+2+3… até '+to+'.':
+          'Crescente: 1, 2, 3… até '+to+'.')+
+        '</p>')+
       '</div>';
     const strikes=Object.entries(COMBO_STRIKES).map(([key,label])=>{
       const badge=strikeBadgeHtml(key,30,true);

@@ -99,7 +99,7 @@ with sync_playwright() as pw:
         card.locator('input[data-field=load]').first.fill('20')
         card.locator('input[data-field=reps]').first.fill('10')
         card.locator('[data-action=complete-series]').click()
-        assert page.evaluate('document.activeElement.dataset.ex')==pair[index]
+        assert page.evaluate("document.activeElement.closest('[data-exercise]').dataset.exercise")==pair[index]
         assert page.locator('#focus-rest-adjust').is_visible()==bool(index)
     action('rest-skip')
     assert not page.locator('#focus-rest-adjust').is_visible()

@@ -1298,25 +1298,59 @@
     if(!metrics.length)return '';
     return '<span class="training-stats"'+(sessions||kcal||bpm?' data-hc3-private':'')+'>'+metrics.join('')+'</span>';
   }
-  function historyStats(row,muay=false){
-    const id=(muay?'muay:':'workout:')+row.id;
-    const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.(id,row.day);
-    const cardioOnly=!muay&&CARDIO.isStandalone(row);
-    const elapsed=row.blockTiming?.elapsed;
-    const minutes=sensor?.minutes??(muay?row.duration:cardioOnly?CARDIO.summarize(row.cardio).totalMinutes:
+  function workoutHistorySummary(session,cardio,cardioOnly,kneePrompt,records){
+    const free=FREE.isFree(session);
+    const title=cardioOnly?'Somente cardio':planFor(session.planId).title;
+    const mark=cardioOnly?fi('activity'):free?emblem('treinoLivre',26):blockIcon(session.planId);
+    const effort=({leve:'Esforço leve',normal:'Esforço moderado',intenso:'Esforço intenso'})[session.energy];
+    const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.('workout:'+session.id,session.day);
+    const elapsed=session.blockTiming?.elapsed;
+    const minutes=sensor?.minutes??(cardioOnly?cardio.totalMinutes:
       Number.isFinite(elapsed)&&elapsed>0?Math.max(1,Math.round(elapsed/60)):null);
-    let base=trainingStats({...sensor,minutes,id});
-    if(!muay&&!cardioOnly&&PR&&Array.isArray(row.entries)){
-      const summary=PR.detectSessionPRs(state.sessions,row.id,state.exercises);
-      const vol=summary?.totalVolume||0;
-      const extra=vol>0?'<span class="training-stat"><span class="training-stat-label">Volume</span><b>'+fmt(vol)+' kg</b></span>':'';
-      if(extra)base=base?base.replace(/<\/span>$/,extra+'</span>'):'<span class="training-stats">'+extra+'</span>';
-      for(const pr of summary?.prs||[]){
-        base+='<span class="record-result"><b>'+esc(pr.exerciseName)+'</b><span>'+esc(PR.prBadgeLabel(pr))+'</span></span>';
-      }
+    const metrics=[];
+    function metric(icon,value){
+      metrics.push('<span>'+fi(icon,'fi-sm')+esc(value)+'</span>');
     }
-    return base;
+    if(minutes>0)metric('clock',fmt(Math.round(minutes))+' min');
+    const worked=[];
+    let sets=0;
+    if(!cardioOnly){
+      for(const entry of session.entries){
+        if(!entryHasConfirmedWork(entry,session))continue;
+        worked.push(entry);
+        sets+=hasSideSeries(entry)?window.ForjaUnilateralEntry.counts(entry,'saved').logicalWorkSlots:E.workSets(entry).length;
+      }
+      if(worked.length)metric('dumbbell',worked.length+(worked.length===1?' exercício':' exercícios'));
+      if(sets)metric('layers',sets+(sets===1?' série':' séries'));
+      if(records?.totalVolume>0)metric('anilhas','Volume '+fmt(records.totalVolume)+' kg');
+      if(records?.prs?.length)metric('prRecorde',records.prs.length+(records.prs.length===1?' PR':' PRs'));
+      if(cardio.totalMinutes)metric('activity','Cardio '+fmt(cardio.totalMinutes)+' min');
+    }
+    if(sensor?.bpm>0)metric('heartPulse',fmt(Math.round(sensor.bpm))+' bpm');
+    if(sensor?.kcal>0)metric('flame',fmt(Math.round(sensor.kcal))+' kcal');
+    const regions=new Map();
+    for(const entry of worked){
+      const region=planRegions[ANATOMY?.describe(entry.id)?.main?.[0]]||exerciseFor(entry.id)?.muscle||'Outros';
+      if(!regions.has(region))regions.set(region,entry);
+    }
+    const previews=[...regions].slice(0,3).map(([region,entry])=>{
+      const caption=worked.length===1?(exerciseFor(entry.id)?.name||entry.id):region;
+      return '<span><span aria-hidden="true">'+(ANATOMY?.thumbnail(entry.id)||fi('dumbbell'))+'</span>'+esc(caption)+'</span>';
+    });
+    if(regions.size>3)previews.push('<b>+'+(regions.size-3)+' regiões</b>');
+    if(cardioOnly)for(const item of cardio.entries){
+      previews.push('<span>'+ (emblem(cardioEmblemKey(item.type),24)||fi('activity'))+esc(CARDIO.label(item.type))+'</span>');
+    }
+    return `<summary class="history-summary lifting-summary">
+      <span class="lifting-head"><time datetime="${esc(session.day)}">${dateBR(session.day)}</time><span>${esc(effort||'Esforço não informado')}</span></span>
+      <span class="lifting-title">${mark}<strong>${esc(title)}</strong><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></span>
+      ${metrics.length?`<span class="lifting-metrics" ${sensor?.bpm||sensor?.kcal?'data-hc3-private':''}>${metrics.join('')}</span>`:''}
+      ${previews.length?`<span class="lifting-preview">${previews.join('')}</span>`:''}
+      ${session.afterMuayId?'<span class="lifting-note">Após Muay Thai</span>':''}
+      ${kneePrompt?'<span class="lifting-note">'+fi('joelhoAlerta','fi-sm')+' Avaliar joelho</span>':''}
+    </summary>`;
   }
+
   // The daily strip and manual step form share the existing save contract.
   function homeStepsCard(){
     const day=today(),current=(state.activitySteps||[]).find(row=>row.date===day);
@@ -4082,22 +4116,13 @@
         const kneePrompt=needsDay&&canAssess;
         const cardioOnly=CARDIO.isStandalone(session);
         const latest=session.id===sessions[0]?.id;
+        const records=cardioOnly?null:PR?.detectSessionPRs(state.sessions,session.id,state.exercises);
         const repeatButton=!cardioOnly&&session.entries.length?'<button type="button" class="secondary small-button" data-action="history-repeat" aria-haspopup="dialog" data-id="'+esc(session.id)+'">Repetir treino</button>':'';
         return `${latest?'<div class="history-record-wrap">':''}<details class="history-entry history-card" data-history-id="${esc(session.id)}" ${kneePrompt?'open':''}>
-          <summary class="history-summary">
-            <span class="history-summary-main"><small>${dateBR(session.day)} · ${FREE.isFree(session)?'Treino livre':'Bloco '+esc(session.planId)}</small>
-              <strong>${esc(planFor(session.planId).title)}</strong>
-              <span>${cardioOnly?'Somente cardio · ':''}${session.afterMuayId?'Após Muay Thai · ':''}${esc(({leve:'Esforço leve',normal:'Esforço moderado',intenso:'Esforço intenso'})[session.energy]||'Esforço não informado')}${!cardioOnly&&cardio.totalMinutes?' · Cardio '+fmt(cardio.totalMinutes)+' min':''}${kneePrompt?' · Avaliar joelho':''}</span>${historyStats(session)}</span>
-            <span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>
-          </summary>
+          ${workoutHistorySummary(session,cardio,cardioOnly,kneePrompt,records)}
           <div class="history-content">
+            ${(records?.prs||[]).map(pr=>'<div class="lifting-record">'+fi('prRecorde','fi-sm')+'<span><b>'+esc(pr.exerciseName)+'</b> · '+esc(PR.prBadgeLabel(pr))+'</span></div>').join('')}
             ${cardioOnly?'':sessionComparison(session)}
-            <div class="history-record-actions" role="group" aria-label="Ações deste treino">
-              ${latest?'':repeatButton}
-              ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
-              ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
-              <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
-            </div>
             <ul class="mini-list">${session.entries.map(en=>{
               const ex=exerciseFor(en.id);
               if(hasSideSeries(en))return renderSavedSideEntry(en,ex,session);
@@ -4119,10 +4144,16 @@
                 <div style="display:flex;align-items:end"><button class="secondary full" data-action="save-knee" data-id="${esc(session.id)}">Salvar</button></div></div></div>`:
               `<p class="small muted mt-12">Amanhã, informe como ficou o joelho antes de progredir cargas de pernas.</p>`):
               session.kneeNextDay!=null?`<p class="small muted mt-12">Joelho no dia seguinte: ${session.kneeNextDay}/5+</p>`:''}
+            <div class="history-record-actions" role="group" aria-label="Ações deste treino">
+              ${latest?'':repeatButton}
+              ${session.entries.some(hasSideSeries)?'<p class="small muted">Edição por lado ainda indisponível nesta candidata. Registro preservado.</p>':`<button type="button" class="secondary small-button" data-action="history-edit" data-id="${esc(session.id)}">Editar registro</button>`}
+              ${latest?'':`<button type="button" class="secondary small-button history-share-action" data-action="share-open" data-id="${esc(session.id)}" aria-label="Compartilhar conquista desta sessão">Compartilhar</button>`}
+              <button type="button" class="ghost small-button history-delete-action" data-action="history-delete" data-id="${esc(session.id)}">Excluir</button>
+            </div>
           </div></details>${latest?'<div class="history-share-quick">'+repeatButton+'<button type="button" class="button-inline history-share-action" data-action="share-open" data-id="'+esc(session.id)+'" aria-label="Compartilhar conquista desta sessão">Compartilhar</button></div></div>':''}`;
       }).join(''):`<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-pr.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
-      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,s=>historyStats(s,true))}
+      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
       </section>`:''}
       <button type="button" class="button-inline history-data-link btn-with-icon" data-action="history-data">${fi('database','fi-sm')}<span>Backup e exportação</span></button>`;
@@ -5907,7 +5938,7 @@ if(action==='home-energy-toggle'){ui.homeEnergyOpen=!ui.homeEnergyOpen;render();
       }else if(action==='muay-quick-choice'){
         const field=btn.dataset.quickField,value=btn.dataset.value;
         const catalogs={movement:M.QUICK_MOVEMENTS,limb:M.QUICK_LIMBS,
-          preset:{20:1,50:1,ladder:1,ladderCumulative:1,custom:1},exchange:M.SPARRING_EXCHANGE,
+          preset:{20:1,50:1,ladder:1,ladderDesc:1,ladderCumulative:1,custom:1},exchange:M.SPARRING_EXCHANGE,
           rules:M.SPARRING_RULES,contact:M.SPARRING_CONTACT};
         if(!Object.hasOwn(catalogs[field]||{},value))return;
         quick[field]=value;
