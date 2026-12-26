@@ -67,7 +67,13 @@ with sync_playwright() as p:
     first=page.locator('.history-card > summary').first
     assert first.locator('time').get_attribute('datetime')=='2026-11-14'
     assert first.locator('.block-glyph').get_attribute('aria-label')=='Bloco B'
-    assert '1 série' in first.inner_text() and '200 kg' in first.inner_text()
+    assert first.locator('.lift-stats > span').count()==5
+    assert first.locator('.lift-stats > span').nth(2).get_attribute('aria-label')=='Séries efetivas: 1'
+    assert '200 kg' in first.inner_text()
+    first.locator('[data-action="history-volume"]').click()
+    assert first.locator('.lift-explanation').is_visible()
+    first.locator('[data-action="history-volume"]').click()
+    assert page.locator('.history-record-wrap [data-action="history-repeat"]').count()==3
     assert first.locator('.lifting-preview').is_visible()
     assert page.locator('.muay-record').count()==3
     assert page.locator('.history-card[open]').count()==0
@@ -77,6 +83,9 @@ with sync_playwright() as p:
     page.locator('.history-card > summary').first.click()
     assert page.locator('.history-card[open]').count()==1
     assert page.locator('.history-details summary').first.is_visible()
+    page.locator('.history-details summary').first.click()
+    assert page.locator('.lift-sets').first.is_visible()
+    assert page.locator('.lift-sets tbody tr').first.locator('td').all_inner_texts()==['20 kg/halter','10','2']
     page.locator('.muay-record > summary').first.click()
     assert page.locator('.muay-record[open]').count()==1
     page.locator('[data-action="history-more"][data-kind="strength"]').click()

@@ -32,9 +32,42 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/brand/forja-mascote-{name}.webp'
     for name in ('pr', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
+    f'assets/brand/ui-{name}.webp'
+    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica')
+} | {
     f'assets/exercises/{name}.webp'
     for name in (
         'forja_3d_agachamento', 'forja_3d_agachamento_start',
+        'forja_3d_abdominal_infra', 'forja_3d_agachamento_sumo', 'forja_3d_barra_fixa',
+        'forja_3d_encolhimento_trapezio', 'forja_3d_gluteo_coice_polia',
+        'forja_3d_leg_press_linear', 'forja_3d_panturrilha_sentado',
+        'forja_3d_paralelas_dips', 'forja_3d_remada_serrote', 'forja_3d_rosca_scott',
+        'forja_3d_abducao_polia_start', 'forja_3d_abducao_polia_end',
+        'forja_3d_aducao_polia_start', 'forja_3d_aducao_polia_end',
+        'forja_3d_afundo_estatico', 'forja_3d_agachamento_goblet', 'forja_3d_agachamento_smith',
+        'forja_3d_avanco_halteres_start', 'forja_3d_avanco_halteres_end',
+        'forja_3d_extensao_lombar_45', 'forja_3d_extensao_lombar_horizontal',
+        'forja_3d_flexora_em_pe', 'forja_3d_flexora_sentada', 'forja_3d_flexora_unilateral',
+        'forja_3d_hip_thrust_maquina',
+        'forja_3d_passada_lateral_start', 'forja_3d_passada_lateral_end',
+        'forja_3d_pull_through_polia', 'forja_3d_step_up_baixo',
+        'forja_3d_abdominal_bicicleta', 'forja_3d_abdominal_polia_start', 'forja_3d_abdominal_polia_end',
+        'forja_3d_crucifixo_inverso_elastico', 'forja_3d_elevacao_y_inclinada',
+        'forja_3d_face_pull', 'forja_3d_flexao_lateral_polia',
+        'forja_3d_pullover_polia_start', 'forja_3d_pullover_polia_end',
+        'forja_3d_puxada_unilateral_start', 'forja_3d_puxada_unilateral_end',
+        'forja_3d_remada_articulada', 'forja_3d_rosca_inversa',
+        'forja_3d_crucifixo_inclinado_halter_start', 'forja_3d_crucifixo_inclinado_halter_end',
+        'forja_3d_elevacao_frontal_halteres_start', 'forja_3d_elevacao_frontal_halteres_end',
+        'forja_3d_elevacao_frontal_polia_start', 'forja_3d_elevacao_frontal_polia_end',
+        'forja_3d_pallof_press_start', 'forja_3d_pallof_press_end',
+        'forja_3d_remada_alta_start', 'forja_3d_remada_alta_end',
+        'forja_3d_remada_alta_polia_start', 'forja_3d_remada_alta_polia_end',
+        'forja_3d_supino_canadense_start', 'forja_3d_supino_canadense_end',
+        'forja_3d_triceps_coice_halter_start', 'forja_3d_triceps_coice_halter_end',
+        'forja_3d_triceps_maquina_start', 'forja_3d_triceps_maquina_end',
+        'forja_3d_triceps_unilateral_polia_start', 'forja_3d_triceps_unilateral_polia_end',
+        'forja_3d_woodchop_polia_start', 'forja_3d_woodchop_polia_end',
         'forja_3d_muay_bloqueio', 'forja_3d_muay_chute', 'forja_3d_muay_chute_start',
         'forja_3d_muay_clinch', 'forja_3d_muay_cruzado', 'forja_3d_muay_cruzado_longo',
         'forja_3d_muay_cruzado_longo_start', 'forja_3d_muay_cruzado_start',
@@ -64,7 +97,10 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/muay/subtabs/muay-{name}-{theme}.webp'
     for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento')
     for theme in ('dark', 'light')
-} | {'assets/muay/subtabs/muay-base-trocada.webp'}
+} | {'assets/muay/subtabs/muay-base-trocada.webp'} | {
+    f'assets/foods/cat-{name}.webp'
+    for name in ('bebidas', 'carboidratos', 'doces', 'frutas', 'gorduras', 'laticinios', 'paes-massas', 'peixes', 'proteinas', 'refeicoes', 'suplementos', 'vegetais')
+}
 
 
 def git(repo, *args):

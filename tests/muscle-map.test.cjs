@@ -190,7 +190,7 @@ test('unknown-only and empty histories stay neutral and explain incomplete cover
   const unknown=MAP.render({sessions:[session(TODAY,[exercise(payload,2)])],exercises:[{id:payload,name:payload}]},TODAY,{days:7});
   assert.match(unknown,/ainda não têm classificação muscular/);
   assert.match(unknown,/1 registro de exercício sem classificação \(2 séries\) fora do mapa/);
-  assert.doesNotMatch(unknown,/<img\b|onerror|<h3>Mais presentes/);
+  assert.doesNotMatch(unknown,/<img\b(?![^>]*src="\.\/assets\/brand\/ui-mapa-muscular\.webp")|onerror|<h3>Mais presentes/);
   for(const html of [unknown,MAP.render({},TODAY,{days:7})]){
     assert.match(html,/Sem séries de musculação neste período/);
     assert.ok(regionGroups(svgFrom(html)).every(row=>row['data-level']==='0'&&row['data-total']==='0'));
@@ -205,7 +205,7 @@ test('exercise names in muscle details are escaped and invalid inherited selecti
   const before=structuredClone(state);
   const html=MAP.render(state,TODAY,{days:7,selected:'chest',listOpen:true,methodOpen:true});
   assert.match(html,/&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; &amp; &#39;quoted&#39;/);
-  assert.doesNotMatch(html,/<img\b|<script\b/);
+  assert.doesNotMatch(html,/<img\b(?![^>]*src="\.\/assets\/brand\/ui-mapa-muscular\.webp")|<script\b/);
   assert.match(html,/data-selected-muscle="chest"/);
   assert.match(html,/2<\/b> séries equivalentes/);
   assert.deepEqual(state,before,'viewing and describing a muscle must not write or normalize the user history');

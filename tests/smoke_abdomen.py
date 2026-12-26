@@ -242,7 +242,7 @@ def check_logging(context, seed, errors, folder):
     assert DRAFT_KEY not in snapshot(page)
     page.locator('.history-card > summary').first.click()
     assert 'Abdominal' in page.locator('.history-card').first.inner_text()
-    assert '1 séries efetivas' in page.locator('.history-card').first.inner_text() or '1 série efetiva' in page.locator('.history-card').first.inner_text()
+    assert page.locator('.history-card').first.locator('.lift-name [aria-label="Séries efetivas: 1"]').count()>=1
 
     before = readonly_baseline(page)
     card = open_map(page)

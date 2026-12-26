@@ -314,7 +314,7 @@
   function render(state,day,options={}){
     const opts=optionsFor(options);
     return '<section class="evo-section evo-volume-card muscle-map-card" aria-labelledby="muscle-map-title" data-muscle-days="'+opts.days+'" data-muscle-view="'+opts.view+'">'+
-      '<div class="evo-card-heading muscle-map-heading"><h2 id="muscle-map-title">Mapa muscular</h2>'+
+      '<div class="evo-card-heading muscle-map-heading"><h2 id="muscle-map-title" class="ui-head-with-ico"><img class="ui-ico-img" src="./assets/brand/ui-mapa-muscular.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Mapa muscular</span></h2>'+
       '<div class="muscle-map-view" role="group" aria-label="Vista do corpo">'+['front','back'].map(view=>'<button type="button" data-action="muscle-map-view" data-view="'+view+'" aria-pressed="'+(view===opts.view)+'">'+(view==='front'?'Frente':'Costas')+'</button>').join('')+'</div></div>'+
       '<div class="evo-periods evo-volume-periods" role="group" aria-label="Período do treino">'+[7,30,90].map(days=>'<button type="button" data-action="evo-volume-days" data-days="'+days+'" aria-pressed="'+(days===opts.days)+'" class="'+(days===opts.days?'is-selected':'')+'">'+days+' dias</button>').join('')+'</div>'+
       '<div class="muscle-map-content">'+content(state,day,opts)+'</div></section>';

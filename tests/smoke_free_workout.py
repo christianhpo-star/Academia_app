@@ -178,7 +178,10 @@ with sync_playwright() as p:
     mixed=page.locator(mixed_selector)
     if not mixed.evaluate('(e)=>e.open'):
         mixed.locator('summary').first.click()
-    mixed.locator('[data-action="history-edit"]').click()
+    options=mixed.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     assert page.get_by_role('heading',name='Editar treino').count()==1
     assert page.locator('#cardio-distance-0').input_value()=='1.25'
     page.locator('#cardio-distance-0').fill('1.7')
@@ -193,7 +196,10 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
 
     # Edit and resume a persisted draft; failed storage must roll back the original.
-    mixed.locator('[data-action="history-edit"]').click()
+    options=mixed.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     page.locator('[data-free-exercise="abdominal-solo"] [data-field="reps"]').first.fill('22')
     page.locator('#cardio-distance-0').fill('1.5')
     page.locator('.history-edit-catalog > summary').click()
@@ -243,7 +249,10 @@ with sync_playwright() as p:
     only=page.locator('.history-card[data-history-id="'+standalone['id']+'"]')
     if not only.evaluate('(e)=>e.open'):
         only.locator('summary').first.click()
-    only.locator('[data-action="history-edit"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     page.locator('#cardio-type-0').select_option('esteira')
     page.locator('#cardio-minutes-0').fill('20')
     page.locator('#cardio-distance-0').fill('2')
@@ -255,10 +264,16 @@ with sync_playwright() as p:
     assert revised2['sessions'][1]['cardio']==[{'type':'esteira','minutes':20,'distanceKm':2}]
     assert revised2['sessions'][0]==changed
     page.once('dialog', lambda dialog: dialog.dismiss())
-    only.locator('[data-action="history-delete"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-delete"]').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==revised2
     page.once('dialog', lambda dialog: dialog.accept())
-    only.locator('[data-action="history-delete"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-delete"]').click()
     remaining=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert remaining['sessions']==[changed]
     assert remaining['muay']==updated['muay']

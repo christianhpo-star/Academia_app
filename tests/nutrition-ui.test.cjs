@@ -57,7 +57,7 @@ test('no empty-ring cards, no invented macros or meal targets, escaping still ap
   assert.equal((rendered.match(new RegExp('data-nutrient="'+key+'"','g'))||[]).length,1);
  }
  assert.equal((rendered.match(/<strong>— g<\/strong>/g)||[]).length,1);
- assert.doesNotMatch(rendered,/<img src=/);
+ assert.doesNotMatch(rendered,/<img\s+src="(?!\.\/assets\/foods\/)|<img\s+src=[^"]/i);
  assert.match(rendered,/&lt;img/);
  assert.match(rendered,/sem calorias disponíveis/);
  assert.match(rendered,/não zero/);

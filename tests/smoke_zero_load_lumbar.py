@@ -43,7 +43,9 @@ with sync_playwright() as p:
         assert all(set['load']==0 and set['reps']==12 and set['rir']==1 for set in entry['sets']),entry
     hist=page.locator('.history-card[data-history-id="'+saved['id']+'"]')
     if not hist.evaluate('(el)=>el.open'):hist.locator('summary').first.click()
-    hist.locator('[data-action="history-edit"]').click()
+    options=hist.locator('..').locator('.lift-options')
+    options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     assert page.get_by_role('heading',name='Editar treino').count()==1
     lombar=page.locator('[data-free-exercise="extensao-lombar-horizontal"]')
     assert lombar.locator('[data-field="load"]').first.input_value()=='0'

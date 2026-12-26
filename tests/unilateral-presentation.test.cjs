@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 // checkout. This is a focused renderer/contract test, not a DOM/app boot test.
 function section(src,start,end){const a=src.indexOf(start),b=src.indexOf(end,a+1);assert.ok(a>=0&&b>a);return src.slice(a,b);}
 const mapSource=section(read('muscle-map.js'),'  // Do not join a scalar series','  function optionsFor(');
-const appSource=section(read('app.js'),'  // Keep the legacy scalar editor','  const history = id =>');
+const appSource=section(read('app.js'),'  function historyThumb(','  function historyExercise(')+section(read('app.js'),'  // Keep the legacy scalar editor','  const history = id =>');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
 const date=v=>v?.slice(8)+'/'+v?.slice(5,7);
@@ -20,7 +20,7 @@ const model=(state,day,days)=>H.analyze({strengthSessions:state?.sessions||[],to
 const shiftDay=(day,offset)=>new Date(Date.parse(day+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10);
 const median=values=>{const a=values.slice().sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;};
 const map=vm.runInNewContext(mapSource+'\n({loadReview,sideCoverageMarkup,regionProgress,renderRegionProgress})',{SETS:S,escape:esc,fmt,date,H,model,shiftDay,median});
-const app=(adapter=A)=>vm.runInNewContext(appSource+'\n({entryHasConfirmedWork,renderSavedSideEntry,nextDisplay})',{SETS:S,E,window:{ForjaUnilateralEntry:adapter},esc,fmt});
+const app=(adapter=A)=>vm.runInNewContext(appSource+'\n({entryHasConfirmedWork,renderSavedSideEntry,nextDisplay})',{SETS:S,E,EX_VISUALS:null,fi:()=>'',window:{ForjaUnilateralEntry:adapter},esc,fmt});
 const C=U.context({id,unit:'kg/halter'},'halter-A');
 const work=(load=20,result=12,more={})=>({status:'performed',load,result,rir:2,warmup:false,...more});
 const row=(slot='1',l=work(),r=work(17.5,10),c=C)=>{let a=U.create(c,slot);if(l)a=U.edit(a,'left',l,true).row;if(r)a=U.edit(a,'right',r,true).row;return a;};

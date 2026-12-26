@@ -332,7 +332,7 @@
     const composition='<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map body-composition-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw([],true,compMarkers)+compPins+'</div>'+compositionSim+
       '<div class="body-tissue-key"><span><i></i> Músculo</span><span><i></i> Gordura</span></div>'+visualDates+'<p class="tiny muted">Forma ilustrativa em escala fixa; não representa distribuição anatômica medida. '+(visual?.fat.level===null?'Gordura sem leitura. ':'')+(visual?.muscle.level===null?'Músculo sem leitura. ':'')+'Indicadores do corpo inteiro. A bioimpedância é uma estimativa; músculos e água não são parcelas adicionais da massa livre de gordura.</p>'+visualCompare+'</div>'+compDetail+'</div>';
     return '<section class="evo-section body-explorer" id="body-explorer" aria-labelledby="body-explorer-heading">'+
-      '<div class="body-explore-heading"><h2 id="body-explorer-heading">Meu corpo</h2>'+
+      '<div class="body-explore-heading"><h2 id="body-explorer-heading" class="ui-head-with-ico"><img class="ui-ico-img" src="./assets/brand/ui-meu-corpo.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Meu corpo</span></h2>'+
       (dates.length?'<div class="body-explore-date"><label for="body-explore-date">Avaliação</label><select id="body-explore-date" data-body-history><option value=""'+(!historical?' selected':'')+'>Atual</option>'+dates.filter(d=>d!==day).map(d=>'<option value="'+esc(d)+'"'+(historical&&d===selectedDay?' selected':'')+'>'+dateText(d)+'</option>').join('')+'</select></div>':'<small class="muted">Dados locais</small>')+'</div>'+
       (historical?'<p class="tiny muted body-explore-history-note">Histórico · últimos registros até a avaliação selecionada.</p>':'')+
       '<div class="body-explore-kpis">'+'<div class="body-weight-kpi"><button type="button" data-action="body-explore-weight" aria-controls="evo-weight-history" aria-label="Ver histórico de peso">'+kpi('Peso',model.weight,'kg')+'</button></div>'+kpi('Altura',model.height,'cm')+(isComposition?'':kpi('Gordura',model.metrics.bodyFatPercent,'%'))+'</div>'+
@@ -518,7 +518,7 @@
     const fiber=summary.average.fiberG;
     return '<section id="evo-panel-nutrition" class="evo-pane evo-pane-nutrition-unified" role="tabpanel" aria-labelledby="evo-tab-nutrition">'+
       '<div class="evo-unified-period-bar"><span class="evo-unified-period-lbl">Período</span>'+periodButtons('nutrition',span)+'</div>'+
-      '<section class="evo-section" aria-labelledby="evo-energy-title"><h2 id="evo-energy-title">Calorias vs. meta (kcal)</h2>'+
+      '<section class="evo-section" aria-labelledby="evo-energy-title"><h2 id="evo-energy-title" class="ui-head-with-ico"><img class="ui-ico-img" src="./assets/brand/ui-calorias-metas.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Calorias vs. meta (kcal)</span></h2>'+
       '<div class="evo-section-description">'+(knownEnergy.length?knownEnergy.length+'/'+span+' dias registrados':'Sem registros no período')+'</div>'+
       (!knownEnergy.length?'<div class="forja-empty-emblem-row">'+evoEmblem('tendenciaNutri',46)+'<p class="evo-empty">Sem calorias registradas neste período.</p></div>':drawEnergy(series,target?.energyKcal))+
       '</section>'+

@@ -5378,3 +5378,107 @@ html[data-theme="light"] #screen:has(.home-day-heading){
    #screen .home-primary .home-activity-chips .home-chip-btn{font-size:11px}
   #screen .home-primary.home-primary-compact{padding-top:10px;padding-bottom:5px}
 }
+
+/* Histórico de força • resumo e detalhe compartilham a mesma superfície. */
+.history-record-wrap{
+  --lift-bg:#242222;--lift-red:#f2797d;--lift-line:#514946;--lift-muted:#d0c6bd;
+  --lift-tint:#332f2e;--lift-gold:#ffcf79;--lift-pad:14px;
+  background:var(--lift-bg);border:1px solid var(--lift-line);border-radius:16px;
+  container-type:inline-size;color:var(--text)
+}
+html[data-theme="light"] .history-record-wrap{
+  --lift-bg:white;--lift-red:#a61e22;--lift-line:#e4dad0;--lift-muted:#635b55;
+  --lift-tint:#f7f3ed;--lift-gold:#845000
+}
+#screen .history-record-wrap .history-card{border:0;background:none;margin:0}
+#screen .history-record-wrap summary{list-style:none;cursor:pointer}
+.history-record-wrap summary::-webkit-details-marker{display:none}
+#screen .history-card>.lifting-summary{padding:var(--lift-pad);gap:9px;border:none;background:none}
+.lift-heading,.lift-stats,.lift-volume,.lift-volume button,.lift-heading>span,.lift-knee,.lift-name small,.lift-result,.lift-stats>span,.lift-name .lifting-metric{display:flex;align-items:center}
+.lift-heading{gap:10px;min-height:44px}
+.lift-heading>span{flex-direction:column;align-items:start;gap:3px;min-width:0;overflow-wrap:anywhere}
+.lift-heading strong{font-size:18px;letter-spacing:-.03em;line-height:1.18}
+.lift-heading time{font-size:12px;color:var(--lift-muted)}
+.lift-heading time::first-letter{text-transform:uppercase}
+.lift-heading>svg{flex:none;width:38px;height:38px;color:var(--lift-red)}
+.lift-arrow{width:9px;height:9px;border:solid var(--lift-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px auto;flex:none}
+details[open]>summary>.lift-arrow,.history-card[open]>.lifting-summary .lift-arrow{transform:rotate(225deg)}
+.lift-stats{display:grid;grid-template-columns:1.25fr .85fr .9fr 1.5fr auto;gap:3px;white-space:nowrap;font:750 13px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.private-stat [data-hc3-private]+.metric-placeholder{display:none}
+.lift-stats.cardio{grid-template-columns:repeat(3,1fr)}
+.lift-stats>span,.lift-name .lifting-metric{gap:4px}
+.lift-stats .fi,.lift-volume .fi,.lift-exercise .fi,.lift-knee .fi,.lift-sets .fi{color:var(--lift-red)}
+.lift-stats:not(.cardio)>span:last-child,.lift-stats:not(.cardio)>span:last-child svg{color:var(--lift-gold)}
+.history-record-wrap .series-glyph{width:21px;height:21px;color:var(--lift-red)}
+.lift-volume{justify-content:space-between;gap:5px;border-top:1px solid var(--lift-line);margin-bottom:-8px}
+.lift-volume button{border:none;background:none;font-size:20px;font-weight:850;letter-spacing:-.03em;color:var(--text);gap:6px;padding:0;min-height:44px;flex-wrap:wrap}
+.lift-volume button svg:last-child{color:var(--lift-muted);width:15px}
+.lift-delta{font-size:12px;font-weight:700;white-space:nowrap;background:var(--lift-tint);padding:5px 7px;border-radius:8px}
+.lift-explanation{font-size:13px;color:var(--lift-muted);line-height:1.5}
+#screen .history-record-wrap .lifting-preview{display:flex;align-items:center;gap:5px 10px;color:var(--lift-muted);font-size:11px}
+#screen .lifting-preview .ex-anatomy-thumb,#screen .lifting-preview .ex-anatomy-thumb svg{width:22px;height:29px}
+.history-record-wrap .history-content{padding:0 var(--lift-pad) 8px}
+#screen .history-record-wrap .lifting-record{display:flex;align-items:center;gap:10px;padding:11px;font-size:13px;font-weight:500}
+.lifting-record>span{flex:1}.lifting-record small,.lifting-record strong{display:block}
+.lifting-record small{text-transform:uppercase;font-size:10px;font-weight:750;letter-spacing:.06em}
+.lifting-record strong{margin:3px 0}.lifting-record .fi{width:24px;height:24px}.lifting-record>b{font-size:16px}
+.lift-section{margin:14px 0 5px;font-size:15px}
+.lift-list{list-style:none;padding:0;margin:0}
+.lift-list>li{border-top:1px solid var(--lift-line);padding:0}
+.lift-list [data-side-history] .lift-name{grid-column:2/4}
+.lift-list [data-side-history] ol{padding:0 0 6px 18px;overflow-wrap:anywhere}
+#screen .lift-list .lift-exercise>summary{display:grid;grid-template-columns:40px minmax(0,1fr) auto 12px;align-items:center;gap:7px;color:var(--text);padding:8px 0;font-size:13px;min-height:59px;line-height:1.25}
+.lift-thumb{display:grid;place-items:center}
+.lift-thumb img{width:40px;height:40px;object-fit:contain;border-radius:8px}
+.lift-name{overflow-wrap:anywhere}.lift-name small{color:var(--lift-muted);gap:5px;margin-top:3px;font-size:12px}
+.lift-name .series-glyph{width:17px;height:17px}
+.lift-result{justify-content:end;flex-wrap:wrap;gap:3px;max-width:145px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lift-result svg,.lift-sets svg.fi,.lift-name svg.fi{width:15px;height:15px}
+.lift-exercise .lift-arrow{width:7px;height:7px}
+.lift-sets{width:100%;background:var(--lift-tint);border-spacing:0;border-radius:10px;margin:5px 0 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.lift-sets :is(th,td){text-align:right;padding:6px;border:0;font-weight:500}
+.lift-sets th:first-child{text-align:left}
+.lift-sets thead th{font-weight:700;color:var(--lift-muted);font-size:11px}
+.lift-sets tbody :is(th,td){border-top:1px solid var(--lift-line)}
+.lift-sets .lift-drop>*{color:var(--lift-red);font-weight:700}
+.lift-sets .series-glyph{width:23px;height:23px;display:inline-block;vertical-align:middle}
+#screen .history-record-wrap .history-skipped{color:var(--text);background:var(--lift-tint);margin:6px 0;border:0;border-radius:10px}
+#screen .history-record-wrap .history-skipped :is(summary,li,span){color:inherit}
+#screen .history-record-wrap .history-skipped summary{min-height:44px;display:flex;align-items:center;padding:0 8px}
+.history-skipped summary:after{content:'＋';margin-left:auto}.history-skipped[open] summary:after{content:'−'}
+.lift-knee{gap:8px;font-size:13px;margin:0;min-height:42px}.lift-knee b{margin-left:auto}
+#screen .history-record-wrap .history-share-quick{border-radius:0;border-top:1px solid var(--lift-line);margin:0 var(--lift-pad);padding:0;display:flex;gap:0;flex-wrap:nowrap}
+#screen .history-record-wrap .history-share-quick>button,#screen .lift-options>summary{background:none;border:none;border-radius:0;display:flex;align-items:center;justify-content:center;min-height:46px;gap:5px;color:var(--lift-red);font-size:13px;font-weight:750;padding:0;box-shadow:none}
+#screen .history-record-wrap .history-share-quick>button+button{flex:1.2;margin:0}
+.lift-options{flex:none;width:44px}
+#screen .lift-options>summary{color:var(--lift-muted);letter-spacing:2px}
+#screen .history-record-wrap .history-share-quick:has(.lift-options[open]){flex-wrap:wrap}
+.lift-options[open]{width:100%;border-top:1px solid var(--lift-line)}
+#screen .lift-options[open]>summary{width:44px;margin-left:auto}
+#screen .lift-options[open] .history-record-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-45px 48px 5px 0}
+.lift-options p{grid-column:1/-1}
+@container (max-width:330px){
+  #screen .history-card>.lifting-summary{padding:11px 9px}
+  .lift-stats{display:flex;justify-content:space-between;font-size:11.5px}
+  .lift-stats>span{gap:2px}.lift-stats .fi{width:14px}.lift-stats .series-glyph{width:17px}
+  .history-record-wrap .history-content{padding-inline:9px}
+  #screen .lift-list .lift-exercise>summary{grid-template-columns:34px minmax(0,1fr) auto 10px;gap:5px;font-size:12px}
+  .lift-thumb img{width:34px;height:34px}.lift-result{max-width:100px}
+  .lift-sets :is(th,td){padding:5px 3px;font-size:11px}
+  #screen .history-record-wrap .history-share-quick{margin-inline:8px}
+  #screen .history-record-wrap .history-share-quick>button{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .lift-arrow{transition:transform 180ms ease-out}
+  .history-record-wrap details[open]>.history-content,.lift-exercise[open]>.lift-sets{animation:lift-reveal 160ms ease-out}
+  @keyframes lift-reveal{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}
+}
+
+/* Opção B UI icons (9 transparent WebP badges) */
+.ui-ico-img{display:inline-block;width:22px;height:22px;object-fit:contain;flex:0 0 auto;vertical-align:middle}
+.ui-head-with-ico{display:inline-flex;align-items:center;gap:8px}
+.ui-head-with-ico .ui-ico-img{width:24px;height:24px}
+.pref-ico-img{background:transparent!important;border:0!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center}
+.pref-ico-img img{width:26px;height:26px;object-fit:contain;display:block}
+html[data-theme="light"] .ui-ico-img,
+html[data-theme="light"] .pref-ico-img img{filter:drop-shadow(0 1px 1px rgba(24,20,18,.16))}

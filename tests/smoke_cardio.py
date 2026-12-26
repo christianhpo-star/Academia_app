@@ -294,7 +294,8 @@ def check_cardio(context, seed, errors, folder):
     restored.locator('#nav [data-tab="history"]').click()
     restored.locator('.history-card > summary').first.click()
     assert '18 min' in restored.locator('.cardio-history').inner_text()
-    restored.locator('.history-card [data-action="history-edit"]').click()
+    restored.locator('.lift-options > summary').first.click()
+    restored.locator('.lift-options [data-action="history-edit"]').first.click()
     assert restored.get_by_role('heading',name='Editar treino').count()==1
     original=state_of(restored)
     from datetime import timedelta

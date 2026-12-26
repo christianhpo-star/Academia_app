@@ -75,8 +75,8 @@ with sync_playwright() as p:
     page = open_app(context, {}, errors)
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
-    assert 'Bloco A' in page.locator('#screen').inner_text()
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
+    assert page.locator('.home-block-ico[aria-label="Bloco A"]').is_visible()
     page.get_by_role('button', name='Escolher outro bloco').click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
@@ -222,13 +222,13 @@ with sync_playwright() as p:
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
     page.locator('.history-details summary').first.click()
-    assert '18 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
+    assert ['18 kg/halter','10'] in [row.locator('td').all_inner_texts()[:2] for row in page.locator('.history-details').first.locator('tbody tr').all()]
     page.get_by_role('button', name='Início', exact=True).click()
     home = page.locator('#screen').inner_text()
-    assert 'Bloco A' in home
+    assert page.locator('.home-block-ico[aria-label="Bloco A"]').is_visible()
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
     page.get_by_role('button', name='Treinos', exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()

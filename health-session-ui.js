@@ -22,9 +22,10 @@
       dumbbell:'<path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
       refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
       link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-      shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'
+      shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      body:'<circle cx="12" cy="5.5" r="2.5"/><path d="M7.5 11.5C7.5 9.8 9.2 9 12 9s4.5.8 4.5 2.5L15 20H9l-1.5-8.5Z"/>'
     };
-    const sourceIcons={Calorias:'activity',nutrition:'utensils',steps:'footprints',weight:'scale',bodyFat:'activity',basal:'flame',sleep:'moon',sessions:'dumbbell',Treinos:'dumbbell',Alimentação:'utensils',Passos:'footprints','Peso e medidas':'scale',Sono:'moon'};
+    const sourceIcons={Calorias:'flame',nutrition:'utensils',steps:'footprints',weight:'scale',bodyFat:'body',basal:'flame',sleep:'moon',sessions:'dumbbell',Treinos:'dumbbell',Alimentação:'utensils',Passos:'footprints','Peso e medidas':'scale',Sono:'moon'};
     const ic=(name,cls='')=>iconPaths[name]?`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${iconPaths[name]}</svg>`:'';
     const receivedLabel=n=>(n===1?'1 sessão lida':n+' sessões lidas')+' no período.';
     const outcomes={ok:'Leitura concluída',empty:'Sem novos dados no período',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta (parcial)',observed:'Leitura concluída',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};

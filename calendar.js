@@ -41,8 +41,11 @@
     if (kind === 'muay') return `<span class="calendar-ico calendar-ico--muay calendar-dot--muay" aria-hidden="true">${muaySvg()}</span>`;
     if (kind === 'cardio') return `<span class="calendar-ico calendar-ico--cardio calendar-dot--cardio" aria-hidden="true">${cardioSvg()}</span>`;
     const planId = String(session?.planId || '').toUpperCase();
-    if (planId === 'FREE' || !Object.prototype.hasOwnProperty.call(BLOCK_GLYPHS, planId)) {
+    if (planId === 'FREE') {
       return `<span class="calendar-ico calendar-ico--free calendar-dot--strength" aria-hidden="true">${freeSvg()}</span>`;
+    }
+    if (!Object.prototype.hasOwnProperty.call(BLOCK_GLYPHS, planId)) {
+      return `<span class="calendar-ico calendar-ico--strength calendar-dot--strength" aria-hidden="true">${freeSvg().replace('calendar-svg','calendar-svg calendar-svg--neutral')}</span>`;
     }
     return `<span class="calendar-ico calendar-ico--strength calendar-dot--strength" aria-hidden="true">${blockSvg(planId)}</span>`;
   }

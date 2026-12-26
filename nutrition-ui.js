@@ -181,11 +181,42 @@
     if(/creme|adicional/.test(label))return 'topping';
     return 'food';
   }
+  const FOOD_CATEGORY_IMAGES={
+    'Bebidas e leite':'cat-bebidas.webp',
+    'Bebidas proteicas':'cat-bebidas.webp',
+    'Cereais':'cat-carboidratos.webp',
+    'Doces e bolos':'cat-doces.webp',
+    'Sobremesas':'cat-doces.webp',
+    'Adicionais':'cat-doces.webp',
+    'Frutas':'cat-frutas.webp',
+    'Laticínios':'cat-laticinios.webp',
+    'Pães':'cat-paes-massas.webp',
+    'Proteínas':'cat-proteinas.webp',
+    'Frango e aves':'cat-proteinas.webp',
+    'Refeição':'cat-refeicoes.webp',
+    'Salgados e lanches':'cat-refeicoes.webp',
+    'Suplementos':'cat-suplementos.webp'
+  };
+  function foodCategoryImage(item,kind){
+    const food=CAT.find(item.foodId||item.id)||item;
+    const label=normalizedLabel(food.name||item.label||'');
+    if(/peixe|salmao|tilapia|atum|sardinha|camarao|bacalhau/.test(label))return './assets/foods/cat-peixes.webp';
+    if(/azeite|oleo|manteiga|castanha|amendoim|amendoa|nozes|gordura|pasta de amendoim/.test(label))return './assets/foods/cat-gorduras.webp';
+    if(/salada|brocolis|legume|verdura|vegeta|alface|tomate|espinafre|couve|cenoura|abobrinha|rucula/.test(label))return './assets/foods/cat-vegetais.webp';
+    if(food.category&&FOOD_CATEGORY_IMAGES[food.category])return './assets/foods/'+FOOD_CATEGORY_IMAGES[food.category];
+    const byKind={yogurt:'cat-laticinios.webp',milk:'cat-laticinios.webp',drink:'cat-bebidas.webp',whey:'cat-suplementos.webp',
+      rice:'cat-carboidratos.webp',beans:'cat-carboidratos.webp',oats:'cat-carboidratos.webp',
+      chicken:'cat-proteinas.webp',egg:'cat-proteinas.webp',banana:'cat-frutas.webp',fruit:'cat-frutas.webp',
+      dessert:'cat-doces.webp',topping:'cat-doces.webp',burger:'cat-refeicoes.webp',food:'cat-refeicoes.webp'};
+    return byKind[kind]?'./assets/foods/'+byKind[kind]:null;
+  }
   function foodVisual(item){
     const kind=foodKind(item),food=CAT.find(item.foodId||item.id)||item;
     // Future packaging thumbnails must be bundled and manually verified, never guessed from names.
     const image=typeof food.image==='string'&&/^\.\/assets\/foods\/[a-z0-9-]+\.(png|webp|jpe?g|svg)$/.test(food.image)?food.image:null;
     if(image)return '<span class="nd-food-thumb nd-food-thumb-image"><img src="'+esc(image)+'" alt="" loading="lazy" decoding="async"></span>';
+    const catImg=foodCategoryImage(item,kind);
+    if(catImg)return '<span class="nd-food-thumb nd-food-thumb-image" data-food-icon="'+kind+'" aria-hidden="true"><img src="'+esc(catImg)+'" alt="" width="40" height="40" loading="lazy" decoding="async"></span>';
     return '<span class="nd-food-thumb" data-food-icon="'+kind+'" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+FOOD_ICONS[kind]+'</svg></span>';
   }
   const portionLabel=i=>fmt(i.quantity)+' '+(units[i.unit]||i.unit)+(i.grams!=null&&i.unit!=='g'?' · '+fmt(i.grams)+' g':'');
