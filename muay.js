@@ -349,17 +349,22 @@
       (stateChips.length?'<div class="muay-hist-states">'+stateChips.join('')+'</div>':'')+
       (s.notes?'<p class="small muted muay-hist-notes">'+esc(s.notes)+'</p>':'')+
       legacyNotice(s)+
-      (showControls?'<div class="muay-hist-actions"><button type="button" class="secondary small-button" data-action="muay-edit" data-id="'+esc(s.id)+'">'+muayIcon('edit')+'<span>Editar</span></button>'+
+      (showControls?'<button type="button" class="button-inline history-share-action" data-action="share-open" data-kind="muay" data-id="'+esc(s.id)+'">Compartilhar</button><div class="muay-hist-actions"><button type="button" class="secondary small-button" data-action="muay-edit" data-id="'+esc(s.id)+'">'+muayIcon('edit')+'<span>Editar</span></button>'+
         '<button type="button" class="ghost small-button muay-hist-del" data-action="muay-delete" data-id="'+esc(s.id)+'">'+muayIcon('trash')+'<span>Excluir</span></button></div>':'')+
       '</div></details>';
   }
   function sortedSessions(sessions){
     return [...sessions].sort((a,b)=>b.day.localeCompare(a.day)||b.timestamp.localeCompare(a.timestamp));
   }
-  function historySection(sessions,limit=3,summary=null){
+  function historySection(sessions,limit=3,summary=null,heroMode='m'){
     const recent=sortedSessions(sessions).slice(0,Math.max(0,limit));
+    const heroImg=heroMode==='none'?'':heroMode==='f'?
+      '<img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai-f.webp" alt="" width="52" height="52" loading="lazy" decoding="async">':
+      heroMode==='both'?
+      '<span class="forja-hero-duo" aria-hidden="true"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai-f.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span>':
+      '<img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="52" height="52" loading="lazy" decoding="async">';
     return '<div class="section-row"><h2 class="section-title">Muay Thai</h2><small>'+sessions.length+' registro(s)</small></div>'+
-      (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Pronto para o primeiro round?</strong><p class="small muted mb-0">Registre rounds, exaustão e duração do seu Muay Thai.</p></div><button type="button" class="secondary small-button" data-action="open-muay">Registrar</button></div>');
+      (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="forja-empty-hero card">'+heroImg+'<div><strong>Pronto para o primeiro round?</strong><p class="small muted mb-0">Registre rounds, exaustão e duração do seu Muay Thai.</p></div><button type="button" class="secondary small-button" data-action="open-muay">Registrar</button></div>');
   }
 
   // Structured academy blocks retain the older activity contract; they never
@@ -1740,7 +1745,7 @@
     archive, activity, draft, ensureArchive, validDraft, validSession, legacyReview,
     readiness,readinessCard,
     validArchive, finishDraft, draftFromSession, volumeText, sortedSessions,
-    renderPage, historySection, sessionCard, activityBadge, openPostWorkoutDialog,
+    muayIcon, activityStrikeKey, STRIKE_MEDIA, renderPage, historySection, sessionCard, activityBadge, openPostWorkoutDialog,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.AcademiaMuay;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

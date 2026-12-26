@@ -1226,6 +1226,44 @@
     if(mount.firstElementChild?.isEqualNode(template.content.firstElementChild))return;
     mount.replaceChildren(template.content);
   }
+  function effectiveHeroMode(){
+    const pref=state.settings?.heroMascot;
+    if(['m','f','both','none'].includes(pref))return pref;
+    const g=state.settings?.gender;
+    return g==='feminino'?'f':g==='outro'?'both':'m';
+  }
+  function renderProfileHeroCard(){
+    const gender=state.settings?.gender||'';
+    const hero=state.settings?.heroMascot||'auto';
+    const opts=[
+      ['auto','Automática','Segue o gênero'],
+      ['m','Masculina','./assets/brand/forja-mascote-muaythai.webp'],
+      ['f','Feminina','./assets/brand/forja-mascote-muaythai-f.webp'],
+      ['both','Ambas','Dupla'],
+      ['none','Sem hero','Limpo']
+    ];
+    return `<section class="card forja-hero-prefs mt-12" aria-labelledby="hero-prefs-title">
+      <h2 class="section-title" id="hero-prefs-title">Identidade e visual do hero</h2>
+      <div class="field mt-8"><label for="profile-gender">Gênero</label>
+        <select id="profile-gender" data-action="profile-gender-change">
+          <option value="" ${gender===''?'selected':''}>Não informar</option>
+          <option value="masculino" ${gender==='masculino'?'selected':''}>Masculino</option>
+          <option value="feminino" ${gender==='feminino'?'selected':''}>Feminino</option>
+          <option value="outro" ${gender==='outro'?'selected':''}>Outro / Prefiro não dizer</option>
+        </select>
+      </div>
+      <div class="field mt-12"><span class="tiny muted" style="display:block;margin-bottom:6px">Versão da ilustração do hero</span>
+        <div class="forja-hero-grid" role="group" aria-label="Versão da ilustração do hero">
+          ${opts.map(([val,lbl,meta])=>`<button type="button" class="forja-hero-option${hero===val?' is-selected':''}" data-action="hero-mascot-select" data-value="${val}" aria-pressed="${hero===val}">${
+            meta.startsWith('./')?`<img src="${meta}" alt="" width="30" height="30" loading="lazy" decoding="async">`:
+            val==='both'?`<span class="forja-hero-duo" aria-hidden="true"><img src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="22" height="22"><img src="./assets/brand/forja-mascote-muaythai-f.webp" alt="" width="22" height="22"></span>`:
+            val==='none'?`<span class="forja-hero-none" aria-hidden="true">—</span>`:`<span class="forja-hero-none" aria-hidden="true">A</span>`
+          }<strong>${lbl}</strong></button>`).join('')}
+        </div>
+      </div>
+      <p class="tiny muted mt-8 mb-0">Salvo apenas neste aparelho. Você pode ocultar o hero a qualquer momento.</p>
+    </section>`;
+  }
   function renderDailyRoutineSettings(){
     const archive=ROUTINE.normalize(state.dailyRoutine);
     const fields=archive.slots.map(slot=>{
@@ -1238,13 +1276,18 @@
         '<input id="routine-'+slot.id+'-time" type="time" name="'+slot.id+'Time" value="'+esc(slot.time)+'">'+
         '<label class="routine-check"><input type="checkbox" name="'+slot.id+'Active" '+(slot.active?'checked':'')+'> Incluir na rotina</label></fieldset></details>';
     }).join('');
+    const customList=Array.isArray(archive.customItems)?archive.customItems:[];
+    const customHtml=customList.map(item=>'<div class="routine-custom-row"><span><strong>'+esc(item.label)+'</strong><small class="muted"> · '+esc(item.time||'Sem horário')+'</small></span><button type="button" class="ghost small-button" data-action="routine-remove-custom" data-id="'+esc(item.id)+'">Remover</button></div>').join('');
     const present=archive.enabled;
     const todayRows=ROUTINE.status(archive,today()).items.map(item=>'<div class="routine-log"><span>'+esc(item.label)+' · '+esc(item.time||'Sem horário')+'</span><button type="button" class="secondary" data-action="routine-confirm" data-slot="'+item.id+'">'+(item.confirmed?'Desfazer':'Registrei')+'</button></div>').join('');
     return '<section class="card routine-settings" id="routine-settings">'+
-      '<p class="small muted">Para medicamento, use apenas o nome e o horário prescritos. Não é necessário informar dose. A confirmação é manual e os dados ficam neste dispositivo.</p>'+
+      '<p class="small muted">Cada pessoa configura seus próprios itens (medicamento, suplemento ou lembrete pessoal). A confirmação é manual e os dados ficam neste dispositivo.</p>'+
       (todayRows?'<h3>Hoje</h3>'+todayRows:'')+
       '<form id="daily-routine-form">'+fields+'<button class="primary full mt-12" type="submit">Salvar configuração</button></form>'+
-      (archive.slots.some(slot=>slot.active&&slot.label.trim())?
+      '<details class="hc-subfold mt-12"'+(customList.length?' open':'')+'><summary>Lembretes personalizados ('+customList.length+'/10)</summary><div class="hc-subfold-body">'+
+      (customHtml||'<p class="tiny muted">Nenhum lembrete personalizado ainda. Adicione itens específicos da sua rotina.</p>')+
+      '<div class="routine-custom-add mt-8"><input id="routine-custom-label" type="text" maxlength="80" placeholder="Ex.: Água, vitamina D, alongamento"/><input id="routine-custom-time" type="time" aria-label="Horário do lembrete"/><button type="button" class="secondary small-button" data-action="routine-add-custom">Adicionar</button></div></div></details>'+
+      (ROUTINE.status({...archive,enabled:true},today()).items.length?
         '<button class="secondary full mt-12" type="button" data-action="routine-enable">'+
         (present?'Desativar cartão de rotina':'Ativar cartão de rotina')+'</button>':'')+
       '<p class="tiny muted">Não há notificações em segundo plano nem indicação de doses perdidas. Você pode remover registros de hoje com Desfazer.</p></section>';
@@ -1272,6 +1315,22 @@
       const previous=state.dailyRoutine;state.dailyRoutine=result.archive;
       if(!save()){state.dailyRoutine=previous;return;}
       ui.routineHidden=false;render();notify('Preferência da rotina salva.');return;
+    }
+    if(action==='routine-add-custom'){
+      const lbl=document.getElementById('routine-custom-label')?.value||'';
+      const tm=document.getElementById('routine-custom-time')?.value||'';
+      const result=ROUTINE.addCustom(state.dailyRoutine,lbl,tm);
+      if(result.error)return notify(result.error);
+      const previous=state.dailyRoutine;state.dailyRoutine=result.archive;
+      if(!save()){state.dailyRoutine=previous;return;}
+      render();notify('Lembrete personalizado adicionado.');return;
+    }
+    if(action==='routine-remove-custom'){
+      const result=ROUTINE.removeCustom(state.dailyRoutine,btn.dataset.id);
+      if(result.error)return notify(result.error);
+      const previous=state.dailyRoutine;state.dailyRoutine=result.archive;
+      if(!save()){state.dailyRoutine=previous;return;}
+      render();notify('Lembrete removido.');return;
     }
     if(action==='routine-confirm'){
       const result=ROUTINE.toggleRecord(state.dailyRoutine,btn.dataset.slot,today(),new Date().toISOString());
@@ -3977,73 +4036,104 @@
   }
 
 
-  // Share is a read-only view of one already saved strength session.
+  // Reuse the history totals. Only export the selected session's public metrics.
   function shareModel(){
-    return ui.share && SHARE?.build(state,ui.share.sessionId);
+    if(!ui.share)return null;
+    const {sessionId:id,muay}=ui.share;
+    const session=(muay?state.muay.sessions:state.sessions).find(x=>x.id===id);
+    if(!session)return null;
+    const model=muay?{day:session.day,loadChoices:[]}:SHARE.build(state,id);
+    if(!model)return null;
+    const sensor=window.ForjaHealthSessionUI?.get()?.sessionSummary?.((muay?'muay:':'workout:')+id,session.day);
+    const metrics=[];
+    function add(key,label,n,unit,icon,detail=''){
+      if(!Number.isFinite(n)||n<=0)return;
+      const singular={rounds:'round',exercícios:'exercício',séries:'série',golpes:'golpe'};
+      metrics.push({key,label,value:fmt(n),unit:n===1?singular[unit]||unit:unit,icon,detail});
+    }
+    const badges=[];
+    let title;
+    if(muay){
+      title='Muay Thai';
+      const items=session.activities||[];
+      add('duration','Duração',Math.round(session.duration??sensor?.minutes),'min','clock');
+      const rounds=items.reduce((sum,a)=>sum+(a.category==='sparring'?Number(a.sets)||1:
+        a.unit==='rounds'?Number(a.quantity||0)*Number(a.sets||1):0),0);
+      add('rounds','Rounds registrados',rounds,'rounds','clock');
+      add('items','Exercícios',items.length,'exercícios','list');
+      // Timed combinations and sparring have no reliable strike count.
+      const strikes=items.filter(a=>a.unit==='reps'&&['chute','soco','joelho','cotovelo'].includes(a.movement))
+        .reduce((sum,a)=>sum+Number(a.quantity||0)*Number(a.sets||1)*(a.side==='each'?2:1),0);
+      add('strikes','Golpes contados',strikes,'golpes','strike');
+      for(const a of items){
+        for(const key of [M.activityStrikeKey(a),...(Array.isArray(a.combo)?a.combo:[])]){
+          const img=M.STRIKE_MEDIA[key]?.img;
+          if(img&&!badges.some(x=>x.img===img))badges.push({img,label:key.charAt(0).toUpperCase()+key.slice(1).replace(/_[de]$/,'')});
+        }
+      }
+    }else{
+      const cardio=CARDIO.isStandalone(session)||(!session.entries.length&&model.cardioTotal>0);
+      title=cardio?'Cardio':FREE.isFree(session)?'Treino livre':planFor(session.planId).title;
+      const records=cardio?null:PR?.detectSessionPRs(state.sessions,id,state.exercises);
+      const work=session.entries.filter(en=>entryHasConfirmedWork(en,session));
+      const sets=work.reduce((n,en)=>n+(hasSideSeries(en)?window.ForjaUnilateralEntry.counts(en,'saved').logicalWorkSlots:E.workSets(en).length),0);
+      add('volume','Volume total',records?.totalVolume,'kg','carga');
+      const elapsed=session.blockTiming?.elapsed;
+      add('duration','Duração',Math.round(sensor?.minutes??(cardio?model.cardioTotal:elapsed>0?Math.max(1,elapsed/60):0)),'min','clock');
+      add('sets','Séries efetivas',sets,'séries','series');
+      add('prs','Recordes pessoais',records?.prs?.length,'PR','prRecorde');
+      add('items','Exercícios',work.length,'exercícios','dumbbell');
+      if(!cardio&&model.cardioTotal>0)add('cardio','Cardio',model.cardioTotal,'min de cardio','activity');
+      if(model.hasMuscles)for(const row of model.mainRegions.slice(0,3))badges.push({label:row.label});
+    }
+    add('energy','Gasto calórico',Math.round(sensor?.kcal),'kcal','flame');
+    if(model.largest)add('load','Maior carga',model.largest.load,model.largest.unit,'carga',model.largest.name);
+    if(!metrics.length)metrics.push({key:'done',label:'Treino concluído',value:dateBR(session.day),unit:''});
+    return {...model,muay,title,badges,metrics,icon:key=>key==='series'?seriesCountIcon():key==='list'?M.muayIcon(key):fi(key)};
   }
-  function openShare(id) {
+  function openShare(id,muay=false) {
     if(!STICKER || !SHARE) return notify('A geração de figurinhas não está disponível nesta versão.');
-    const model=SHARE.build(state,id);
+    ui.share={sessionId:id,muay};
+    const model=shareModel();
     if(!model)return notify('Não foi possível localizar a sessão salva.');
-    const mode=model.largest?'load':model.cardioTop?'cardio':model.weekDays>0?'week':'done';
-    ui.share={sessionId:id,...STICKER.options({view:model.preferredView,highlightMode:mode})};
+    Object.assign(ui.share,{format:'sticker',hero:'auto',density:'compact',metric:model.metrics[0].key,tone:'light'});
     ui.shareBlob=null;ui.tab='share';render();window.scrollTo(0,0);
   }
   function renderShare() {
     const m=shareModel();
     if(!m)return '<section class="card"><h1>Conquista indisponível</h1><button type="button" class="secondary" data-action="share-back">Voltar ao Histórico</button></section>';
     const s=ui.share;
-    const styleNames=[['conquest','Conquista'],['muscles','Músculos'],['highlight','Destaque']];
-    const choices=styleNames.map(([id,label])=>'<button type="button" class="share-style-btn '+(s.style===id?'selected':'')+
-      '" data-action="share-style" data-value="'+id+'" aria-pressed="'+(s.style===id)+'">'+label+'</button>').join('');
-    const seen=new Set(),perExercise=m.loadChoices.filter(row=>{
-      if(seen.has(row.exerciseId))return false;
-      seen.add(row.exerciseId);return true;
-    });
-    const selected=perExercise.some(row=>row.key===s.highlightKey)?s.highlightKey:(m.largest?.key||perExercise[0]?.key||'');
-    const optModes=[
-      ...(m.largest?[['load','Maior carga registrada']]:[]),
-      ...(m.cardioTop?[['cardio','Cardio do dia']]:[]),
-      ...(m.weekDays?[['week','Constância da semana']]:[]),
-      ['done','Treino concluído']
-    ];
-    return '<section class="share-screen" aria-label="Criar figurinha do treino">'+
-      '<button type="button" class="button-inline share-back" data-action="share-back">← Voltar ao Histórico</button>'+
-      headline('CONQUISTA DO DIA','Compartilhar treino','Uma figurinha sobre a sua foto no Instagram. Não é uma reprodução da ficha.')+
-      '<div class="share-style-list" role="group" aria-label="Estilo da figurinha">'+choices+'</div>'+
-      '<div class="share-preview" aria-label="Prévia da figurinha transparente">'+
-        '<canvas id="share-canvas" width="1080" height="880" role="img" aria-label="Prévia do adesivo FORJA com a conquista e os músculos desta sessão"></canvas>'+
-      '</div><p class="share-render-status small" id="share-render-status" role="status">Preparando PNG transparente…</p>'+
-      '<div class="share-config">'+
-        '<div class="field"><label for="share-phrase">Sua frase</label><input id="share-phrase" data-share-field="phrase" maxlength="66" value="'+esc(s.phrase)+'" placeholder="Hoje eu fiz minha parte." /></div>'+
-        '<div class="field"><label for="share-mode">Destaque do treino</label><select id="share-mode" data-share-field="highlightMode">'+
-          optModes.map(([id,label])=>'<option value="'+id+'" '+(s.highlightMode===id?'selected':'')+'>'+label+'</option>').join('')+
+    const formats=shareChoices('format','Formato',[['sticker','Sticker'],['story','Story']]);
+    function shareChoices(field,label,rows){
+      return '<div class="forja-share-choice" role="group" aria-label="'+label+'">'+rows.map(([key,text])=>
+        '<button type="button" data-action="share-'+field+'" data-value="'+key+'" aria-pressed="'+(s[field]===key)+'">'+text+'</button>').join('')+'</div>';
+    }
+
+      const story=s.format==='story';
+      const heroNames={m:'Masculino',f:'Feminino',both:'Dupla',none:'Sem mascote'};
+      const profileHero=STICKER.resolveHero(m.muay,'auto',effectiveHeroMode());
+      const heroes=[['auto','Perfil · '+heroNames[profileHero]],['m','Masculino'],
+        ...(m.muay?[['f','Feminino'],['both','Dupla']]:[]),['none','Sem mascote']];
+      const metric=m.metrics.find(x=>x.key===s.metric)||m.metrics[0];
+      return '<section class="share-screen share-modern">'+
+        '<button type="button" class="button-inline share-back" data-action="share-back">← Histórico</button>'+
+        '<h1>Compartilhar treino</h1>'+formats+
+        '<div class="share-preview '+(story?'is-story':'ink-'+s.tone)+'"><canvas id="share-canvas" width="1080" height="'+(story?1920:880)+'" role="img" aria-label="'+esc(m.title+' · '+metric.label+' '+metric.value+' '+metric.unit)+'"></canvas></div>'+
+        '<p class="share-render-status small" id="share-render-status" role="status"></p>'+
+        shareChoices('tone','Cor do texto',[['light','Texto claro'],['dark','Texto escuro']])+
+        shareChoices('density','Detalhes',[['compact','Compacto'],['full','Completo']])+
+        '<div class="field"><label for="share-mode">Destaque</label><select id="share-mode" data-share-field="metric">'+
+        m.metrics.map(x=>'<option value="'+x.key+'" '+(metric===x?'selected':'')+'>'+esc(x.label+(x.detail?' · '+x.detail:''))+'</option>').join('')+
         '</select></div>'+
-        (s.highlightMode==='load'&&perExercise.length?'<div class="field"><label for="share-exercise">Exercício em destaque</label><select id="share-exercise" data-share-field="highlightKey">'+
-          perExercise.map(row=>'<option value="'+esc(row.key)+'" '+(row.key===selected?'selected':'')+'>'+esc(row.label)+'</option>').join('')+
-          '</select><p class="small muted">Maior número de kg registrado, não é recorde pessoal nem compara equipamentos.</p></div>':'')+
-        '<div class="share-config-options">'+
-          '<label><input type="checkbox" data-share-field="showMuscles" '+(s.showMuscles?'checked':'')+' /> Mapa muscular</label>'+
-          '<label><input type="checkbox" data-share-field="showWeek" '+(s.showWeek?'checked':'')+' /> Constância</label>'+
-          '<label><input type="checkbox" data-share-field="showCardio" '+(s.showCardio?'checked':'')+' /> Cardio, se houver</label>'+
-        '</div>'+
-        '<div class="share-view-controls" role="group" aria-label="Visual da figurinha">'+
-          '<span>Cor do texto</span>'+
-          '<button type="button" class="secondary small-button" data-action="share-tone" data-value="dark" aria-pressed="'+(s.tone==='dark')+'">Para foto clara</button>'+
-          '<button type="button" class="secondary small-button" data-action="share-tone" data-value="light" aria-pressed="'+(s.tone==='light')+'">Para foto escura</button>'+
-        '</div>'+
-        '<div class="share-view-controls" role="group" aria-label="Vista do mapa muscular">'+
-          '<span>Mapa</span>'+
-          '<button type="button" class="secondary small-button" data-action="share-view" data-value="front" aria-pressed="'+(s.view==='front')+'">Frente</button>'+
-          '<button type="button" class="secondary small-button" data-action="share-view" data-value="back" aria-pressed="'+(s.view==='back')+'">Costas</button>'+
-        '</div>'+
-      '</div>'+
-      '<div class="share-actions"><button type="button" class="primary" data-action="share-download" disabled>Salvar figurinha PNG</button>'+
+        (story?'<div class="field"><label for="share-hero">Mascote deste Story</label><select id="share-hero" data-share-field="hero">'+
+          heroes.map(([key,label])=>'<option value="'+key+'" '+(key===s.hero?'selected':'')+'>'+label+'</option>').join('')+
+          '</select></div>':'')+shareActions()+'</section>';
+  }
+  function shareActions(){
+    return '<div class="share-actions"><button type="button" class="primary" data-action="share-download" disabled>Salvar PNG</button>'+
       '<button type="button" class="secondary" data-action="share-copy" disabled>Copiar imagem</button>'+
       '<button type="button" class="secondary" data-action="share-native" disabled>Compartilhar arquivo</button></div>'+
-      '<p class="small muted share-howto">Abra o Instagram, escolha sua foto para o Story e procure Figurinhas → Foto para adicionar o PNG. A disponibilidade varia por versão do aplicativo. O FORJA não publica nem acessa sua conta.</p>'+
-      '<p class="tiny muted">Somente dados que você escolheu mostrar entram na imagem. Nenhuma foto ou informação é enviada a servidores.</p>'+
-    '</section>';
+      '<p class="small muted share-howto">'+(ui.share.format==='story'?'Use a imagem inteira no Story.':'No Instagram, adicione o PNG sobre a foto como figurinha.')+'</p>';
   }
   async function mountSharePreview() {
     const token=++shareRenderVersion,canvas=document.getElementById('share-canvas'),m=shareModel();
@@ -4052,14 +4142,18 @@
     const buttons=Array.from(document.querySelectorAll('[data-action="share-download"],[data-action="share-copy"],[data-action="share-native"]'));
     buttons.forEach(btn=>btn.disabled=true);
     const status=document.getElementById('share-render-status');
-    if(status)status.textContent='Preparando PNG transparente…';
+    if(status)status.textContent='Preparando PNG…';
     try {
-      await STICKER.render(canvas,m,{...ui.share});
+      const output=document.createElement('canvas');
+      await STICKER.render(output,m,{...ui.share,profileHero:effectiveHeroMode()});
+      if(token!==shareRenderVersion||ui.tab!=='share')return;
+      canvas.width=output.width;canvas.height=output.height;
+      canvas.getContext('2d').drawImage(output,0,0);
       const png=await STICKER.blob(canvas);
       if(token!==shareRenderVersion||document.getElementById('share-canvas')!==canvas||ui.tab!=='share')return;
       ui.shareBlob=png;
       buttons.forEach(btn=>btn.disabled=false);
-      if(status)status.textContent='Figurinha pronta: PNG transparente, gerado no seu aparelho.';
+      if(status)status.textContent=ui.share.format==='story'?'Story pronto · 1080 × 1920':'Figurinha pronta: PNG transparente';
     }catch(err){
       console.warn('Não foi possível preparar a figurinha',err);
       if(token!==shareRenderVersion)return;
@@ -4072,7 +4166,7 @@
     const url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=STICKER.filename(model);document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
-    notify('PNG salvo. No Instagram, adicione-o sobre sua foto usando os adesivos disponíveis.');
+    notify('PNG salvo.');
   }
   function copySharePNG() {
     if(!ui.shareBlob)return notify('A figurinha ainda não está pronta.');
@@ -4198,7 +4292,7 @@
           </div></div>`;
       }).join(''):`<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-pr.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
-      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit)}
+      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,null,effectiveHeroMode())}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
       </section>`:''}`;
   }
@@ -4260,7 +4354,7 @@
     const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
       '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
     return `${settingsMenu()}
-      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState,today())||''),false,'database','blue')}
+      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+renderProfileHeroCard()+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState,today())||''),false,'database','blue')}
       ${settingsPanel('health','Health Connect',health)}
       ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
@@ -4989,15 +5083,13 @@ if(action==='avail-preset'){
     if(action==='balance-dismiss'){ui.balanceDismissed=true;ui.balancePending=null;render();return;}
     if(action==='balance-show'){ui.balanceDismissed=false;render();return;}
     if(action==='balance-cancel'){ui.balancePending=null;render();return;}
-    if(action==='share-open'){openShare(btn.dataset.id);return;}
+    if(action==='share-open'){openShare(btn.dataset.id,btn.dataset.kind==='muay');return;}
     if(action==='share-back'){
       ui.tab='history';ui.share=null;ui.shareBlob=null;shareRenderVersion++;
       render();window.scrollTo(0,0);return;
     }
-    if(action==='share-style'||action==='share-tone'||action==='share-view'){
-      if(!ui.share)return;
-      const field=action==='share-style'?'style':action==='share-tone'?'tone':'view';
-      ui.share[field]=btn.dataset.value;
+    if(ui.share&&['share-format','share-density','share-tone'].includes(action)){
+      ui.share[action.slice(6)]=btn.dataset.value;
       render();return;
     }
     if(action==='share-download'){downloadSharePNG();return;}
@@ -5207,6 +5299,19 @@ if(action==='home-energy-toggle'){
       ui.cloudError='';
       void cloudSync?.signInGoogle?.().then(r=>{if(r?.ok===false){ui.cloudError=r.error||'Não foi possível entrar com Google.';render();}});
       return;
+    }
+    if(action==='cloud-copy-uid'){
+      const uid=btn.dataset.uid||cloudSync?.getSnapshot?.()?.user?.uid||'';
+      if(!uid)return;
+      const done=()=>notify('Código de vínculo copiado!');
+      if(navigator.clipboard?.writeText){navigator.clipboard.writeText(uid).then(done).catch(()=>{notify('Não foi possível copiar automaticamente.');});}
+      else{try{const ta=document.createElement('textarea');ta.value=uid;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();}catch(_){notify('Selecione o código acima para copiar.');}}
+      return;
+    }
+    if(action==='hero-mascot-select'){
+      const v=btn.dataset.value;
+      if(!['auto','m','f','both','none'].includes(v))return;
+      state.settings.heroMascot=v;save();render();notify('Visual do hero atualizado.');return;
     }
     if(action==='cloud-sync'){void cloudSync?.syncNow?.().then(r=>{if(r?.ok)notify('Sincronização concluída.');});return;}
     if(action==='cloud-signout'){ui.cloudError='';void cloudSync?.signOut?.().then(()=>notify('Conta desconectada neste aparelho.'));return;}
@@ -6537,10 +6642,6 @@ if(action==='home-energy-toggle'){
       if(list)list.innerHTML=renderFreeOptions();
       return;
     }
-    if(ui.tab==='share' && event.target.dataset.shareField==='phrase' && ui.share){
-      ui.share.phrase=event.target.value.slice(0,66);
-      mountSharePreview();return;
-    }
     collectDraft(event);updateMuayField(event);
     if(ui.draft && (event.target.dataset.draftMeta==='energy' || event.target.dataset.exPain)){
       const box=document.querySelector('.dose-card');
@@ -6578,12 +6679,8 @@ if(action==='home-energy-toggle'){
       if(!persistDraft()){ui.draft.day=previous;ui.draft.afterMuayId=oldLinked;return;}
       render();return;
     }
-    if(ui.tab==='share' && event.target.dataset.shareField && ui.share){
-      const field=event.target.dataset.shareField;
-      if(['showMuscles','showWeek','showCardio'].includes(field))ui.share[field]=event.target.checked;
-      else if(['highlightMode','highlightKey'].includes(field))ui.share[field]=event.target.value;
-      else if(field==='phrase'){ui.share.phrase=event.target.value.slice(0,66);mountSharePreview();return;}
-      else return;
+    if(ui.tab==='share' && ['metric','hero'].includes(event.target.dataset.shareField) && ui.share){
+      ui.share[event.target.dataset.shareField]=event.target.value;
       render();return;
     }
     if(event.target.id==='muscle-map-select'){
@@ -6691,7 +6788,7 @@ if(action==='home-energy-toggle'){
     void window.ForjaHealthSessionUI?.get()?.autoSync?.();
   });
   window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();void window.ForjaHealthSessionUI?.get()?.autoSync?.();});
-  screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);});
+  screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);if(event.target?.id==='profile-gender'){state.settings.gender=['','masculino','feminino','outro'].includes(event.target.value)?event.target.value:'';save();render();notify('Gênero salvo neste aparelho.');}});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
     const hadController=Boolean(navigator.serviceWorker.controller);

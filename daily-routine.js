@@ -7,8 +7,10 @@
   const IDS=['medication','supplement'];
   const meta={
     medication:{title:'Medicamento prescrito',kind:'medication'},
-    supplement:{title:'Suplemento',kind:'supplement'}
+    supplement:{title:'Suplemento',kind:'supplement'},
+    custom:{title:'Lembrete personalizado',kind:'custom'}
   };
+  const customIdOK=id=>typeof id==='string'&&/^custom-[a-z0-9-]{3,40}$/.test(id);
   const dayOK=d=>{
     if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
     const date=new Date(d+'T12:00:00Z');
@@ -22,7 +24,10 @@
     slots:IDS.map(id=>({id,label:'',time:'',active:true})),
     records:[]
   });
-  const hasConfiguredSlots=archive=>archive.slots.some(s=>s.active&&s.label.trim());
+  const hasConfiguredSlots=archive=>archive.slots.some(s=>s.active&&s.label.trim())||
+    (Array.isArray(archive.customItems)&&archive.customItems.some(s=>s.active&&s.label.trim()));
+  const allSlots=archive=>[...archive.slots,...(Array.isArray(archive.customItems)?archive.customItems:[])];
+  const validSlotId=(id,archive)=>IDS.includes(id)||(Array.isArray(archive?.customItems)&&archive.customItems.some(s=>s.id===id));
   function valid(archive){
     if(archive===undefined)return true; // Pre-UX20 backups
     if(!archive||typeof archive!=='object'||Array.isArray(archive)||
@@ -36,10 +41,18 @@
          typeof slot.active!=='boolean')return false;
       seen.add(slot.id);
     }
+    if(archive.customItems!==undefined){
+      if(!Array.isArray(archive.customItems)||archive.customItems.length>10)return false;
+      for(const c of archive.customItems){
+        if(!c||typeof c!=='object'||!customIdOK(c.id)||seen.has(c.id)||
+           !labelOK(c.label)||!c.label.trim()||!timeOK(c.time)||typeof c.active!=='boolean')return false;
+        seen.add(c.id);
+      }
+    }
     if(archive.enabled&&!hasConfiguredSlots(archive))return false;
     const seenDays=new Set();
     for(const r of archive.records){
-      if(!r||typeof r!=='object'||!IDS.includes(r.slotId)||!dayOK(r.date)||
+      if(!r||typeof r!=='object'||!validSlotId(r.slotId,archive)||!dayOK(r.date)||
          r.id!==recordId(r.slotId,r.date)||r.status!=='confirmed'||
          (r.label!==undefined&&(!labelOK(r.label)||!r.label.trim()))||
          typeof r.recordedAt!=='string'||!Number.isFinite(Date.parse(r.recordedAt))||
@@ -56,8 +69,8 @@
     const current=normalize(archive);
     return {
       configured:current.enabled&&hasConfiguredSlots(current),
-      items:current.enabled?current.slots.filter(s=>s.active&&s.label.trim()).map(s=>({
-        ...s,kind:meta[s.id].kind,title:meta[s.id].title,
+      items:current.enabled?allSlots(current).filter(s=>s.active&&s.label.trim()).map(s=>({
+        ...s,kind:(meta[s.id]||meta.custom).kind,title:(meta[s.id]||meta.custom).title,
         confirmed:current.records.some(r=>r.id===recordId(s.id,date)&&(!r.label||r.label===s.label))
       })):[],
       totalRecords:current.records.length
@@ -105,9 +118,10 @@
     return {archive:next};
   }
   function toggleRecord(archive,slotId,date,recordedAt){
-    if(!valid(archive)||!dayOK(date)||!IDS.includes(slotId))
+    const current=normalize(archive);
+    if(!valid(archive)||!dayOK(date)||!validSlotId(slotId,current))
       return {error:'Registro incompatível.'};
-    const current=normalize(archive),slot=current.slots.find(s=>s.id===slotId);
+    const slot=allSlots(current).find(s=>s.id===slotId);
     if(!current.enabled||!slot?.active||!slot.label.trim())
       return {error:'Configure e ative o item antes de registrar.'};
     const next=JSON.parse(JSON.stringify(current)),id=recordId(slotId,date);
@@ -136,7 +150,32 @@
     if(!valid(combined))throw Error('Histórico mesclado incompatível');
     return combined;
   }
-  const api={IDS,meta,defaults,valid,normalize,status,dueItems,configure,setEnabled,toggleRecord,merge,dayOK};
+  function addCustom(archive,label,time=''){
+    if(!valid(archive))return {error:'Dados de rotina incompatíveis.'};
+    const cleanLabel=String(label??'').trim(),cleanTime=String(time??'');
+    if(!cleanLabel||!labelOK(cleanLabel)||!timeOK(cleanTime))
+      return {error:'Informe um nome (até 80 caracteres) e um horário válido.'};
+    const current=normalize(archive),next=JSON.parse(JSON.stringify(current));
+    const list=Array.isArray(next.customItems)?next.customItems:[];
+    if(list.length>=10)return {error:'Limite de 10 lembretes personalizados atingido.'};
+    const id='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+    list.push({id,label:cleanLabel,time:cleanTime,active:true});
+    next.customItems=list;
+    if(!hasConfiguredSlots(current))next.enabled=true;
+    return valid(next)?{archive:next,id}:{error:'Não foi possível adicionar o lembrete.'};
+  }
+  function removeCustom(archive,id){
+    if(!valid(archive))return {error:'Dados de rotina incompatíveis.'};
+    const next=JSON.parse(JSON.stringify(normalize(archive)));
+    if(!Array.isArray(next.customItems))return {error:'Lembrete não encontrado.'};
+    const idx=next.customItems.findIndex(item=>item.id===id);
+    if(idx<0)return {error:'Lembrete não encontrado.'};
+    next.customItems.splice(idx,1);
+    if(!next.customItems.length)delete next.customItems;
+    if(!hasConfiguredSlots(next))next.enabled=false;
+    return valid(next)?{archive:next}:{error:'Não foi possível remover o lembrete.'};
+  }
+  const api={IDS,meta,defaults,valid,normalize,status,dueItems,configure,setEnabled,toggleRecord,addCustom,removeCustom,merge,dayOK};
   root.ForjaDailyRoutine=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

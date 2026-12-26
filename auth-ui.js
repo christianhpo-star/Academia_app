@@ -65,7 +65,7 @@
         <span class="pill ${s.status==='synced'?'green':s.status==='error'?'red':'amber'}">${s.status==='synced'?'Online':s.status==='offline'?'Offline':s.status==='syncing'?'Sincronizando':'Conectado'}</span>
       </div>
       <p class="small muted mt-12 mb-0" role="status">${esc(label)}${when?' · '+esc(when):''}</p>
-      <p class="tiny muted mt-8 mb-0">Código de vínculo (UID): <code>${esc(s.user.uid)}</code></p>
+      <div class="forja-uid-row mt-8"><p class="tiny muted mb-0">Código de vínculo (UID): <code class="forja-uid-code">${esc(s.user.uid)}</code></p><button type="button" class="secondary small-button forja-copy-uid-btn" data-action="cloud-copy-uid" data-uid="${esc(s.user.uid)}" aria-label="Copiar código de vínculo">Copiar</button></div>
       ${s.lastError?`<p class="forja-auth-error mt-8" role="alert">${esc(s.lastError)}</p>`:''}
       <div class="btnrow mt-12">
         <button type="button" class="primary" data-action="cloud-sync">Sincronizar agora</button>
