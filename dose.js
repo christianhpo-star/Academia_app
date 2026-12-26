@@ -62,7 +62,7 @@
   map('aducao-polia', ['adutores']);
   map('prancha-frontal prancha-joelhos prancha-lateral', ['abdomen']);
   map('abdominal-solo abdominal-inverso abdominal-polia pallof-press', ['abdomen']);
-  map('abdominal-bicicleta dead-bug elevacao-joelhos-suspenso', ['abdomen']);
+  map('abdominal-bicicleta dead-bug bird-dog elevacao-joelhos-suspenso', ['abdomen']);
   map('woodchop-polia flexao-lateral-polia', ['abdomen']);
   map('panturrilha-smith panturrilha-sentada-maquina', ['panturrilhas']);
   map('agachamento-sumo-halter', ['gluteos'], ['quadriceps','adutores']);

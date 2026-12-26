@@ -138,6 +138,7 @@
     ['elevacao-joelhos-suspenso', 'Elevação de joelhos suspenso', 'A', 'Barra / apoio', 'Abdômen', 2, 8, 15, 1, 'kg', false, ['joelhos na barra','elevação de joelhos','hanging knee raise']],
     ['flexao-lateral-polia', 'Flexão lateral do tronco na polia', 'A', 'Polia', 'Oblíquos / abdômen', 2, 10, 15, 2.5, 'kg', false, ['oblíquo polia','side bend cabo']],
     ['dead-bug', 'Dead bug alternado', 'B', 'Solo / colchonete', 'Abdômen / estabilidade', 2, 10, 15, 1, 'kg', false, ['dead bug','contralateral','core']],
+    ['bird-dog', 'Bird dog (quatro apoios)', 'B', 'Solo / colchonete', 'Abdômen / estabilidade / glúteos', 2, 10, 15, 1, 'kg', false, ['bird dog','perdigueiro','quadrupedia','core','lombar']],
     ['woodchop-polia', 'Woodchop na polia (diagonal)', 'B', 'Polia', 'Oblíquos / abdômen', 2, 10, 15, 2.5, 'kg', false, ['lenhador polia','diagonal cabo','cable wood chop']],
     // Isometric core alternatives are measured by seconds of hold, never repetitions.
     ['prancha-frontal', 'Prancha abdominal (antebraços)', 'B','Solo / colchonete',
@@ -159,12 +160,12 @@
   ].map(([id,name,group,equipment,muscle,sets,low,high,step,unit='kg',knee=false,aliases=[]]) =>
     ({id,name,group,equipment,muscle,sets,low,high,step,unit,knee,aliases,mode:'double',active:false,
       ...(['graviton-barra','graviton-paralelas'].includes(id)?{assistance:true,loadDirection:'decrease'}:{}),
-      ...(['afundo-estatico','avanco-halteres','pallof-press','abdominal-bicicleta','flexao-lateral-polia','dead-bug','woodchop-polia','passada-lateral-halter'].includes(id)?{repPerSide:true}:{}),
+      ...(['afundo-estatico','avanco-halteres','pallof-press','abdominal-bicicleta','flexao-lateral-polia','dead-bug','bird-dog','woodchop-polia','passada-lateral-halter'].includes(id)?{repPerSide:true}:{}),
       ...(['prancha-frontal','prancha-joelhos','prancha-lateral'].includes(id)?
         {mode:'isometric',bodyweight:true,timeBased:true}:{}),
       ...(['prancha-lateral'].includes(id)?{repPerSide:true}:{}),
-      ...(['extensao-lombar-horizontal','abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
-      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
+      ...(['extensao-lombar-horizontal','abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','bird-dog','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
+      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','bird-dog','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
   const REASONS = {
     '': 'Prefiro não informar',
     tempo: 'Tempo disponível',

@@ -5,15 +5,16 @@ const path=require('node:path');
 const M=require('../muay.js');
 const V=require('../muay-visuals.js');
 const approved=['reverse-lunge','rope-march','thoracic','leg-raise','adductors'];
-const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim bag-jab-cross bag-kicks bag-knees bag-combos bag-bursts'.split(' ');
+const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim bag-jab-cross bag-kicks bag-knees bag-combos bag-bursts warmup teep footwork pivot single-leg knee-hold teep-hold calf teep-time plank side-plank dead-bug bird-dog bridge hip-9090 ankle bag-teep cooldown'.split(' ');
+const singleFrame=new Set(['stance','warmup','footwork','pivot','single-leg','knee-hold','plank','side-plank','bridge','bag-teep','cooldown']);
 const worker=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
-test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
+test('five CC0 and 39 FORJA guides match the offline inventory',()=>{
  assert.equal(M.HOME_DRILLS.length,44);
  assert.deepEqual([...V.ids].sort(),[...approved,...branded].sort());
  for(const row of M.HOME_DRILLS){
   const guide=V.get(row.id),thumb=V.thumbnail(row);
   if(!approved.includes(row.id)&&!branded.includes(row.id)){assert.equal(guide,null);assert.equal(thumb,'');continue;}
-  assert.equal(guide.frames.length,row.id==='stance'?1:2);
+  assert.equal(guide.frames.length,singleFrame.has(row.id)?1:2);
   if(guide.forjaBrand)assert.ok(branded.includes(row.id));
   else {
    assert.equal(guide.license,'CC0 1.0');
@@ -23,7 +24,7 @@ test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
   for(const frame of guide.frames){
    assert.ok(frame.label);
    assert.ok(worker.includes(frame.src));
-   if(guide.forjaBrand)assert.match(frame.src,/^\.\/assets\/exercises\/forja_3d_muay_[a-z_]+\.webp$/);
+   if(guide.forjaBrand)assert.match(frame.src,/^\.\/assets\/exercises\/forja_3d_[a-z_]+\.webp$/);
    else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110$/);
    const bytes=fs.readFileSync(path.resolve(__dirname,'..',frame.src.split('?')[0]));
    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
@@ -37,14 +38,14 @@ test('five CC0 and sixteen FORJA guides match the offline inventory',()=>{
 });
 test('preview exposes the reviewed guides without a workout; other drills retain text',()=>{
  const html=M.renderPage(M.archive(),'2026-11-29');
- assert.match(html,/Guias visuais disponíveis \(26\)/);
+ assert.match(html,/Guias visuais disponíveis \(44\)/);
  for(const id of V.ids)assert.ok(html.includes('data-drill="'+id+'"'));
- assert.doesNotMatch(html,/Ver demonstração de Teep/);
- const draft=M.homeDraft('2026-11-29','posture');
+ assert.match(html,/Ver demonstração de Bird dog/);
+ const draft=M.homeDraft('2026-11-29','stability');
  const guide=M.renderPage({sessions:[],draft},'2026-11-29');
- assert.match(guide,/data-home-drill="footwork"><div class="muay-home-visual-row no-visual"/);
- assert.match(guide,/data-home-drill="reverse-lunge"/);
- assert.match(guide,/data-drill="reverse-lunge"/);
+ assert.match(guide,/data-home-drill="bird-dog"/);
+ assert.match(guide,/data-home-drill="plank"/);
+ assert.match(guide,/data-drill="plank"/);
 });
 test('labels and unknown identifiers cannot introduce unsafe markup',()=>{
  const html=V.thumbnail({id:'reverse-lunge',name:'"><img src=x onerror=alert(1)>'});

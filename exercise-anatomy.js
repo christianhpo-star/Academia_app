@@ -163,7 +163,7 @@
   assign('cableCrunch','abdominal-polia');
   assign('pallofPress','pallof-press');
   assign('bicycleCrunch','abdominal-bicicleta');
-  assign('deadBug','dead-bug');
+  assign('deadBug','dead-bug bird-dog');
   assign('plank','prancha-frontal prancha-joelhos');
   assign('sidePlank','prancha-lateral');
   assign('hangingKnee','elevacao-joelhos-suspenso');

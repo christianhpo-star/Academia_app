@@ -796,7 +796,7 @@
     "reviewedAt": "2026-12-07",
     "baseCommit": "528760c88cbd275e02dff31561604afdcc981566",
     "scope": "Catálogo padrão; ficha personalizada e histórico local não acessados.",
-    "catalogCount": 122,
+    "catalogCount": 123,
     "familyCount": 32,
     "decisionLegend": {
       "consolidar-proposta": "Possível duplicidade",
@@ -1211,6 +1211,7 @@
         "title": "Estabilização do tronco",
         "exerciseIds": [
           "dead-bug",
+          "bird-dog",
           "prancha-frontal",
           "prancha-joelhos"
         ],
@@ -1584,6 +1585,11 @@
         "id": "crucifixo-inverso-polia",
         "name": "Crucifixo inverso na polia",
         "group": "A"
+      },
+      {
+        "id": "bird-dog",
+        "name": "Bird dog (quatro apoios)",
+        "group": "B"
       },
       {
         "id": "dead-bug",

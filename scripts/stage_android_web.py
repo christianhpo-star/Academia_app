@@ -41,6 +41,16 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_muay_gancho', 'forja_3d_muay_gancho_start', 'forja_3d_muay_guarda',
         'forja_3d_muay_jab', 'forja_3d_muay_joelhada', 'forja_3d_muay_saco',
         'forja_3d_muay_soco', 'forja_3d_muay_upper', 'forja_3d_muay_upper_start',
+        'forja_3d_muay_warmup', 'forja_3d_muay_teep_start', 'forja_3d_muay_teep_end',
+        'forja_3d_muay_footwork', 'forja_3d_muay_pivot', 'forja_3d_muay_single_leg',
+        'forja_3d_muay_knee_hold', 'forja_3d_muay_calf_start', 'forja_3d_muay_calf_end',
+        'forja_3d_muay_plank', 'forja_3d_muay_side_plank',
+        'forja_3d_muay_dead_bug_start', 'forja_3d_muay_dead_bug_end',
+        'forja_3d_muay_bird_dog_start', 'forja_3d_muay_bird_dog_end',
+        'forja_3d_muay_hip_noventa_start', 'forja_3d_muay_hip_noventa_end',
+        'forja_3d_muay_ankle_start', 'forja_3d_muay_ankle_end',
+        'forja_3d_muay_bag_teep', 'forja_3d_muay_cooldown',
+        'forja_3d_elevacao_pelvica',
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
         'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
     )
