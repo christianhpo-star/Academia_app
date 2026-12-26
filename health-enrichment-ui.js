@@ -212,9 +212,10 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
   function permissionPicker(){
     if(typeof plugin.connectSelected!=='function')return '';
     return '<details class="hc-subfold mt-12" data-hc-picker><summary>Gerenciar permissões</summary><div class="hc-subfold-body"><p class="small">Somente leitura. Para o gasto do dia, escolha Gasto total do dia e dos treinos.</p>'+
-      groups.map(([label,options])=>'<fieldset style="min-width:0;border:none;margin:0;padding:0"><legend>'+label+'</legend>'+
-        Object.entries(options).map(([key,text])=>'<label style="display:flex;align-items:center;gap:10px;min-height:44px">'+
-          (grants?.[key]===true?text+' · permitido':'<input type="checkbox" style="width:auto" data-health-read="'+key+'">'+text)+'</label>').join('')+
+      groups.map(([label,options])=>'<fieldset class="hc-perm-group"><legend>'+label+'</legend>'+
+        Object.entries(options).map(([key,text])=>grants?.[key]===true
+          ?'<div class="hc-perm-switch-row is-granted"><span>'+text+'</span><span class="hc-perm-granted-end"><small>Ativo</small><span class="hc-toggle-pill is-on" role="img" aria-label="Permitido"></span></span></div>'
+          :'<label class="hc-perm-switch-row"><span>'+text+'</span><input class="switch" type="checkbox" data-health-read="'+key+'"></label>').join('')+
         '</fieldset>').join('')+'<p class="small muted">Calorias dos treinos, batimentos, distância e velocidade precisam de sessões de exercício. Para retirar acesso, use o Health Connect.</p>'+
         button('selected','Autorizar seleção')+'</div></details>';
   }
