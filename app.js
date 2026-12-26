@@ -3624,7 +3624,7 @@
     const closed=known.filter(row=>!row.partial);
     const average=closed.length?Math.round(closed.reduce((sum,row)=>sum+row.steps,0)/closed.length):null;
     return '<section class="card progress-steps-card" aria-labelledby="progress-steps-title">'+
-      '<div class="row-between"><h2 class="section-title" id="progress-steps-title">Movimento diário</h2><span class="pill">'+known.length+'/'+days+'d</span></div>'+
+      '<div class="row-between"><h2 class="section-title ui-head-with-ico" id="progress-steps-title"><img class="ui-ico-img" src="./assets/brand/ui-movimento-diario.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Movimento diário</span></h2><span class="pill">'+known.length+'/'+days+'d</span></div>'+
       '<div class="evo-steps-kpi"><strong>'+(average==null?'—':fmt(average))+'</strong><span>passos/dia (média)</span></div>'+
       '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+'d</button>').join('')+'</div>'+
       '<div class="progress-steps-scroll"><div class="progress-steps-bars" style="--steps-count:'+days+'" role="group" aria-label="Passos registrados por dia">'+points.map((row,i)=>{
@@ -3722,7 +3722,9 @@
           }
         });
       });
-      summary.insertAdjacentHTML('afterbegin',fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue'));
+      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':'';
+      const leadHtml=uiSlug?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/ui-${uiSlug}.webp" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
+      summary.insertAdjacentHTML('afterbegin',leadHtml);
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
     }
     const weightBtn=main.querySelector('#evo-weight-history .evo-body-register');
