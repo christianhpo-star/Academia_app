@@ -23,6 +23,7 @@
     joelho_e:{img:'./assets/muay/strikes/muay-joelho.webp',mirror:true},
     cotovelo:{img:'./assets/muay/strikes/muay-cotovelo.webp'},
     soco:{img:'./assets/muay/strikes/muay-soco.webp'},
+    agachamento:{img:'./assets/muay/strikes/muay-agachamento.webp'},
     bloqueio:{img:'./assets/muay/strikes/muay-bloqueio.webp'},
     chute:{img:'./assets/muay/strikes/muay-chute.webp'},
     joelho:{img:'./assets/muay/strikes/muay-joelho.webp'}
@@ -1439,7 +1440,7 @@
     const movementIcons={
       soco:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('soco',28,false,'is-chip')+'</span>',
       chute:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('chute_d',28,false,'is-chip')+'</span>',
-      agachamento:'<span class="muay-chip-duo-slot has-webp" aria-hidden="true">'+themePair('./assets/muay/subtabs/muay-mov-agachamento',24,'muay-mov-webp')+'</span>',
+      agachamento:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('agachamento',28,false,'is-chip')+'</span>',
       joelho:'<span class="muay-chip-ico-slot" aria-hidden="true">'+strikeBadgeHtml('joelho_d',28,false,'is-chip')+'</span>'
     };
     const limbIcons={
