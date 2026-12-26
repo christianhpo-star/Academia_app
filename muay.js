@@ -358,11 +358,7 @@
   }
   function historySection(sessions,limit=3,summary=null,heroMode='m'){
     const recent=sortedSessions(sessions).slice(0,Math.max(0,limit));
-    const heroImg=heroMode==='none'?'':heroMode==='f'?
-      '<img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai-f.webp" alt="" width="52" height="52" loading="lazy" decoding="async">':
-      heroMode==='both'?
-      '<span class="forja-hero-duo" aria-hidden="true"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai-f.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span>':
-      '<img class="forja-empty-mascot" src="./assets/brand/forja-mascote-muaythai.webp" alt="" width="52" height="52" loading="lazy" decoding="async">';
+    const heroImg=root.ForjaHero?.badge('muaythai','forja-empty-mascot',52,heroMode)||'';
     return '<div class="section-row"><h2 class="section-title">Muay Thai</h2><small>'+sessions.length+' registro(s)</small></div>'+
       (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="forja-empty-hero card">'+heroImg+'<div><strong>Pronto para o primeiro round?</strong><p class="small muted mb-0">Registre rounds, exaustão e duração do seu Muay Thai.</p></div><button type="button" class="secondary small-button" data-action="open-muay">Registrar</button></div>');
   }
@@ -1631,7 +1627,8 @@
       '</section>';
   }
 
-  function renderPage(muay,today,settings={}){
+  function renderPage(muay,today,settings={},selectedPlace='casa'){
+    const previewPlace=selectedPlace==='academia'?'academia':'casa';
     liveMuayRef=muay;
     // Share latest recovery snapshot with the self-contained hybrid generator.
     if(typeof root==='object'&&root)root.__forjaMuayHybridContext={sessions:muay.sessions||[],today,settings};
@@ -1655,10 +1652,10 @@
       (muay.draft?(academyActive?renderAcademyEditor(muay.draft):renderEditor(muay.draft)):
         '<section class="card muay-start-card"><h2 class="section-title">Registrar treino realizado</h2>'+
         '<div class="muay-choices mt-12">'+
-        '<button type="button" class="muay-place-card is-home" data-action="muay-start" data-place="casa"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('muayCasa',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Treino em casa</strong><small>Livre ou catálogo</small></span></button>'+
-        '<button type="button" class="muay-place-card is-academy" data-action="muay-start" data-place="academia"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('ringueSaco',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Aula na academia</strong><small>Exaustão, combo ou sparring</small></span></button>'+
-        '<button type="button" class="muay-place-card is-other" data-action="muay-start" data-place="outro"><span class="muay-place-ico" aria-hidden="true">'+muayIcon('pin')+'</span><span class="muay-place-copy"><strong>Outro local</strong><small>Registro rápido</small></span></button>'+
-        '</div></section>'+renderHomeChoices())+
+        '<button type="button" class="muay-place-card is-home'+(previewPlace==='casa'?' is-selected':'')+'" data-action="muay-select-place" data-place="casa" aria-pressed="'+(previewPlace==='casa')+'"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('muayCasa',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Treino em casa</strong><small>Livre ou catálogo</small></span></button>'+
+        '<button type="button" class="muay-place-card is-academy'+(previewPlace==='academia'?' is-selected':'')+'" data-action="muay-select-place" data-place="academia" aria-pressed="'+(previewPlace==='academia')+'"><span class="muay-place-ico has-emblem" aria-hidden="true">'+muayEmblem('ringueSaco',40,'muay-place-emblem')+'</span><span class="muay-place-copy"><strong>Aula na academia</strong><small>Exaustão, combo ou sparring</small></span></button>'+
+        '<button type="button" class="primary full muay-start-cta" data-action="muay-start" data-place="'+previewPlace+'"><span>'+(previewPlace==='academia'?'Iniciar aula na academia':'Iniciar treino em casa')+'</span></button>'+
+        '</div>'+(previewPlace==='academia'?'<p class="tiny muted mt-8 mb-0">Na aula na academia você escolhe blocos de Exaustão, Sequência ou Sparring e registra rounds e intensidade.</p>':'')+'</section>'+(previewPlace==='casa'?renderHomeChoices():''))+
       recovery+
       (!muay.draft?'<div class="section-row"><h2 class="section-title">Último registro</h2><small>'+muay.sessions.length+' no total</small></div>'+
       (last.length?last.map(s=>sessionCard(s)).join(''):'<p class="small muted">Nenhum treino registrado até agora.</p>')+

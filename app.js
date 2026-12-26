@@ -1232,6 +1232,13 @@
     const g=state.settings?.gender;
     return g==='feminino'?'f':g==='outro'?'both':'m';
   }
+  // One profile preference for all decorative artwork. Story overrides stay local.
+  function heroBadge(kind,cls,size,mode=effectiveHeroMode()){
+    const paths=STICKER?.heroSources?.(kind,mode)||[];
+    const images=paths.map(src=>`<img class="${cls}" src="${src}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"/>`).join('');
+    return paths.length===2?`<span class="hero-pair" aria-hidden="true">${images}</span>`:images;
+  }
+  window.ForjaHero=Object.freeze({badge:heroBadge});
   function renderProfileHeroCard(){
     const gender=state.settings?.gender||'';
     const hero=state.settings?.heroMascot||'auto';
@@ -1479,7 +1486,7 @@
     if(!totals.mealsRecorded){
       const emptyTarget=goal>0?'Meta: '+fmt(goal)+' kcal':'';
       return '<button type="button" class="home-muay-link home-nutrition-link home-nutrition-empty" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-        '<span class="home-row-head"><img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async"/><span class="home-nutrition-body"><strong>Comeu algo?</strong><span id="home-nutrition-info">'+(emptyTarget?'<small>'+esc(emptyTarget)+'</small>':'')+'</span>'+
+        '<span class="home-row-head">'+(heroBadge('alimentacao','home-nutrition-mascot',44))+'<span class="home-nutrition-body"><strong>Comeu algo?</strong><span id="home-nutrition-info">'+(emptyTarget?'<small>'+esc(emptyTarget)+'</small>':'')+'</span>'+
         (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
         '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
     }
@@ -2019,7 +2026,7 @@
   }
   function renderMuay() {
     const matBtn='<button type="button" class="secondary muay-mat-btn" data-action="mat-open" aria-label="Abrir Modo tatame em tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>Tatame</span></button>';
-    return (MUAY_TIMER?'<div class="round-actions">'+matBtn+MUAY_TIMER.renderFold(ui.muayTimer,esc)+'</div>':'')+M.renderPage(state.muay,today(),recoverySettings())+
+    return (MUAY_TIMER?'<div class="round-actions">'+matBtn+MUAY_TIMER.renderFold(ui.muayTimer,esc)+'</div>':'')+M.renderPage(state.muay,today(),recoverySettings(),ui.muaySelectedPlace||'casa')+
       (!state.muay.draft?'<section class="card free-after-muay"><h2 class="section-title">Fez exercícios depois do Muay?</h2>'+
         '<p class="small muted">Registre abdominais ou qualquer exercício avulso em um treino livre, sem completar uma ficha da sua divisão.</p>'+
         '<button type="button" class="secondary full" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></section>':'');
@@ -4113,7 +4120,7 @@
       const heroNames={m:'Masculino',f:'Feminino',both:'Dupla',none:'Sem mascote'};
       const profileHero=STICKER.resolveHero(m.muay,'auto',effectiveHeroMode());
       const heroes=[['auto','Perfil · '+heroNames[profileHero]],['m','Masculino'],
-        ...(m.muay?[['f','Feminino'],['both','Dupla']]:[]),['none','Sem mascote']];
+        ['f','Feminino'],['both','Dupla'],['none','Sem mascote']];
       const metric=m.metrics.find(x=>x.key===s.metric)||m.metrics[0];
       return '<section class="share-screen share-modern">'+
         '<button type="button" class="button-inline share-back" data-action="share-back">← Histórico</button>'+
@@ -4234,7 +4241,7 @@
     const sessions=latestSessions(), muaySessions=M.sortedSessions(state.muay.sessions);
     const recentMuay=FREE.linkedMuay(state.muay.sessions,today());
     const celebrationSession=ui.lastSavedCelebration?sessions.find(s=>s.id===ui.lastSavedCelebration):null;
-    const celebrationHtml=celebrationSession&&PR?PR.renderCelebrationCard(PR.detectSessionPRs(state.sessions,celebrationSession.id,state.exercises),planFor(celebrationSession.planId).title,esc):'';
+    const celebrationHtml=celebrationSession&&PR?PR.renderCelebrationCard(PR.detectSessionPRs(state.sessions,celebrationSession.id,state.exercises),planFor(celebrationSession.planId).title,esc,heroBadge):'';
     const freeForMuay=recentMuay&&state.sessions.some(session=>session.afterMuayId===recentMuay.id);
     const shown=sessions.slice(0,ui.historyStrengthLimit);
     const showStrength=ui.historyFilter!=='muay',showMuay=ui.historyFilter!=='strength';
@@ -4290,7 +4297,7 @@
               </div>
             </details>
           </div></div>`;
-      }).join(''):`<div class="forja-empty-hero card"><img class="forja-empty-mascot" src="./assets/brand/forja-mascote-pr.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
+      }).join(''):`<div class="forja-empty-hero card">${heroBadge('pr','forja-empty-mascot',52)}<div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
       ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
       ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,null,effectiveHeroMode())}
       ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
@@ -6080,6 +6087,10 @@ if(action==='home-energy-toggle'){
         row?.scrollIntoView({block:'center'});row?.querySelector('[data-muay-prop="quantity"]')?.focus({preventScroll:true});
       }else{window.scrollTo(0,scroll);notify('Dose registrada. Você pode ajustá-la em O que você fez?');}
       return;
+    }
+    if(action==='muay-select-place'){
+      ui.muaySelectedPlace=btn.dataset.place==='academia'?'academia':'casa';
+      render();return;
     }
     if(action==='muay-start'){
       if(state.muay.draft)return notify('Já existe um rascunho em andamento.');

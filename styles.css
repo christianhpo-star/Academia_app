@@ -4166,6 +4166,10 @@ html[data-theme="light"] .calendar-exercise-list{color:#171717}
 .forja-empty-inline{display:flex;align-items:center;gap:10px}
 .forja-empty-inline>div{display:grid;gap:2px;min-width:0}
 .forja-empty-hero{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px}
+.forja-empty-hero>div:first-child{grid-column:1/3}
+.hero-pair{display:inline-flex;align-items:center;width:48px;flex:none}
+.hero-pair img,.hero-pair img+img{width:27px!important;height:34px!important;object-fit:contain;background:none;border:0}
+.hero-pair img+img{margin-left:-6px}
 .forja-empty-hero>div{min-width:0;display:grid;gap:2px}
 .forja-empty-hero strong{font-size:14px;color:var(--text)}
 .forja-empty-mascot{width:52px;height:52px;object-fit:contain;border-radius:14px;background:var(--brand-tint);border:1px solid var(--brand-border)}
@@ -5506,3 +5510,7 @@ html[data-theme="light"] .forja-uid-code{background:rgba(0,0,0,.06)}
 .hc-toggle-pill::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#F3EDE3;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .hc-toggle-pill.is-on{background:var(--lime);opacity:.9}
 .hc-toggle-pill.is-on::after{left:21px}
+
+/* Muay Thai place preview selector + explicit start button */
+.muay-place-card.is-selected{border-color:var(--brand-border);background:var(--brand-tint);box-shadow:0 0 0 1px var(--brand-border) inset}
+.muay-start-cta{min-height:48px;font-weight:800;margin-top:4px;grid-column:1 / -1}
