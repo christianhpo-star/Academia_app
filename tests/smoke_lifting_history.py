@@ -39,6 +39,9 @@ with sync_playwright() as playwright:
     home=page.locator('.history-record-wrap').first
     stats=home.locator('.lift-stats')
     assert stats.evaluate("el=>[...el.children].map(c=>(c.querySelector('[data-hc3-private]')||c.lastChild).textContent)")==['65 min','4','11','442 kcal','1'], (errors,stats.inner_text())
+    assert page.locator('.lift-stats').count()==1
+    page.locator('[data-action="history-more"][data-kind="strength"]').click()
+    assert page.locator('.history-filter[data-kind="strength"][aria-pressed="true"]').is_visible()
     assert page.locator('.lift-stats').nth(1).locator('span').nth(3).inner_text()=='—'
     before=snapshot(page)
     folder=os.getenv('HOME_PREVIEW')

@@ -167,6 +167,8 @@ with sync_playwright() as p:
     assert standalone['cardio']==[{'type':'bicicleta','minutes':15}]
     assert standalone['plannedIds']==[] and standalone['skipped']==[]
     assert updated['sessions'][0]==saved
+    assert page.locator('.history-filter[data-kind="strength"][aria-pressed="true"]').is_visible()
+    assert page.locator('.history-card').first.get_attribute('data-history-id')==standalone['id']
     assert 'Somente cardio' in page.locator('.history-card').first.locator('summary').first.inner_text()
     page.locator('.history-card > summary').first.click()
     assert 'Bicicleta' in page.locator('.history-card').first.locator('.cardio-history').inner_text()
@@ -177,6 +179,8 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).sessions')==updated['sessions']
     # Edit the saved mixed workout. Cancel must leave both history and catalog intact.
     page.locator('#nav [data-tab="history"]').click()
+    assert page.locator('.history-filter[data-kind="all"][aria-pressed="true"]').is_visible()
+    assert page.locator('.history-card').count()==1
     mixed_selector='.history-card[data-history-id="'+saved['id']+'"]'
     mixed=page.locator(mixed_selector)
     if not mixed.evaluate('(e)=>e.open'):

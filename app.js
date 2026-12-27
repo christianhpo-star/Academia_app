@@ -2839,9 +2839,9 @@
     return Array.from({length:ex.sets},(_,i)=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:ex.warmupFirst===true&&i===0}));
   }
   function showHistoryRecord(id){
-    ui.tab='history';ui.editor=null;ui.historyFilter='all';ui.calendarDay=null;muayMode=false;
+    ui.tab='history';ui.editor=null;ui.historyFilter='strength';ui.calendarDay=null;muayMode=false;
     const index=latestSessions().findIndex(row=>row.id===id);
-    if(index>=0&&index<50)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
+    if(index>=0)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
     render();
     const card=[...document.querySelectorAll('.history-card')].find(el=>el.dataset.historyId===id);
     if(card){card.open=true;card.scrollIntoView({block:'start'});}else window.scrollTo(0,0);
@@ -4955,7 +4955,7 @@
     const discomfort=result.some(en=>en.pain!==null && en.pain>0);
     const savedSession=state.sessions[state.sessions.length-1];
     ui.lastSavedCelebration=savedSession?.id||null;
-    ui.tab='history';ui.historyFilter='all';ui.calendarDay=null;render();window.scrollTo(0,0);
+    ui.tab='history';ui.historyFilter=CARDIO.isStandalone(savedSession)?'strength':'all';ui.calendarDay=null;render();window.scrollTo(0,0);
     const skippedCount=state.sessions[state.sessions.length-1].skipped.filter(item=>item.reason==='sem-registro').length;
     notify(discomfort?'Treino salvo. Como houve desconforto no joelho, não aumente a carga.':
       free?(result.length?'Treino livre salvo. Fichas A/B/C/D inalteradas.':
