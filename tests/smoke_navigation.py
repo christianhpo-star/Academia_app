@@ -207,8 +207,8 @@ with sync_playwright() as playwright:
     navigate(page, 'history')
     assert page.locator('[data-action="history-filter"]').count() == 3
     assert page.locator('[data-action="history-filter"][data-kind="all"]').get_attribute('aria-pressed') == 'true'
-    assert page.locator('.history-card').count() == 3
-    assert page.locator('.muay-record').count() == 3
+    assert page.locator('.history-card').count() == 1
+    assert page.locator('.muay-record').count() == 1
     assert page.locator('.history-card[open], .muay-record[open]').count() == 0
     assert page.locator('.history-calendar-fold').count() == 1
     assert page.locator('.evo-body-chart, .evo-volume-card').count() == 0
@@ -226,8 +226,8 @@ with sync_playwright() as playwright:
     page.locator('[data-action="history-more"][data-kind="muay"]').click()
     assert page.locator('.muay-record').count() == 7
     assert page.locator('[data-action="history-more"][data-kind="muay"]').count() == 0
-    page.locator('.history-calendar-fold > summary').click()
-    assert page.locator('.history-calendar-fold').get_attribute('open') is not None
+    assert page.locator('.history-calendar-fold[open]').count() == 1
+    assert page.locator('.calendar-dot--strength').count() == 0
     assert_readonly(page, before)
 
     # Backup operations have one destination in Settings.

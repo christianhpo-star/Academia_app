@@ -75,8 +75,10 @@ with sync_playwright() as p:
                 page.screenshot(path=str(Path(os.environ['HOME_PREVIEW'])/('home-'+('empty-' if os.getenv('HOME_PREVIEW_EMPTY') else '')+f'{theme}-{width}.png')),full_page=True)
     today.click()
     assert page.locator('#calendar-selected-heading').is_visible(),errors
-    assert 'Cardio' in page.locator('.calendar-session--strength').inner_text()
-    assert page.locator('.calendar-session--muay').is_visible()
+    assert page.locator('.calendar-session').count()==0
+    page.locator('.history-card > summary').first.click()
+    assert 'Cardio' in page.locator('.cardio-history').inner_text()
+    assert page.locator('.muay-record').is_visible()
     assert not errors,errors
     browser.close()
 print('PASS home calendar and energy')

@@ -15,6 +15,7 @@ with sync_playwright() as p:
     page=context.new_page()
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
+    page.clock.set_fixed_time("2026-11-15T12:00:00Z")
     page.set_content(html)
     page.evaluate("""() => {
       window.__storage={};
@@ -52,6 +53,7 @@ with sync_playwright() as p:
     page.close()
     page=context.new_page()
     page.on('pageerror',lambda error:errors.append(str(error)))
+    page.clock.set_fixed_time("2026-11-15T12:00:00Z")
     page.set_content(html)
     page.evaluate("""seed => {
       window.__storage={...seed};
@@ -63,7 +65,7 @@ with sync_playwright() as p:
     page.add_style_tag(path=str(ROOT/'styles.css'))
     for script in scripts:page.add_script_tag(path=str(ROOT/script))
     page.get_by_role('button',name='Histórico',exact=True).click()
-    assert page.locator('.history-card').count()==3
+    assert page.locator('.history-card').count()==1
     first=page.locator('.history-card > summary').first
     assert first.locator('time').get_attribute('datetime')=='2026-11-14'
     assert first.locator('.block-glyph').get_attribute('aria-label')=='Bloco B'
@@ -73,13 +75,13 @@ with sync_playwright() as p:
     first.locator('[data-action="history-volume"]').click()
     assert first.locator('.lift-explanation').is_visible()
     first.locator('[data-action="history-volume"]').click()
-    assert page.locator('.history-record-wrap [data-action="history-repeat"]').count()==3
+    assert page.locator('.history-record-wrap [data-action="history-repeat"]').count()==1
     assert first.locator('.lifting-preview').is_visible()
-    assert page.locator('.muay-record').count()==3
+    assert page.locator('.muay-record').count()==1
     assert page.locator('.history-card[open]').count()==0
     assert page.locator('.muay-record[open]').count()==0
     assert page.locator('.history-calendar-fold').count()==1
-    assert page.locator('.history-calendar-fold[open]').count()==0
+    assert page.locator('.history-calendar-fold[open]').count()==1
     page.locator('.history-card > summary').first.click()
     assert page.locator('.history-card[open]').count()==1
     assert page.locator('.history-details summary').first.is_visible()
@@ -89,13 +91,23 @@ with sync_playwright() as p:
     page.locator('.muay-record > summary').first.click()
     assert page.locator('.muay-record[open]').count()==1
     page.locator('[data-action="history-more"][data-kind="strength"]').click()
+    assert page.locator('.history-card').count()==3
+    assert page.locator('.muay-record,.volume-chart').count()==0
+    page.locator('[data-action="history-more"][data-kind="strength"]').click()
     assert page.locator('.history-card').count()==8
     page.locator('[data-action="history-more"][data-kind="strength"]').click()
     assert page.locator('.history-card').count()==9
     assert page.locator('[data-action="history-more"][data-kind="strength"]').count()==0
+    page.locator('[data-action="history-filter"][data-kind="all"]').click()
+    assert page.locator('.volume-chart').count()==1
+    page.locator('[data-action="history-more"][data-kind="muay"]').click()
+    assert page.locator('.muay-record').count()==3
+    assert page.locator('.history-card,.volume-chart').count()==0
     page.locator('[data-action="history-more"][data-kind="muay"]').click()
     assert page.locator('.muay-record').count()==7
     assert page.locator('[data-action="history-more"][data-kind="muay"]').count()==0
+    page.locator('.history-calendar-fold > summary').click()
+    assert page.locator('.history-calendar-fold[open]').count()==0
     page.locator('.history-calendar-fold > summary').click()
     assert page.locator('.history-calendar-fold[open]').count()==1
     page.set_viewport_size({'width':320,'height':700})
@@ -115,4 +127,4 @@ with sync_playwright() as p:
     assert draft['activities'][0]['side']=='each'
     assert errors==[],errors
     browser.close()
-    print('PASS UX10: history 3+5, accordions, filters and fast Muay controls at 320px')
+    print('PASS UX10: history 1+1 and 3+5, accordions, filters and fast Muay controls at 320px')

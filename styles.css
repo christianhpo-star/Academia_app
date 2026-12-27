@@ -5793,3 +5793,52 @@ html[data-theme="light"] .evo-main .evo-demand > summary .pref-ico-img img {
     font-size: 12.5px;
   }
 }
+
+/* Histórico · um calendário, uma lista de resultados */
+.history-filters[data-scope] {gap:6px;margin-bottom:10px}
+.history-filters .history-filter {display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:3px 5px;min-height:58px;padding:6px 2px;font-size:12px;line-height:1.15}
+.history-filters .history-filter .fi {width:18px;height:18px;color:var(--fold-ink);grid-area:1/1}
+.history-filters .history-filter span {grid-area:1/2;font-variant-numeric:tabular-nums}
+.history-filter[data-kind="strength"] .fi {color:var(--text)}
+.history-filter[data-kind="muay"] .fi {color:var(--fold-ink)}
+.history-filters .history-filter.selected {border-color:var(--fold-ink);background:var(--brand-tint);color:var(--text);box-shadow:inset 0 -2px var(--fold-ink)}
+.history-calendar-fold {background:var(--card);border-color:var(--line);margin:8px 0 14px}
+.history-calendar-fold>summary {padding:8px 12px;min-height:44px;color:var(--text)}
+#training-calendar {background:var(--card);color:var(--text);padding:0 8px 9px;border:0;margin:0;box-shadow:none}
+#training-calendar .calendar-toolbar {margin:0 0 6px}
+#training-calendar :is(.calendar-nav,.calendar-today) {min-height:44px;min-width:44px;background:var(--card2);border-color:var(--line);color:var(--fold-ink)}
+#training-calendar .calendar-stats {justify-content:center}
+#training-calendar .calendar-stats>div {background:transparent;border:none;padding:3px 4px;color:var(--text)}
+#training-calendar :is(.calendar-weekdays span,.calendar-stats span) {color:var(--muted)}
+#training-calendar .calendar-day {background:var(--card);color:var(--muted);border:1px solid transparent;justify-content:center;gap:3px}
+#training-calendar .calendar-day-number {font-size:12px}
+#training-calendar .calendar-day.has-activity {background:var(--card2);border-color:var(--line);color:var(--text)}
+#training-calendar .calendar-day.is-selected {background:var(--brand-tint);border-color:var(--fold-ink);box-shadow:inset 0 0 0 1px var(--fold-ink);color:var(--text)}
+#training-calendar .is-today .calendar-day-number {color:var(--fold-ink);text-decoration:underline;text-underline-offset:2px}
+#training-calendar .calendar-day:is(:hover,:focus-visible){border-color:var(--fold-ink)}
+#training-calendar .calendar-ico {color:var(--text)}
+#training-calendar :is(.calendar-ico--muay,.calendar-day-marks small) {color:var(--fold-ink)}
+#training-calendar .calendar-ico--cardio {color:var(--orange)}
+#training-calendar .calendar-day-marks small {font-size:13px}
+#training-calendar .calendar-day-marks:has(>:nth-child(2)) :is(.calendar-ico,.calendar-svg) {width:13px;height:13px}
+.calendar-selection {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+.calendar-selection button {color:var(--fold-ink);min-height:44px}
+.history-results {scroll-margin-top:82px}
+.history-results .section-title {display:flex;align-items:center;gap:7px}
+.history-results .section-title::before {content:"";width:4px;height:16px;border-radius:2px;background:var(--text)}
+.history-results[data-kind="muay"] .section-title::before {background:var(--fold-ink)}
+.history-results .history-more {min-height:44px;color:var(--fold-ink);margin-bottom:14px}
+.history-filters .history-filter b{grid-column:1/-1;overflow-wrap:anywhere}
+
+.history-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 12px}
+.history-heading .page-title {margin:0;font-size:clamp(16px,5vw,22px);letter-spacing:-.03em}
+.history-heading .history-weekly-strip {margin:0;color:var(--muted);font-size:11px;font-weight:700;text-align:right}
+#training-calendar .calendar-month {min-width:0;text-transform:none}
+#training-calendar .calendar-month::first-letter {text-transform:uppercase}
+#training-calendar .calendar-today {padding:0 5px}
+#training-calendar .calendar-toolbar {gap:4px}
+.history-filters[data-scope="strength"] .selected {background:var(--text);border-color:var(--text);color:var(--card);box-shadow:none}
+.history-filters[data-scope="strength"] .selected .fi {color:inherit}
+.history-filters[data-scope="muay"] .selected {background:#a61e22;color:#fff;border-color:#a61e22;box-shadow:none}
+.history-filters[data-scope="muay"] .selected .fi {color:inherit}
+@media(max-width:355px){#training-calendar .calendar-month{font-size:12px}.history-heading .history-weekly-strip{max-width:70px}}

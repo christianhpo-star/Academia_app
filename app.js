@@ -514,10 +514,10 @@
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
     cardioOpen: FREE.isEditor(recoveredDraft?.draft)&&(Boolean(recoveredDraft?.draft?.cardio?.length)||FREE.isHistoryEdit(recoveredDraft?.draft)),
-    calendarMonth: today().slice(0,7), calendarDay: today(),
+    calendarMonth: today().slice(0,7), calendarDay: null,
     bodyOpen:false,bodyView:'current',bodyEditDate:null,bodyExploreMode:'measures',bodyExploreView:'front',bodyExploreSelected:null,bodyExploreCompSelected:null,bodyExploreCompareKind:'measures',bodyExploreDate:null,bodyExploreSimOpen:false,bodyExploreSimulation:{},bioOpen:false,bioEditDate:null,homeRecoveryOpen:false,homeEnergyOpen:false,routineHidden:false,
     nutritionOpen:false,nutritionEditId:null,nutritionLimit:3,nutritionPicked:null,
-    historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:false,historyFilter:'all',
+    historyStrengthLimit:3,historyMuayLimit:3,historyCalendarOpen:true,historyFilter:'all',
     progressStepDays:14,progressRadarOpen:false,
     evolutionView:'weight',evolutionCondMode:'treadmill',evolutionPeriods:{energy:7,macros:7,average:7,cardio:30,muayHome:30,body:30},evolutionWeightLimit:8,evolutionExtrasOpen:false,
     evolutionWeightOpen:false,evolutionWeightListOpen:false,bodyExploreDisclosures:{},evolutionVolumeDays:30,evolutionTrainingOpen:false,
@@ -2839,7 +2839,7 @@
     return Array.from({length:ex.sets},(_,i)=>({load:SETS.allowsZero(ex)?0:'',reps:'',rir:'',warmup:ex.warmupFirst===true&&i===0}));
   }
   function showHistoryRecord(id){
-    ui.tab='history';ui.editor=null;ui.historyFilter='all';muayMode=false;
+    ui.tab='history';ui.editor=null;ui.historyFilter='all';ui.calendarDay=null;muayMode=false;
     const index=latestSessions().findIndex(row=>row.id===id);
     if(index>=0&&index<50)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
     render();
@@ -4425,26 +4425,29 @@
     const celebrationSession=ui.lastSavedCelebration?sessions.find(s=>s.id===ui.lastSavedCelebration):null;
     const celebrationHtml=celebrationSession&&PR?PR.renderCelebrationCard(PR.detectSessionPRs(state.sessions,celebrationSession.id,state.exercises),planFor(celebrationSession.planId).title,esc,heroBadge):'';
     const freeForMuay=recentMuay&&state.sessions.some(session=>session.afterMuayId===recentMuay.id);
-    const shown=sessions.slice(0,ui.historyStrengthLimit);
+    const overview=ui.historyFilter==='all',day=ui.calendarDay;
+    const latestLift=sessions.find(s=>!CARDIO.isStandalone(s))||sessions[0];
+    const shown=day?sessions.filter(s=>s.day===day):overview?(latestLift?[latestLift]:[]):sessions.slice(0,ui.historyStrengthLimit);
+    const shownMuay=day?muaySessions.filter(s=>s.day===day):muaySessions.slice(0,overview?1:ui.historyMuayLimit);
     const showStrength=ui.historyFilter!=='muay',showMuay=ui.historyFilter!=='strength';
     const combinedLabel=sessions.some(CARDIO.isStandalone)?'Musculação e cardio':'Musculação';
+    const more=(kind,total,count)=>day||count>=total?'':`<button type="button" class="secondary full history-more" data-action="history-more" data-kind="${kind}" aria-label="Ver mais ${kind==='muay'?'Muay Thai':combinedLabel}">${overview?'Ver mais':'Ver mais '+Math.min(5,total-count)} <span aria-hidden="true">›</span></button>`;
     const filters=[['all','Todos',sessions.length+muaySessions.length],['strength',combinedLabel,sessions.length],['muay','Muay Thai',muaySessions.length]];
-    const calendar=CAL.render({strengthSessions:state.sessions,muaySessions:state.muay.sessions,month:ui.calendarMonth,selectedDay:ui.calendarDay,today:today(),plans:DATA.plans,exercises:state.exercises});
+    const calendar=CAL.render({strengthSessions:showStrength?sessions:[],muaySessions:showMuay?muaySessions:[],month:ui.calendarMonth,selectedDay:day,today:today(),scope:ui.historyFilter});
     const activeDaysWeek=SHARE?.weekDays?.({sessions:showStrength?sessions:[],muay:{sessions:showMuay?muaySessions:[]}},today())??'—';
-    const weeklyVolumeHtml=showStrength?volumeChart(today()):'';
-    return `${headline('Sessões e calendário','Histórico de treinos.')}
-      ${celebrationHtml}
-      ${recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
-      <div class="history-filters" role="group" aria-label="Filtrar sessões por modalidade">
-        ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
+    const weeklyVolumeHtml=overview&&!day?volumeChart(today()):'';
+    return `<div class="history-heading"><h1 class="page-title">Histórico de treinos</h1><span class="history-weekly-strip">${esc(String(activeDaysWeek))} ${activeDaysWeek===1?'dia':'dias'} na semana</span></div>
+      ${overview&&!day?celebrationHtml:''}
+      ${showMuay&&!day&&recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
+      <div class="history-filters" data-scope="${ui.historyFilter}" role="group" aria-label="Filtrar sessões por modalidade">
+        ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${fi(kind==='all'?'calendar':kind==='strength'?'dumbbell':'glove','fi-sm')}<b>${label}</b><span>${count}</span></button>`).join('')}
       </div>
-      <div class="evo-indicator history-weekly-strip">${fiBadge(showStrength?'dumbbell':'glove','amber')}<span>Dias ativos nesta semana</span><strong>${esc(String(activeDaysWeek))}</strong></div>
-      ${weeklyVolumeHtml}
       <details class="history-calendar-fold" ${ui.historyCalendarOpen?'open':''}>
         <summary><span>Calendário de treinos</span><span class="history-chevron fold-local" aria-hidden="true"></span></summary>
         <div class="history-calendar-content">${calendar}</div>
       </details>
-      ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
+      ${day?`<div class="calendar-selection"><strong tabindex="-1" id="calendar-selected-heading" aria-label="${esc(CAL.fullDate(day))}">${esc(CAL.shortDate(day))}</strong><button type="button" class="button-inline" data-action="calendar-clear">Limpar ×</button></div>${(showStrength&&shown.length)||(showMuay&&shownMuay.length)?'':'<p role="status" class="small muted">Nenhum treino nesta data.</p>'}`:''}
+      ${showStrength&&(!day||shown.length)?`<section class="history-results" data-kind="strength" aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2>${overview||day?'':`<small>${shown.length} de ${sessions.length}</small>`}</div>
       ${shown.length?shown.map(session=>{
         const cardio=CARDIO.summarize(session.cardio);
         const needsDay=session.entries.some(en=>exerciseFor(en.id)?.knee&&entryHasConfirmedWork(en,session))&&session.kneeNextDay==null;
@@ -4481,10 +4484,10 @@
             </details>
           </div></div>`;
       }).join(''):`<div class="forja-empty-hero card">${heroBadge('pr','forja-empty-mascot',52)}<div><strong>Primeiro treino à vista</strong><p class="small muted mb-0">Registre uma sessão para acompanhar carga e recordes pessoais.</p></div><button type="button" class="secondary small-button" data-action="navigate" data-to="plans">Ir para treinos</button></div>`}
-      ${sessions.length>ui.historyStrengthLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="strength">Ver mais ${Math.min(5,sessions.length-ui.historyStrengthLimit)} treinos de ${esc(combinedLabel.toLowerCase())}</button>`:''}</section>`:''}
-      ${showMuay?`<section aria-label="Sessões de Muay Thai">${M.historySection(state.muay.sessions,ui.historyMuayLimit,null,effectiveHeroMode())}
-      ${muaySessions.length>ui.historyMuayLimit?`<button class="secondary full history-more" data-action="history-more" data-kind="muay">Ver mais ${Math.min(5,muaySessions.length-ui.historyMuayLimit)} treinos de Muay Thai</button>`:''}
-      </section>`:''}`;
+      ${more('strength',sessions.length,shown.length)}</section>`:''}
+      ${showMuay&&(!day||shownMuay.length)?`<section class="history-results" data-kind="muay" aria-label="Sessões de Muay Thai">${M.historySection(day?shownMuay:state.muay.sessions,shownMuay.length,null,effectiveHeroMode(),!overview&&!day)}
+      ${more('muay',muaySessions.length,shownMuay.length)}</section>`:''}
+      ${weeklyVolumeHtml}`;
   }
   function renderEditor() {
     const edit=ui.editor;
@@ -4952,7 +4955,7 @@
     const discomfort=result.some(en=>en.pain!==null && en.pain>0);
     const savedSession=state.sessions[state.sessions.length-1];
     ui.lastSavedCelebration=savedSession?.id||null;
-    ui.tab='history';ui.historyFilter='all';render();window.scrollTo(0,0);
+    ui.tab='history';ui.historyFilter='all';ui.calendarDay=null;render();window.scrollTo(0,0);
     const skippedCount=state.sessions[state.sessions.length-1].skipped.filter(item=>item.reason==='sem-registro').length;
     notify(discomfort?'Treino salvo. Como houve desconforto no joelho, não aumente a carga.':
       free?(result.length?'Treino livre salvo. Fichas A/B/C/D inalteradas.':
@@ -5396,13 +5399,20 @@ if(action==='home-energy-toggle'){
     if(action==='progress-open-training'){
       openProgress('training',{section:btn.dataset.section==='progress-steps-title'?'progress-steps-title':null});return;
     }
-    if(action==='history-filter'){
+    if(action==='history-filter'||(action==='history-more'&&ui.historyFilter==='all')){
       if(!['all','strength','muay'].includes(btn.dataset.kind))return;
+      ui.calendarDay=null;
       ui.historyFilter=btn.dataset.kind;
+      if(action==='history-more'){
+        render();
+        const list=document.querySelector('.history-results');
+        if(list){list.tabIndex=-1;list.focus({preventScroll:true});list.scrollIntoView({block:'start'});}
+        return;
+      }
       render();document.querySelector('.history-filter[aria-pressed="true"]')?.focus({preventScroll:true});return;
     }
     if(action==='history-review'){
-      ui.tab='history';ui.editor=null;ui.historyFilter='strength';muayMode=false;
+      ui.tab='history';ui.editor=null;ui.historyFilter='strength';ui.calendarDay=null;muayMode=false;
       const sessions=latestSessions(),byId=new Map();
       for(const s of sessions)byId.set(s.id,(byId.get(s.id)||0)+1);
       const index=sessions.findIndex(s=>E.sessionActivity(s).sideReviewRequired||(byId.get(s.id)>1&&s.entries.some(hasSideSeries)));
@@ -5410,7 +5420,7 @@ if(action==='home-energy-toggle'){
       render();window.scrollTo(0,0);return;
     }
     if(action==='history-knee'){
-      ui.tab='history';ui.editor=null;ui.historyFilter='strength';
+      ui.tab='history';ui.editor=null;ui.historyFilter='strength';ui.calendarDay=null;
       const pendingIds=new Set(dueKnee().map(s=>s.id));
       const index=latestSessions().findIndex(s=>pendingIds.has(s.id));
       if(index>=0)ui.historyStrengthLimit=Math.max(ui.historyStrengthLimit,index+1);
@@ -6223,7 +6233,7 @@ if(action==='home-energy-toggle'){
       return;
     }
     if(action==='calendar-today'){
-      ui.calendarMonth=today().slice(0,7);ui.calendarDay=today();
+      ui.calendarMonth=today().slice(0,7);ui.calendarDay=null;
       render();document.getElementById('training-calendar')?.scrollIntoView({block:'start'});return;
     }
     if(action==='week-day'){
@@ -6235,11 +6245,18 @@ if(action==='home-energy-toggle'){
       if(selected){selected.tabIndex=-1;selected.focus({preventScroll:true});selected.scrollIntoView({block:'center'});}
       return;
     }
+    if(action==='calendar-clear'){
+      ui.calendarDay=null;render();
+      document.querySelector('.history-calendar-fold > summary')?.focus();return;
+    }
     if(action==='calendar-select'){
       const date=btn.dataset.day;
       if(!CAL.validDay(date)||date.slice(0,7)!==ui.calendarMonth)return;
-      ui.calendarDay=date;render();
-      document.getElementById('calendar-selected-heading')?.scrollIntoView({block:'nearest'});
+      ui.calendarDay=ui.calendarDay===date?null:date;
+      render();
+      const target=ui.calendarDay?document.getElementById('calendar-selected-heading'):document.querySelector(`[data-action="calendar-select"][data-day="${date}"]`);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:ui.calendarDay?'center':'nearest'});
       return;
     }
     if(action==='history-edit'){startHistoryEdit(btn.dataset.id);return;}
@@ -6387,7 +6404,7 @@ if(action==='home-energy-toggle'){
       }else state.muay.sessions.push(finalRes.session);
       state.muay.draft=null;
       if(!save()){state.muay.draft=d;if(d.editingId){state.muay.sessions=state.muay.sessions.map(s=>s.id===d.editingId?original:s);}else state.muay.sessions.pop();return;}
-      ui.tab='history';ui.historyFilter='all';render();notify('Treino de Muay Thai salvo.');
+      ui.tab='history';ui.historyFilter='all';ui.calendarDay=null;render();notify('Treino de Muay Thai salvo.');
       if(!d.editingId)askAfterWorkout(finalRes.session,true);
       return;
     }
@@ -6639,6 +6656,10 @@ if(action==='home-energy-toggle'){
     if(btn.dataset.tab==='plans'&&ui.tab==='home'&&!ui.draft&&!ui.manualPlan){
       const next=getNext();
       if(!next.rest&&!next.sideReviewRequired&&DATA.rotation.includes(next.id))ui.plan=next.id;
+    }
+    if(btn.dataset.tab==='history'&&ui.tab!=='history'){
+      ui.historyFilter='all';ui.calendarMonth=today().slice(0,7);ui.calendarDay=null;
+      ui.historyCalendarOpen=true;ui.historyStrengthLimit=3;ui.historyMuayLimit=3;
     }
     ui.editor=null;ui.tab=btn.dataset.tab;
     if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}

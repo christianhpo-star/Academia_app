@@ -356,10 +356,10 @@
   function sortedSessions(sessions){
     return [...sessions].sort((a,b)=>b.day.localeCompare(a.day)||b.timestamp.localeCompare(a.timestamp));
   }
-  function historySection(sessions,limit=3,summary=null,heroMode='m'){
+  function historySection(sessions,limit=3,summary=null,heroMode='m',showCount=true){
     const recent=sortedSessions(sessions).slice(0,Math.max(0,limit));
     const heroImg=root.ForjaHero?.badge('muaythai','forja-empty-mascot',52,heroMode)||'';
-    return '<div class="section-row"><h2 class="section-title">Muay Thai</h2><small>'+sessions.length+' registro(s)</small></div>'+
+    return '<div class="section-row"><h2 class="section-title">Muay Thai</h2>'+(showCount?'<small>'+recent.length+' de '+sessions.length+'</small>':'')+'</div>'+
       (recent.length?recent.map(s=>sessionCard(s,true,false,summary)).join(''):'<div class="forja-empty-hero card">'+heroImg+'<div><strong>Pronto para o primeiro round?</strong><p class="small muted mb-0">Registre rounds, exaustão e duração do seu Muay Thai.</p></div><button type="button" class="secondary small-button" data-action="open-muay">Registrar</button></div>');
   }
 
