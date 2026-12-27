@@ -32,7 +32,7 @@ function parse(raw){
     (!ids(c.selected,k=>keys.has(k))||!ids(c.retained,()=>true))))throw Error('archive_unavailable');
   return a;
 }
-function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,today,getState,render,confirmAction,saveFile,now=Date.now}){
+function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,canViewShareDuration=()=>false,today,getState,render,confirmAction,saveFile,now=Date.now}){
   if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
   let busy=false,epoch=0,version=0,snapshot=null,dailyEnergy=null,dailyActive=null,trainingTotals=null,status='',grants=null,mealPage=0,workoutPage=0;
   const live=()=>allowed()===true;
@@ -316,15 +316,19 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
   // Expose only metrics the current foreground view may display. The summary
   // never combines an attached cardio interval with the strength session.
   function sessionSummary(id,day){
-    if(!live()||!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
+    const full=live();
+    if((!full&&canViewShareDuration(id,day)!==true)||!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
     const row=snapshot.workouts.find(x=>x.local.id===id&&x.local.day===day);
     if(!row)return null;
+    const minutes=Math.round((row.source.end-row.source.start)/60000);
+    if(!full)return {minutes};
     const q=row.saved?.summary;
-    return {minutes:Math.round((row.source.end-row.source.start)/60000),
+    return {minutes,
       kcal:grants.totalCalories?q?.totalKcal:null,
       bpm:grants.heartRate?q?.heartRate?.meanSampleBpm:null};
   }
   function historyMetrics(id,day){
+    if(!live())return '';
     return metricCard(id,day)+(id.startsWith('workout:')?metricCard('cardio:'+id.slice(8),day):'');
   }
   function metricCard(id,day){
@@ -338,7 +342,7 @@ function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,t
     if(grants.distance&&q?.distanceMeters!=null)tiles.push([fmt(q.distanceMeters/1000)+' km','Distância']);
     if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)tiles.push([pace(q.elapsedPaceSecondsPerKm),'Ritmo decorrido'],[fmt(q.elapsedSpeedKmh)+' km/h','Velocidade no intervalo']);
     if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
-    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
+    return '<section data-hc3-private class="callout forja-sensor-summary"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
 
   // A watch may send total energy instead of active energy. Match only a unique

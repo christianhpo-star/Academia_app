@@ -183,6 +183,9 @@ with sync_playwright() as p:
     lunch=page.locator('.nd-meal').filter(has=page.get_by_role('heading',name='Almoço'))
     assert lunch.locator('.nd-meal-macro').count()==0
     assert lunch.locator('.nd-meal-details').count()==1
+    metrics=lunch.locator('summary [data-meal-nutrient]')
+    assert metrics.evaluate_all("els=>els.map(e=>e.dataset.mealNutrient)")==['proteinG','energyKcal','carbsG']
+    assert metrics.evaluate_all("els=>new Set(els.map(e=>e.offsetTop)).size")==1
     assert not lunch.locator('.nd-food-line').first.is_visible(), 'Food rows must start collapsed'
     lunch.locator('.nd-meal-details > summary').click()
     assert lunch.locator('.nd-food-list').is_visible()
@@ -191,14 +194,24 @@ with sync_playwright() as p:
     assert lunch.locator('.nd-food-thumb').count()==2
     assert lunch.locator('[data-food-icon="drink"]').count()==1
     assert lunch.locator('[data-food-icon="egg"]').count()==1
-    assert page.locator('.nd-daily-energy strong').count()==1
-    assert 'registradas' in page.locator('.nd-daily-energy').inner_text()
+    assert page.locator('.nd-energy-tile strong').count()==1
+    assert 'kcal' in page.locator('.nd-energy-tile').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.locator('.nd-quick-macro').count()==3
     assert 'Proteínas' in page.locator('.nd-quick-macros').inner_text()
-    assert page.locator('.nd-quick-goal').count()==3
-    assert page.locator('.nd-nutrient').count()==1
-    assert 'Fibras' in page.locator('.nd-nutrient-grid').inner_text()
+    assert page.locator('.nd-quick-goal').count()==5
+    original_size=page.viewport_size
+    for width in [320,390,768]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.locator('.nd-quick-macros>button').evaluate_all("""cards=>{
+          const rects=cards.map(c=>c.getBoundingClientRect());
+          return rects.length===5 && rects[1].top===rects[2].top && rects[3].top===rects[4].top &&
+            rects[2].top>=rects[0].bottom && cards.every(c=>c.offsetHeight>=44 &&
+              c.scrollWidth<=c.clientWidth+1 && c.querySelector('strong').offsetWidth>0);
+        }"""),width
+    page.set_viewport_size(original_size)
+    assert page.locator('.nd-fiber-tile').count()==1
+    assert 'Fibras' in page.locator('.nd-fiber-tile').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     lunch.locator('.nd-meal-details > summary').click()
@@ -318,7 +331,7 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
         assert page.evaluate("""() => {
           const card=document.querySelector('.nd-daily-summary');
-          const value=card.querySelector('.nd-daily-energy strong');
+          const value=card.querySelector(card.classList.contains('is-empty')?'.nd-daily-empty strong':'.nd-energy-tile strong');
           const r=card.getBoundingClientRect(),v=value.getBoundingClientRect();
           return v.left>=r.left&&v.right<=r.right&&v.top>=r.top&&v.bottom<=r.bottom;
         }"""),f'Energy text overflow at {width}px'
@@ -354,7 +367,7 @@ with sync_playwright() as p:
     mixed.locator('#nav [data-tab="nutrition"]').click()
     mixed.locator('#nd-date').fill(day)
     mixed.locator('#nd-date').dispatch_event('change')
-    assert '≈486,7' in mixed.locator('.nd-daily-energy').text_content()
+    assert '≈486,7' in mixed.locator('.nd-energy-tile').text_content()
     assert '≈252 kcal' in mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
     mixed.locator('.nd-nutrients > summary').click()
     assert 'valores aproximados ou incompletos' in mixed.locator('.nd-data-quality').text_content().lower()

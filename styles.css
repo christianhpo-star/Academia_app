@@ -997,7 +997,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 @media(max-width:350px){.bio-field-grid{grid-template-columns:1fr}.nd-goal-macro-grid{gap:6px}}
 
 /* FORJA activity history: compact manual Samsung Health step entry, no measured PAL claim. */
-.nd-activity-advice{border:1px solid #6a6766;border-radius:12px;background:#2f2c2b;padding:12px;margin:12px 0}
+.nd-activity-advice{border:1px solid #6a6766;border-radius:12px;background:var(--card2);padding:12px;margin:12px 0}
 .nd-activity-advice>strong{display:block;color:var(--text);font-size:14px;line-height:1.4}
 .nd-activity-advice .small{margin:7px 0;color:var(--muted);font-size:12px;line-height:1.5}
 .nd-activity-advice .button-inline{min-height:44px;font-size:13px;text-align:left;white-space:normal}
@@ -2745,18 +2745,13 @@ html:has(.nd-editor[open]){overflow:hidden}
 .nd-simple .nd-daily-summary{padding:10px 12px 0}
 .nd-simple .nd-daily-energy strong{font-size:clamp(24px,7vw,30px);color:var(--lime)}
 .nd-simple .nd-daily-summary.is-empty .nd-daily-energy strong{font-size:17px;color:var(--text)}
-.nd-simple .nd-quick-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px;padding:9px 0 2px;border-top:1px solid #575453}
-.nd-simple .nd-quick-macro{min-width:0;display:grid;gap:3px}
-.nd-simple .nd-quick-macro span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.nd-simple .nd-quick-macro strong{font-size:clamp(14px,4.5vw,20px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.nd-simple .nd-quick-macro[data-nutrient="proteinG"] strong{color:var(--lime)}
 .nd-simple .nd-nutrients>summary{font-size:13px}
 .nd-simple .nd-meals{gap:5px}
 .nd-simple .nd-meal-top{min-height:58px;padding:6px 9px;gap:8px}
 .nd-simple .nd-meal-preview{font-size:12px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .nd-simple .nd-meal-details>summary{min-height:44px;padding:5px 0}
 .nd-simple .nd-add{min-width:44px;min-height:44px}
-@media(max-width:355px){.nd-simple .nd-quick-macros{gap:5px}.nd-simple .nd-meal-top{padding:6px 8px}}
+@media(max-width:355px){.nd-simple .nd-meal-top{padding:6px 8px}}
 
 /* v92: preserve all Muay blocks, prioritizing the latest in the compact session. */
 .muay-academy-session .muay-previous-blocks{min-width:0;margin:6px 0}
@@ -2903,7 +2898,7 @@ html:has(.nd-editor[open]){overflow:hidden}
 .muscle-map-activity-legend > small { flex-basis:100%; text-align:center; color:var(--muted); font-size:11px; }
 .muscle-map-activity-legend .muscle-map-stair-key, .muscle-map-activity-legend .muscle-map-muay-key { width:13px; height:13px; flex:0 0 13px; margin:0; }
 /* An empty journal has no macro values to display; all targets remain available in the disclosure. */
-.nd-simple .nd-daily-summary.is-empty .nd-quick-macros { display:none; }
+.nd-simple .nd-daily-summary.is-empty :is(.nd-quick-macros,.nd-nutrients) { display:none; }
 .nd-simple .nd-daily-summary.is-empty .nd-daily-energy { gap:2px; }
 .nd-simple .nd-diary-heading { margin:2px 0 3px; }
 /* Keep the rotation, choice and primary action together. Free training is secondary. */
@@ -3156,7 +3151,6 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 /* S1.3–S1.5: a single modality selector, one nutrient value, compact session actions. */
 .training-destinations-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-destinations-three .training-destination{min-width:0;padding:8px 3px;font-size:12px;min-height:44px}
-.nd-quick-goal{font-size:10px;color:var(--muted);display:block;line-height:1.3}
 .nd-day-list{display:grid;gap:3px;padding:6px 0}
 .nd-day-link{display:flex;justify-content:space-between;align-items:center;min-height:44px;text-align:left}
 .history-record-wrap{margin:0 0 12px}
@@ -4873,12 +4867,6 @@ html[data-theme="light"] .nd-simple .nd-date-stick .nd-date>button:disabled{colo
 
 /* Resumo diário e macros rápidos */
 .nd-simple .nd-daily-summary{padding:14px 14px 4px;margin:4px 0 10px}
-.nd-simple .nd-quick-macros{gap:8px;margin-top:10px;padding:10px 0 6px;border-top:1px solid var(--line)}
-.nd-simple .nd-quick-macro{min-width:0;gap:2px}
-.nd-simple .nd-quick-macro strong{font-size:clamp(15px,4.2vw,19px)}
-html[data-theme="light"] .nd-simple .nd-quick-macros{border-top-color:var(--line)}
-html[data-theme="light"] .nd-simple .nd-quick-macro[data-nutrient="proteinG"] strong{color:#1E7A46}
-html[data-theme="light"] .nd-simple .nd-quick-goal{color:#665D54}
 .nd-simple .nd-nutrients>summary{padding:4px 0}
 .nd-simple .nd-nutrients[open]>.nd-nutrient-grid,
 .nd-simple .nd-more-options[open]>.btnrow,
@@ -5179,8 +5167,6 @@ html[data-theme="light"]{--emblem-ink:#181717;--emblem-cut:#F7F4EE;--emblem-acce
 .forja-empty-emblem{width:46px;height:46px;flex:0 0 46px}
 
 /* Alimentação: 4 ícones Duotone de macronutrientes sem alterar ordem de DOM */
-.nd-simple .nd-quick-macro{position:relative;padding-top:10px}
-.nd-simple .nd-macro-ico{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;opacity:.92}
 .nd-macro-svg{width:16px;height:16px}
 .nd-macro-svg.is-protein{color:#FA989E}
 .nd-macro-svg.is-carbs{color:#9BD0FF}
@@ -5628,3 +5614,71 @@ html[data-theme="light"] .set-lado-ico .is-theme-dark{display:none!important}
 /* Fix #3: Optional auto-rest toggle inside rest timer */
 .focus-rest-auto{min-height:44px;grid-column:1 / -1;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;color:var(--muted);cursor:pointer;justify-self:start;margin-top:2px}
 .focus-rest-auto input{width:20px;height:20px;margin:0;accent-color:var(--forja-accent)}
+
+/* Diário: mesma ordem de leitura para todas as refeições. */
+.nd-simple [data-recorded] .nd-meal-details>summary{
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto;
+  grid-template-areas:"symbol name edit" "values values values";
+  gap:4px 8px;align-items:center;padding:6px 0 9px;min-height:60px
+}
+.nd-meal-details>summary .nd-meal-symbol{grid-area:symbol}
+.nd-meal-details>summary h2{grid-area:name}
+.nd-meal-details>summary .meal-edit{grid-area:edit;color:var(--forja-accent)}
+.meal-metrics{grid-area:values;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;color:var(--text);font-variant-numeric:tabular-nums}
+.meal-metric{display:inline-flex;align-items:center;gap:4px;font-size:clamp(12px,3.4vw,14px);font-weight:700;white-space:nowrap}
+.meal-metric .fi{height:17px;width:17px;flex:none}
+.meal-metric[data-meal-nutrient="energyKcal"] .fi{color:var(--forja-accent)}
+.nd-meals>[data-next-meal]{position:relative;z-index:1}
+@media(min-width:600px){
+ .nd-simple [data-recorded] .nd-meal-details>summary{grid-template-areas:"symbol name values edit";grid-template-columns:26px minmax(0,1fr) minmax(255px,52%) auto;column-gap:12px}
+}
+.nd-dialog .nd-activity-advice,html .callout.forja-sensor-summary,html .forja-sensor-summary .callout{
+  background:var(--card2);color:var(--text);border-color:var(--line)
+}
+html .forja-sensor-summary .callout{background:var(--card);border-inline-start:3px solid var(--forja-accent)}
+html .forja-sensor-summary .muted,.nd-dialog .nd-activity-advice .muted{color:var(--muted)}
+html[data-theme="light"] .app-shell>.bottom-nav{background:#f3ede3!important}
+html[data-theme="light"] .workout-plan-top .plan-block-selector{background:transparent}
+html[data-theme="light"] .plan-block-choice .muscle-region-svg{filter:contrast(1.18) saturate(1.15)}
+html .evo-main #evo-panel-nutrition>.evo-demand,html .evo-main #evo-panel-training>.evo-performance{grid-column:1/-1!important}
+html #toast:not(.training-confirmation){background:var(--card);color:var(--text);border:1px solid var(--forja-selection-border);pointer-events:none}
+.home-food-card .home-day-close-card{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px;background:var(--card2);border-color:var(--line)}
+.home-food-card .home-day-close-card :is(h3,p){grid-column:1/-1;margin:0}
+.home-food-card .home-day-close-card button{margin:0;min-height:44px}
+
+
+/* Diário — energia em destaque e quatro nutrientes */
+.nd-simple #nd-overview:not(.is-empty){position:relative;padding:9px 10px}
+.nd-quick-macros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.nd-quick-macros>button{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 7px;
+ background:color-mix(in srgb,var(--text) 4%,transparent);border:1px solid var(--line);
+ border-radius:12px;padding:5px 6px;text-align:left;font:600 13px/1.2 "Segoe UI",Arial,sans-serif;
+ color:var(--text);min-width:0;overflow-wrap:anywhere
+}
+.nd-quick-macros>button:disabled{opacity:1;cursor:default}
+.nd-quick-macros>button[aria-pressed=true]{border-color:var(--forja-accent)}
+.nd-quick-macros strong{font:bold 16px/1.15 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.nd-quick-goal{font-size:12px;color:var(--muted);font-weight:500}
+.nd-meter{grid-column:1;grid-row:1/4;width:38px;aspect-ratio:1;position:relative;display:grid;place-items:center}
+.nd-meter>svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.nd-meter .fi{width:48%;height:48%}
+.nd-energy-tile .fi{color:var(--forja-accent)}
+.nd-quick-macros .nd-energy-tile{grid-column:1/-1;grid-template-columns:auto 1fr auto;gap:0 10px;margin-right:44px;background:none;border-color:transparent;padding:1px 4px}
+.nd-energy-tile .nd-meter{width:50px;grid-row:1/3}
+.nd-energy-tile strong{font-size:21px;grid-column:2/4;grid-row:2}
+.nd-energy-tile small{grid-column:3;grid-row:1}
+#nd-overview .nd-nutrients{position:static;margin:0;padding:0;border:none}
+#nd-overview .nd-nutrients>summary{position:absolute;right:9px;top:14px;width:44px;height:44px;display:grid;place-items:center;padding:0}
+#nd-overview .nd-nutrients>summary::after{content:none!important}
+#nd-overview .nd-nutrients[open] .nd-summary-note{margin-top:10px}
+html[data-theme="light"] .nd-meter-fill{filter:brightness(.74) saturate(1.25)}
+@media(max-width:370px){
+ .nd-simple #nd-overview:not(.is-empty){padding-inline:7px}
+ .nd-quick-macros>button{gap:0 4px;padding:5px 4px;font-size:12px}
+ .nd-meter{width:31px}
+ .nd-quick-macros .nd-energy-tile{gap:0 5px;padding-inline:0}
+ .nd-energy-tile .nd-meter{width:44px}
+ .nd-quick-goal{font-size:11px}
+ .nd-quick-macros .nd-energy-tile strong{font-size:19px}
+}

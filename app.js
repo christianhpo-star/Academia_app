@@ -365,17 +365,25 @@
   let uniLease=null, uniStorage=null, uniWorkoutUI=null;
   // Only an acquired lock permits a v2 writer. Legacy preflight still
   // protects v1 on hosts without Web Locks.
-  const leaseRes=navigator.locks && bootAPI?.acquireExclusive
+  let leaseRes=navigator.locks && bootAPI?.acquireExclusive
     ? await bootAPI.acquireExclusive(navigator.locks) : {ok:true,lease:null};
+  // A previous WebView may still be releasing the lock after an update.
+  for(const delay of [200,500,1000,1500]){
+    if(leaseRes?.error!=='exclusive_busy')break;
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    leaseRes=await bootAPI.acquireExclusive(navigator.locks);
+  }
   if(!leaseRes?.ok){
     const raw=localStorage.getItem(KEY)||localStorage.getItem(DRAFT_KEY)?{state:localStorage.getItem(KEY),draft:localStorage.getItem(DRAFT_KEY),journal:localStorage.getItem(bootAPI?.JOURNAL||'forja.academia.unilateral-transaction.v1')}:null;
     const recovery=raw?bootAPI?.recoveryEnvelope(raw):null;
     const busy=leaseRes?.error==='exclusive_busy';
     const main=document.getElementById('screen');
     main.innerHTML='<section class="card" role="alert" aria-label="Proteção de histórico"><h1>'+(busy?'Outra janela do FORJA está ativa.':'Seus dados precisam ser recuperados.')+'</h1><p>'+(busy?'Feche a outra aba ou janela antes de editar para evitar conflitos de gravação.':'Não foi possível obter a trava exclusiva de gravação.')+'</p>'+
+      (busy?'<button type="button" class="secondary full" data-action="retry-writer">Tentar novamente</button>':'')+
       (recovery?'<button type="button" class="primary full" data-action="recovery-export-raw" style="min-height:44px">Salvar cópia de recuperação</button>':'')+'</section>';
     document.getElementById('nav')?.setAttribute('inert','');
     document.querySelector('.top-settings')?.setAttribute('disabled','');
+    main.querySelector('[data-action="retry-writer"]')?.addEventListener('click',()=>location.reload());
     main.querySelector('[data-action="recovery-export-raw"]')?.addEventListener('click',()=>download('forja-recuperacao-'+today()+'.json',JSON.stringify(recovery,null,2),'application/json;charset=utf-8','Cópia de recuperação salva e conferida. Guarde em local seguro.'));
     return;
   }
@@ -1014,6 +1022,31 @@
       group('Dados e privacidade',row('data','Dados e Backup','database','blue'))+
       group('Aplicativo',rowImg('science','Base científica','base-cientifica')+rowImg('about','Sobre e Privacidade','sobre-privacidade'))+'</div>';
   }
+  // Relative positions keep calendar and header height changes out of the transition.
+  function captureMeals(main){
+    const list=main.querySelector('.nd-meals');
+    if(!list||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const origin=list.getBoundingClientRect();
+    const positions=new Map([...list.children].map(card=>{
+      const rect=card.getBoundingClientRect();
+      return [card.dataset.slot,rect.top-origin.top];
+    }));
+    const previous=list.querySelector('[data-next-meal]')?.dataset.slot;
+    return ()=>{
+      const next=main.querySelector('.nd-meals');
+      if(!next||next.dataset.day!==list.dataset.day||
+        next.querySelector('[data-next-meal]')?.dataset.slot===previous)return;
+      const top=next.getBoundingClientRect().top;
+      for(const card of next.children){
+        const dy=positions.get(card.dataset.slot)-(card.getBoundingClientRect().top-top);
+        if(Math.abs(dy)>1)card.animate?.([
+          {transform:'translateY('+dy+'px)',opacity:.65},
+          {transform:'translateY(0)',opacity:1}
+        ],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+      }
+    };
+  }
+
   function render() {
     const main = document.getElementById('screen');
     // Retry a blocked foreground read after navigation, outside the render stack.
@@ -1041,6 +1074,7 @@
       ui.tab === 'home' ? renderHome() : ui.tab === 'plans' ? renderPlans() : ui.tab === 'catalog' ? renderCatalog() :
       ui.tab === 'nutrition' ? diary.render() : ui.tab === 'progress' ? (ui.bodyOpen ? renderBodyMeasures() : renderProgress()) : ui.tab === 'history' ? renderHistory() : ui.tab === 'share' ? renderShare() : renderSettings();
     const focusedWorkout=ui.tab==='plans'&&!muayMode&&ui.draft&&!FREE.isEditor(ui.draft)&&ui.focusedMode;
+    const moveMeals=ui.tab==='nutrition'?captureMeals(main):null;
     main.innerHTML=renderOfflineBanner()+(trainingArea&&!focusedWorkout&&!(ui.tab==='plans'&&!muayMode&&FREE.isHistoryEdit(ui.draft))?renderTrainingDestinations():'')+content+renderPreWorkoutAdviceModal()+renderQuickAddModal();
     ensureCoachPanel();
     if(selectedReads.length)for(const el of main.querySelectorAll('[data-health-read]')){
@@ -1063,7 +1097,7 @@
     mountRestTimer();
     if(uniWorkoutUI)main.querySelectorAll('[data-uni-host]').forEach(host=>uniWorkoutUI.attach(host,host.dataset.uniHost,host.dataset.uniName||host.dataset.uniHost));
     if(ui.tab==='progress'&&!ui.bodyOpen)mountEvolutionCards(main);
-    if(ui.tab==='nutrition')diary.mount();
+    if(ui.tab==='nutrition'){diary.mount();moveMeals?.();}
     if(ui.tab==='share')mountSharePreview();else shareRenderVersion++;
     document.querySelectorAll('#nav [data-tab]').forEach(btn=>{
       const active=btn.dataset.tab===ui.tab||(ui.tab==='catalog'&&btn.dataset.tab==='plans')||(ui.tab==='share'&&btn.dataset.tab==='history');
@@ -1386,7 +1420,7 @@
     add('clock','Duração',minutes,'min');
     add(activity?'activity':'layers',activity?'Atividades':'Exercícios',count);
     add('heartPulse','FC média',bpm,'bpm');
-    add('flame','Gasto total',kcal,'kcal');
+    add('flame',sessions?'Gasto nos treinos':'Gasto total',kcal,'kcal');
     if(!metrics.length)return '';
     return '<span class="training-stats"'+(sessions||kcal||bpm?' data-hc3-private':'')+'>'+metrics.join('')+'</span>';
   }
@@ -1483,7 +1517,8 @@
   // Unknown energy is never represented as zero or as a complete day's intake.
   function renderHomeNutrition(){
     const date=today(),archive=state.nutrition;
-    const totals=NUTRITION.recordedBreakdown(archive.entries,date);
+    const {totals,external}=NUI.diaryView(archive,date);
+    const privateAttr=external.some(row=>row.date===date)?' data-hc3-private':'';
     const base=window.ForjaNutritionGoals.active(archive.settings,date);
     const adjusted=window.ForjaEnergyBalance?.planForDay(archive,state,date);
     const goal=(adjusted&&base?adjusted.values:base?.values)?.energyKcal;
@@ -1492,7 +1527,7 @@
     const kcalRound=kcal==null?null:Math.round(kcal),goalRound=goal>0?Math.round(goal):null;
     const value=totals.mealsRecorded?(kcalRound==null?'Sem kcal':(approximate?'≈':'')+fmt(kcalRound)+(goalRound?' / '+fmt(goalRound):'')+' kcal'):'Sem registros hoje';
     const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
-    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+Math.round(protein)+' g proteína')+'</span></span>';
+    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+fmt(Math.round(protein*10)/10)+' g proteína')+'</span></span>';
     const partialHtml=quality.unknown&&kcal!=null?' · parcial':'';
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     if(!totals.mealsRecorded){
@@ -1503,8 +1538,8 @@
         '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
     }
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"><b>'+esc(value)+'</b><small class="home-nutrition-sub">'+proteinHtml+partialHtml+'</small></span>'+
-      (progress===null?'':'<span class="home-nutrition-track" aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
+      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"'+privateAttr+'><b>'+esc(value)+'</b><small class="home-nutrition-sub">'+proteinHtml+partialHtml+'</small></span>'+
+      (progress===null?'':'<span class="home-nutrition-track"'+privateAttr+' aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
   }
@@ -1586,7 +1621,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Atividade</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
-        <div class="home-food-card">${renderHomeNutrition()}${diary.homeClosing()}${NUI.homeMealActions(state.nutrition)}</div>
+        <div class="home-food-card">${renderHomeNutrition()}${NUI.homeMealActions(state.nutrition)}${diary.homeClosing()}</div>
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
@@ -1728,8 +1763,8 @@
           metric(guide.low+'–'+guide.high,timed?'Segundos':'Reps')+
           metric(String(guide.rirTarget).replace(' (orientativo)',''),'RIR')+'</dl>';
     return '<section class="catalog-volume-context guide-compact" aria-label="Sugestão para hoje">'+suggestion+
-      (guide.caution?'<p class="guide-warning">'+fi('alert')+esc(guide.caution)+'</p>':'')+reason+
-      '<details><summary>'+fi('info')+' Como foi calculado?</summary><p>'+esc(guide.reason)+'</p></details></section>';
+      (guide.caution&&guide.level!=='hold'?'<p class="guide-warning">'+fi('alert')+esc(guide.caution)+'</p>':'')+reason+
+      '<details><summary>'+fi('info')+' Como foi calculado?</summary>'+(guide.caution&&guide.level==='hold'?'<p>'+esc(guide.caution)+'</p>':'')+'<p>'+esc(guide.reason)+'</p></details></section>';
   }
   function catalogRecommendation(ex){
     if(!CRECO?.prescription)return '';
@@ -3984,7 +4019,7 @@
           }
         });
       });
-      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal/i.test(name)?'health-connect':'';
+      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular|regiões para acompanhar/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal/i.test(name)?'health-connect':'';
       const leadHtml=uiSlug?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/ui-${uiSlug}.webp" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
       summary.insertAdjacentHTML('afterbegin',leadHtml);
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
@@ -4495,15 +4530,15 @@
     const combinedLabel=sessions.some(CARDIO.isStandalone)?'Musculação e cardio':'Musculação';
     const filters=[['all','Todos',sessions.length+muaySessions.length],['strength',combinedLabel,sessions.length],['muay','Muay Thai',muaySessions.length]];
     const calendar=CAL.render({strengthSessions:state.sessions,muaySessions:state.muay.sessions,month:ui.calendarMonth,selectedDay:ui.calendarDay,today:today(),plans:DATA.plans,exercises:state.exercises});
-    const activeDaysWeek=SHARE?.weekDays?.(state,today())??'—';
-    const weeklyVolumeHtml=volumeChart(today());
+    const activeDaysWeek=SHARE?.weekDays?.({sessions:showStrength?sessions:[],muay:{sessions:showMuay?muaySessions:[]}},today())??'—';
+    const weeklyVolumeHtml=showStrength?volumeChart(today()):'';
     return `${headline('Sessões e calendário','Histórico de treinos.')}
       ${celebrationHtml}
       ${recentMuay&&!freeForMuay?'<div class="free-after-muay"><button type="button" class="button-inline" data-action="free-start" data-origin="muay">+ Registrar treino livre após Muay</button></div>':''}
       <div class="history-filters" role="group" aria-label="Filtrar sessões por modalidade">
         ${filters.map(([kind,label,count])=>`<button type="button" class="history-filter ${ui.historyFilter===kind?'selected':''}" data-action="history-filter" data-kind="${kind}" aria-pressed="${ui.historyFilter===kind}">${label}<span>${count}</span></button>`).join('')}
       </div>
-      <div class="evo-indicator history-weekly-strip">${fiBadge('dumbbell','amber')}<span>Dias ativos nesta semana</span><strong>${esc(String(activeDaysWeek))}</strong></div>
+      <div class="evo-indicator history-weekly-strip">${fiBadge(showStrength?'dumbbell':'glove','amber')}<span>Dias ativos nesta semana</span><strong>${esc(String(activeDaysWeek))}</strong></div>
       ${weeklyVolumeHtml}
       <details class="history-calendar-fold" ${ui.historyCalendarOpen?'open':''}>
         <summary><span>Calendário de treinos</span><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
@@ -6493,7 +6528,7 @@ if(action==='home-energy-toggle'){
       const available=resolveEffectivePlan()?.blocks;
       if(btn.dataset.to==='plans'&&available?.length&&!available.some(b=>b.id===ui.plan))ui.plan=available[0].id;
       ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
-    else if(action==='select-plan') {ui.planRegion=null;ui.plan=btn.dataset.plan;render();}
+    else if(action==='select-plan') {ui.manualPlan=true;ui.planRegion=null;ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
     else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode||SETS.flexible.has(en.id))ui.focusedSetByExercise[en.id]=en.sets.length-1;if(!ui.setFeedbackByEx)ui.setFeedbackByEx={};clearTimeout(ui.setFeedbackByEx[en.id]?.timer);const tid=setTimeout(()=>{if(ui.setFeedbackByEx?.[en.id]?.timer===tid){delete ui.setFeedbackByEx[en.id];render();}},2600);ui.setFeedbackByEx[en.id]={kind:'add',text:'Série '+en.sets.length+' adicionada',timer:tid};persistDraft();render();}}
     else if(action==='remove-set'){const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length>1){
@@ -6702,6 +6737,11 @@ if(action==='home-energy-toggle'){
   // H1: one foreground controller, installed only on the verified Android bridge.
   const healthSessionUI=window.ForjaHealthSessionUI?.install({today,getState:()=>state,render,notify,
     allowed:()=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
+    // Only the selected workout's duration may follow it into the share preview.
+    canViewShareDuration:(id,day)=>!loadFailure&&!ui.editor&&!ui.draft&&!state.muay.draft&&ui.tab==='share'&&
+      ui.share&&!ui.share.muay&&id==='workout:'+ui.share.sessionId&&
+      state.sessions.some(row=>row.id===ui.share.sessionId&&row.day===day)&&
+      document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     canViewEnergy:()=>!loadFailure&&!ui.editor&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
@@ -6721,6 +6761,10 @@ if(action==='home-energy-toggle'){
     if (loadFailure) return;
     const btn=event.target.closest('[data-tab]');if(!btn)return;
     if(uniWorkoutUI?.hasUnsavedInput())return notify('Confirme ou limpe os valores em edição antes de continuar.');
+    if(btn.dataset.tab==='plans'&&ui.tab==='home'&&!ui.draft&&!ui.manualPlan){
+      const next=getNext();
+      if(!next.rest&&!next.sideReviewRequired&&DATA.rotation.includes(next.id))ui.plan=next.id;
+    }
     ui.editor=null;ui.tab=btn.dataset.tab;
     if(ui.tab!=='progress'){ui.bodyExploreSimOpen=false;ui.bodyExploreSimulation={};}
     ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;
@@ -7131,7 +7175,7 @@ if(action==='home-energy-toggle'){
     const existing=document.querySelector('.home-day-close-card');
     const html=diary.homeClosing();
     if(existing&&!html)existing.remove();
-    else if(!existing&&html)nutrition.insertAdjacentHTML('afterend',html);
+    else if(!existing&&html)nutrition.closest('.home-food-card')?.insertAdjacentHTML('beforeend',html);
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}

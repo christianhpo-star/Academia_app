@@ -2279,3 +2279,6 @@ html[data-theme="light"] .muay-ladder-icon{--forja-accent:#C92A2F}
   line-height:1.25;
 }
 .muay-academy-number input,.muay-academy-number-row input{font-variant-numeric:tabular-nums;font-weight:700}
+
+.muay-plan-thumbs img{width:30px;height:30px;margin-left:-4px;object-fit:contain}
+html[data-theme="light"] .muay-plan-thumbs img{filter:brightness(1.25);border-color:var(--line)}
