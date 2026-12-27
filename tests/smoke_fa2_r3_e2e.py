@@ -184,15 +184,13 @@ def run():
             page.click('[data-full-exercise="bulgaro"] > summary.t1-exercise-summary')
             dialog_plan.append(('accept', 'halter-temp-exclusivo'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             host = page.locator('[data-uni-host="bulgaro"]')
-            host.locator('[data-u-action="split"]').click()
             host.locator('[data-u-fields="left"] [data-field="load"]').fill('16')
             host.locator('[data-u-fields="left"] [data-field="result"]').fill('10')
-            host.locator('[data-u-fields="left"] [data-u-action="confirm"]').click()
             host.locator('[data-u-fields="right"] [data-field="load"]').fill('14')
             host.locator('[data-u-fields="right"] [data-field="result"]').fill('10')
-            host.locator('[data-u-fields="right"] [data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
 
             # Record scalar exercise 'supino-inclinado' too
             sup_fold = page.locator('[data-full-exercise="supino-inclinado"]')

@@ -56,6 +56,8 @@ with sync_playwright() as p:
     assert page.locator('#free-exercise-results [data-ex="abdominal-solo"]').count()==1
     page.locator('#free-exercise-results [data-ex="abdominal-solo"]').click()
     assert page.locator('.free-exercise-card').count()==1
+    assert page.locator('.free-exercise-card .execution-series.is-open').count()==1
+    assert page.locator('.free-exercise-card .free-set-table,.free-exercise-card .execution-mode').count()==0
     assert page.locator('[data-free-exercise="abdominal-solo"] [data-field="load"]').first.input_value()=='0'
     page.locator('[data-free-exercise="abdominal-solo"] [data-field="reps"]').first.fill('20')
     assert page.locator('#free-count').inner_text()=='1 exercícios · 1 séries'

@@ -23,3 +23,11 @@
 .u-editor .u-footer{border-top:1px solid var(--line);padding-top:6px;justify-content:flex-start}
 .u-editor .u-copy{width:100%;text-align:left}.u-editor [hidden]{display:none!important}
 .u-editor button:focus-visible,.u-editor input:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}
+
+.u-editor .u-pair-row{grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.85fr)}
+.u-editor .u-side-label{display:flex;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--text)}
+.u-editor .u-side-tools>summary{display:flex;align-items:center;gap:4px;list-style:none;cursor:pointer;min-height:44px;align-content:center;font-size:12px;color:var(--muted)}
+.u-editor .u-status:empty{display:none}
+.u-editor .u-done{margin-block:4px}
+.u-editor .u-done .u-values{flex:1;min-width:0;overflow-wrap:anywhere}
+.u-editor .execution-progress{font-size:12px;color:var(--muted)}

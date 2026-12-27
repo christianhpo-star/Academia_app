@@ -145,17 +145,17 @@ with sync_playwright() as pw:
         page.locator('[data-full-exercise=bulgaro]>summary').tap()
         page.locator('[data-action=enable-unilateral][data-ex=bulgaro]').tap()
         host=page.locator('[data-uni-host=bulgaro]')
-        host.locator('[data-u-action=split]').tap()
         for side in ('left','right'):
             fields=host.locator('[data-u-fields='+side+']')
             fields.locator('[data-field=load]').fill('14')
             fields.locator('[data-field=result]').fill('10')
             assert not page.locator('#focus-rest-adjust').is_visible()
-            fields.locator('[data-u-action=confirm]').tap()
+            host.locator('[data-u-action=confirm]').tap()
         assert page.locator('#focus-rest-adjust').is_visible()
         action('focus-toggle')
         action('focus-toggle')
         assert host.locator('[data-u-action=select]').count()==3
+        host.locator('[data-u-action=select]').first.tap()
         assert host.locator('.u-values').count()==2
         assert host.locator('.set-lado-ico img:visible').count()==2
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")

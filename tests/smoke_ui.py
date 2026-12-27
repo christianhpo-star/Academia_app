@@ -138,9 +138,19 @@ with sync_playwright() as p:
     assert supino.locator('[data-action="complete-series"]').count()==1
     page.locator('[data-action="finish"]').click()
     assert "Registre pelo menos uma série efetiva" in page.locator("#toast").inner_text()
+    assert supino.locator('[data-action="execution-mode"]').count()==2
     for i, load in enumerate(['14','16','18','18']):
         row=supino.locator('.execution-series').nth(i)
         assert row.locator('.series-heading').get_attribute('aria-expanded')=='true'
+        if i==1:
+            for width in [320,390,768]:
+                page.set_viewport_size({'width':width,'height':800})
+                assert row.evaluate("""el=>{
+                  const rect=s=>el.querySelector(s).getBoundingClientRect();
+                  const main=rect('.complete-main-btn'),drop=rect('.drop-add-trigger'),art=rect('.drop-art');
+                  return drop.width===48 && drop.height===main.height && drop.height===48 &&
+                    art.width===28 && art.height===28 && main.top===drop.top && main.right<=drop.left;
+                }"""),width
         row.locator('[data-field="load"]').fill(load)
         row.locator('[data-field="reps"]').fill('12')
         row.locator('[data-field="rir"]').fill('2')
@@ -153,26 +163,23 @@ with sync_playwright() as p:
     page.locator('[data-action="start"][data-plan="B"]').click()
     expand_workout(page)
     supino=page.locator('[data-exercise="supino-halteres"]')
-    first=supino.locator('.ref-inline-bar').first
-    assert first.locator('.ref-chip').count()==3
-    assert '14' in first.locator('.ref-chip').nth(0).inner_text()
-    assert '12' in first.locator('.ref-chip').nth(1).inner_text()
-    assert '2' in first.locator('.ref-chip').nth(2).inner_text()
-    assert supino.locator('.exercise-last-session').count()==1
-    first_metrics=first.locator('.ref-chip')
     for width in [320,390,768]:
         page.set_viewport_size({'width':width,'height':800})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'overflow in workout {width}'
-        for metric in first_metrics.all():
+        for metric in supino.locator('[data-field]').all():
             assert metric.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),f'clipped metric at {width}'
         if width in [320,390]:page.screenshot(path=str(shots/f'previous-series-{width}.png'),full_page=True)
-    first.locator('[data-action="apply-previous-load"]').click()
+    assert supino.locator('.ref-inline-bar,.exercise-last-session').count()==0
+    history=supino.locator('[data-action="ex-history-toggle"]')
+    history.click()
+    assert '18' in supino.locator('.ex-history-drawer').inner_text()  # top set, distinct from the 14 kg opener
+    history.click()
     assert float(supino.locator('[data-field="load"]').first.input_value())==14
     assert supino.locator('[data-field="reps"]').first.input_value()==''
     assert supino.locator('[data-field="rir"]').first.input_value()==''
-    # Editing a new set recomputes feedback without erasing the reference.
+    # Editing repetitions keeps the inherited load.
     supino.locator('[data-field="reps"]').nth(0).fill('10')
-    assert '14' in first.locator('.ref-chip').nth(0).inner_text()
+    assert float(supino.locator('[data-field="load"]').first.input_value())==14
     assert not errors,errors
-    print('PASS UX: block names 320/390/768, prior series metrics, no overflow, dynamic comparison')
+    print('PASS UX: block names 320/390/768, inherited load, no overflow, history on demand')
     browser.close()

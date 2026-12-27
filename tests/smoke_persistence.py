@@ -230,10 +230,10 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
-    # Flexible exercises expose the top set at card level and one editable series at a time.
-    prior=supino.locator('.exercise-last-session')
-    assert prior.is_visible()
-    assert '18' in prior.inner_text() and 'rep. no topo' in prior.inner_text(),prior.inner_text()
+    assert supino.locator('.exercise-last-session,.ref-inline-bar').count()==0
+    supino.locator('[data-action="ex-history-toggle"]').click()
+    assert '18' in supino.locator('.ex-history-drawer').inner_text()
+    supino.locator('[data-action="ex-history-toggle"]').click()
     previous=json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']
     series_field(supino,'[data-field="reps"]',0).fill('12')
     assert json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']==previous

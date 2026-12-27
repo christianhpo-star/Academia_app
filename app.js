@@ -94,7 +94,6 @@
     adjustTrain:'<path d="M3.5 5.5H7.5"/><rect x="7.5" y="3.25" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M11 5.5H20.5"/><path d="M3.5 12H13.25"/><rect x="13.25" y="9.75" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M16.75 12H20.5"/><path d="M3.5 18.5H6.75"/><rect x="6.75" y="16.25" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M10.25 18.5H20.5"/>',
     sortTrain:'<path d="M6.25 5V19"/><path d="M3.75 7.5L6.25 5L8.75 7.5"/><path d="M3.75 16.5L6.25 19L8.75 16.5"/><rect x="11.75" y="4.5" width="9" height="4.5" rx="1.5" fill="currentColor" fill-opacity="0.32"/><path d="M12.25 13H20.25"/><path d="M12.25 17.75H17.75"/>',
     addEx:'<path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.85V18.65"/><path d="M14.85 16.75H18.65"/>',
-    addDrop:'<path d="M11.25 18.5H6.75C4.68 18.5 3 16.82 3 14.75V6.75C3 4.68 4.68 3 6.75 3H14.75C16.82 3 18.5 4.68 18.5 6.75V11.25A6 6 0 0 0 11.25 18.5Z" fill="currentColor" fill-opacity="0.26" stroke="none"/><path d="M11.25 18.5H6.75C4.68 18.5 3 16.82 3 14.75V6.75C3 4.68 4.68 3 6.75 3H14.75C16.82 3 18.5 4.68 18.5 6.75V11.25"/><path d="M7 6.85H9.85C11.8 6.85 13.1 8.1 13.1 10C13.1 11.9 11.8 13.15 9.85 13.15H7V6.85Z" fill="none"/><circle cx="17.25" cy="17.25" r="4" fill="currentColor" fill-opacity="0.32"/><path d="M17.25 15.4V19.1"/><path d="M15.4 17.25H19.1"/>',
     next:'<path d="M4.25 12H13.5"/><path d="M13.5 6.25L19.75 12L13.5 17.75V6.25Z" fill="currentColor" fill-opacity="0.28"/>',
     nextBtn:'<rect x="2.25" y="5.5" width="19.5" height="13" rx="3.75" fill="currentColor" fill-opacity="0.24"/><path d="M7.75 12H16.25"/><path d="M12.75 8.5L16.25 12L12.75 15.5"/>',
     prev:'<path d="M19.75 12H10.5"/><path d="M10.5 6.25L4.25 12L10.5 17.75V6.25Z" fill="currentColor" fill-opacity="0.28"/>',
@@ -404,7 +403,7 @@
     uniWorkoutUI=uniUIAPI.create({
       gateway:uniStorage.gateway,
       sideIcon:k=>ladoIcon(k==='both'?'ambos':k==='left'?'esquerdo':'direito'),
-      badge:i=>seriesBadge(i),
+      badge:seriesBadge,icon:fi,liveIcon:setLiveIcon,
       onChange:(id,next)=>{if(ui.draft?.entries?.[id]){
         const prior=ui.draft.entries[id].sideSeries;
         ui.draft.entries[id]=next;
@@ -2623,7 +2622,7 @@
           SETS.allowsZero(ex)?'Peso do corpo: use 0 kg se não adicionou carga.':
           'Preencha carga e repetições.')+
           (ex.repPerSide?(SETS.isTimed(ex)?' Registre os segundos de cada lado; ambos compõem uma série.':' Repetições por lado.'):'')+'</p>')+
-        modeSwitch(en,ex)+(SETS.flexible.has(en.id)?mixedSeries(en):hasSideSeries(en)?'<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>':
+        modeSwitch(en,ex)+(!editing||SETS.flexible.has(en.id)||hasSideSeries(en)?seriesEditorFor(en,ex):
         '<div class="free-set-table" role="group" aria-label="Séries de '+esc(ex.name)+'">'+
         '<div class="free-set-labels"><span>Série</span><span>Carga '+(SETS.allowsZero(ex)?'extra':'')+' ('+esc(ex.unit||'kg')+')</span>'+
         '<span>'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+
@@ -2638,7 +2637,7 @@
           '" step="1" inputmode="numeric" placeholder="'+(SETS.isTimed(ex)?'Seg':'Reps')+'" value="'+esc(set.reps)+'">'+
           '<input aria-label="Série '+(index+1)+', RIR de '+esc(ex.name)+'" data-ex="'+esc(ex.id)+'" data-index="'+index+
           '" data-field="rir" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.rir)+'">'+
-          (editing?'<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>':'<button type="button" class="secondary free-confirm" data-action="quick-set-confirm" data-ex="'+esc(ex.id)+'" data-index="'+index+'">Conferir série '+(index+1)+'</button>')+drops(set,en.id,index)+'</div>').join('')+'</div>')+
+          '<button type="button" class="button-inline free-set-warmup" data-action="toggle-warmup" data-ex="'+esc(ex.id)+'" data-index="'+index+'" aria-pressed="'+!!set.warmup+'">'+(set.warmup?'Aquecimento':'Série efetiva')+' · alterar tipo</button>'+drops(set,en.id,index)+'</div>').join('')+'</div>')+
         exerciseNote(en)+
         (hasSideSeries(en)?'':'<div class="free-set-actions"><button type="button" class="secondary small-button" data-action="add-set" data-ex="'+esc(ex.id)+'" '+
           (en.sets.length>=12?'disabled':'')+'>+ Série</button>'+
@@ -2691,13 +2690,13 @@
     return en.nextMode || (SETS.paired(en.sets.at(-1))?'unilateral':'bilateral');
   }
   function modeSwitch(en,ex){
-    if(!SETS.flexible.has(ex.id)||hasSideSeries(en))return '';
+    if(hasSideSeries(en))return '';
+    const progress='<div class="execution-progress" data-progress-id="'+esc(en.id)+'">'+executionProgress(en)+'</div>';
+    if(!SETS.flexible.has(ex.id))return FREE.isHistoryEdit(ui.draft)?'':progress;
     const mode=currentMode(en);
     const buttons=['bilateral','unilateral'].map(m=>
       '<button type="button" data-action="execution-mode" data-ex="'+esc(ex.id)+'" data-mode="'+m+'" aria-pressed="'+(mode===m)+'">'+(m==='bilateral'?'Bilateral':'Unilateral')+'</button>').join('');
-    const sides=mode==='unilateral'?['left','right'].map(key=>E.recommend({...ex,example:null},state.sessions,key)):[];
-    const reference=sides.some(r=>r.last)?'<details class="side-reference"><summary>Último treino · '+sides.map((r,i)=>(i?'D ':'E ')+esc(r.lastSets?.length?fmt(Math.max(...r.lastSets.map(s=>s.load)))+' kg':'—')).join(' · ')+'</summary>'+sides.map((r,i)=>'<p><strong>'+(i?'Direito':'Esquerdo')+' · '+esc(r.last||'—')+'</strong><br>'+esc(r.title)+' · '+esc(r.explanation)+'</p>').join('')+'</details>':'';
-    return '<div class="execution-progress" data-progress-id="'+esc(en.id)+'">'+executionProgress(en)+'</div><div class="execution-mode" role="group" aria-label="Execução das próximas séries">'+buttons+'</div>'+reference;
+    return progress+'<div class="execution-mode" role="group" aria-label="Execução das próximas séries">'+buttons+'</div>';
   }
   function nextSeries(ex,mode,index,warmup=false){
     const side=mode==='unilateral';
@@ -2727,12 +2726,12 @@
     persistDraft();render();
   }
   function executionFields(row,id,i,drop=-1){
-    const pair=SETS.paired(row);
+    const pair=SETS.paired(row),ex=editExerciseFor(id),timed=SETS.isTimed(ex);
     const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'" data-drop="'+drop+'"';
     return SETS.parts(row).map((v,k)=>{
       const label=pair?(k?'Direito':'Esquerdo'):'';
       return '<div class="execution-fields"><b>'+label.charAt(0)+'</b>'+['load','reps','rir'].map((f,j)=>
-        '<input type="number" min="'+(j===1?1:0)+'" step="'+(j?1:'any')+'" inputmode="'+(j?'numeric':'decimal')+'"'+attrs+' data-part="'+k+'" data-field="'+f+'" aria-label="Série '+(i+1)+' '+(drop>=0?'drop '+(drop+1):'')+' '+label+' '+['carga em kg','repetições','RIR opcional'][j]+'" value="'+esc(v?.[f]??'')+'">').join('')+'</div>';
+        '<input type="number" min="'+(j===1?(timed?5:1):0)+'" max="'+[1500,timed?300:100,10][j]+'" placeholder="—" step="'+(j?1:'any')+'" inputmode="'+(j?'numeric':'decimal')+'"'+attrs+' data-part="'+k+'" data-field="'+f+'" aria-label="Série '+(i+1)+' '+(drop>=0?'drop '+(drop+1):'')+' '+label+' '+['carga em '+esc(ex?.unit||'kg'),timed?'tempo em segundos':'repetições','RIR opcional'][j]+'" value="'+esc(v?.[f]??'')+'">').join('')+'</div>';
     }).join('');
   }
   function copySidesButton(row,attrs,j=-1){
@@ -2743,7 +2742,7 @@
     const attrs=' data-ex="'+esc(id)+'" data-index="'+i+'"';
     const list=(row.drops||[]).map((d,j)=>
       '<div class="drop-step"><div class="row-between"><strong class="drop-title" aria-label="Drop '+(j+1)+'">'+fi('drop','fi-sm')+(j+1)+'</strong>'+copySidesButton(d,attrs,j)+'<button type="button" class="button-inline" data-action="remove-drop" data-drop="'+j+'" aria-label="Remover drop '+(j+1)+'"'+attrs+'>×</button></div>'+executionFields(d,id,i,j)+'</div>').join('');
-    const btn='<button type="button" class="secondary small-button drop-add-trigger" data-action="add-drop" aria-label="Adicionar drop set" title="Adicionar drop set"'+attrs+'>'+fi('addDrop','fi-sm')+'</button>';
+    const btn='<button type="button" class="secondary small-button drop-add-trigger" data-action="add-drop" aria-label="Adicionar drop set" title="Adicionar drop set"'+attrs+'><span class="drop-art" aria-hidden="true"></span></button>';
     return inline?{list:list?'<div class="execution-drops">'+list+'</div>':'',btn}:'<div class="execution-drops">'+list+btn+'</div>';
   }
   function compactResult(r,id){
@@ -2759,21 +2758,23 @@
     if(!SETS.normalizeSeries(r,id))return SETS.started(r)?'Em edição':'';
     const raw=SETS.parts(r),paired=SETS.paired(r);
     const same=paired&&raw.length===2&&Number(raw[0].load)===Number(raw[1].load)&&Number(raw[0].reps)===Number(raw[1].reps);
-    const unit=exerciseFor(id.id||id)?.unit||'kg';
+    const unit=editExerciseFor(id.id||id)?.unit||'kg',timed=SETS.isTimed(id);
     const parts=(same?raw.slice(0,1):raw).map((v,k)=>{
       const side=paired?ladoIcon(same?'ambos':k?'direito':'esquerdo'):'';
-      return '<span class="set-res-group">'+side+'<span class="set-res-chip">'+fi('carga','fi-sm')+'<span>'+esc(fmt(v.load))+' '+esc(unit)+'</span></span><span class="set-res-chip">'+fi('repeat','fi-sm')+'<span>'+esc(Number(v.reps))+'<span class="sr-only"> repetições</span></span></span></span>';
+      return '<span class="set-res-group">'+side+'<span class="set-res-chip">'+fi('carga','fi-sm')+'<span>'+esc(fmt(v.load))+' '+esc(unit)+'</span></span><span class="set-res-chip">'+fi(timed?'clock':'repeat','fi-sm')+'<span>'+esc(Number(v.reps))+(timed?' s':'<span class="sr-only"> repetições</span>')+'</span></span></span>';
     }).join('');
     const dropTxt=r.drops?.length?`<span class="set-res-chip">${fi('drop','fi-sm')}<span>+${r.drops.length}</span></span>`:'';
     return parts+dropTxt;
   }
-  function mixedSeries(en,previous){
-    const refs=previous?.entry?.sets||[];
-    const showRef=!FREE.isEditor(ui.draft);
-    const exObj=exerciseFor(en.id);
+  function seriesEditorFor(en,ex){
+    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
+    const timed=SETS.isTimed(ex);
+    const countTitle=timed?(ex.repPerSide?'s/lado':'Tempo (s)'):(ex.repPerSide?'Reps/lado':'Reps');
+    const loadTitle=(SETS.allowsZero(ex)?'+ ':'')+(ex.unit||'kg');
+    let workIndex=0;
     const firstPending=en.sets.findIndex(r=>!SETS.normalizeSeries(r,en));
     let active=ui.focusedSetByExercise[en.id];
-    if(!Number.isInteger(active)||active>=en.sets.length)active=firstPending;
+    if(!Number.isInteger(active)||active>=en.sets.length||(firstPending>=0&&active>firstPending&&!SETS.started(en.sets[active])))active=firstPending;
     const canBeWarmup=idx=>{
       // Aquecimento só antes de qualquer série efetiva concluída (evita aquecimento após/entre efetivas).
       if(en.sets[idx]?.warmup)return true;
@@ -2783,23 +2784,21 @@
     return en.sets.map((r,i)=>{
       const attrs=' data-ex="'+esc(en.id)+'" data-index="'+i+'"';
       const done=Boolean(SETS.normalizeSeries(r,en));
+      const badge=seriesBadge(r.warmup?0:workIndex++,r.warmup);
+      const warning=focusedSetWarning(r,en,ex);
       const locked=!done&&!SETS.started(r)&&firstPending>=0&&i>firstPending;
       const open=!locked&&i===active;
       const modeLbl=SETS.paired(r)?'Unilateral':'Bilateral';
-      const kindLbl=r.warmup?'Aquec.':done?'Concluída':locked?'Aguardando':modeLbl;
-      const refRow=refs[i];
-      const refValid=showRef&&!SETS.paired(r)&&refRow&&SETS.performed(refRow,exObj);
-      const compactRef=refValid?`<div class="ref-inline-bar" role="note" aria-label="Referência anterior"><button type="button" class="ref-chip ref-chip-btn" data-action="apply-previous-load"${attrs} data-load="${esc(refRow.load)}" title="Usar carga anterior" aria-label="Usar carga anterior ${esc(fmt(refRow.load))} ${esc(exObj?.unit||'kg')}">${fi('histCarga','fi-sm')}<strong>${esc(fmt(refRow.load))}</strong></button><span class="ref-chip" title="Repetições anteriores">${fi('histReps','fi-sm')}<strong>${esc(refRow.reps)}</strong></span>${refRow.rir!=null&&refRow.rir!==''?`<span class="ref-chip" title="RIR anterior">${fi('rirGauge','fi-sm')}<strong>${esc(refRow.rir)}</strong></span>`:''}</div>`:'';
-      const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alternar entre aquecimento e série efetiva" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):seriesBadge(i,false))+'</button>':'';
+      const kindLbl=r.warmup?'Aquec.':done?'Concluída':locked?'Aguardando':r.failure?'Falha':SETS.paired(r)?modeLbl:'Efetiva';
+      const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alterar tipo de série: '+(r.warmup?'Aquecimento':r.failure?'Falha':'Efetiva')+'" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):badge)+'</button>':'';
       const stateIcon=locked?`<span class="set-lock-ico" aria-label="Conclua a série anterior">${fi('lock','fi-sm')}</span>`:(done||open||SETS.started(r)?setLiveIcon(done):'');
       const expandIcon=!locked?`<span class="expand-sec-ico${open?' is-open':''}" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`:'';
       const dropPack=open?drops(r,en.id,i,true):{list:'',btn:''};
-      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+seriesBadge(i,r.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · '+kindLbl+'</span>'+(!done&&!r.warmup?'<small>'+kindLbl+'</small>':'')+'</span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result">'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
+      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+badge+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · '+kindLbl+'</span>'+(!done&&!r.warmup?'<small>'+kindLbl+'</small>':'')+'</span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result" data-series-result>'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
       return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
-        compactRef+
         (copySidesButton(r,attrs)?'<div class="row-between mixed-meta-row">'+copySidesButton(r,attrs)+'</div>':'')+
-        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>kg</span></span><span class="exec-lbl-ico">'+fi('repeat','fi-sm')+'<span>reps</span></span><span class="exec-lbl-ico">'+fi('rirGauge','fi-sm')+'<span>RIR</span></span></div>'+
-        executionFields(r,en.id,i)+dropPack.list+
+        '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>'+esc(loadTitle)+'</span></span><span class="exec-lbl-ico">'+fi(timed?'clock':'repeat','fi-sm')+'<span>'+countTitle+'</span></span><span class="exec-lbl-ico">'+fi('rirGauge','fi-sm')+'<span>RIR</span></span></div>'+
+        executionFields(r,en.id,i)+'<p class="focused-set-warning" data-series-warning role="status" '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+dropPack.list+
         '<div class="complete-drop-row"><button type="button" class="primary complete-main-btn" data-action="complete-series"'+attrs+'>Concluir série</button>'+dropPack.btn+'</div>':'')+'</section>';
     }).join('');
   }
@@ -3137,7 +3136,7 @@
     if(Number.isInteger(index))ui.focusedSetByExercise[id]=index;
     render();
     const card=[...document.querySelectorAll('.workout-exercise-card')].find(e=>e.dataset.exercise===id);
-    const target=card?.querySelector('.focused-series[open] summary,.series-heading[aria-expanded=true]')||card?.querySelector('[data-action="biset-switch"]');
+    const target=card?.querySelector('.series-heading[aria-expanded=true]')||card?.querySelector('[data-action="biset-switch"]');
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block:'center',behavior:'instant'});
   }
@@ -3606,100 +3605,11 @@
       exercises:state.exercises,draft:duringWorkout?ui.draft:null,settings:state.settings,today:today()});
     return DOSE.renderPanel(result,{duringWorkout});
   }
-  // Readable reference metrics, separate from the progression / safety guidance.
-  function loadShortcut(){
-    return '';
-  }
-  function setComparisonText(previous, current, ex, previousDate,index) {
-    const recorded=previous && previous.load !== '' && previous.load != null &&
-      previous.reps !== '' && previous.reps != null && Number(previous.reps)>0;
-    if(!recorded) return '<span class="set-history-empty">Sem referência escalar comparável desta série.</span>';
-    const hasCurrent=SETS.performed(current,ex);
-    const delta=hasCurrent ? (SETS.isTimed(ex)?{
-      kind:Number(current.reps)>Number(previous.reps)?'good':'neutral',
-      label:Number(current.reps)>Number(previous.reps)?
-        '+'+(Number(current.reps)-Number(previous.reps))+' s sustentados com a mesma carga.':
-        Number(current.reps)===Number(previous.reps)?'Sustentação mantida.':
-          'Menos segundos hoje: observe postura e recuperação.'}:E.compareSet(previous,current)) : null;
-    const rir=previous.rir === '' || previous.rir == null ? '—' : String(previous.rir);
-    return `<div class="previous-workout-reference">
-      <div class="reference-heading"><span>REFERÊNCIA ANTERIOR</span>
-        <span>${previousDate?dateBR(previousDate):'Última sessão'} · ${previous.warmup?'Aquecimento':'Efetiva'}</span></div>
-      <dl class="previous-workout-metrics">
-        <div class="history-metric"><dt>${SETS.allowsZero(ex)?'Carga extra':'Carga'}</dt><dd>${esc(fmt(previous.load))}<small>${esc(ex.unit)}</small></dd></div>
-        <div class="history-metric"><dt>${SETS.isTimed(ex)?'Sustentação':'Repetições'}</dt><dd>${esc(previous.reps)}<small>${SETS.isTimed(ex)?'s':'reps'}</small></dd></div>
-        <div class="history-metric"><dt>RIR</dt><dd>${esc(rir)}</dd></div>
-      </dl>
-      ${loadShortcut(ex.id,index)}
-      ${delta && delta.label?`<span class="set-delta ${esc(delta.kind)}">${esc(delta.label)}</span>`:''}
-    </div>`;
-  }
-  function updateSetComparison(exId, index) {
-    const en=ui.draft?.entries[exId], ex=exerciseFor(exId);
-    if (!en || !ex) return;
-    const cell=[...document.querySelectorAll('.set-history')]
-      .find(node=>node.dataset.ex===exId && Number(node.dataset.index)===index);
-    if (!cell) return;
-    const previous=history(exId)[0];
-    cell.innerHTML=cell.classList.contains('focused-set-reference')?compactSetReference(previous?.entry?.sets?.[index],ex,previous?.session.day,exId,index,en.sets[index]):setComparisonText(previous?.entry?.sets?.[index],en.sets[index],ex,previous?.session.day,index);
-  }
   function focusStatus(stat){return stat?.invalidSide?'Revisar registro':stat?.finished?'Concluído':stat?.partialSideSlots?'Parcial · '+stat.partialSideSlots+' por lado':stat?.done?'Parcial · '+stat.done+'/'+stat.total:'Não iniciado';}
-  function focusedSetSummary(set,ex){
-    if(!SETS.performed(set,ex))return 'Pendente';
-    return loadLabel(set.load,ex)+' · '+set.reps+' '+resultUnit(ex)+(set.rir==null||set.rir===''?'':' · RIR '+set.rir);
-  }
   function focusedSetWarning(set,en,ex){
     const high=Number(en.dayPrescription?.high||ex.high);
     if(SETS.isTimed(ex)||set.reps===''||set.reps==null||!Number.isFinite(high))return '';
     return Number(set.reps)>Math.max(30,high*2)?'Confira as repetições: '+set.reps+' está bem acima da faixa '+(en.dayPrescription?.low||ex.low)+'–'+high+'. Registre o valor real, não a carga.':'';
-  }
-  function compactSetReference(previous,ex,date,exId,index,current){
-    if(!SETS.performed(previous,ex))return '';
-
-    return '<div class="focused-reference-line"><span>Referência · '+esc(date?dateBR(date):'Última sessão')+'</span><strong>'+esc(loadLabel(previous.load,ex))+' · '+esc(previous.reps)+' '+esc(resultUnit(ex))+(previous.rir==null||previous.rir===''?'':' · RIR '+esc(previous.rir))+'</strong>'+loadShortcut(exId,index)+'</div>';
-  }
-  // Single field renderer for both session views; the free-workout editor is unchanged.
-  function renderSeriesField(en,ex,index,field,focused=false){
-    const set=en.sets[index],attrs=' data-ex="'+esc(ex.id)+'" data-index="'+index+'" data-field="'+field+'"';
-    const timed=SETS.isTimed(ex),load=field==='load';
-    const label=load?(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')':field==='rir'?'RIR (opcional)':timed?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
-    const name=' aria-label="'+esc('Série '+(index+1)+', '+label+' em '+ex.name)+'"';
-    if(field==='rir'){
-      const opts=['',...Array.from({length:11},(_,i)=>String(i))];
-      // Keep a malformed recovered value visible and reviewable, never silently clear it.
-      const current=String(set.rir??'');if(!opts.includes(current))opts.push(current);
-      return '<select'+attrs+name+' title="Repetições em reserva (opcional)">'+opts.map(n=>'<option value="'+esc(n)+'" '+(current===n?'selected':'')+'>'+(n===''?'—':esc(n))+'</option>').join('')+'</select>';
-    }
-    return '<input type="number" min="'+(load?0:timed?5:1)+'" max="'+(load?1500:timed?300:100)+'" step="'+(load?'any':'1')+'" inputmode="'+(load?'decimal':'numeric')+'" placeholder="—"'+attrs+name+' value="'+esc(set[field])+'">';
-  }
-  function focusedSetResultHtml(set,ex){
-    if(!SETS.performed(set,ex))return esc(focusedSetSummary(set,ex));
-    const unit=ex.unit||'kg';
-    const loadVal=SETS.allowsZero(ex)&&!Number(set.load)?'0 '+unit:fmt(set.load)+' '+unit;
-    return `<span class="set-res-chip">${fi('carga','fi-sm')}<span>${esc(loadVal)}</span></span><span class="set-res-chip">${fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')}<span>${esc(set.reps)}${SETS.isTimed(ex)?' s':'<span class="sr-only"> repetições</span>'}</span></span>`;
-  }
-  function renderFocusedSets(en,ex,previous){
-    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
-    const firstPending=en.sets.findIndex(row=>!SETS.performed(row,ex));
-    let active=ui.focusedSetByExercise[en.id];
-    if(!Number.isInteger(active)||active>=en.sets.length)active=firstPending;
-    ui.focusedSetByExercise[en.id]=active;
-    const loadTitle=(SETS.allowsZero(ex)?'Carga adicional':'Carga')+' ('+ex.unit+')';
-    const countTitle=SETS.isTimed(ex)?(ex.repPerSide?'Tempo por lado (s)':'Tempo sustentado (s)'):(ex.repPerSide?'Repetições por lado':'Repetições');
-    return '<div class="focused-series-list" aria-label="Séries do exercício">'+en.sets.map((set,i)=>{
-      const done=SETS.performed(set,ex),attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"';
-      const warning=focusedSetWarning(set,en,ex);
-      const kindCode=set.warmup?'W':set.failure?'F':'N';
-      const kindLabel=set.warmup?'Aquecimento':set.failure?'Falha':done?'Concluída':'Efetiva';
-      return '<details class="focused-series'+(done?' is-performed':'')+(set.warmup?' is-warmup':'')+'" data-focused-set="'+i+'" data-exercise-id="'+esc(en.id)+'" '+(i===active?'open':'')+'><summary><span class="focused-series-lead">'+seriesBadge(i,set.warmup)+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' de '+en.sets.length+' · '+kindLabel+'</span>'+(!done&&!set.warmup?'<small>'+kindLabel+'</small>':'')+'</span></span><span class="focused-series-tail"><span class="focused-series-result" data-series-result>'+focusedSetResultHtml(set,ex)+'</span>'+(done||i===active?setLiveIcon(done):'')+'</span></summary>'+
-      '<div class="focused-series-editor"><div class="focused-series-type"><span>Tipo de série</span><button type="button" class="secondary small-button serie-tipo-badge '+(set.warmup?'is-warmup':set.failure?'is-failure':'is-work')+'" data-action="toggle-warmup"'+attrs+'>'+kindCode+' · '+kindLabel+'</button></div>'+
-      '<div class="set-history focused-set-reference"'+attrs+'>'+compactSetReference(previous?.entry.sets[i],ex,previous?.session.day,en.id,i,set)+'</div>'+
-      '<div class="focused-set-fields"><label class="focused-number-field"><span class="focused-field-label">'+fi('carga','fi-sm')+'<span>'+esc(loadTitle)+'</span></span>'+renderSeriesField(en,ex,i,'load',true)+'</label>'+
-      '<label class="focused-number-field"><span class="focused-field-label">'+fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')+'<span>'+esc(countTitle)+'</span></span>'+renderSeriesField(en,ex,i,'reps',true)+'</label></div>'+
-      '<p class="focused-set-warning" role="status" data-series-warning '+(warning?'':'hidden')+'>'+esc(warning)+'</p>'+
-      '<label class="focused-rir-field"><span>RIR (opcional)</span>'+renderSeriesField(en,ex,i,'rir',true)+'</label>'+
-      drops(set,en.id,i)+'<button type="button" class="primary full focused-series-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir e avançar</button></div></details>';
-    }).join('')+'</div>';
   }
   function refreshWorkoutProgress(){
     document.querySelectorAll('[data-progress-id]').forEach(node=>{
@@ -3716,19 +3626,12 @@
     document.querySelectorAll('[data-exercise-count]').forEach(node=>{const n=progress.byExercise[node.dataset.exerciseCount]?.done||0;node.textContent=n+(n===1?' série efetiva registrada':' séries efetivas registradas');});
   }
   function refreshFocusedSet(exId,index){
-    const en=ui.draft?.entries[exId],ex=exerciseFor(exId),set=en?.sets[index];if(!set||!ex)return;
-    const performed=SETS.performed(set,ex);
-    const compact=[...document.querySelectorAll('[data-t1-set-status]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
-    if(compact){compact.classList.toggle('is-performed',performed);compact.querySelector('[data-t1-set-mark]').textContent=performed?'✓':'·';compact.setAttribute('aria-label','Série '+(index+1)+(performed?' preenchida':' pendente'));}
-    const compactWarning=[...document.querySelectorAll('[data-t1-set-warning]')].find(node=>node.dataset.ex===exId&&Number(node.dataset.index)===index);
-    if(compactWarning){const msg=focusedSetWarning(set,en,ex);compactWarning.hidden=!msg;compactWarning.textContent=msg;}
-    const panel=[...document.querySelectorAll('.focused-series')].find(node=>node.dataset.exerciseId===exId&&Number(node.dataset.focusedSet)===index);if(!panel)return;
-    panel.classList.toggle('is-performed',performed);
-    const resultEl=panel.querySelector('[data-series-result]');
-    if(resultEl)resultEl.innerHTML=focusedSetResultHtml(set,ex);
-    const liveSvg=panel.querySelector('.forja-set-live');
-    if(liveSvg){liveSvg.classList.toggle('is-logged',performed);liveSvg.classList.toggle('is-executing',!performed);}
-    const msg=focusedSetWarning(set,en,ex),warning=panel.querySelector('[data-series-warning]');warning.hidden=!msg;warning.textContent=msg;
+    const en=ui.draft?.entries[exId],set=en?.sets[index],ex=editExerciseFor(exId);
+    const button=[...document.querySelectorAll('[data-action="complete-series"]')].find(b=>b.dataset.ex===exId&&Number(b.dataset.index)===index);
+    const warning=button?.closest('.execution-series')?.querySelector('[data-series-warning]');
+    if(!warning||!set||!ex)return;
+    warning.textContent=focusedSetWarning(set,en,ex);
+    warning.hidden=!warning.textContent;
   }
   function fullExerciseProgress(stat){
     return (stat?.done||0)+'/'+(stat?.total||0)+' séries efetivas · '+focusStatus(stat);
@@ -3738,21 +3641,6 @@
     const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
     const thumb=ANATOMY?.thumbnail(en.id,ui.anatomyViews[en.id])||'';
     return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
-  }
-  function renderCompactSets(en,ex,previous){
-    if(hasSideSeries(en))return '<div class="uni-card-host u-editor" data-uni-host="'+esc(ex.id)+'" data-uni-name="'+esc(ex.name)+'"></div>';
-    const rows=previous?.entry.sets||[],validRef=rows.some(row=>SETS.performed(row,ex));
-    return '<div class="t1-compact-sets">'+(!validRef?'<p class="set-history-empty">'+(E.hasSideHistory(state.sessions,ex.id)?'Consulte o histórico por lado.':'Sem registro anterior deste exercício.')+'</p>':'')+
-      '<div class="set-grid t1-set-grid"><div class="caption">Nº</div><div class="caption">Tipo</div><div class="caption">'+(SETS.allowsZero(ex)?'Extra':'Carga')+'<br>('+esc(ex.unit)+')</div><div class="caption">'+(SETS.isTimed(ex)?(ex.repPerSide?'Seg/lado':'Seg (s)'):(ex.repPerSide?'Reps/lado':'Reps'))+'</div><div class="caption" title="Repetições em reserva (opcional)">RIR</div>'+
-      en.sets.map((set,i)=>{
-        const attrs=' data-ex="'+esc(ex.id)+'" data-index="'+i+'"',done=SETS.performed(set,ex),warning=focusedSetWarning(set,en,ex);
-        const reference=(validRef?'<div class="set-history t1-set-history"'+attrs+'>'+setComparisonText(rows[i],set,ex,previous?.session.day,i)+'</div>':'');
-        return reference+'<div class="cell-label t1-set-status'+(done?' is-performed':'')+'" data-t1-set-status'+attrs+' aria-label="Série '+(i+1)+(done?' preenchida':' pendente')+'">'+(i+1)+'<span aria-hidden="true" data-t1-set-mark>'+(done?'✓':'·')+'</span></div>'+
-          '<button type="button" class="button-inline set-type '+(set.warmup?'warmup':'work')+'" data-action="toggle-warmup"'+attrs+' title="Alternar entre aquecimento e série efetiva">'+(set.warmup?'Aquec.':'Efetiva')+'</button>'+
-          ['load','reps','rir'].map(field=>renderSeriesField(en,ex,i,field)).join('')+
-          '<button type="button" class="compact-confirm" data-action="quick-set-confirm"'+attrs+'>Conferir série '+(i+1)+'</button>'+
-          '<p class="focused-set-warning t1-set-warning" role="status" data-t1-set-warning'+attrs+(warning?'':' hidden')+'>'+esc(warning)+'</p>'+drops(set,en.id,i);
-      }).join('')+'</div><p class="tiny muted t1-rir-note">RIR opcional · repetições em reserva</p></div>';
   }
   function compatibleSubstitutes(ex){
     const currentIds=new Set(Object.keys(ui.draft?.entries||{}));
@@ -3798,7 +3686,7 @@
     const groups=FOCUS.pairs(ui.draft);
     const pair=groups.find(p=>p.includes(ex.id)),isSuperset=!!pair;
     const partner=pair?.find(id=>id!==ex.id);
-    const seriesEditor=SETS.flexible.has(en.id)?mixedSeries(en,previousSession):renderFocusedSets(en,ex,previousSession);
+    const seriesEditor=seriesEditorFor(en,ex);
     const label=pair?String.fromCharCode(65+groups.indexOf(pair))+(pair.indexOf(ex.id)+1):'';
     const choices=Object.values(ui.draft.entries).filter(e=>e.id!==ex.id&&!hasSideSeries(e)&&!groups.some(p=>p.includes(e.id)));
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''} ${isSuperset?'is-superset':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
@@ -3848,9 +3736,8 @@
       ${(!ui.focusedMode||SETS.isTimed(ex)||SETS.allowsZero(ex)||elastic)?`<p class="workout-exercise-step">${SETS.isTimed(ex)?'Tempo em segundos · 0 kg sem carga extra.':elastic?'Elástico sem tensão medida · 0 kg':SETS.allowsZero(ex)?'Carga adicional · 0 kg sem peso extra':'Incremento +'+fmt(ex.step)+' '+esc(ex.unit)}</p>`:''}
       ${ex.repPerSide?'<p class="small muted">Faça os dois lados. Registre '+(SETS.isTimed(ex)?'os segundos sustentados':'as repetições')+' por lado; a dupla conta como uma série.</p>':''}
       ${!ui.focusedMode&&SETS.isTimed(ex)?'<p class="small muted">Interrompa quando perder o alinhamento. Registre apenas segundos sustentados; o RIR é opcional.</p>':''}
-      ${currentMode(en)==='unilateral'?'':`${hasData&&!ui.focusedMode?`<div class="exercise-last-session"><span>ÚLTIMA SESSÃO · ${dateBR(reco.lastDate)}</span><strong>${esc(reco.last)}</strong></div>`:''}
+      ${currentMode(en)==='unilateral'?'':`
       ${reco.level==='confirm'?'':`<details class="recommend ${cls} focused-recommend" ${(!ui.focusedMode&&(cls||reco.level==='increase'))?'open':''}><summary><span class="reco-summary-lead">${reco.level==='increase'?`<span class="reco-badge-ico" aria-hidden="true">${fi('progressoCarga','fi-sm')}</span>`:''}<strong>${esc(reco.title)}</strong></span>${reco.level==='increase'&&ui.focusedMode?`<button type="button" class="reco-quick-apply" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)}</button>`:''}</summary><p>${esc(reco.explanation)}</p>
-      ${hasData&&!ui.focusedMode?'<p class="tiny">Última sessão · '+dateBR(reco.lastDate)+' · '+esc(reco.last)+'</p>':''}
       ${reco.level==='increase'&&!ui.focusedMode?`<button class="button-inline mt-8" data-action="apply-reco" data-ex="${esc(ex.id)}">Usar ${fmt(reco.next)} ${esc(ex.unit)} na série mais pesada</button>`:''}</details>`}
       ${!ui.focusedMode&&!hasData&&!reco.sideReviewRequired&&ex.example?'<p class="small muted">Cargas de referência salvas neste aparelho. Não é histórico registrado.</p>':''}
       `}
@@ -4675,7 +4562,7 @@
   }
   // Capture before blur moves focus to the confirmation button.
   document.addEventListener('pointerdown',event=>{
-    const button=event.target.closest?.('[data-action="complete-series"],[data-action="quick-set-confirm"]');
+    const button=event.target.closest?.('[data-action="complete-series"]');
     const field=document.activeElement;
     if(button&&field?.matches('input[data-ex][data-field][data-index]')&&
        field.dataset.ex===button.dataset.ex&&field.dataset.index===button.dataset.index)collectDraft({target:field});
@@ -4711,7 +4598,6 @@
         if(!FREE.isEditor(ui.draft)&&ui.draft.entries[el.dataset.ex])ui.focusedExercise=el.dataset.ex;
         persistDraft();
         refreshReview();
-        updateSetComparison(el.dataset.ex, Number(el.dataset.index));
         refreshWorkoutProgress();
         refreshFocusedSet(el.dataset.ex,Number(el.dataset.index));
         if(FREE.isEditor(ui.draft)){
@@ -5654,6 +5540,8 @@ if(action==='home-energy-toggle'){
         const active=document.activeElement;
         if(active?.matches?.('input[data-ex][data-field][data-index]'))collectDraft({target:active});
         if(!SETS.normalizeSeries(row,en))return notify('Confira carga, repetições e RIR. Cada drop precisa reduzir a carga.');
+        const warning=focusedSetWarning(row,en,editExerciseFor(id));
+        if(warning&&!confirm(warning+' Manter este valor?'))return;
         next=en.sets.findIndex((s,k)=>k>i&&!SETS.normalizeSeries(s,en));
         if(next<0)next=en.sets.findIndex(s=>!SETS.normalizeSeries(s,en));
       }
@@ -5712,41 +5600,6 @@ if(action==='home-energy-toggle'){
       panel.open=true;
       panel.querySelector('[data-index="'+j+'"]:enabled')?.focus();
       return;
-    }
-    if(action==='quick-set-confirm'){
-      const active=document.activeElement;
-      if(active?.matches?.('input[data-ex][data-field][data-index]'))collectDraft({target:active});
-      const en=ui.draft?.entries[btn.dataset.ex],i=Number(btn.dataset.index),row=en?.sets[i];
-      if(!row)return;
-      if(row.drops?.length&&!SETS.normalizeSeries(row,en))return notify('Confira as cargas e repetições de cada drop.');
-      if(!FOCUS.performed(row,en.id))return notify('Informe a carga e as repetições realmente executadas nesta série.');
-      if(btn.closest('.focused-series,.t1-set-grid,.free-set-row')){
-        const ex=exerciseFor(en.id),warning=focusedSetWarning(row,en,ex);
-        if(row.rir!==''&&row.rir!=null&&(!Number.isInteger(Number(row.rir))||Number(row.rir)<0||Number(row.rir)>10))return notify('Confira o RIR de 0 a 10, ou deixe sem informar.');
-        if(warning&&!confirm(warning+' Manter este valor?'))return;
-        if(!persistDraft())return notify('Não foi possível salvar a série. Confira o armazenamento.');
-        if(btn.matches('.compact-confirm')){
-          ui.focusedExercise=en.id;
-          ui.restSeconds=ui.exerciseRest.get(en.id)??90;
-        }
-        if(btn.matches('.free-confirm')){
-          ui.focusedExercise=en.id;
-          const started=maybeStartAutoRest(en.id);
-          if(started)mountRestTimer();
-          return notify(started?'Série conferida · descanso iniciado.':'Série conferida.');
-        }
-        if(advanceBiset(en.id,i))return;
-        const startedRest=maybeStartAutoRest(en.id);
-        const next=en.sets.findIndex((set,index)=>index>i&&!SETS.performed(set,ex));
-        ui.focusedSetByExercise[en.id]=next>=0?next:en.sets.findIndex(set=>!SETS.performed(set,ex));
-        render();
-        if(btn.matches('.compact-confirm')){
-          const nextField=[...document.querySelectorAll('.t1-set-grid [data-field="load"]')].find(el=>el.dataset.ex===en.id&&Number(el.dataset.index)===ui.focusedSetByExercise[en.id]);
-          (nextField||document.getElementById('focus-rest-duration'))?.focus();
-        }else document.querySelector('.focused-series[open]')?.scrollIntoView({block:'nearest'});
-        return notify(startedRest?'Série conferida · descanso iniciado.':'Série conferida.');
-      }
-      notify('Série registrada no rascunho automático.');return;
     }
     if(action==='toggle-theme'){
       const next=document.documentElement.dataset.theme==='light'?'dark':'light';
@@ -6530,7 +6383,7 @@ if(action==='home-energy-toggle'){
       ui.tab=btn.dataset.to;if(ui.tab==='plans')muayMode=false;ui.editor=null;ui.nutritionOpen=false;ui.catalogContext='browse';ui.catalogSourceId=null;ui.catalogDetailId=null;ui.catalogConfirmId=null;render();window.scrollTo(0,0);}
     else if(action==='select-plan') {ui.manualPlan=true;ui.planRegion=null;ui.plan=btn.dataset.plan;render();}
     else if(action==='start') startWorkout(btn.dataset.plan);
-    else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(ui.focusedMode||SETS.flexible.has(en.id))ui.focusedSetByExercise[en.id]=en.sets.length-1;if(!ui.setFeedbackByEx)ui.setFeedbackByEx={};clearTimeout(ui.setFeedbackByEx[en.id]?.timer);const tid=setTimeout(()=>{if(ui.setFeedbackByEx?.[en.id]?.timer===tid){delete ui.setFeedbackByEx[en.id];render();}},2600);ui.setFeedbackByEx[en.id]={kind:'add',text:'Série '+en.sets.length+' adicionada',timer:tid};persistDraft();render();}}
+    else if(action==='add-set') {const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length<12){en.sets.push(currentMode(en)==='unilateral'?nextSeries(editExerciseFor(en.id),'unilateral',en.sets.filter(SETS.paired).length):{load:SETS.allowsZero(en)?0:'',reps:'',rir:'',warmup:false});if(en.sets.slice(0,-1).every(s=>SETS.normalizeSeries(s,en)))ui.focusedSetByExercise[en.id]=en.sets.length-1;if(!ui.setFeedbackByEx)ui.setFeedbackByEx={};clearTimeout(ui.setFeedbackByEx[en.id]?.timer);const tid=setTimeout(()=>{if(ui.setFeedbackByEx?.[en.id]?.timer===tid){delete ui.setFeedbackByEx[en.id];render();}},2600);ui.setFeedbackByEx[en.id]={kind:'add',text:'Série '+en.sets.length+' adicionada',timer:tid};persistDraft();render();}}
     else if(action==='remove-set'){const en=ui.draft?.entries[btn.dataset.ex];if(en && en.sets.length>1){
       if((FREE.isHistoryEdit(ui.draft)||SETS.started(en.sets.at(-1)))&&!confirm('Retirar a última série deste registro?'))return;
       en.sets.pop();delete en.nextMode;
@@ -6539,19 +6392,7 @@ if(action==='home-energy-toggle'){
       if(!ui.setFeedbackByEx)ui.setFeedbackByEx={};clearTimeout(ui.setFeedbackByEx[en.id]?.timer);const tid=setTimeout(()=>{if(ui.setFeedbackByEx?.[en.id]?.timer===tid){delete ui.setFeedbackByEx[en.id];render();}},2600);ui.setFeedbackByEx[en.id]={kind:'remove',text:'Última série removida · restam '+en.sets.length,timer:tid};
       persistDraft();render();
     }}
-    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar o tipo da série.');if(set){if(SETS.flexible.has(btn.dataset.ex))ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);if(!set.warmup&&!set.failure){set.warmup=true;set.failure=false;}else if(set.warmup){set.warmup=false;set.failure=true;}else{set.warmup=false;set.failure=false;}persistDraft();render();}}
-    else if(action==='apply-previous-load'){
-      const id=btn.dataset.ex,i=Number(btn.dataset.index),en=ui.draft?.entries[id],row=en?.sets[i];
-      if(!row||SETS.paired(row)||hasSideSeries(en))return;
-      const val=Number(btn.dataset.load);
-      if(!Number.isFinite(val)||val<0)return;
-      row.load=String(val);
-      if(SETS.flexible.has(id))row.editedLoad=true;
-      if(!persistDraft())return notify('Não foi possível salvar a carga anterior.');
-      ui.focusedSetByExercise[id]=i;
-      render();
-      notify('Carga anterior aplicada ('+fmt(val)+' '+((exerciseFor(id)?.unit)||'kg')+').');
-    }
+    else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar o tipo da série.');if(set){ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);if(!set.warmup&&!set.failure){set.warmup=true;set.failure=false;}else if(set.warmup){set.warmup=false;set.failure=true;}else{set.warmup=false;set.failure=false;}persistDraft();render();}}
     else if(action==='apply-reco'){
       const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex];
       if(!ex||!en||hasSideSeries(en))return;
@@ -6859,13 +6700,6 @@ if(action==='home-energy-toggle'){
           ANATOMY.thumbnail(id,'front')+ANATOMY.thumbnail(id,'back')+'</div>'+ANATOMY.muscleLabels(id);
       }
     }
-    // Toggle events are asynchronous; opening is handled synchronously on summary activation.
-    if(event.target.matches?.('.focused-series')&&event.target.isConnected&&event.target.open){
-      const panel=event.target;
-      if(ui.focusedSetByExercise[panel.dataset.exerciseId]===Number(panel.dataset.focusedSet)){
-        panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{if(other!==panel)other.open=false;});
-      }
-    }
     if(event.target.matches?.('details.session-cardio'))ui.cardioOpen=event.target.open;
     if(event.target.matches?.('.home-recovery'))ui.homeRecoveryOpen=event.target.open;
     if(event.target.matches?.('.ex-anatomy'))ui.anatomyOpen[event.target.dataset.anatomy]=event.target.open;
@@ -6893,15 +6727,6 @@ if(action==='home-energy-toggle'){
       if(panel.dataset.fullExercise)ui.fullExerciseOpen[panel.dataset.fullExercise]=panel.open;
       else if(panel.dataset.workoutFold)ui.workoutFoldOpen[panel.dataset.workoutFold]=panel.open;
       else if(panel.dataset.focusTools)ui.focusToolsOpen[panel.dataset.focusTools]=panel.open;
-      return;
-    }
-    const summary=event.target.closest('.focused-series > summary');
-    if(summary){
-      event.preventDefault();
-      const panel=summary.parentElement,opening=!panel.open;
-      panel.parentElement.querySelectorAll('.focused-series[open]').forEach(other=>{other.open=false;});
-      ui.focusedSetByExercise[panel.dataset.exerciseId]=opening?Number(panel.dataset.focusedSet):-1;
-      if(opening)panel.open=true;
       return;
     }
     const cp4Btn=event.target.closest('[data-cp4-action]');

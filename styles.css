@@ -2045,8 +2045,8 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .focused-series[open]{border-color:#8aac73;background:#312e2d}
 .focused-series>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(64px,.6fr) minmax(0,1.4fr) 12px;align-items:center;gap:7px;min-height:48px;padding:9px 10px;font-size:12px}
 .focused-series>summary::-webkit-details-marker{display:none}
-.focused-series>summary::after{content:'⌄';color:#c1d6e2;text-align:center}
-.focused-series[open]>summary::after{transform:rotate(180deg)}
+.focused-series>summary::after{content:none}
+.focused-series[open]>summary>.expand-sec-ico{transform:rotate(180deg);color:var(--forja-accent)}
 .focused-series>summary>.focused-series-lead{gap:4px}
 .focused-series>summary small{font-size:10px;color:#c9c6c5}
 .focused-series-result{text-align:right;overflow-wrap:anywhere;color:#cac7c6;font-variant-numeric:tabular-nums}
@@ -4702,9 +4702,9 @@ html[data-theme="light"] .serie-tipo-badge.is-warmup{color:#9E6200}
 .expand-sec-ico .fi{width:17px;height:17px}
 .expand-sec-ico.is-open{color:var(--brand-light)}
 .execution-fields input{height:44px!important;min-height:44px!important;line-height:1!important;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;font-weight:700;text-align:center;box-sizing:border-box}
-.complete-drop-row{display:flex;align-items:stretch;gap:8px;margin-top:8px}
-.complete-drop-row .complete-main-btn{flex:1 1 auto;min-height:44px}
-.complete-drop-row .drop-add-trigger{flex:0 0 auto;min-width:52px;min-height:44px;padding:0 12px;border-radius:12px}
+.complete-drop-row{display:flex;align-items:center;gap:8px;margin-top:8px;--set-action-size:48px}
+.complete-drop-row .complete-main-btn{flex:1 1 auto;min-width:0;min-height:var(--set-action-size);padding:6px 8px;margin:0;border-radius:12px}
+.complete-drop-row .drop-add-trigger{flex:0 0 var(--set-action-size);width:var(--set-action-size);height:var(--set-action-size);min-width:var(--set-action-size);min-height:var(--set-action-size);margin:0;border-radius:12px}
 .t1-action-row .cancel-direct-btn{flex:0 0 auto;min-height:46px;padding:0 14px;border-radius:12px;font-weight:750}
 html[data-theme="light"] .ref-use-pill{color:#A61E22}
 html[data-theme="light"] .execution-series.is-open{background:linear-gradient(180deg,rgba(166,30,34,.06),#FFFFFF 55%)}
@@ -4801,7 +4801,8 @@ html:not([data-theme="light"]) .forja-exec-toggle.is-open{color:#9BD0FF}
 
 /* v7: ícone +Drop maior sem alterar alinhamento + botão Cardio ao lado de Ativar modo focado */
 .drop-add-trigger{min-width:44px;min-height:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
-.drop-add-trigger svg{width:24px!important;height:24px!important;flex-shrink:0}
+.drop-add-trigger .drop-art{display:block;flex:none;width:28px;height:28px;background:center/contain no-repeat url("./assets/brand/ui-drop-dark.png")}
+html[data-theme="light"] .drop-add-trigger .drop-art{background-image:url("./assets/brand/ui-drop-light.png")}
 .focus-mode-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .focus-cardio-icon-btn{min-width:44px;min-height:44px;padding:0 8px!important;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .focus-cardio-icon-btn svg{width:20px;height:20px;color:var(--brand-light)}
@@ -5682,3 +5683,8 @@ html[data-theme="light"] .nd-meter-fill{filter:brightness(.74) saturate(1.25)}
  .nd-quick-goal{font-size:11px}
  .nd-quick-macros .nd-energy-tile strong{font-size:19px}
 }
+
+/* Editor comum de séries para fichas e treino livre. */
+.execution-series .execution-fields input{font-size:16px}
+.mixed-summary-row .serie-tipo-badge{position:relative}
+.mixed-summary-row .serie-tipo-badge::before{content:"";position:absolute;inset:-8px -6px}

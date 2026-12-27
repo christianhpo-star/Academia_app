@@ -83,31 +83,37 @@ def run():
             # U03: Enable unilateral exercise via prompt(variant) -> triggers begin() + mounts [data-uni-host]
             dialog_plan.append(('accept', 'halter-unilateral-lab'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             assert snap(page)['state']['version'] == 2
             results['U03'] = 'PASS (modalidade unilateral confirmada e montada em [data-uni-host])'
 
             # U04: Split sides & record different loads (Left 14x10, Right 12x10)
             host = page.locator('[data-uni-host="bulgaro"]')
-            host.locator('[data-u-action="split"]').click()
             lpanel = host.locator('[data-u-fields="left"]')
+            assert host.locator('[data-u-action="select"]').nth(1).is_disabled()
+            glyph=host.locator('[data-u-action="select"][aria-pressed="true"] .series-glyph text')
+            warmup=host.locator('[data-u-action="warmup"]')
+            warmup.click()
+            assert glyph.text_content()=='W'
+            warmup.click()
+            assert glyph.text_content().startswith('S')
             lpanel.locator('[data-field="load"]').fill('14')
             lpanel.locator('[data-field="result"]').fill('10')
-            lpanel.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             rpanel = host.locator('[data-u-fields="right"]')
             rpanel.locator('[data-field="load"]').fill('12')
             rpanel.locator('[data-field="result"]').fill('10')
-            rpanel.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             assert '1 completa' in host.locator('[data-u-count]').inner_text()
             results['U04'] = 'PASS (cargas distintas L=14kg / R=12kg confirmadas)'
 
             # U05: Slot 2 partial pair (Left confirmed 14x8, Right left pending)
-            host.locator('[data-u-action="select"]').nth(1).click()
-            host.locator('[data-u-action="split"]').click()
+            assert host.locator('[data-u-action="select"]').nth(1).is_enabled()
+            assert host.locator('[data-u-action="select"]').nth(1).get_attribute('aria-expanded')=='true'
             l2 = host.locator('[data-u-fields="left"]')
             l2.locator('[data-field="load"]').fill('14')
             l2.locator('[data-field="result"]').fill('8')
-            l2.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             assert '1 completa · 1 parcial' in host.locator('[data-u-count]').inner_text()
             results['U05'] = 'PASS (1 par completo e 1 parcial preservados)'
 
@@ -339,11 +345,12 @@ def run():
             page.wait_for_selector('[data-action="enable-unilateral"][data-ex="bulgaro"]', timeout=5000)
             dialog_plan.append(('accept', 'polia-temporaria'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             results['FA13'] = 'PASS (treino unilateral montado na vigência da ficha temporária)'
 
             assert errors == [], f'Page errors: {errors}'
             browser.close()
+        httpd.shutdown()
 
     for k, v in results.items():
         print(f'{k}: {v}')

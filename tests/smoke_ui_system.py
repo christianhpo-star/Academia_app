@@ -44,15 +44,15 @@ with sync_playwright() as p:
             .find(el=>!ForjaTrainingSets.flexible.has(el.dataset.ex))?.dataset.ex""")
         assert scalar
         page.locator(f'[data-action="focus-select"][data-ex="{scalar}"]').click()
-    fields = page.locator(".focused-series[open] .focused-number-field input")
-    assert fields.count() == 2
+    fields = page.locator(".execution-series.is-open > .execution-fields input")
+    assert fields.count() == 3
     before = snapshot(page)
     for width in WIDTHS:
         page.set_viewport_size({"width": width, "height": 844})
         no_overflow(page, width)
         for field in fields.all():
             touch(field)
-            assert field.evaluate("el => getComputedStyle(el).fontSize") == "24px"
+            assert field.evaluate("el => parseFloat(getComputedStyle(el).fontSize) >= 16")
             bounds = field.bounding_box()
             assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width + 1
         assert snapshot(page) == before, "Resize changed stored workout"
