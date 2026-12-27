@@ -198,8 +198,13 @@ with sync_playwright() as p:
     page.locator('#free-custom-mode').select_option('bodyweight')
     page.locator('[data-action="free-custom-add"]').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
-    page.once('dialog', lambda dialog: dialog.accept())
     page.get_by_role('button',name='Cancelar edição').click()
+    modal=page.locator('#workout-discard')
+    assert modal.get_by_role('heading',name='Descartar alterações?').is_visible()
+    modal.get_by_role('button',name='Continuar edição').click()
+    assert page.locator('#cardio-distance-0').input_value()=='1.7'
+    page.get_by_role('button',name='Cancelar edição').click()
+    modal.get_by_role('button',name='Descartar',exact=True).click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
 
     # Edit and resume a persisted draft; failed storage must roll back the original.
