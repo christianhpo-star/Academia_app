@@ -255,8 +255,8 @@ with sync_playwright() as p:
     assert 'is-warmup' in (supino.locator('[data-action="toggle-warmup"][data-index="0"]').get_attribute('class') or '')
     assert json.loads(storage_snapshot(page)['forja.academia.draft.v1'])['draft']['entries']['supino-halteres']['sets'][0]['warmup']
     assert json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']==previous
-    page.once('dialog', lambda dialog: dialog.accept())
     page.locator('[data-action="cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.get_by_role('button', name='Histórico', exact=True).click()
     page.locator('.history-card > summary').first.click()

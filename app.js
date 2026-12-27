@@ -603,6 +603,41 @@
       return false;
     }
   }
+  function confirmWorkoutDiscard(muay=false){
+    const current=()=>muay?state.muay.draft:ui.draft;
+    const draft=current();
+    if(!draft||document.getElementById('workout-discard'))return;
+    const id=draft.editingId;
+    const dialog=document.createElement('dialog');
+    dialog.id='workout-discard';
+    dialog.className='repeat-preview workout-discard';
+    dialog.setAttribute('aria-labelledby','discard-title');
+    dialog.setAttribute('aria-describedby','discard-description');
+    dialog.innerHTML='<h2 id="discard-title">'+fi('alert')+
+      (id?'Descartar alterações?':'Descartar treino?')+'</h2>'+
+      '<p id="discard-description">'+(id?'O treino original continuará no Histórico.':
+        'O rascunho de '+(muay?'Muay Thai':'musculação')+' será apagado deste aparelho.')+'</p>'+
+      '<button type="button" class="primary full" autofocus>'+(id?'Continuar edição':'Continuar treino')+'</button>'+
+      '<button type="button" class="secondary full" data-discard-confirm>Descartar</button>';
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('.primary').onclick=()=>dialog.close();
+    dialog.querySelector('[data-discard-confirm]').onclick=()=>{
+      if(!dialog.open)return;
+      dialog.close();
+      if(current()!==draft)return notify('O rascunho mudou. Confira o treino.');
+      if(muay){
+        state.muay.draft=null;
+        if(!save()){state.muay.draft=draft;return notify('Não foi possível descartar o rascunho.');}
+        render();
+      }else{
+        if(!clearDraft(true))return notify('Não foi possível descartar o rascunho.');
+        if(id)showHistoryRecord(id);else render();
+      }
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function clearDraft(confirmed=false) {
     resetRestTimer();
     if(state.version===2&&uniStorage){
@@ -5639,13 +5674,7 @@ if(action==='home-energy-toggle'){
       panel.querySelector('[data-index="'+j+'"]:enabled')?.focus();
       return;
     }
-    if(action==='toggle-theme'){
-      const next=document.documentElement.dataset.theme==='light'?'dark':'light';
-      if(next==='light')document.documentElement.dataset.theme='light';
-      else delete document.documentElement.dataset.theme;
-      try{localStorage.setItem(THEME_KEY,next);}catch{}
-      return notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
-    }
+    if(action==='toggle-theme')return toggleTheme();
     if(action==='coach-apply'){
       const uid=cloudSync?.getSnapshot()?.user?.uid;
       const plan=ui.coachState?.assignedPlans?.find(p=>p.id===btn.dataset.id&&p.status==='accepted');
@@ -6413,14 +6442,7 @@ if(action==='home-energy-toggle'){
       if(!d.editingId)askAfterWorkout(finalRes.session,true);
       return;
     }
-    if(action==='muay-cancel'){
-      if(confirm('Descartar o rascunho de Muay Thai?')){
-        const previous=state.muay.draft;state.muay.draft=null;
-        if(!save()){state.muay.draft=previous;return notify('Não foi possível descartar o rascunho.');}
-        render();
-      }
-      return;
-    }
+    if(action==='muay-cancel')return confirmWorkoutDiscard(true);
     if(action==='muay-edit'){
       const record=state.muay.sessions.find(x=>x.id===btn.dataset.id);
       if(!record)return;
@@ -6530,13 +6552,7 @@ if(action==='home-energy-toggle'){
     else if(action==='resume'){if(ui.draft){ui.tab='plans';
       if(DATA.rotation.includes(ui.draft.planId))ui.plan=ui.draft.planId;
       muayMode=false;render();window.scrollTo(0,0);}}
-    else if(action==='cancel'){
-      const id=ui.draft?.editingId;
-      if(confirm(id?'Cancelar as alterações? O treino registrado permanecerá intacto.':'Descartar o treino em andamento e apagar seu rascunho salvo neste aparelho?')){
-        if(!clearDraft(true))return notify('Não foi possível descartar o rascunho.');
-        if(id)showHistoryRecord(id);else render();
-      }
-    }
+    else if(action==='cancel')return confirmWorkoutDiscard();
     else if(action==='plan-notice'){
       btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded')!=='true'));
     }
@@ -6642,13 +6658,19 @@ if(action==='home-energy-toggle'){
     canViewEnergy:()=>!loadFailure&&!ui.editor&&['home','settings','progress','history'].includes(ui.tab)&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'),
     confirmAction:message=>window.confirm(message),
     saveFile:(name,content,type)=>download(name,content,type,'Cópia de sessões salva e conferida.')});
-  document.querySelector('.top-theme')?.addEventListener('click',()=>{
+  let themeNoticeTimer;
+  function toggleTheme(){
     const next=document.documentElement.dataset.theme==='light'?'dark':'light';
     if(next==='light')document.documentElement.dataset.theme='light';
     else delete document.documentElement.dataset.theme;
     try{localStorage.setItem(THEME_KEY,next);}catch{}
-    notify(next==='light'?'Tema claro ativado.':'Tema escuro ativado.');
-  });
+    const status=document.getElementById('theme-status');
+    if(!status)return;
+    clearTimeout(themeNoticeTimer);
+    status.textContent=next==='light'?'Tema claro ativado':'Tema escuro ativado';
+    themeNoticeTimer=setTimeout(()=>{status.textContent='';},1800);
+  }
+  document.querySelector('.top-theme')?.addEventListener('click',toggleTheme);
   document.querySelector('.top-settings')?.addEventListener('click',()=>{
     if(ui.tab==='settings'&&settingsPage){document.querySelector('.pref-panel:not([hidden]) .pref-back')?.click();return;}
     if (loadFailure) return;

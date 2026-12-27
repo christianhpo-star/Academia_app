@@ -50,7 +50,34 @@ try:
         qa.locator('[data-action="quick-add-close"]').click()
         assert page.locator('.pwa-backdrop').count() == 0
 
-        page.locator('[data-action="cancel"]').click()
+        cancel = page.locator('[data-action="cancel"]')
+        modal = page.locator('#workout-discard')
+        draft = page.evaluate("localStorage.getItem('forja.academia.draft.v1')")
+        assert draft
+        for width in (320, 390, 430):
+            page.set_viewport_size({'width': width, 'height': 750})
+            for theme in ('claro', 'escuro'):
+                page.locator('.top-theme').click()
+                status = page.locator('#theme-status')
+                assert status.inner_text().lower() == f'tema {theme} ativado'
+                assert status.evaluate('''e => {
+                    const r=e.getBoundingClientRect();
+                    return r.top >= document.querySelector('.brandcopy strong').getBoundingClientRect().bottom-1
+                        && r.right <= document.querySelector('.top-theme').getBoundingClientRect().left;
+                }''')
+                cancel.click()
+                assert modal.is_visible() and modal.locator('.primary').evaluate('e=>e===document.activeElement')
+                assert modal.evaluate('e=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth')
+                assert modal.get_by_role('button', name='Descartar', exact=True).bounding_box()['height'] >= 44
+                if theme == 'claro':
+                    page.keyboard.press('Escape')
+                else:
+                    modal.get_by_role('button', name='Continuar treino').click()
+                modal.wait_for(state='detached')
+                assert page.evaluate("localStorage.getItem('forja.academia.draft.v1')") == draft
+        page.set_viewport_size({'width': 390, 'height': 844})
+        cancel.click()
+        page.locator('#workout-discard [data-discard-confirm]').click()
         page.locator('#nav [data-tab="plans"]').wait_for()
 
         # 3. Enable in Ajustes -> Perfil e objetivos (dark theme + light theme toggle safe)

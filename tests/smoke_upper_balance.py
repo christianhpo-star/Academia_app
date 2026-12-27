@@ -51,8 +51,8 @@ def verify(context,errors):
     page.close()
     page=open_app(context,rebuilt,errors)
     assert snapshot(page)==rebuilt, 'migration must be idempotent on reopening'
-    page.once('dialog',lambda dialog:dialog.accept())
     page.locator('[data-action="cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="A"]').click()
     page.locator('#plan-editor > summary').click()

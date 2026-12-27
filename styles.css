@@ -4409,6 +4409,14 @@ html .workout-exercise-card .t1-set-grid :is(input,select,.set-type){min-height:
 html .t1-set-grid .compact-confirm{grid-column:1/-1;min-height:48px;background:var(--sport-soft);color:var(--sport-ink);border:1px solid var(--sport-stroke);border-radius:12px}
 .repeat-preview{width:min(92vw,440px);max-height:88dvh;overflow:auto;background:var(--sport-card);color:var(--text);border:1px solid var(--sport-stroke);border-radius:18px;padding:18px;overflow-wrap:anywhere}
 .repeat-preview::backdrop{background:#0009}
+.brandcopy:has(#theme-status:not(:empty)) span:first-of-type{display:none}
+.brandcopy #theme-status{color:var(--text);text-transform:uppercase;font-weight:800}
+.brandcopy #theme-status:empty{position:absolute;margin:0}
+dialog.workout-discard{width:min(92vw,380px);background:var(--card);color:var(--text);border-color:var(--line)}
+.workout-discard h2{display:flex;gap:10px;align-items:center;font-size:1.15rem;margin:0}
+.workout-discard h2 .fi{flex:none;width:24px;height:24px;color:var(--accent)}
+.workout-discard p{margin:12px 0 10px;color:var(--muted);line-height:1.45}
+.workout-discard button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .repeat-preview li{margin-block:10px}
 .repeat-preview button{min-height:48px;margin-top:8px}
 .session-order-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;gap:6px;margin:8px 0}

@@ -98,6 +98,7 @@ def run():
             assert s_legacy['draft']['draft']['plannedIds'] == expected_b_legacy
             results['FA26'] = f'PASS (compatibilidade sem planLibrary preservada: {len(expected_b_legacy)} exercícios)'
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA16: Create Habitual (base) and Temporary (2026-12-30..2027-01-03) with DISTINCT composition
@@ -154,6 +155,7 @@ def run():
             evidence['FA17'] = {'date': '2026-12-28', 'expected': base_b_ids, 'found': started_before}
             results['FA17'] = 'PASS (antes da vigência iniciou composição habitual)'
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA18 & FA19: During temporary window (2026-12-30) -> preview & execution must use Temporary exact IDs and ORDER!
@@ -241,6 +243,7 @@ def run():
             evidence['FA20'] = {'date': '2027-01-06', 'expected': base_b_ids, 'found': started_after}
             results['FA20'] = 'PASS (após vencimento retornou à composição habitual ao iniciar treino)'
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA27: Export JSON containing BOTH compositions (base != temporary) and restore in clean browser context

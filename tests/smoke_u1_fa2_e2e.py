@@ -69,8 +69,8 @@ def run():
 
             # Ensure Plan B has remada-unilateral-halter, or add it via free workout / check Plan A/B
             # Let's switch to Plan B after discarding A, or test on Plan B which has remada-unilateral-halter!
-            dialog_plan.append(('accept', None)) # confirm discard A
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
             # Navigate to Plans and select C (contains bulgaro, which is in unilateral-sets.js)
             page.click('#nav [data-tab="plans"]')

@@ -76,6 +76,19 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="history"]').click()
     page.locator('.muay-record > summary').first.click()
     assert 'Polichinelos' in page.locator('#screen').inner_text()
+    original = page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')
+    page.locator('[data-action="muay-edit"]').first.click()
+    page.locator('[data-muay-prop="quantity"]').last.fill('29')
+    page.locator('[data-action="muay-cancel"]').click()
+    assert page.locator('#discard-title').inner_text() == 'Descartar alterações?'
+    page.get_by_role('button', name='Continuar edição').click()
+    assert page.locator('[data-muay-prop="quantity"]').last.input_value() == '29'
+    page.locator('[data-action="muay-cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
+    assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions') == original
+    page.locator('#nav [data-tab="history"]').click()
+    if not page.locator('.muay-record').first.evaluate('el=>el.open'):
+        page.locator('.muay-record > summary').first.click()
     page.locator('[data-action="muay-edit"]').first.click()
     assert page.locator('[data-muay-prop="quantity"]').last.input_value()=='20'
     page.locator('[data-muay-prop="quantity"]').last.fill('25')
@@ -114,8 +127,8 @@ with sync_playwright() as p:
     page.locator('[data-home-plan="mechanics"] > summary').click()
     page.locator('[data-action="muay-home-start"][data-plan="mechanics"]').click()
     assert page.locator('.muay-home-guided').count()==1
-    page.once('dialog',lambda dialog:dialog.accept())
     page.locator('[data-action="muay-cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).muay.sessions')==guided_state['muay']['sessions']
 
     # Conditioning card in Evolution tracks Muay sessions.
