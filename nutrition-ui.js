@@ -68,6 +68,7 @@
   const id=p=>p+'-'+(root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
   const button=(action,text,attrs='',cls='secondary')=>`<button type="button" class="${cls}" data-nd="${action}" ${attrs}>${text}</button>`;
   const EXPAND_CHEVRON='<span class="nd-chevron fold-local" aria-hidden="true"></span>';
+  const uiPair=(slug,sz=26)=>`<span class="ui-pair-ico" style="--ui-ico-sz:${sz}px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-${slug}-dark.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-${slug}-light.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span>`;
   const MACRO_ICONS=Object.freeze({
     proteinG:'<svg class="fi fi-sm nd-macro-svg is-protein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13C7 9 9 5 13 3.3A6 6 0 0 1 20.7 11C19 15 15 17 11 17Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14 5.4 16.6A2 2 0 1 0 4.8 20A2 2 0 1 0 8.2 19.1L11 16.5M13 7.5Q14.3 6 16 6.5"/></svg>',
     carbsG:'<svg class="fi fi-sm nd-macro-svg is-carbs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15C2 9 6 6 12 6S22 9 22 15Q22 18 19 18H5Q2 18 2 15Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 7.5 8 11M11 6 13 10M16 6.7 18 10"/></svg>',
@@ -387,7 +388,7 @@
       report.status==='plan'?button('balance-cancel',active?'Cancelar ajuste':'Descartar plano suspenso','','ghost full'):
       report.status==='paused'?button('balance-unpause','Voltar a avaliar sugestões','','ghost full'):'';
     return '<details class="card nd-balance" id="nd-balance"><summary>'+
-      '<span class="nd-balance-head"><strong>Equilíbrio calórico · 7 dias</strong><small>'+esc(status)+'</small></span>'+
+      '<span class="nd-goal-sum-head">'+uiPair('equilibrio-muscular',22)+'<span class="nd-balance-head"><strong>Equilíbrio calórico · 7 dias</strong><small>'+esc(status)+'</small></span></span>'+
       EXPAND_CHEVRON+'</summary>'+
       '<div class="nd-balance-body"><p class="small">'+esc(report.reason||'Conferir o histórico e as metas.')+'</p>'+
       '<div class="nd-balance-kpis"><div><small>Dias conferidos / 7</small><strong>'+report.reviewedCount+' / 7</strong></div>'+
@@ -1209,25 +1210,27 @@
       const w=a.windows.last28;
       const monthly=HEALTH?.averages(get().healthMonthly||[])||[];
       const latestMonthly=monthly.slice(-3);
-      const label=a.suggestedFactor==null?'Ainda sem sugestão numérica':'Fator sugerido: '+String(a.suggestedFactor).replace('.',',')+' (provisório)';
-      return '<section class="nd-activity-advice" aria-label="Atividade observada">'+
-        '<strong>'+esc(label)+'</strong>'+
-        '<p class="small muted">Últimos 28 dias: '+w.stepDays+' dia(s) com passos; '+w.strength+' sessão(ões) de musculação; '+
-        w.muay+' sessão(ões) de Muay Thai'+(w.cardio?'; '+w.cardio+' sessão(ões) de cardio':'')+'. '+(w.avgSteps==null?'Média de passos indisponível.':'Média nos dias registrados: '+fmt(w.avgSteps)+' passos.')+'</p>'+
-        (a.suggestedFactor==null?
-        '<p class="small muted">Precisamos de passos distribuídos por pelo menos 7 dias, incluindo dias sem treino, para propor uma faixa inicial.</p>':
-        '<p class="small muted">Cobertura '+esc(a.coverage)+'. Faixa heurística '+a.range.map(v=>String(v).replace('.',',')).join('–')+'. Não é gasto medido.</p>'+
-        button('apply-activity','Usar fator sugerido no perfil','data-factor="'+a.suggestedFactor+'"','button-inline'))+
-        button('show-steps','Registrar passos / consultar histórico','','button-inline')+
-        (latestMonthly.length?'<details class="nd-health-context"><summary>Histórico mensal do Samsung Health ('+latestMonthly.length+')</summary>'+latestMonthly.map(m=>
-          '<p class="small muted">'+esc(m.month)+' · '+fmt(m.stepsPerCalendarDay)+' passos/dia no período ('+(m.complete?'mês completo':'mês parcial')+').</p>').join('')+
-          '<p class="small muted">Médias de totais mensais não viram registros diários e não determinam o fator automaticamente.</p></details>':'')+
-        '<p class="small muted">O fator escolhido e as metas só mudam depois de sua confirmação.</p></section>';
+      const factorTxt=a.suggestedFactor==null?null:String(a.suggestedFactor).replace('.',',');
+      const head=factorTxt
+        ?`<div class="nd-act-kpi-row"><span class="nd-act-factor">${esc(factorTxt)}</span><span class="nd-act-meta"><strong>Fator sugerido</strong><small>Provisório · faixa ${esc(a.range.map(v=>String(v).replace('.',',')).join('–'))}</small></span></div>`
+        :`<div class="nd-act-kpi-row"><span class="nd-act-meta"><strong>Sem sugestão numérica ainda</strong><small>Registre ao menos 7 dias com passos variados</small></span></div>`;
+      const chips=`<div class="nd-act-chips">
+        <span><b>${w.stepDays}</b><small>d passos</small></span>
+        <span><b>${w.strength}</b><small>musc.</small></span>
+        <span><b>${w.muay}</b><small>Muay</small></span>
+        ${w.cardio?`<span><b>${w.cardio}</b><small>cardio</small></span>`:''}
+        ${w.avgSteps!=null?`<span class="is-wide"><b>${fmt(w.avgSteps)}</b><small>passos/dia</small></span>`:''}
+      </div>`;
+      const actions=`<div class="nd-act-actions">${factorTxt?button('apply-activity','Usar '+factorTxt,'data-factor="'+a.suggestedFactor+'"','secondary small-button'):''}${button('show-steps','Passos','aria-label="Registrar passos / consultar histórico"','button-inline')}</div>`;
+      const samsung=latestMonthly.length?'<details class="nd-health-context"><summary>Samsung Health mensal ('+latestMonthly.length+')</summary>'+latestMonthly.map(m=>
+          '<p class="tiny muted">'+esc(m.month)+' · '+fmt(m.stepsPerCalendarDay)+' passos/dia ('+(m.complete?'completo':'parcial')+')</p>').join('')+
+          '<p class="tiny muted">Médias mensais não alteram o fator automaticamente.</p></details>':'';
+      return '<section class="nd-activity-advice" aria-label="Atividade observada">'+head+chips+actions+samsung+'</section>';
     }
     function activityPanel(open=false){
       const rows=get().activitySteps||[];
-      return '<details id="nd-steps-panel" class="nd-steps-panel" '+(open?'open':'')+'><summary>Registrar passos ('+rows.length+' dias)</summary>'+
-        '<p class="small muted">Mesmo registro de atividade do Início. Sua meta não muda automaticamente.</p>'+
+      return '<details id="nd-steps-panel" class="nd-steps-panel nd-goal-card-fold" '+(open?'open':'')+'><summary><span class="nd-goal-sum-head">'+uiPair('movimento-diario',22)+'<span>Registrar passos <small class="muted">('+rows.length+'d)</small></span></span>'+EXPAND_CHEVRON+'</summary>'+
+        '<p class="tiny muted mt-8">Mesmo registro do Início. A meta não muda automaticamente.</p>'+
         (open?stepEditor(rows,today(),'nd'):'<div class="nd-steps-editor-slot"></div>')+'</details>';
     }
     let originalGoals='';
@@ -1245,36 +1248,71 @@
       if(latest)profileDraft.weightKg=latest.weight;
       openModal('Minhas metas');goalsBody();
     }
-    const uiPair=(slug,sz=26)=>`<span class="ui-pair-ico" style="--ui-ico-sz:${sz}px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-${slug}-dark.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-${slug}-light.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span>`;
+    function currentGoalHero(current){
+      const srcLabel={manual:'Manual',professional:'Profissional',suggested:'Estimada'}[current?.source]||'Não definida';
+      const kcal=current?.values?.energyKcal;
+      const macroChips=current?`<div class="nd-goal-macro-chips">${[
+        ['proteinG','P'],
+        ['carbsG','C'],
+        ['fatG','G'],
+        ['fiberG','F']
+      ].map(([k,short])=>`<span class="nd-goal-chip">${MACRO_ICONS[k]}<span><b>${current.values[k]==null?'—':fmt(current.values[k])}</b><small> g ${short}</small></span></span>`).join('')}</div>`:'';
+      return `<section class="nd-goal-hero" aria-label="Meta diária vigente">
+        <div class="nd-goal-hero-top">${uiPair('calorias-metas',32)}
+          <div class="nd-goal-hero-main">
+            <span class="nd-goal-hero-lbl">Meta vigente</span>
+            <strong>${kcal!=null?`${fmt(kcal)}<span class="val-unit"> kcal/dia</span>`:'Sem meta definida'}</strong>
+          </div>
+          <span class="pill${current?' green':''}">${esc(srcLabel)}</span>
+        </div>
+        ${macroChips}
+      </section>`;
+    }
     function goalsBody(){
       const p=profileDraft,current=G.active(archive().settings,day);
       const reference=G.professionalReference(archive().settings,today());
       const latest=observedWeight(get(),today()),bodyGoal=bodyNutritionGoal(get(),today());
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
-      dialog.querySelector('#nd-dialog-body').innerHTML=`<div class="nd-goal-sec-head">${uiPair('perfil-nutricional',28)}<strong>Perfil corporal e atividade</strong></div><p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso da última pesagem (kg)':'Peso de referência para cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
-      <p id="nd-weight-source" class="small">${latest?'Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.':'Sem pesagem registrada. O peso de cálculo não é uma aferição.'}</p>
-      ${weightEditor?button('open-weight-editor',latest?'Registrar ou corrigir pesagem':'Registrar pesagem','','button-inline'):''}
-      ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',24)}<strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong></div>
-      <p>${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'não informado':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
-      ${G.difference(reference.values)!=null&&Math.abs(G.difference(reference.values))>20?`<p class="small muted">Energia e macros diferem em ${fmt(G.difference(reference.values))} kcal pelo cálculo 4/4/9. Valores originais mantidos.</p>`:''}
-      ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:'<p class="small muted">Para registrar uma orientação profissional, use Editar metas manualmente e selecione a origem correspondente.</p>'}
-      ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo corporal compartilhado: ':'Objetivo nutricional separado: '}${esc(goalLabels[p.goal])}</summary><p class="small muted">Objetivo corporal: ${esc(goalLabels[bodyGoal])}. Alterar a prévia não modifica metas já aceitas.</p>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}
-      ${select('activity','Atividade habitual, incluindo treinos',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Atividade leve (1,375)','1.55':'Atividade moderada (1,55)','1.725':'Atividade alta (1,725)','1.9':'Atividade muito alta (1,9)'},p.activity??'')}
-      <p class="small muted">Considere trabalho, deslocamentos e frequência/duração dos treinos. Fatores são aproximações; não escolha apenas pela modalidade. Não somamos calorias de exercícios novamente.</p>
-      <div id="nd-activity-advice">${activityAdvice()}</div>
-      <label class="nd-check"><input type="checkbox" name="adultScope" ${p.adultScope?'checked':''}> Sou adulto e não tenho necessidade clínica específica que exija um plano alimentar individual. Caso contrário, usarei metas profissionais.</label>
-      <p class="small muted">Última confirmação: ${dateBR(p.confirmedAt)}. Idade não avança automaticamente; confira ao revisar.</p>
-      <p class="small muted">${circumference?'Circunferências registradas em '+dateBR(circumference.date)+'. ':''}${wearable?'Galaxy Watch: última leitura em '+dateBR(wearable.date)+'. ':''}Medidas corporais e bioimpedância auxiliam a avaliar tendências, mas não substituem o cálculo de gasto nem determinam calorias automaticamente.</p>
-      <div class="btnrow"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Recalcular prévia','','secondary')}</div></form>
-      <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary><div class="nd-weight-editor-slot"></div></details>
+      const targetCount=(archive().settings.targets||[]).length;
+      dialog.querySelector('#nd-dialog-body').innerHTML=`${currentGoalHero(current)}
+      <section class="nd-goal-block" aria-label="Perfil corporal e atividade">
+        <div class="nd-goal-sec-head">${uiPair('perfil-nutricional',26)}<strong>Perfil e atividade</strong></div>
+        <form id="nd-profile">
+          <div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso atual (kg)':'Peso de cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
+          <div class="nd-goal-weight-bar"><span id="nd-weight-source" class="tiny muted">${latest?'Pesagem de '+dateBR(latest.date)+' · histórico':'Sem pesagem registrada'}</span>${weightEditor?button('open-weight-editor',latest?'Corrigir pesagem':'Registrar peso','','button-inline'):''}</div>
+          ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',22)}<strong>Referência salva · ${esc(dateBR(reference.from))}</strong></div>
+          <p class="tiny">${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'—':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
+          ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:''}
+          ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo compartilhado: ':'Objetivo separado: '}${esc(goalLabels[p.goal])}</summary>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo',goalLabels,p.goal)}
+          ${select('activity','Atividade habitual',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Leve (1,375)','1.55':'Moderada (1,55)','1.725':'Alta (1,725)','1.9':'Muito alta (1,9)'},p.activity??'')}
+          <div id="nd-activity-advice">${activityAdvice()}</div>
+          <label class="nd-check nd-goal-check"><input type="checkbox" name="adultScope" ${p.adultScope?'checked':''}> <span>Sou adulto sem restrição clínica que exija plano individual.</span></label>
+          <div class="btnrow nd-goal-actions"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Prévia','','secondary')}</div>
+          <details class="nd-goal-fold"><summary>Notas do cálculo e última confirmação</summary>
+            <p class="tiny muted">Última confirmação: ${dateBR(p.confirmedAt)}. Fatores são aproximações e não somamos calorias de exercícios novamente. A idade não avança automaticamente.</p>
+            ${(circumference||wearable)?`<p class="tiny muted">${circumference?'Circunferências: '+dateBR(circumference.date)+'. ':''}${wearable?'Galaxy Watch: '+dateBR(wearable.date)+'. ':''}Usados apenas como tendência, sem ajuste automático.</p>`:''}
+            ${reference?'':'<p class="tiny muted">Para salvar orientação profissional, abra Editar metas manualmente abaixo e escolha a origem correspondente.</p>'}
+          </details>
+        </form>
+        <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary><div class="nd-weight-editor-slot"></div></details>
+      </section>
       <section id="nd-suggestion" aria-live="polite" class="nd-suggestion-slot"></section>
-      ${activityPanel()}
-      <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary><span class="nd-goal-sum-head">${uiPair('ajuste-manual',24)}<span>Editar metas manualmente</span></span></summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
-      ${select('source','Origem',{manual:'Ajustada por você',professional:'Informada por profissional'},current?.source==='professional'?'professional':'manual')}${field('from','Válida a partir de',today(),`type="date" min="${today()}" required`)}<p id="nd-macro-diff" class="small" aria-live="polite"></p>${button('balance','Recalcular carboidratos pelo saldo','','button-inline')}<button class="primary full mt-12" type="submit">Salvar metas manuais</button></form></details>
-      <details class="mt-16"><summary>Como calculamos · fontes e limites</summary><p class="small">Mifflin–St Jeor: 10 × peso + 6,25 × altura − 5 × idade + constante. Repouso × atividade estima manutenção. Recomposição/manutenção começam na manutenção; redução de gordura em −10%; ganho em +5%. São pontos de partida, não garantia de resultado.</p><p class="small">Proteína: referência 1,6–2,2 g/kg com treino resistido, sugestão inicial 1,8. Gordura: referência 20–35% da energia, início em 25%. Carboidratos: saldo energético após proteína e gordura. Fibras: referência mínima 25 g/dia. Constantes de início são escolhas do produto, ajustáveis.</p><p class="small">Circunferências não viram gordura corporal estimada. Sem dados completos não inferimos baixa ingestão. Metas não mudam por uma pesagem ou sessão. Revisão de tendências em 2–4 semanas é uma janela operacional.</p><ul class="small"><li><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin et al., 1990</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/42867412/" target="_blank" rel="noopener">ISSN, 2026</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noopener">Morton et al., 2018</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26920240/" target="_blank" rel="noopener">AND/DC/ACSM, 2016</a></li><li><a href="https://www.who.int/publications/b/69157" target="_blank" rel="noopener">OMS: carboidratos e fibras</a></li></ul></details>
-      <details class="mt-16"><summary>Histórico de metas (${(archive().settings.targets||[]).length})</summary>${(archive().settings.targets||[]).slice().sort((a,b)=>b.from.localeCompare(a.from)).map(t=>`<p class="small">${dateBR(t.from)} · ${esc(t.source)} · ${fmt(t.values.energyKcal)} kcal · ${esc(t.formula)}</p>`).join('')||'Nenhuma meta salva.'}</details>`;
-      dialog.querySelector('#nd-dialog-body').insertAdjacentHTML('beforeend','<details class="nd-goal-reference"><summary>Origem da meta e energia de repouso</summary>'+metabolismCardHTML(get(),archive(),day,current)+'</details>'+balanceHTML(archive(),get(),today()));
+      <div class="nd-goal-folds-stack">
+        <details class="nd-goals-manual nd-goal-card-fold"><summary><span class="nd-goal-sum-head">${uiPair('ajuste-manual',22)}<span>Editar metas manualmente</span></span>${EXPAND_CHEVRON}</summary>
+          <p class="tiny muted mt-8">Substitui a estimativa e fica protegida até nova confirmação.</p>
+          <form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div>
+          ${select('source','Origem',{manual:'Ajustada por você',professional:'Informada por profissional'},current?.source==='professional'?'professional':'manual')}${field('from','Válida a partir de',today(),`type="date" min="${today()}" required`)}
+          <p id="nd-macro-diff" class="tiny muted" aria-live="polite"></p>
+          <div class="btnrow nd-goal-actions">${button('balance','Recalcular carbo','','secondary')}<button class="primary" type="submit">Salvar metas manuais</button></div></form></details>
+        ${activityPanel()}
+        <details class="nd-goal-card-fold nd-goal-reference"><summary><span class="nd-goal-sum-head">${uiPair('referencia-profissional',22)}<span>Origem da meta e repouso</span></span>${EXPAND_CHEVRON}</summary>${metabolismCardHTML(get(),archive(),day,current)}</details>
+        <details class="nd-goal-card-fold"><summary><span class="nd-goal-sum-head">${uiPair('meta-peso',22)}<span>Histórico de metas <small class="muted">(${targetCount})</small></span></span>${EXPAND_CHEVRON}</summary>${(archive().settings.targets||[]).slice().sort((a,b)=>b.from.localeCompare(a.from)).map(t=>`<p class="tiny">${dateBR(t.from)} · <strong>${esc(t.source)}</strong> · ${fmt(t.values.energyKcal)} kcal · ${esc(t.formula)}</p>`).join('')||'<p class="tiny muted">Nenhuma meta salva.</p>'}</details>
+        <details class="nd-goal-card-fold"><summary><span class="nd-goal-sum-head">${uiPair('base-cientifica',22)}<span>Como calculamos e fontes</span></span>${EXPAND_CHEVRON}</summary>
+          <p class="tiny muted mt-8">Mifflin–St Jeor (repouso × atividade). Recomposição/manutenção: 0%; redução: −10%; ganho: +5%. Proteína inicial: 1,8 g/kg; gordura: 25% das kcal; carboidratos: saldo; fibras: mín. 25 g/dia.</p>
+          <ul class="tiny"><li><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin et al., 1990</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/42867412/" target="_blank" rel="noopener">ISSN, 2026</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noopener">Morton et al., 2018</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26920240/" target="_blank" rel="noopener">AND/DC/ACSM, 2016</a></li><li><a href="https://www.who.int/publications/b/69157" target="_blank" rel="noopener">OMS: carboidratos e fibras</a></li></ul></details>
+        ${balanceHTML(archive(),get(),today())}
+      </div>`;
       macroDiff();
       previewSuggestion(false);
       originalGoals=goalFields();
@@ -1296,17 +1334,15 @@
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
       const caution=profile.activity>=1.725?'O fator de atividade selecionado é alto; pode superestimar as necessidades se a rotina fora do treino for pouco ativa. Valide por tendências ao longo de 2–4 semanas.':'';
       node.innerHTML='<section class="nd-goal-recommendation" aria-label="Sugestão nutricional calculada">'+
-        '<div class="nd-goal-sec-head">'+uiPair('calorias-metas',24)+'<div><p class="eyebrow" style="margin:0">SUGESTÃO INICIAL · NÃO APLICADA</p><h3>Metas estimadas para seu objetivo</h3></div></div>'+
-        '<div class="nd-goal-energy"><strong>'+fmt(suggestion.values.energyKcal)+' kcal/dia</strong>'+
-        '<span>Energia de partida · manutenção estimada '+fmt(suggestion.maintenance)+' kcal</span></div>'+
+        '<div class="nd-goal-sec-head">'+uiPair('calorias-metas',24)+'<div><p class="eyebrow" style="margin:0">SUGESTÃO · NÃO APLICADA</p><h3>Metas estimadas</h3></div></div>'+
+        '<div class="nd-goal-energy"><strong>'+fmt(suggestion.values.energyKcal)+'<span class="val-unit"> kcal/dia</span></strong>'+
+        '<span>Manutenção '+fmt(suggestion.maintenance)+' kcal · repouso '+fmt(suggestion.resting)+' kcal</span></div>'+
         '<div class="nd-goal-macro-grid">'+G.KEYS.slice(1).map(k=>
-          '<div><span>'+nutrients[k]+'</span><strong>'+fmt(suggestion.values[k])+' g</strong></div>').join('')+'</div>'+
-        '<p class="small muted">Repouso estimado: '+fmt(suggestion.resting)+' kcal. Os valores usam peso, altura, idade, parâmetro da fórmula e atividade informada.</p>'+
-        (current?'<p class="small muted">Meta vigente: '+fmt(current.values.energyKcal)+' kcal ('+esc(current.source)+'). Ela permanece igual até você aceitar outra.</p>':'')+
-        (caution?'<p class="small nd-goal-caution">'+esc(caution)+'</p>':'')+
-        (wearable?'<p class="small muted">Bioimpedância de '+dateBR(wearable.date)+' disponível como tendência, sem ajustar esta estimativa por um resultado isolado.</p>':'')+
+          '<div><span class="nd-goal-macro-lbl">'+MACRO_ICONS[k]+'<span>'+nutrients[k]+'</span></span><strong>'+fmt(suggestion.values[k])+'<span class="val-unit"> g</span></strong></div>').join('')+'</div>'+
+        (caution?'<p class="tiny nd-goal-caution">'+esc(caution)+'</p>':'')+
+        (wearable?'<p class="tiny muted">Galaxy Watch ('+dateBR(wearable.date)+') mantido apenas como tendência.</p>':'')+
         '<button type="button" class="primary full" data-nd="accept">Aceitar estas metas a partir de hoje</button>'+
-        '<p class="small muted">Ajustes manuais seguem disponíveis abaixo. Nenhuma alteração ocorre sem aceitar.</p></section>';
+        '</section>';
       if(scroll)node.scrollIntoView({block:'nearest'});
     }
     const num=v=>String(v??'').trim()===''?null:Number(String(v).replace(',','.'));

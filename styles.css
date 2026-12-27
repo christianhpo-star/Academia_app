@@ -5352,10 +5352,12 @@ html[data-theme="light"] #screen:has(.home-day-heading){
 }
 #screen .home-activity-strip{background:none;border:0;margin:0;grid-template-columns:minmax(0,.9fr) 1px minmax(0,1.1fr)}
 #screen .home-strip-item{padding:10px 3px;white-space:normal;gap:6px;text-align:left;font-size:12px;font-weight:600;line-height:1.4;color:var(--text)}
-#screen .home-strip-item strong{display:block;font-size:clamp(15px,4.65vw,21px);font-weight:850;white-space:normal;overflow-wrap:anywhere}
-#screen .home-strip-item>svg{color:var(--day-accent);width:23px;height:23px}
+#screen .home-strip-item strong{display:block;font-size:clamp(16px,4.8vw,21px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val-unit{font-size:.72em;font-weight:500;color:var(--muted);letter-spacing:0}
+#screen .home-strip-item .home-energy-total{font-size:clamp(15px,4.5vw,20px)}
+#screen .home-strip-item>svg{color:var(--day-accent);width:23px;height:23px;flex:none}
 #screen .home-strip-item .home-steps-total{margin:0}
-#screen .home-strip-item>svg.fi-sm{width:16px;height:16px;color:var(--text);flex:none}
+#screen .home-strip-item>svg.fi-sm{width:16px;height:16px;color:var(--muted);flex:none}
 #screen .home-strip-divider{height:32px;background:var(--day-rule)}
 #screen .home-energy-drawer{background:var(--day-card);color:var(--text);margin:0;padding:10px;font-size:13px}
 #screen .home-energy-drawer[hidden]{display:none}
@@ -5377,12 +5379,16 @@ html[data-theme="light"] #screen:has(.home-day-heading){
 #screen .home-food-card .home-meal-actions{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--day-rule);padding-top:6px}
 #screen .home-food-card .home-nutrition-track{background:var(--day-soft);height:6px}
 #screen .home-food-card .home-nutrition-track span{background:var(--day-accent)}
-#screen .home-food-card #home-nutrition-info{display:flex;gap:3px 8px;align-items:center;flex-wrap:wrap}
+#screen .home-food-card #home-nutrition-info{display:flex;gap:3px 8px;align-items:baseline;flex-wrap:wrap}
+#screen .home-food-card #home-nutrition-info>b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+#screen .home-food-card #home-nutrition-info>.val-unit{font-size:12.5px;font-weight:500;color:var(--muted)}
 #screen .home-food-card .home-nutrition-body strong{font-size:17px}
 #screen .home-food-card .home-nutrition-sub{margin:0}
-#screen .home-food-card .home-protein-chip{color:var(--text);font-size:12px}
+#screen .home-food-card .home-protein-chip{color:var(--text);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+#screen .home-food-card .home-protein-chip .val-unit{font-size:1em;font-weight:500;color:var(--muted)}
 #screen .home-food-card .home-meal-action svg,#screen .home-food-card .home-protein-chip svg,#screen .home-task-section .fi-badge,#screen .home-pending .fi-badge{color:var(--day-accent);background:none;border:0}
-#screen .home-pair-row .home-row-head>span>small{color:var(--text);display:block;font-size:clamp(14px,4vw,18px);font-weight:800;line-height:1.25}
+#screen .home-pair-row .home-row-head>span>small{color:var(--text);display:block;font-size:clamp(15px,4.4vw,19px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+#screen .home-pair-row .home-row-head>span>small.is-prompt{font-size:14px;font-weight:600;color:var(--muted)}
 #screen .home-pair-row .fi-badge svg{width:23px;height:23px}
 #screen:has(.home-day-heading) .home-review{margin:7px 0;padding:0 12px}
 #screen .home-review>summary{display:flex;align-items:center;gap:8px;list-style:none;font-size:14px;min-height:54px;cursor:pointer}
@@ -5766,7 +5772,58 @@ html[data-theme="light"] .ui-pair-ico .ui-ico-light{display:block}
 html[data-theme="light"] .pref-danger-card{border-color:rgba(166,30,34,.32);background:#FFF9F8}
 .nd-goal-sec-head{display:flex;align-items:center;gap:9px;margin:0 0 8px}
 .nd-goal-sec-head strong,.nd-goal-sec-head h3{margin:0;font-size:14px;font-weight:800}
-.nd-goals-manual>summary .nd-goal-sum-head,.nd-goal-reference>summary .nd-goal-sum-head{display:inline-flex;align-items:center;gap:8px;font-weight:750}
+.nd-goals-manual>summary .nd-goal-sum-head,.nd-goal-reference>summary .nd-goal-sum-head,.nd-goal-card-fold>summary .nd-goal-sum-head{display:inline-flex;align-items:center;gap:8px;font-weight:750;color:var(--text)}
+
+/* Reforma visual · Minhas metas (compacto, cards claros/escuros, disclosure progressivo) */
+.nd-goal-hero{border:1px solid var(--brand-border,var(--line));border-radius:16px;padding:13px 14px;margin-bottom:12px;background:var(--brand-tint,var(--card2))}
+.nd-goal-hero-top{display:flex;align-items:center;gap:10px}
+.nd-goal-hero-main{flex:1;min-width:0;display:grid;gap:1px}
+.nd-goal-hero-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.nd-goal-hero-main strong{font-size:clamp(18px,5vw,23px);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.18}
+.nd-goal-hero-top>.pill{flex:none;white-space:nowrap}
+.nd-goal-macro-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.nd-goal-chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums;text-align:center}
+.nd-goal-chip b{font-size:13.5px;font-weight:800}
+.nd-goal-chip small{font-size:10.5px;color:var(--muted);font-weight:500}
+.nd-goal-block{border:1px solid var(--line);border-radius:16px;padding:13px 14px;background:var(--card)}
+.nd-goal-weight-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 8px}
+.nd-goal-weight-bar .button-inline{min-height:36px;padding:4px 0;font-size:12.5px;font-weight:700}
+.nd-act-kpi-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.nd-act-factor{font-size:24px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--brand-light,var(--brand));line-height:1;padding:6px 10px;border-radius:11px;background:var(--brand-tint,rgba(201,42,47,.12));border:1px solid var(--brand-border,var(--line))}
+.nd-act-meta{display:grid;gap:2px;min-width:0}
+.nd-act-meta strong{font-size:13.5px;font-weight:800;line-height:1.2}
+.nd-act-meta small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.nd-act-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nd-act-chips>span{display:inline-flex;align-items:baseline;gap:4px;padding:4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.nd-act-chips b{font-size:12.5px;font-weight:800}
+.nd-act-chips small{font-size:11px;color:var(--muted)}
+.nd-act-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nd-act-actions .small-button{min-height:38px;padding:6px 12px;font-size:12.5px;font-weight:700}
+.nd-act-actions .button-inline{min-height:38px;font-size:12.5px}
+.nd-goal-check{align-items:flex-start;gap:8px;margin:8px 0 10px;font-size:12.5px;line-height:1.35}
+.nd-goal-actions{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+.nd-goal-actions button{min-height:44px;font-size:13.5px}
+.nd-goal-fold{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.nd-goal-fold>summary{font-size:12px;font-weight:650;color:var(--muted);cursor:pointer;min-height:36px;display:flex;align-items:center}
+.nd-goal-folds-stack{display:grid;gap:8px;margin-top:10px}
+.nd-goal-card-fold,.nd-goal-folds-stack .nd-balance,.nd-goal-folds-stack .nd-steps-panel{margin:0!important;padding:0 13px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--card)!important}
+.nd-goal-card-fold>summary,.nd-goal-folds-stack .nd-balance>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 0;font-size:13.5px;font-weight:750;cursor:pointer;color:var(--text)!important;list-style:none}
+.nd-goal-folds-stack .nd-balance>summary>.nd-goal-sum-head{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:9px;min-width:0}
+.nd-goal-card-fold>summary>.nd-chevron,.nd-goal-folds-stack .nd-balance>summary>.nd-chevron{flex:none;margin-left:auto}
+.nd-goal-card-fold[open]>summary>.nd-chevron,.nd-goal-folds-stack .nd-balance[open]>summary>.nd-chevron{transform:rotate(180deg)}
+.nd-goal-card-fold[open]{padding-bottom:13px!important}
+.nd-goal-macro-lbl{display:inline-flex;align-items:center;gap:5px}
+html[data-theme="light"] .nd-goal-recommendation{background:linear-gradient(135deg,#F2F8F4,#FFFFFF);border-color:#A8CBB3;color:var(--text)}
+html[data-theme="light"] .nd-goal-energy strong{color:#1F6A3B}
+html[data-theme="light"] .nd-goal-energy span{color:#554D45}
+html[data-theme="light"] .nd-goal-macro-grid>div{background:#FFFFFF;border-color:#CBE0D2}
+html[data-theme="light"] .nd-goal-macro-grid span{color:#554D45}
+html[data-theme="light"] .nd-goal-macro-grid strong{color:#171717}
+html[data-theme="light"] .nd-goal-caution{background:#FFF8EB}
+html[data-theme="light"] .nd-professional-recipe{background:#F2F8F4;border-color:#A8CBB3;color:var(--text)}
+html[data-theme="light"] .nd-professional-recipe strong{color:#1F6A3B}
+html[data-theme="light"] .nd-act-factor{color:#A61E22}
+@media(max-width:355px){.nd-goal-macro-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-goal-actions{grid-template-columns:1fr}}
 .hc-subfold>summary .ui-fold-head{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .pref-row-ico-title{display:inline-flex;align-items:center;gap:9px;min-width:0}
 .pref-panel .hc-toggle-row{gap:10px;align-items:center}

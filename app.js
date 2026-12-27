@@ -1530,12 +1530,14 @@
     const autoSteps=current?.source==='health-connect'||window.ForjaHealthSessionUI?.get()?.isStepsAutoConnected?.()===true;
     const energy=window.ForjaHealthSessionUI?.get()?.dailyEnergySummary?.(day)||null;
     const stepsText=current?fmt(current.steps)+' passos':'— passos';
-    const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
+    const kcalRounded=energy&&Number.isFinite(Number(energy.totalKcal))?Math.round(Number(energy.totalKcal)):null;
+    const kcalText=kcalRounded!=null?fmt(kcalRounded)+' kcal':'— kcal';
+    const kcalHtml=kcalRounded!=null?`${fmt(kcalRounded)}<span class="val-unit"> kcal</span>`:`—<span class="val-unit"> kcal</span>`;
     const energyLabel=energy&&!energy.fullDay?'Calorias ativas':'Gasto de hoje';
     const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">
-      <button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${uiPairIcon('movimento-diario',22,'ui-ico-img')}<strong class="home-steps-total">${current?fmt(current.steps):'—'}</strong></button>
+      <button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${fi('footprints')}<strong class="home-steps-total">${current?fmt(current.steps):'—'}</strong></button>
       <span class="home-strip-divider" aria-hidden="true"></span>
-      <button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${!!ui.homeEnergyOpen}" aria-controls="home-energy-info" ${energy?'data-hc3-private':''} aria-label="${energyLabel}: ${esc(kcalText)}. Ver informações">${fi('flame')}<strong>${esc(kcalText)}</strong>${fi('info','fi-sm')}</button>
+      <button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${!!ui.homeEnergyOpen}" aria-controls="home-energy-info" ${energy?'data-hc3-private':''} aria-label="${energyLabel}: ${esc(kcalText)}. Ver informações">${fi('flame')}<strong class="home-energy-total">${kcalHtml}</strong>${fi('info','fi-sm')}</button>
     </section>`;
     const energyDetail=`<div id="home-energy-info" class="home-energy-drawer" ${energy?'data-hc3-private':''} ${ui.homeEnergyOpen?'':'hidden'}>
       ${ui.homeEnergyOpen&&energy?`<ul class="mini-list">${energy.items.map(it=>
@@ -1569,11 +1571,10 @@
     const adjusted=window.ForjaEnergyBalance?.planForDay(archive,state,date);
     const goal=(adjusted&&base?adjusted.values:base?.values)?.energyKcal;
     const kcal=totals.totals.energyKcal,quality=totals.counts.energyKcal;
-    const approximate=quality.estimated>0||quality.unknown>0;
     const kcalRound=kcal==null?null:Math.round(kcal),goalRound=goal>0?Math.round(goal):null;
-    const value=totals.mealsRecorded?(kcalRound==null?'Sem kcal':(approximate?'≈':'')+fmt(kcalRound)+(goalRound?' / '+fmt(goalRound):'')+' kcal'):'Sem registros hoje';
-    const protein=totals.totals.proteinG,proteinQuality=totals.counts.proteinG;
-    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc((proteinQuality.estimated||proteinQuality.unknown?'≈':'')+fmt(Math.round(protein*10)/10)+' g proteína')+'</span></span>';
+    const valueHtml=totals.mealsRecorded?(kcalRound==null?'Sem kcal':`<b>${esc(fmt(kcalRound))}</b><span class="val-unit">${goalRound?' / '+esc(fmt(goalRound)):''} kcal</span>`):'<b>Sem registros hoje</b>';
+    const protein=totals.totals.proteinG;
+    const proteinHtml=protein==null?(goalRound?'':'Sem meta'):'<span class="home-protein-chip" title="Proteínas">'+fi('macroProteina','fi-sm')+'<span>'+esc(fmt(Math.round(protein*10)/10))+'<span class="val-unit"> g proteína</span></span></span>';
     const partialHtml=quality.unknown&&kcal!=null?' · parcial':'';
     const progress=kcal!=null&&goal>0?Math.max(0,Math.min(100,kcal/goal*100)):null;
     if(!totals.mealsRecorded){
@@ -1584,7 +1585,7 @@
         '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
     }
     return '<button type="button" class="home-muay-link home-nutrition-link" data-action="nutrition-open" data-home-today="true" aria-label="Registrar alimentação" aria-describedby="home-nutrition-info">'+
-      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"'+privateAttr+'><b>'+esc(value)+'</b><small class="home-nutrition-sub">'+proteinHtml+partialHtml+'</small></span>'+
+      '<span class="home-row-head">'+fiBadge('utensils','amber')+'<span class="home-nutrition-body"><strong>Alimentação</strong><span id="home-nutrition-info"'+privateAttr+'>'+valueHtml+'<small class="home-nutrition-sub">'+proteinHtml+partialHtml+'</small></span>'+
       (progress===null?'':'<span class="home-nutrition-track"'+privateAttr+' aria-hidden="true"><span style="width:'+progress.toFixed(1)+'%"></span></span>')+
       (archive.draft?'<small class="home-nutrition-draft">Refeição em rascunho</small>':'')+
       '</span></span><span class="forja-plus-badge" aria-hidden="true">+</span></button>';
@@ -1593,9 +1594,9 @@
     const latest=PLANNER.latestWeight(state,today());
     const observed=latest&&!latest.reference;
     const synced=observed&&state.weights.some(w=>w.date===latest.date&&w.source==='health-connect'&&Number(w.weight)===latest.weight);
-    const sub=observed?fmt(latest.weight)+' kg'+(compact?'':synced?' · Health Connect':' · '+dateBR(latest.date)):(compact?'Registrar':'Sem pesagem registrada');
+    const subHtml=observed?`${esc(fmt(latest.weight))}<span class="val-unit"> kg</span>${compact?'':synced?' · Health Connect':' · '+esc(dateBR(latest.date))}`:(compact?'Registrar':'Sem pesagem registrada');
     return '<button type="button" class="home-muay-link home-weight-link'+(compact?' home-pair-tile':'')+'" data-action="home-weight-open" aria-label="Registrar pesagem">'+
-      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current">'+esc(sub)+'</small></span></span>'+
+      '<span class="home-row-head">'+fiBadge('scale','blue')+'<span><strong>Peso</strong><small class="home-weight-current'+(observed?'':' is-prompt')+'">'+subHtml+'</small></span></span>'+
       (compact?'':'<span class="forja-plus-badge" aria-hidden="true">+</span>')+'</button>';
   }
   function renderActiveWeek(day){
@@ -1671,7 +1672,7 @@
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
-            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>${sleepToday?'Sono':'Recuperação'}</strong><small>${sleepToday?sleepDuration(sleepToday.sleepMinutes??sleepToday.sessionMinutes):esc(checkLabel)}</small></span></span></summary>
+            <summary><span class="home-row-head">${fiBadge('sonoRec','green')}<span><strong>${sleepToday?'Sono':'Recuperação'}</strong><small${sleepToday?'':' class="is-prompt"'}>${sleepToday?sleepDuration(sleepToday.sleepMinutes??sleepToday.sessionMinutes):esc(checkLabel)}</small></span></span></summary>
             <div class="home-recovery-body"><span data-health-sleep>${renderSleepContext()}</span>${renderRecoveryCheckin()}</div>
           </details>
         </div>
@@ -2574,10 +2575,10 @@
           <h1>${esc(p.title)}</h1>
 
           ${metrics.sets?`<button class="block-metrics" data-action="plan-metrics" aria-haspopup="dialog" aria-label="Ver detalhes. ${metrics.samples?'Média':'Estimativa'} de ${metrics.minutes} minutos, ${activeCount} exercícios, ${metrics.sets} séries, descanso ${metrics.restCount?'médio':'padrão'} de ${metrics.rest} segundos">
-            <span class="block-minutes">${fi('clock','fi-sm')}${metrics.samples?'':'≈'}${metrics.minutes} min</span>
+            <span class="block-minutes">${fi('clock','fi-sm')}${metrics.minutes} min</span>
             <span>${fi('dumbbell','fi-sm')}${activeCount} ex.</span>
             <span>${fi('layers','fi-sm')}${metrics.sets} séries</span>
-            <span><svg class="fi fi-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg>${metrics.restCount?'':'≈'}${metrics.rest} s</span>
+            <span><svg class="fi fi-sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg>${metrics.rest} s</span>
             ${fi('info','fi-sm')}
           </button>`:''}
         </div>
