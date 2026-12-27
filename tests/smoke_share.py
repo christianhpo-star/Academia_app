@@ -141,7 +141,7 @@ def profile_heroes(context, seed, errors):
     page=open_app(context,seed,errors)
     page.set_default_timeout(5000)
     page.locator('[data-action="top-settings"]').first.click()
-    page.locator('[data-pref="cloud"]').first.click()
+    page.locator('[data-pref="goal"]').first.click()
     page.locator('#profile-gender').select_option('feminino')
     assert state_of(page)['settings']['gender']=='feminino'
     for mode,count in [('m',1),('both',2),('none',0),('auto',1)]:

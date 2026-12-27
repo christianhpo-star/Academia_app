@@ -1221,7 +1221,9 @@
         ${w.cardio?`<span><b>${w.cardio}</b><small>cardio</small></span>`:''}
         ${w.avgSteps!=null?`<span class="is-wide"><b>${fmt(w.avgSteps)}</b><small>passos/dia</small></span>`:''}
       </div>`;
-      const actions=`<div class="nd-act-actions">${factorTxt?button('apply-activity','Usar '+factorTxt,'data-factor="'+a.suggestedFactor+'"','secondary small-button'):''}${button('show-steps','Passos','aria-label="Registrar passos / consultar histórico"','button-inline')}</div>`;
+      const actions=`<div class="nd-act-actions">${factorTxt?button('apply-activity','Usar '+factorTxt,'data-factor="'+a.suggestedFactor+'"','secondary small-button'):''}${
+        button('show-steps','Registrar passos / consultar histórico','','button-inline')+
+      ''}</div>`;
       const samsung=latestMonthly.length?'<details class="nd-health-context"><summary>Samsung Health mensal ('+latestMonthly.length+')</summary>'+latestMonthly.map(m=>
           '<p class="tiny muted">'+esc(m.month)+' · '+fmt(m.stepsPerCalendarDay)+' passos/dia ('+(m.complete?'completo':'parcial')+')</p>').join('')+
           '<p class="tiny muted">Médias mensais não alteram o fator automaticamente.</p></details>':'';
@@ -1281,7 +1283,7 @@
         <form id="nd-profile">
           <div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso atual (kg)':'Peso de cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
           <div class="nd-goal-weight-bar"><span id="nd-weight-source" class="tiny muted">${latest?'Pesagem de '+dateBR(latest.date)+' · histórico':'Sem pesagem registrada'}</span>${weightEditor?button('open-weight-editor',latest?'Corrigir pesagem':'Registrar peso','','button-inline'):''}</div>
-          ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',22)}<strong>Referência salva · ${esc(dateBR(reference.from))}</strong></div>
+          ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',22)}<strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong></div>
           <p class="tiny">${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'—':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
           ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:''}
           ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo compartilhado: ':'Objetivo separado: '}${esc(goalLabels[p.goal])}</summary>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo',goalLabels,p.goal)}
