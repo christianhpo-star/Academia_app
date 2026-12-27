@@ -20,22 +20,44 @@ with sync_playwright() as p:
     assert active.count() == 1
     assert active.locator("[data-field=load],[data-field=reps]").count() == 2
     assert active.locator("[data-field=rir]").is_visible()
-    tools = page.locator(".focus-exercise-tools")
+    assert active.locator(".expand-sec-ico.is-open svg").is_visible()
+    page.emulate_media(reduced_motion="reduce")
+    picker = page.locator(".focus-exercise-list > summary")
+    for opened in (True, False):
+        picker.click()
+        arrow = picker.evaluate("""el => {
+            const css = getComputedStyle(el, '::after')
+            return [el.parentElement.open, css.maskImage !== 'none',
+                    new DOMMatrix(css.transform).a < 0, css.transitionDuration]
+        }""")
+        assert arrow == [opened, True, opened, "0s"], arrow
+    page.emulate_media(reduced_motion="no-preference")
+    tools = page.locator(".t1-exercise-actions")
     assert tools.count() == 1
-    assert not tools.evaluate("el => el.open")
-    assert page.locator('[data-action="add-set"]').is_visible()
-    assert not tools.locator('[data-action="flex-withdraw"]').is_visible()
+    assert tools.locator('[data-action="add-set"]').is_visible()
     before = snapshot(page)
-    tools.locator("summary").click()
-    assert tools.evaluate("el => el.open")
-    assert tools.locator('[data-action="flex-withdraw"]').is_visible()
-    assert snapshot(page) == before, "Opening options changed draft"
-    tools.locator("summary").click()
-    assert not tools.evaluate("el => el.open")
-    assert snapshot(page) == before, "Closing options changed draft"
+    memo = tools.locator('[data-action="exercise-memo"]')
+    memo.click()
+    assert tools.locator('[data-ex-note]').is_visible()
+    memo.click()
+    assert not tools.locator('[data-ex-note]').is_visible()
+    prompts = []
+    def cancel(dialog):
+        prompts.append(dialog.message)
+        dialog.dismiss()
+    page.once("dialog", cancel)
+    tools.locator('[data-action="flex-withdraw"]').click()
+    assert prompts and 'retirar' in prompts[0]
+    assert snapshot(page) == before
     for width in (320, 360, 390, 412, 768):
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), width
+        actions = tools.locator(".focus-inline-action-group .icon-action-btn")
+        assert actions.evaluate_all("els => els.map(el => el.dataset.action)") == [
+            "add-set", "remove-set", "exercise-memo", "inline-swap-toggle", "flex-withdraw"]
+        boxes = [el.bounding_box() for el in actions.all()]
+        assert all(box and min(box["width"], box["height"]) >= 44 for box in boxes), boxes
+        assert max(box["y"] for box in boxes) - min(box["y"] for box in boxes) < 2, boxes
         buttons = toolbar.locator(".focus-step button").all()
         assert len(buttons) == 3
         boxes = [button.bounding_box() for button in buttons]

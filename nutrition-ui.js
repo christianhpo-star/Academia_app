@@ -67,7 +67,7 @@
   const clone=v=>JSON.parse(JSON.stringify(v));
   const id=p=>p+'-'+(root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
   const button=(action,text,attrs='',cls='secondary')=>`<button type="button" class="${cls}" data-nd="${action}" ${attrs}>${text}</button>`;
-  const EXPAND_CHEVRON='<span class="nd-chevron" aria-hidden="true"><svg class="fi fi-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4.25" fill="currentColor" fill-opacity="0.22"/><path d="M8.75 9.5L12 6.25L15.25 9.5"/><path d="M8.75 14.5L12 17.75L15.25 14.5"/></svg></span>';
+  const EXPAND_CHEVRON='<span class="nd-chevron fold-local" aria-hidden="true"></span>';
   const MACRO_ICONS=Object.freeze({
     proteinG:'<svg class="fi fi-sm nd-macro-svg is-protein" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13C7 9 9 5 13 3.3A6 6 0 0 1 20.7 11C19 15 15 17 11 17Z" fill="currentColor" fill-opacity="0.28"/><path d="M8 14 5.4 16.6A2 2 0 1 0 4.8 20A2 2 0 1 0 8.2 19.1L11 16.5M13 7.5Q14.3 6 16 6.5"/></svg>',
     carbsG:'<svg class="fi fi-sm nd-macro-svg is-carbs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15C2 9 6 6 12 6S22 9 22 15Q22 18 19 18H5Q2 18 2 15Z" fill="currentColor" fill-opacity="0.28"/><path d="M6 7.5 8 11M11 6 13 10M16 6.7 18 10"/></svg>',

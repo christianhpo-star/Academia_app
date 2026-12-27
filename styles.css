@@ -1517,7 +1517,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 :is(.plan-editor-accordion,.plan-library-accordion)>summary{display:flex;align-items:center;gap:8px;min-height:54px;cursor:pointer;list-style:none;font-size:14px;font-weight:800;color:var(--text)}
 :is(.plan-editor-accordion,.plan-library-accordion)>summary::-webkit-details-marker{display:none}
 :is(.plan-editor-accordion,.plan-library-accordion)>summary small{font-size:11px;color:var(--muted);font-weight:650;margin-left:auto}
-:is(.plan-editor-accordion,.plan-library-accordion)>summary:after{content:'⌄';color:var(--lime);font-size:19px;line-height:1;transition:transform .15s}
+:is(.plan-editor-accordion,.plan-library-accordion)>summary:after{content:"";color:var(--lime);font-size:19px;line-height:1;transition:transform .15s}
 :is(.plan-editor-accordion,.plan-library-accordion)[open]>summary:after{transform:rotate(180deg)}
 :is(.plan-editor-accordion,.plan-library-accordion) .plan-exercises-list{padding-top:9px;border-top:1px solid var(--line)}
 :is(.plan-editor-accordion,.plan-library-accordion) .plan-editor-actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:12px 0 0}
@@ -1712,7 +1712,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 /* Optional cardio stays attached to the strength session. */
 .session-cardio>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-weight:750;list-style:none}
 .session-cardio>summary::-webkit-details-marker{display:none}
-.session-cardio>summary:after{content:'⌄';color:var(--lime);margin-left:auto}
+.session-cardio>summary:after{content:"";color:var(--lime);margin-left:auto}
 .session-cardio[open]>summary:after{transform:rotate(180deg)}
 .session-cardio>summary small{font-weight:500;color:var(--muted)}
 .cardio-total{font-size:13px;color:var(--lime);white-space:nowrap}
@@ -1957,8 +1957,8 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .history-record-actions button{min-width:0;min-height:44px;padding:7px 4px;white-space:normal;font-size:12px;overflow-wrap:anywhere;margin:0}
 .history-record-actions .history-delete-action{color:#ef9b9b;border-color:#75464c}
 .history-edit-catalog>summary{font-size:14px;font-weight:750;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
-.history-edit-catalog>summary:after{content:'+';margin-left:auto;color:var(--lime);font-size:20px}
-.history-edit-catalog[open]>summary:after{content:'−'}
+.history-edit-catalog>summary:after{content:"";margin-left:auto;color:var(--lime);font-size:20px}
+.history-edit-catalog[open]>summary:after{content:""}
 .history-edit-workout .free-set-warmup{grid-column:2/-1;justify-self:start;font-size:11px;min-height:36px;color:var(--muted)}
 .history-edit-workout .free-set-warmup[aria-pressed=true]{color:#f6c58b}
 
@@ -2024,7 +2024,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .focus-exercise-list{margin-top:10px;border-top:1px solid var(--line);padding-top:7px}
 .focus-exercise-list>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:750;list-style:none}
 .focus-exercise-list>summary::-webkit-details-marker{display:none}
-.focus-exercise-list>summary::after{content:'⌄';color:var(--lime)}
+.focus-exercise-list>summary::after{content:"";color:var(--lime)}
 .focus-exercise-list[open]>summary::after{transform:rotate(180deg)}
 .focus-exercise-pill{display:grid;text-align:left;gap:4px;min-height:48px;padding:8px}
 .focus-exercise-pill small{color:#cbc8c7;font-weight:500;font-size:10px;line-height:1.3}
@@ -2038,7 +2038,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .focused-exercise-card .workout-exercise-step{margin:8px 0;font-size:11px}
 .focused-recommend>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;gap:6px}
 .focused-recommend>summary::-webkit-details-marker{display:none}
-.focused-recommend>summary::after{content:'⌄';flex:none}
+.focused-recommend>summary::after{content:"";flex:none}
 .focused-recommend[open]>summary::after{transform:rotate(180deg)}
 .focused-series-list{display:grid;gap:7px;margin-top:13px}
 .focused-series{min-width:0;border:1px solid #545150;border-radius:12px;background:#2a2726;overflow:hidden}
@@ -2097,7 +2097,7 @@ html:has(.training-controls){scroll-padding-bottom:220px}
 .focused-session-options{padding:0 12px;margin:8px 0}
 .focused-session-options>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:750;list-style:none}
 .focused-session-options>summary::-webkit-details-marker{display:none}
-.focused-session-options>summary::after{content:'⌄';color:var(--lime)}
+.focused-session-options>summary::after{content:"";color:var(--lime)}
 .focused-session-options[open]>summary::after{transform:rotate(180deg)}
 .focused-session-options[open]{padding-bottom:12px}
 .focus-cardio-dialog{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-width:100%;max-height:min(88dvh,720px);padding:0;border:1px solid #686564;border-radius:18px;background:var(--card);color:var(--text);overflow:hidden;margin:auto}
@@ -2166,7 +2166,7 @@ html:has(.focus-cardio-dialog[open]){overflow:hidden}
 .nd-simple .nd-nutrients{margin-top:2px}
 .nd-simple .nd-nutrients>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;color:#c6d8e7;font-size:14px;cursor:pointer}
 .nd-simple .nd-nutrients>summary::-webkit-details-marker{display:none}
-.nd-simple .nd-nutrients>summary::after{content:'⌄';font-size:18px;flex:none}
+.nd-simple .nd-nutrients>summary::after{content:"";font-size:18px;flex:none}
 .nd-simple .nd-nutrients[open]>summary::after{transform:rotate(180deg)}
 .nd-simple .nd-nutrient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid #4a4746;padding:12px 0}
 .nd-simple .nd-nutrient{min-width:0;display:grid;gap:3px}
@@ -2211,7 +2211,7 @@ html:has(.focus-cardio-dialog[open]){overflow:hidden}
 .nd-simple .nd-draft-notice button{font-size:14px}
 .nd-simple .nd-estimate-detail>summary{min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:#c3d4e2}
 .nd-simple .nd-entry-actions>summary{font-size:14px;color:#cdcac9;display:flex;align-items:center;min-height:44px;cursor:pointer}
-.nd-simple .nd-entry-actions>summary::after{content:'⌄';margin-left:8px}
+.nd-simple .nd-entry-actions>summary::after{content:"";margin-left:8px}
 .nd-simple .nd-entry-actions[open]>summary::after{transform:rotate(180deg)}
 .nd-simple .nd-entry-actions>summary::-webkit-details-marker{display:none}
 .nd-simple .nd-entry-actions .btnrow{gap:6px;margin:0 0 4px}
@@ -2219,7 +2219,7 @@ html:has(.focus-cardio-dialog[open]){overflow:hidden}
 .nd-simple .nd-entry .callout,.nd-simple .nd-entry .small{font-size:14px}
 .nd-simple .nd-more-options,.nd-simple #nd-history{padding:0 12px;margin:10px 0 0;border:1px solid #444140;border-radius:12px;background:transparent}
 .nd-simple .nd-more-options>summary,.nd-simple #nd-history>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:650;color:#cecbca;cursor:pointer;list-style:none}
-.nd-simple .nd-more-options>summary::after,.nd-simple #nd-history>summary::after{content:'⌄';flex:none}
+.nd-simple .nd-more-options>summary::after,.nd-simple #nd-history>summary::after{content:"";flex:none}
 .nd-simple .nd-more-options[open]>summary::after,.nd-simple #nd-history[open]>summary::after{transform:rotate(180deg)}
 .nd-simple .nd-more-options>summary::-webkit-details-marker,.nd-simple #nd-history>summary::-webkit-details-marker{display:none}
 .nd-simple .nd-more-options[open]{padding-bottom:12px}
@@ -2297,7 +2297,7 @@ html:has(.focus-cardio-dialog[open]){overflow:hidden}
 .nd-dialog .nd-diet-library .nd-plan-section{margin:0;padding:0;border:0}
 .nd-dialog .nd-diet-library .nd-plan-option{margin:6px 0;padding:0;border:1px solid #53504f;background:#2d2a29;border-radius:11px;overflow:hidden}
 .nd-dialog .nd-diet-library .nd-plan-option>summary{padding:12px;font-size:15px;color:var(--text);min-height:50px;line-height:1.4}
-.nd-dialog .nd-diet-library .nd-plan-option>summary::after{content:'⌄';font-size:18px;flex:none;color:#c2d4e2}
+.nd-dialog .nd-diet-library .nd-plan-option>summary::after{content:"";font-size:18px;flex:none;color:#c2d4e2}
 .nd-dialog .nd-diet-library .nd-plan-option[open]>summary::after{transform:rotate(180deg)}
 .nd-dialog .nd-diet-library .nd-plan-option>summary::-webkit-details-marker{display:none}
 .nd-dialog .nd-diet-library .nd-plan-option>summary strong{font-size:15px}
@@ -2489,7 +2489,7 @@ html:has(.nd-editor[open]){overflow:hidden}
   cursor: pointer; font-size: 14px; font-weight: 700; list-style: none;
 }
 .focus-exercise-tools > summary::-webkit-details-marker { display: none; }
-.focus-exercise-tools > summary::after { content: '⌄'; color: var(--lime); }
+.focus-exercise-tools > summary::after { content:""; color: var(--lime); }
 .focus-exercise-tools[open] > summary::after { transform: rotate(180deg); }
 .focus-exercise-tools .quick-log-tools { margin: 0; background: transparent; border: 0; padding: 4px 0 8px; }
 .focus-exercise-tools .quick-log-buttons {
@@ -2756,7 +2756,7 @@ html:has(.nd-editor[open]){overflow:hidden}
 /* v92: preserve all Muay blocks, prioritizing the latest in the compact session. */
 .muay-academy-session .muay-previous-blocks{min-width:0;margin:6px 0}
 .muay-previous-blocks>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:750}
-.muay-previous-blocks>summary::after{content:'⌄';margin-left:auto}
+.muay-previous-blocks>summary::after{content:"";margin-left:auto}
 .muay-previous-blocks[open]>summary::after{transform:rotate(180deg)}
 .muay-previous-blocks>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .muay-academy-session .muay-latest-block{margin:4px 0 8px}
@@ -2839,12 +2839,7 @@ html:has(.nd-editor[open]){overflow:hidden}
 .home-recovery-action { color: var(--forja-text-secondary); }
 /* Give disclosures a consistent directional cue without adding a second action. */
 .home-primary .home-reason summary { gap: 5px; }
-.home-primary .home-reason summary::after {
-  content: ''; width: 7px; height: 7px; flex: none;
-  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
-}
-.home-primary .home-reason[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.home-primary .home-reason summary::after { content: ""; }
 .home-recovery-action > span { display: inline-block; }
 .home-recovery[open] .home-recovery-action > span { transform: rotate(180deg); }
 .history-calendar-fold[open] > summary > .history-chevron { transform: rotate(180deg); }
@@ -2991,13 +2986,13 @@ html:has(.nd-editor[open]){overflow:hidden}
 .routine-info { flex:0 1 auto; min-width:0; }
 .routine-info[open] { flex-basis:100%; }
 .routine-info>summary,.home-balance-info>summary { min-height:44px; display:flex; align-items:center; cursor:pointer; gap:5px; color:var(--muted); font-size:12px; font-weight:650; list-style:none; }
-.routine-info>summary::after,.home-balance-info>summary::after { content:'⌄'; }
+.routine-info>summary::after,.home-balance-info>summary::after { content:""; }
 .routine-info[open]>summary::after,.home-balance-info[open]>summary::after { transform:rotate(180deg); }
 .routine-info>summary::-webkit-details-marker,.home-balance-info>summary::-webkit-details-marker { display:none; }
 @media(max-width:359px){.catalog-compact-item h3{font-size:14px}.catalog-compact-item .catalog-browser-header{gap:4px}.nd-editor>.row-between{padding-inline:12px}.nd-editor .nd-editor-scroll{padding-inline:12px}}
 
 /* Scientific reading is optional and does not compete with the workout action. */
-.science-panel{margin:8px 0;padding:0 12px;border:1px solid #4d4a49;border-radius:12px;background:var(--card);min-width:0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.science-panel>summary,.science-reference>summary,.science-variants>summary{min-height:44px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;font-weight:700;padding:8px 0;color:var(--text);list-style:revert}.science-panel>summary small,.science-reference>summary small{color:var(--muted);font-size:12px;font-weight:500;line-height:1.4}.science-panel>summary:focus-visible,.science-reference>summary:focus-visible,.science-variants>summary:focus-visible,.science-panel a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.science-panel>div{padding-bottom:10px}.science-panel p{margin:6px 0}.science-panel h3{margin:4px 0;font-size:15px}.science-reference,.science-variants{border-top:1px solid #4d4a49;margin-top:4px;min-width:0}.science-reference>div{padding:0 2px 8px}.science-variants ul{padding-left:18px}.science-panel a{display:inline-flex;min-height:44px;align-items:center;color:var(--blue);text-decoration:underline}.science-decision{font-weight:700;color:var(--lime)}.science-limit{color:#e0dddc}.science-panel summary::after{content:'⌄';align-self:flex-end;margin-top:-22px;line-height:22px;color:var(--muted);pointer-events:none}.science-panel details[open]>summary::after,.science-panel[open]>summary::after{content:'⌃'}.science-panel summary{position:relative;padding-right:22px}.science-panel summary::after{position:absolute;right:0;top:50%;margin-top:-11px}.science-panel summary::-webkit-details-marker{display:none}.science-panel summary{list-style:none}
+.science-panel{margin:8px 0;padding:0 12px;border:1px solid #4d4a49;border-radius:12px;background:var(--card);min-width:0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.science-panel>summary,.science-reference>summary,.science-variants>summary{min-height:44px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;font-weight:700;padding:8px 0;color:var(--text);list-style:revert}.science-panel>summary small,.science-reference>summary small{color:var(--muted);font-size:12px;font-weight:500;line-height:1.4}.science-panel>summary:focus-visible,.science-reference>summary:focus-visible,.science-variants>summary:focus-visible,.science-panel a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.science-panel>div{padding-bottom:10px}.science-panel p{margin:6px 0}.science-panel h3{margin:4px 0;font-size:15px}.science-reference,.science-variants{border-top:1px solid #4d4a49;margin-top:4px;min-width:0}.science-reference>div{padding:0 2px 8px}.science-variants ul{padding-left:18px}.science-panel a{display:inline-flex;min-height:44px;align-items:center;color:var(--blue);text-decoration:underline}.science-decision{font-weight:700;color:var(--lime)}.science-limit{color:#e0dddc}.science-panel summary::after{content:"";align-self:flex-end;margin-top:-22px;line-height:22px;color:var(--muted);pointer-events:none}.science-panel details[open]>summary::after,.science-panel[open]>summary::after{content:""}.science-panel summary{position:relative;padding-right:22px}.science-panel summary::after{position:absolute;right:0;top:50%;margin-top:-11px}.science-panel summary::-webkit-details-marker{display:none}.science-panel summary{list-style:none}
 
 /* Same-name review: existing card rhythm, neutral metadata, explicit actions. */
 .science-choice{display:grid;gap:5px;padding:12px}.science-choice h2{font-size:15px;margin:0}.science-choice p{margin:0;line-height:1.45}.science-choice-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #4d4a49;min-width:0}.science-choice-row>div{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.science-choice-row strong{font-size:13px;line-height:1.4}.science-choice-row small{font-size:12px;color:var(--muted);line-height:1.4}.science-choice-row button{flex:0 0 auto;min-height:44px;padding:6px 9px;font-size:12px}.science-current{font-size:12px;color:var(--muted)}.science-clarification{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0}.science-clarification strong{color:var(--text)}.science-plan-review{margin:8px 0;background:transparent}.science-plan-item{border-top:1px solid #4d4a49;padding:9px 0;min-width:0}.science-plan-item>strong{font-size:14px}.science-plan-item>.science-decision{color:var(--muted);font-size:12px;margin:3px 0 6px}
@@ -3070,8 +3065,8 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .settings-fold.card{padding:0 12px;margin:8px 0;border-radius:14px}
 .settings-fold>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;cursor:pointer;list-style:none}
 .settings-fold>summary::-webkit-details-marker{display:none}
-.settings-fold>summary::after{content:'+';color:var(--brand-light);font-size:22px;line-height:1;flex:none}
-.settings-fold[open]>summary::after{content:'−'}
+.settings-fold>summary::after{content:"";color:var(--brand-light);font-size:22px;line-height:1;flex:none}
+.settings-fold[open]>summary::after{content:""}
 .settings-fold-body>.card{border:0;padding:6px 0 12px;margin:0;background:transparent}
 .settings-fold-body>.card>h2:first-child,.settings-fold-body>.routine-settings>h2:first-child{font-size:16px}
 .settings-fold-body input:not([type=checkbox]),.settings-fold-body select,.settings-fold-body textarea{width:100%;min-width:0;min-height:44px;font-size:16px;padding:10px;border:1px solid var(--forja-border-input);border-radius:12px;background:var(--forja-surface-input);color:var(--text)}
@@ -3101,16 +3096,16 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
  html:has(.workout-execution-header){scroll-padding-bottom:140px}
  /* Editing retains the inline confirmation and an in-flow save/cancel. The
     navigation returns on blur; no input is destroyed or value reset. */
- .app-shell:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}
- .app-shell:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) .training-controls{position:static;background:transparent}
- html:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus){scroll-padding-block:12px}
- .focused-series input,.focused-series select{scroll-margin-block:12px}
+ .app-shell:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}
+ .app-shell:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .training-controls{position:static;background:transparent}
+ html:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus){scroll-padding-block:12px}
+ :is(.execution-series,.focused-series) :is(input,select){scroll-margin-block:12px}
  :is(.plan-editor-accordion,.plan-library-accordion)>summary{min-height:44px;overflow-wrap:anywhere}
 }
 @media(max-width:719px) and (max-height:600px){
  .app-shell:has(.workout-execution-header) .training-controls{position:static;background:transparent}
  html:has(.workout-execution-header){scroll-padding-bottom:70px}
- html:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus){scroll-padding-bottom:12px}
+ html:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus){scroll-padding-bottom:12px}
  .nd-dialog.nd-editor{max-height:100dvh;height:100dvh}
  .nd-editor>.row-between{min-height:46px;padding-block:2px}
  .nd-editor .nd-editor-context{min-height:44px}
@@ -3126,7 +3121,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .focus-compact-toolbar .focus-mode-row:has(.focus-exercise-list[open]){grid-template-columns:minmax(0,1fr)}
 .focus-compact-toolbar .focus-mode-row:has(.focus-exercise-list[open])>[data-action=focus-toggle]{justify-self:end}
 @media(max-width:719px) and (max-height:600px){
- body:has(.workout-execution-header):has(.focused-series :is(input,select,textarea):focus) #toast{top:calc(4px + env(safe-area-inset-top));bottom:auto;pointer-events:none}
+ body:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) #toast{top:calc(4px + env(safe-area-inset-top));bottom:auto;pointer-events:none}
 }
 
 /* S1.1/S1.2: compact shared entry points, existing FORJA palette and controls. */
@@ -3346,10 +3341,11 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 
 /* T1 session shell: content scrolls between header, actions and destinations.
    Nothing in these two lower rows overlays a set field or its touch target. */
+html:has(.t1-session-scroll),body:has(.t1-session-scroll){overflow:hidden;overscroll-behavior:none;scroll-behavior:auto}
 .app-shell:has(.t1-session-scroll){height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}
 .app-shell:has(.t1-session-scroll)>.topbar{flex:none}
 #screen:has(.t1-session-scroll){flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding:0!important}
-.t1-session-scroll{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;padding:8px 1px 12px;scrollbar-width:thin}
+.t1-session-scroll{position:relative;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;padding:8px 1px 12px;scrollbar-width:thin}
 .app-shell:has(.t1-session-scroll) .bottom-nav{position:static;max-width:none;width:100%;margin:0;flex:none;border-radius:0}
 .app-shell:has(.t1-session-scroll) .t1-training-controls{position:static;z-index:auto;margin:0;padding:5px 0 6px;scroll-margin:0;background:var(--bg);border-top:1px solid var(--line)}
 .t1-training-controls #draft-status{display:block;font-size:11px;margin:0 0 3px;line-height:1.3}
@@ -3360,7 +3356,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .t1-session-menu>summary::-webkit-details-marker{display:none}.t1-session-menu>summary::after{content:'⋯';font-size:15px}
 .t1-session-menu>button{margin-top:4px;width:100%}
 .t1-session-scroll .focus-progress>span{transition:width .18s ease-out}
-@media(max-width:719px){.app-shell:has(.t1-session-scroll):has(.focused-series :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}.t1-session-scroll .workout-full-header{margin-top:0}}
+@media(max-width:719px){.app-shell:has(.t1-session-scroll):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}.t1-session-scroll .workout-full-header{margin-top:0}}
 @media(max-width:719px) and (max-height:600px){.app-shell:has(.t1-session-scroll):has(.t1-set-grid :is(input,select):focus) .bottom-nav{visibility:hidden;pointer-events:none}.app-shell:has(.t1-session-scroll)>.topbar{height:44px}.t1-session-scroll{padding-block:5px}.t1-training-controls #draft-status{font-size:10px}.t1-action-row>button,.t1-session-menu>summary{padding-block:4px}}
 @media(prefers-reduced-motion:reduce){.t1-session-scroll .focus-progress>span{transition:none}}
 
@@ -3388,7 +3384,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .availability-grid input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--lime)}
 
 .training-preview>summary{display:flex;align-items:center;justify-content:center;color:var(--muted);min-height:44px;cursor:pointer;font-size:13px}
-.training-preview>summary::after{content:'⌄';margin-left:8px;color:var(--lime)}
+.training-preview>summary::after{content:"";margin-left:8px;color:var(--lime)}
 .training-preview[open]>summary::after{transform:rotate(180deg)}
 #fa2-plan-library [data-order-id][hidden],
 #fa2-plan-library [data-order-id]:has([data-fa2-temp-ex]:not(:checked)) button{display:none}
@@ -3463,8 +3459,8 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .hc-subfold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:8px 12px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
 .hc-subfold>summary::-webkit-details-marker{display:none}
 .hc-subfold>summary>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.hc-subfold>summary::after{content:'+';color:var(--brand-light);font-size:20px;font-weight:500;line-height:1;flex:none;transition:opacity 140ms ease}
-.hc-subfold[open]>summary::after{content:'−'}
+.hc-subfold>summary::after{content:"";color:var(--brand-light);font-size:20px;font-weight:500;line-height:1;flex:none;transition:opacity 140ms ease}
+.hc-subfold[open]>summary::after{content:""}
 .hc-subfold-body{padding:0 12px 12px;animation:forjaDisclosureIn 160ms ease}
 @keyframes forjaDisclosureIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.hc-subfold-body,.settings-fold-body{animation:none!important}}
@@ -3550,8 +3546,8 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
 .watch-summary{padding:0 12px}
 .watch-summary>summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:13px;flex-wrap:wrap}
 .watch-summary>summary span{margin-left:auto}
-.watch-summary>summary::after{content:'+';color:var(--red);font-size:18px}
-.watch-summary[open]>summary::after{content:'−'}
+.watch-summary>summary::after{content:"";color:var(--red);font-size:18px}
+.watch-summary[open]>summary::after{content:""}
 .watch-summary[open]{padding-bottom:12px}
 .watch-summary li button{flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.watch-summary[open] ul{animation:hc-reveal .16s ease-out}}
@@ -3708,7 +3704,7 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
 /* Encerramento do treino */
 .exercise-note{margin:8px 0;border-top:1px solid var(--line)}
 .exercise-note summary,.pain-list summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;color:#e9dfd9;font-size:14px;font-weight:650;cursor:pointer}
-.exercise-note summary::after,.pain-list summary::after{content:'⌄';color:#ff858b}
+.exercise-note summary::after,.pain-list summary::after{content:"";color:#ff858b}
 .exercise-note[open] summary::after,.pain-list[open] summary::after{transform:rotate(180deg)}
 .exercise-note textarea{width:100%;min-height:74px;font-size:16px;resize:vertical}
 .saved-note{white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid #e55058;padding-left:8px;font-size:14px}
@@ -3767,8 +3763,7 @@ body:has(#finish-sheet[open]){overflow:hidden}
 :is(.catalog-muscles,.catalog-recommendation){border-top:1px solid #514b49;margin:0 12px}
 :is(.catalog-muscles,.catalog-recommendation) summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;font-weight:650;font-size:13px;color:#b7def8}
 :is(.catalog-muscles,.catalog-recommendation) summary::-webkit-details-marker{display:none}
-:is(.catalog-muscles,.catalog-recommendation) summary::after{content:"";width:7px;height:7px;margin-right:5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-:is(.catalog-muscles,.catalog-recommendation)[open]>summary::after{transform:rotate(225deg)}
+:is(.catalog-muscles,.catalog-recommendation)>summary::after{content:""}
 .catalog-muscle-body{padding-bottom:14px}
 .catalog-muscle-views{display:flex;justify-content:center;gap:4px;border-radius:10px;background:#1b1919;margin-bottom:10px}
 .catalog-muscle-views .t1-muscle-thumb,.catalog-muscle-views .t1-muscle-thumb svg{width:100%;max-width:128px;height:150px;min-width:0;flex:1}
@@ -3988,8 +3983,8 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .nd-editor .nd-tools>details{background:var(--card2);border-radius:12px;padding:0 10px;margin:0}
 .nd-editor .nd-tools>details[open]{grid-column:1/-1;padding-bottom:12px}
 .nd-editor .nd-tools>details>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--text);font-size:13px;min-height:48px;list-style:none}
-.nd-editor .nd-tools>details>summary:after{content:'+';color:var(--muted);font-size:18px}
-.nd-editor .nd-tools>details[open]>summary:after{content:'−'}
+.nd-editor .nd-tools>details>summary:after{content:"";color:var(--muted);font-size:18px}
+.nd-editor .nd-tools>details[open]>summary:after{content:""}
 .nd-editor .nd-save.nd-save-sticky:not([hidden]){display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .nd-editor .nd-save-sticky #nd-preview{display:flex;flex-direction:column;justify-content:center;min-height:46px;margin:0;color:white;font-size:14px;font-weight:700;text-decoration:none}
 .nd-editor .nd-save-sticky #nd-preview:empty{display:none}
@@ -4386,7 +4381,7 @@ html[data-theme="light"] .nd-simple .nd-date-center input{color-scheme:light}
 .sport-note{padding:2px 12px;margin:10px 0;border-radius:14px;background:var(--sport-soft);color:var(--text);overflow-wrap:anywhere}
 .sport-note[open]{padding-bottom:14px}
 .sport-note summary{min-height:48px;cursor:pointer;list-style:none}
-.sport-note summary::after{content:"⌄";margin-left:auto}
+.sport-note summary::after{content:"";margin-left:auto}
 .sport-note[open] summary::after{transform:rotate(180deg)}
 .catalog-shelves{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin:8px 0}
 .catalog-shelves select{width:100%;min-width:0;text-overflow:ellipsis;font-size:.86rem;padding-inline:8px}
@@ -4421,11 +4416,11 @@ html .t1-set-grid .compact-confirm{grid-column:1/-1;min-height:48px;background:v
 .session-order-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;gap:6px;margin:8px 0}
 .session-order-row button{height:48px;font-size:20px;padding:0}
 .nd-goal-gap{display:block;margin-block:8px;color:var(--sport-ink);font-weight:700}
-html .plans-tools-grid>details:not([open])>summary::after{content:'▾';line-height:1;font-size:14px}
+html .plans-tools-grid>details:not([open])>summary::after{content:"";line-height:1;font-size:14px}
 html .focused-series.is-performed>summary{border-inline-start:4px solid var(--sport-ink)}
-html .plans-tools-grid>details:not([open])>summary::after{content:'⌄';font-size:18px;color:var(--sport-ink)}
-html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:'⌄'!important;color:var(--sport-ink)!important}
-html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:'⌃'!important}
+html .plans-tools-grid>details:not([open])>summary::after{content:"";font-size:18px;color:var(--sport-ink)}
+html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)>summary::after{content:""!important;color:var(--sport-ink)!important}
+html :is(.nd-nutrients,.nd-more-options,.science-library,#nd-history)[open]>summary::after{content:""!important}
 html .history-calendar-fold>summary::after{content:none!important;display:none!important}
 html .history-chevron{display:inline-flex;align-items:center;justify-content:center;color:var(--brand-light);flex:none;transition:transform 240ms cubic-bezier(0.16,1,0.3,1)}
 html .history-chevron .fi{width:20px;height:20px}
@@ -4457,8 +4452,8 @@ html .active-week b{display:flex;align-items:center;justify-content:center;gap:1
 html .active-week b:has(svg+svg) svg{width:14px}
 html .week-delta{font-size:14px;line-height:1.4;color:var(--sport-copy);font-variant-numeric:tabular-nums}
 .volume-track>span{color:var(--sport-copy);font-weight:700}
-html .evo-demand>summary::after,html .week-training .weekly-fold h2::after{content:'▾';transform:none;color:var(--sport-ink)}
-html .evo-demand[open]>summary::after,html .week-training .weekly-fold[open] h2::after{content:'▴';transform:none}
+html .evo-demand>summary::after,html .week-training .weekly-fold h2::after{content:"";transform:none;color:var(--sport-ink)}
+html .evo-demand[open]>summary::after,html .week-training .weekly-fold[open] h2::after{content:"";transform:none}
 html[data-theme="light"] .ex-anatomy-view-switch{background:#f1eae0;border-color:#b6aa9d}
 html[data-theme="light"] .ex-anatomy-view-button{background:transparent;color:var(--sport-copy)}
 html[data-theme="light"] .ex-anatomy-view-button[aria-pressed="true"]{background:#fff;color:#872024;border-color:#a61e22}
@@ -4559,7 +4554,7 @@ html[data-theme="light"] .model-block-muscles{color:#A61E22}
 .ex-history-sessions{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
 .ex-history-sessions>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:750;color:var(--muted);min-height:32px}
 .ex-history-sessions>summary::-webkit-details-marker{display:none}
-.ex-history-sessions>summary::after{content:"⌄";font-size:13px;transition:transform 140ms ease}
+.ex-history-sessions>summary::after{content:"";font-size:13px;transition:transform 140ms ease}
 .ex-history-sessions[open]>summary::after{transform:rotate(180deg)}
 html[data-theme="light"] .ex-history-sessions>summary{color:#554D45}
 .focused-exercise-card .focus-progress-label{margin:2px 0 0;font-size:11.5px}
@@ -5389,8 +5384,7 @@ html[data-theme="light"] .history-record-wrap{
 .lift-heading time{font-size:12px;color:var(--lift-muted)}
 .lift-heading time::first-letter{text-transform:uppercase}
 .lift-heading>svg{flex:none;width:38px;height:38px;color:var(--lift-red)}
-.lift-arrow{width:9px;height:9px;border:solid var(--lift-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px auto;flex:none}
-details[open]>summary>.lift-arrow,.history-card[open]>.lifting-summary .lift-arrow{transform:rotate(225deg)}
+.lift-arrow{margin-left:auto}
 .lift-stats{display:grid;grid-template-columns:1.25fr .85fr .9fr 1.5fr auto;gap:3px;white-space:nowrap;font:750 13px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .private-stat [data-hc3-private]+.metric-placeholder{display:none}
 .lift-stats.cardio{grid-template-columns:repeat(3,1fr)}
@@ -5422,7 +5416,7 @@ details[open]>summary>.lift-arrow,.history-card[open]>.lifting-summary .lift-arr
 .lift-name .series-glyph{width:17px;height:17px}
 .lift-result{justify-content:end;flex-wrap:wrap;gap:3px;max-width:145px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .lift-result svg,.lift-sets svg.fi,.lift-name svg.fi{width:15px;height:15px}
-.lift-exercise .lift-arrow{width:7px;height:7px}
+
 .lift-sets{width:100%;background:var(--lift-tint);border-spacing:0;border-radius:10px;margin:5px 0 10px;font-size:13px;font-variant-numeric:tabular-nums}
 .lift-sets :is(th,td){text-align:right;padding:6px;border:0;font-weight:500}
 .lift-sets th:first-child{text-align:left}
@@ -5433,7 +5427,7 @@ details[open]>summary>.lift-arrow,.history-card[open]>.lifting-summary .lift-arr
 #screen .history-record-wrap .history-skipped{color:var(--text);background:var(--lift-tint);margin:6px 0;border:0;border-radius:10px}
 #screen .history-record-wrap .history-skipped :is(summary,li,span){color:inherit}
 #screen .history-record-wrap .history-skipped summary{min-height:44px;display:flex;align-items:center;padding:0 8px}
-.history-skipped summary:after{content:'＋';margin-left:auto}.history-skipped[open] summary:after{content:'−'}
+.history-skipped summary:after{content:"";margin-left:auto}.history-skipped[open] summary:after{content:""}
 .lift-knee{gap:8px;font-size:13px;margin:0;min-height:42px}.lift-knee b{margin-left:auto}
 #screen .history-record-wrap .history-share-quick{border-radius:0;border-top:1px solid var(--lift-line);margin:0 var(--lift-pad);padding:0;display:flex;gap:0;flex-wrap:nowrap}
 #screen .history-record-wrap .history-share-quick>button,#screen .lift-options>summary{background:none;border:none;border-radius:0;display:flex;align-items:center;justify-content:center;min-height:46px;gap:5px;color:var(--lift-red);font-size:13px;font-weight:750;padding:0;box-shadow:none}
@@ -5688,3 +5682,94 @@ html[data-theme="light"] .nd-meter-fill{filter:brightness(.74) saturate(1.25)}
 .execution-series .execution-fields input{font-size:16px}
 .mixed-summary-row .serie-tipo-badge{position:relative}
 .mixed-summary-row .serie-tipo-badge::before{content:"";position:absolute;inset:-8px -6px}
+
+/* FORJA · seta de expansão. Cada summary controla apenas sua própria seta. */
+:root {
+  --fold-ink: #F2797D;
+  --fold-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='1' width='22' height='22' rx='7' stroke='none' fill='white' fill-opacity='.16'/%3E%3Cpath d='M12 6.5v11m-5-5 5 5 5-5'/%3E%3C/svg%3E");
+}
+html[data-theme="light"] { --fold-ink: #A61E22; }
+details > summary, .muscle-map-select-wrap { --fold-turn: 0deg; }
+details[open] > summary { --fold-turn: 180deg; }
+html :is(.fold-local,.full-exercise-chevron,.home-energy-chevron,.ex-anatomy-chevron,.lift-arrow),
+html :is(
+  .history-edit-catalog,.settings-fold,.hc-subfold,.watch-summary,.history-skipped,
+  .plan-editor-accordion,.plan-library-accordion,.session-cardio,.focus-exercise-list,
+  .focused-recommend,.focused-session-options,.focus-exercise-tools,.muay-previous-blocks,
+  .nd-simple .nd-entry-actions,.nd-dialog .nd-diet-library .nd-plan-option,
+  .routine-info,.home-balance-info,.science-panel,.science-reference,.science-variants,.training-preview,.exercise-note,
+  .pain-list,.sport-note,.ex-history-sessions,.catalog-muscles,.catalog-recommendation,
+  .home-primary .home-reason
+) > summary:not(:has(.expand-sec-ico,.nd-chevron,.evo-chevron,.history-chevron,.plans-tool-chevron))::after {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+  background-color: var(--fold-ink);
+  -webkit-mask: var(--fold-art) center / contain no-repeat;
+  mask: var(--fold-art) center / contain no-repeat;
+  transform: rotate(var(--fold-turn, 0deg)) !important;
+  transition: transform 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  details > summary::after,
+  summary :is(.fold-local,.plans-tool-chevron,.full-exercise-chevron,.home-energy-chevron,.ex-anatomy-chevron,.lift-arrow) {
+    transition: none !important;
+  }
+}
+
+/* Treino · metas lado a lado, seletor antes da seta e ações diretas */
+.workout-exercise-card .workout-exercise-heading{align-items:center;column-gap:6px}
+.workout-exercise-card .workout-target-side{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:4px;margin:0}
+.workout-exercise-card .workout-target-side .target-chip{padding:3px 6px;gap:3px;white-space:nowrap;min-height:23px}
+.workout-exercise-card .workout-exercise-title{min-width:0;container-type:inline-size}
+.workout-exercise-card .workout-exercise-title h3{font-size:clamp(14px,calc(145cqi / var(--title-length, 15)),21px);text-wrap:balance;margin:0}
+.workout-exercise-card .workout-exercise-title h3.is-long-title{font-size:clamp(14px,8cqi,19px)}
+.workout-exercise-card .workout-exercise-title h3.is-xlong-title{font-size:clamp(13px,7cqi,17px)}
+.mixed-summary-row.has-type{position:relative}
+.mixed-summary-row.has-type .serie-tipo-badge{position:absolute;right:34px;width:36px;height:32px;padding:0;justify-content:center}
+.mixed-summary-row.has-type .serie-tipo-badge:before{inset:-6px -3px}
+.mixed-summary-row.has-type .expand-sec-ico{margin-left:46px}
+.mixed-summary-row .expand-sec-ico .fi,.mixed-summary-row .serie-tipo-badge .fi{width:21px;height:21px}
+.t1-exercise-actions .focus-inline-action-group{gap:clamp(3px,1.6vw,8px);flex-wrap:wrap}
+.t1-exercise-actions .focus-inline-action-group .icon-action-btn{width:44px;height:44px;padding:0;flex:none}
+.t1-exercise-actions .focus-inline-action-group{justify-content:space-between}
+.t1-exercise-actions [data-action="exercise-memo"]:first-child{margin-left:calc(50% - 22px)}
+.t1-exercise-actions .focus-inline-action-group .icon-action-btn svg.fi{width:26px;height:26px}
+.t1-exercise-actions [data-action="exercise-memo"]:is(.has-note,[aria-expanded="true"]){border-color:currentColor;background:var(--brand-tint)}
+.exercise-memo textarea{width:100%;box-sizing:border-box}
+
+.t1-exercise-actions .focus-inline-action-group :is([data-action="add-set"],[data-action="remove-set"]) svg.fi{width:32px;height:24px}
+.inline-set-feedback svg.fi{width:24px;height:18px}
+
+/* As duas ferramentas de registro ocupam a linha inteira ao abrir. */
+.nd-editor .nd-tools > details > summary::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: var(--fold-ink);
+  --tool-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Crect x='5.5' y='3.25' width='13' height='17.5' rx='3.5' fill='white' fill-opacity='.26'/%3E%3Cpath d='M9 9.5 12 6.5 15 9.5M9 14.5 12 17.5 15 14.5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--tool-arrow) center / contain no-repeat;
+  mask: var(--tool-arrow) center / contain no-repeat;
+  transform: rotate(var(--fold-turn));
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nd-editor .nd-tools > details > summary::after {transition:transform 210ms ease-out}
+}
+
+/* Evolução: realce por tema sem duplicar os arquivos de imagem. */
+.evo-main .evo-demand > summary .pref-ico-img img {
+  width: 30px;
+  height: 30px;
+  filter: brightness(1.13) saturate(1.08) drop-shadow(0 0 1px rgba(255,240,222,.26));
+}
+html[data-theme="light"] .evo-main .evo-demand > summary .pref-ico-img img {
+  filter: contrast(1.15) saturate(1.18) brightness(.9) drop-shadow(0 1px 1px rgba(56,27,21,.44));
+}
+
+.evo-main .pref-ico-img img:is([src$="ui-meu-corpo.webp"],[src$="ui-perfil-objetivos.webp"],[src$="ui-mapa-muscular.webp"],[src$="ui-forca-exercicio.webp"],[src$="ui-movimento-diario.webp"]) {
+  transform: scale(1.2);
+}

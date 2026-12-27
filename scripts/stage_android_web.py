@@ -32,7 +32,8 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/brand/forja-mascote-{name}.webp'
     for name in ('pr', 'pr-f', 'pr-dupla', 'alimentacao-m', 'convite-m', 'recuperacao-m', 'offline-f', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
-    'assets/brand/ui-drop-dark.png', 'assets/brand/ui-drop-light.png'
+    'assets/brand/ui-drop-dark.png', 'assets/brand/ui-drop-light.png',
+    'assets/brand/ui-historico-peso.png', 'assets/brand/ui-macros.png'
 } | {
     f'assets/brand/ui-{name}.webp'
     for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio')

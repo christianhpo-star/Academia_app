@@ -37,6 +37,11 @@
   const MUAY_TIMER = window.ForjaMuayTimer;
   const EX_VISUALS = window.ForjaExerciseVisuals;
   // Curated Lucide (ISC License) inline stroke icons — offline-safe, matches FORJA nav grammar.
+  const seriesGlyph = '<rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" fill="currentColor" fill-opacity="0.18" stroke="none"/><rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" stroke="currentColor" stroke-width="1.9"/><g transform="translate(12 12) skewX(-12) translate(-12 -12)" fill="currentColor" stroke="none"><text x="12" y="16.4" text-anchor="middle" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="13.2" font-weight="900">S</text></g>';
+  const seriesActionGlyph = add =>
+    '<rect x="1.25" y="1.25" width="29.5" height="21.5" rx="6" fill="currentColor" fill-opacity=".16" stroke-width="1.9"/>'+
+    '<path fill="currentColor" stroke="none" d="M15.8 6.5l-1.6 2.6c-1-.7-2.2-1-3.3-1-1.1 0-1.7.4-1.7 1 0 1.6 6 1 6 5 0 3-2.6 4.7-6.1 4.7-2 0-3.8-.6-5.1-1.6l1.8-2.7c1.1.8 2.4 1.3 3.8 1.3 1.2 0 1.9-.4 1.9-1.1 0-1.6-6-1-6-5 0-2.9 2.6-4.6 6-4.6 1.7 0 3.2.5 4.3 1.4Z"/>'+
+    '<path stroke-width="2.7" stroke-linecap="round" d="M18.5 12h8'+(add?'M22.5 8v8':'')+'"/>';
   const FI_PATHS = Object.freeze({
     pie:'<path d="M10 3a9 9 0 1 0 11 11H10Z"/><path d="M14 2v8h8a9 9 0 0 0-8-8Z"/>',
     bars:'<path d="M3 3v18h18M8 16V9m5 7V5m5 11v-4"/>',
@@ -64,7 +69,7 @@
     edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     carga:'<path d="M6.5 7.25H17.5C18.35 7.25 19.08 7.85 19.24 8.68L20.75 18.1C20.95 19.35 19.98 20.5 18.72 20.5H5.28C4.02 20.5 3.05 19.35 3.25 18.1L4.76 8.68C4.92 7.85 5.65 7.25 6.5 7.25Z" fill="currentColor" fill-opacity="0.28"/><path d="M9 7.25V6C9 4.35 10.35 3 12 3C13.65 3 15 4.35 15 6V7.25"/><circle cx="12" cy="12.5" r="2.25" fill="currentColor" fill-opacity="0.32"/><path d="M7.5 17H16.5"/>',
     repeat:'<circle cx="12" cy="12" r="2.65" fill="currentColor" fill-opacity="0.30"/><path d="M4.5 10.75A7.65 7.65 0 0 1 18.1 7.25"/><path d="M15.1 7.5H18.5V4.1"/><path d="M19.5 13.25A7.65 7.65 0 0 1 5.9 16.75"/><path d="M8.9 16.5H5.5V19.9"/>',
-    seriesFeitas:'<rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" fill="currentColor" fill-opacity="0.18" stroke="none"/><rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.2" stroke="currentColor" stroke-width="1.9"/><g transform="translate(12 12) skewX(-12) translate(-12 -12)" fill="currentColor" stroke="none"><text x="12" y="16.4" text-anchor="middle" font-family="Inter,ui-sans-serif,system-ui,sans-serif" font-size="13.2" font-weight="900">S</text></g>',
+    seriesFeitas:seriesGlyph,
     drop:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M8.75 8.25H12.2C14.55 8.25 16.1 9.75 16.1 12C16.1 14.25 14.55 15.75 12.2 15.75H8.75V8.25Z" fill="none"/>',
     warmup:'<rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fill-opacity="0.26"/><path d="M7.25 8.25L9 15.75L12 10.5L15 15.75L16.75 8.25"/>',
     expandCard:'<rect x="7.25" y="7.25" width="9.5" height="9.5" rx="2.25" fill="currentColor" fill-opacity="0.24" stroke="none"/><path d="M14.75 4H20V9.25"/><path d="M14 10L20 4"/><path d="M9.25 20H4V14.75"/><path d="M10 14L4 20"/>',
@@ -88,8 +93,9 @@
     fadigaPernas:'<path d="M4 2.5 6 10Q4 13 6.5 18L6 21.5H15Q15 19 11 18L12 11Q13 9 11 6L10 2.5" fill="currentColor" fill-opacity="0.28"/><path d="M20 3 16 9H21L17 15"/>',
     variacaoDelta:'<path d="M2.5 17 9 10.5 13 14.5 21 6.5V20H2.5Z" fill="currentColor" fill-opacity="0.28" stroke="none"/><path d="M2.5 17 9 10.5 13 14.5 21 6.5M14 6.5H21V13.5"/>',
     swapEx:'<path d="M6.5 5.25H17.5"/><path d="M15 3L17.5 5.25L15 7.5"/><path d="M3 10.75V13.25"/><rect x="5" y="9.5" width="2.5" height="5" rx="0.9" fill="currentColor" fill-opacity="0.30"/><path d="M7.5 12H16.5"/><rect x="16.5" y="9.5" width="2.5" height="5" rx="0.9" fill="currentColor" fill-opacity="0.30"/><path d="M21 10.75V13.25"/><path d="M17.5 18.75H6.5"/><path d="M9 16.5L6.5 18.75L9 21"/>',
-    addSet:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="6.75" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M16.75 14.35V18.15"/><path d="M14.85 16.25H18.65"/>',
-    removeSet:'<rect x="3.25" y="4.25" width="14.5" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.30"/><rect x="3.25" y="9.75" width="9" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.26"/><rect x="3.25" y="15.25" width="6.75" height="3.25" rx="1.25" fill="currentColor" fill-opacity="0.22"/><circle cx="16.75" cy="16.25" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.25H18.65"/>',
+    addSet:seriesActionGlyph(true),
+    removeSet:seriesActionGlyph(false),
+    exerciseMemo:'<path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7M7 17h5"/><path d="m10 10 8-8 4 4-8 8-5 1z" fill="currentColor" fill-opacity=".24"/>' ,
     removeEx:'<path d="M3 5.75V9.25"/><rect x="5" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M7.75 7.5H14.25"/><rect x="14.25" y="4" width="2.75" height="7" rx="1" fill="currentColor" fill-opacity="0.30"/><path d="M19 5.75V9.25"/><path d="M3.5 15.25H10"/><path d="M3.5 18.75H8"/><circle cx="16.75" cy="16.75" r="4.25" fill="currentColor" fill-opacity="0.32"/><path d="M14.85 16.75H18.65"/>',
     adjustTrain:'<path d="M3.5 5.5H7.5"/><rect x="7.5" y="3.25" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M11 5.5H20.5"/><path d="M3.5 12H13.25"/><rect x="13.25" y="9.75" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M16.75 12H20.5"/><path d="M3.5 18.5H6.75"/><rect x="6.75" y="16.25" width="3.5" height="4.5" rx="1.35" fill="currentColor" fill-opacity="0.30"/><path d="M10.25 18.5H20.5"/>',
     sortTrain:'<path d="M6.25 5V19"/><path d="M3.75 7.5L6.25 5L8.75 7.5"/><path d="M3.75 16.5L6.25 19L8.75 16.5"/><rect x="11.75" y="4.5" width="9" height="4.5" rx="1.5" fill="currentColor" fill-opacity="0.32"/><path d="M12.25 13H20.25"/><path d="M12.25 17.75H17.75"/>',
@@ -124,7 +130,7 @@
     replay:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     shareNodes:'<circle cx="18" cy="5" r="3" fill="currentColor" fill-opacity="0.28"/><circle cx="6" cy="12" r="3" fill="currentColor" fill-opacity="0.28"/><circle cx="18" cy="19" r="3" fill="currentColor" fill-opacity="0.28"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/>'
   });
-  const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
+  const fi=(name,cls='')=>`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 ${name==='addSet'||name==='removeSet'?32:24} 24" aria-hidden="true" focusable="false">${FI_PATHS[name]||''}</svg>`;
   const fiBadge=(name,tone='')=>`<span class="fi-badge${tone?' is-'+tone:''}" aria-hidden="true">${fi(name)}</span>`;
   // FORJA LAB Athletic Emblems — pure inline SVG, transparent, theme-adaptive via CSS custom properties.
   const EMBLEM_PATHS = Object.freeze({
@@ -349,7 +355,7 @@
     resetRestTimer();
     ui.draft=checked.draft;ui.draftSavedAt=checked.savedAt;ui.draftSaveOk=true;ui.recovered=true;
     ui.plan=DATA.rotation.includes(ui.draft.planId)?ui.draft.planId:'A';
-    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.inlineSwapOpen={};ui.setFeedbackByEx={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};
+    ui.focusedMode=false;ui.focusedExercise=null;ui.focusedSetByExercise={};ui.exerciseNotesOpen={};ui.inlineSwapOpen={};ui.setFeedbackByEx={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};
     ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.freeAll=FREE.isHistoryEdit(ui.draft);
     ui.cardioOpen=FREE.isEditor(ui.draft)&&(Boolean(ui.draft.cardio?.length)||FREE.isHistoryEdit(ui.draft));
@@ -503,7 +509,7 @@
     catalogDetailId:null,catalogConfirmId:null,catalogScrollY:0,
     freeSearch:'',freeAll:FREE.isHistoryEdit(recoveredDraft?.draft),
     anatomyOpen:{},anatomyViews:{},
-    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, focusToolsOpen:{}, inlineSwapOpen:{}, setFeedbackByEx:{},
+    focusedMode: false, focusedExercise: null, focusedSetByExercise:{}, exerciseNotesOpen:{}, inlineSwapOpen:{}, setFeedbackByEx:{},
     exerciseRest:new Map(),restSeconds:90, restTimer:null, fullWorkoutExpanded:false, fullExerciseOpen:{}, workoutFoldOpen:{},
     balancePending:null, balanceDismissed:false,
     share:null,shareBlob:null,
@@ -610,7 +616,7 @@
       catch (err) { console.warn('Não foi possível limpar o rascunho local.', err); }
     }
     ui.draft = null;
-    ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.inlineSwapOpen={};ui.setFeedbackByEx={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
+    ui.focusedSetByExercise={};ui.exerciseNotesOpen={};ui.inlineSwapOpen={};ui.setFeedbackByEx={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};
     ui.draftSavedAt = null;
     ui.recovered = false;
     ui.draftSaveOk = false;
@@ -1089,7 +1095,9 @@
     if(controls){
       const scroll=document.createElement('div');scroll.className='t1-session-scroll';
       while(main.firstChild!==controls)scroll.appendChild(main.firstChild);
-      main.prepend(scroll);scroll.scrollTop=previousWorkoutScroll;
+      main.prepend(scroll);
+      if(window.scrollY||document.documentElement.scrollTop)window.scrollTo({top:0,left:0,behavior:'instant'});
+      scroll.scrollTop=Math.min(previousWorkoutScroll,Math.max(0,scroll.scrollHeight-scroll.clientHeight));
     }
     const planEditor=main.querySelector('#plan-editor');
     if(planEditor){mountPlanPicker(planEditor);ui.planEditorReturn=null;}
@@ -2790,11 +2798,11 @@
       const open=!locked&&i===active;
       const modeLbl=SETS.paired(r)?'Unilateral':'Bilateral';
       const kindLbl=r.warmup?'Aquec.':done?'Concluída':locked?'Aguardando':r.failure?'Falha':SETS.paired(r)?modeLbl:'Efetiva';
-      const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alterar tipo de série: '+(r.warmup?'Aquecimento':r.failure?'Falha':'Efetiva')+'" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):badge)+'</button>':'';
+      const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alterar tipo de série: '+(r.warmup?'Aquecimento':r.failure?'Falha':'Efetiva')+'" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):fi('seriesFeitas','fi-sm'))+'</button>':'';
       const stateIcon=locked?`<span class="set-lock-ico" aria-label="Conclua a série anterior">${fi('lock','fi-sm')}</span>`:(done||open||SETS.started(r)?setLiveIcon(done):'');
       const expandIcon=!locked?`<span class="expand-sec-ico${open?' is-open':''}" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`:'';
       const dropPack=open?drops(r,en.id,i,true):{list:'',btn:''};
-      const summary='<div class="mixed-summary-row"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+badge+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · '+kindLbl+'</span>'+(!done&&!r.warmup?'<small>'+kindLbl+'</small>':'')+'</span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result" data-series-result>'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
+      const summary='<div class="mixed-summary-row'+(warmupBtn?' has-type':'')+'"><button type="button" class="series-heading mixed-series-heading'+(done?' is-performed':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'" data-action="open-series"'+attrs+(locked?' disabled aria-disabled="true"':'')+' aria-expanded="'+open+'"><span class="focused-series-lead">'+badge+'<span class="focused-series-meta"><span class="sr-only">Série '+(i+1)+' · '+modeLbl+' · '+kindLbl+'</span>'+(!done&&!r.warmup?'<small>'+kindLbl+'</small>':'')+'</span></span><span class="focused-series-tail">'+(!open&&done?'<span class="focused-series-result" data-series-result>'+compactResultHtml(r,en)+'</span>':'')+stateIcon+expandIcon+'</span></button>'+warmupBtn+'</div>';
       return '<section class="execution-series'+(done?' is-performed':'')+(open?' is-open':'')+(locked?' is-locked':'')+(r.warmup?' is-warmup':'')+'">'+summary+(open?
         (copySidesButton(r,attrs)?'<div class="row-between mixed-meta-row">'+copySidesButton(r,attrs)+'</div>':'')+
         '<div class="execution-fields execution-labels" aria-hidden="true"><span></span><span class="exec-lbl-ico">'+fi('carga','fi-sm')+'<span>'+esc(loadTitle)+'</span></span><span class="exec-lbl-ico">'+fi(timed?'clock':'repeat','fi-sm')+'<span>'+countTitle+'</span></span><span class="exec-lbl-ico">'+fi('rirGauge','fi-sm')+'<span>RIR</span></span></div>'+
@@ -2912,7 +2920,7 @@
     if(!persistDraft()){ui.draft=null;updateDraftIndicator();return notify('Não foi possível guardar o novo rascunho.');}
     resetRestTimer();muayMode=false;
     Object.assign(ui,{tab:'plans',editor:null,focusedMode:false,focusedExercise:null,focusedSetByExercise:{},
-      fullWorkoutExpanded:false,fullExerciseOpen:{},workoutFoldOpen:{},focusToolsOpen:{},exHistoryOpen:{},plateCalcOpen:{},pinEditOpen:{},anatomyOpen:{},bisetPicker:null,
+      fullWorkoutExpanded:false,fullExerciseOpen:{},workoutFoldOpen:{},exerciseNotesOpen:{},exHistoryOpen:{},plateCalcOpen:{},pinEditOpen:{},anatomyOpen:{},bisetPicker:null,
       cardioOpen:false,recovered:false,balancePending:null,balanceDismissed:false,freeSearch:'',freeAll:false});
     if(!FREE.isFree(draft))ui.plan=draft.planId;
     render();window.scrollTo(0,0);
@@ -2998,7 +3006,7 @@
     ui.bisetPicker=null;
     ui.tab='plans';ui.editor=null;
     resetRestTimer();
-    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
+    ui.focusedExercise=null;ui.focusedMode=false;ui.focusedSetByExercise={};ui.exerciseNotesOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.cardioOpen=false;
     ui.balancePending=null;ui.balanceDismissed=false;
     ui.draft={planId:id,startedAt:Date.now(),energy:'normal',notes:'',entries:{},plannedIds:[],skipped:[],addedIds:[]};
     const effect=weeklyEffect(id,today());
@@ -3640,7 +3648,7 @@
     const ex=exerciseFor(en.id);
     const open=ui.fullExerciseOpen[en.id]??ui.fullWorkoutExpanded;
     const thumb=ANATOMY?.thumbnail(en.id,ui.anatomyViews[en.id])||'';
-    return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true">⌄</span></summary>'+renderExercise(en,index,total)+'</details>';
+    return '<details class="full-exercise-fold t1-exercise-fold" data-full-exercise="'+esc(en.id)+'" '+(open?'open':'')+'><summary class="t1-exercise-summary'+(thumb?' has-map':'')+'">'+thumb+'<span class="full-exercise-name"><span class="t1-exercise-titleline"><span class="full-exercise-order">'+(index+1)+'</span><strong>'+esc(ex?.name||en.id)+'</strong></span><small data-full-status="'+esc(en.id)+'">'+esc(fullExerciseProgress(stat))+'</small>'+(ANATOMY?.muscleLabels(en.id)||'')+'</span><span class="full-exercise-chevron" aria-hidden="true"></span></summary>'+renderExercise(en,index,total)+'</details>';
   }
   function compatibleSubstitutes(ex){
     const currentIds=new Set(Object.keys(ui.draft?.entries||{}));
@@ -3692,7 +3700,7 @@
     return `<section class="exercise-card workout-exercise-card ${ui.focusedMode?'focused-exercise-card':''} ${isSuperset?'is-superset':''}" data-exercise="${esc(ex.id)}" aria-label="Exercício ${index+1} de ${total}: ${esc(ex.name)}">
       ${pair?`<div class="biset-strip"><strong>Biset ${label}</strong><button type="button" class="button-inline" data-action="biset-switch" data-ex="${esc(partner)}">Ir para ${label[0]}${pair.indexOf(partner)+1} · ${esc(exerciseFor(partner)?.name)} →</button></div>`:''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
-        <div class="workout-exercise-title">${ui.focusedMode?'':`<p class="section-eyebrow">EXERCÍCIO ${index+1} · <span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p>`}<h3 class="${ex.name.length>30?'is-xlong-title':ex.name.length>22?'is-long-title':''}">${esc(ex.name)}</h3>
+        <div class="workout-exercise-title">${ui.focusedMode?'':`<p class="section-eyebrow">EXERCÍCIO ${index+1} · <span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p>`}<h3 style="--title-length:${Math.max(1,ex.name.length)}" class="${ex.name.length>30?'is-xlong-title':ex.name.length>22?'is-long-title':''}">${esc(ex.name)}</h3>
         ${en.dayPrescription?`<details class="workout-day-guidance-fold"><summary><img class="pwa-ico sm" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /><span>Ajuste hoje · ${en.dayPrescription.low}–${en.dayPrescription.high} ${SETS.isTimed(ex)?'s':'reps'}</span></summary><p class="small workout-day-guidance-body">${esc(en.dayPrescription.reason)} · RIR ${esc(en.dayPrescription.rirTarget)} · Ficha original mantida.</p></details>`:''}</div>
         <div class="workout-target-chips workout-target-side"><span class="target-chip" aria-label="${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries')}">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+'/lado'):en.sets.length}</span></span><span class="target-chip" aria-label="${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}">${fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high}${SETS.isTimed(ex)?'s':''}</span></span></div></div>
       ${modeSwitch(en,ex)}
@@ -3763,13 +3771,16 @@
           ${howOpen&&hasVis?`<div class="forja-visual-drawer">${EX_VISUALS.renderFold(ex.id,ex.name,esc).replace('<details class="ex-visual-fold">','<details class="ex-visual-fold" open>')}</div>`:''}
         </div>`;
       })()}
-      ${exerciseNote(en)}
-      <div class="t1-exercise-actions">${hasSideSeries(en)?'':'<div class="focus-add-set focus-inline-action-group"><button type="button" class="secondary small-button icon-action-btn" data-action="add-set" data-ex="'+esc(ex.id)+'" aria-label="Adicionar série" title="Adicionar série" '+(en.sets.length>=12?'disabled':'')+'>'+fi('addSet','fi-sm')+'</button><button type="button" class="secondary small-button icon-action-btn" data-action="remove-set" data-ex="'+esc(ex.id)+'" aria-label="Retirar última série" title="Retirar última série" '+(en.sets.length<=1?'disabled':'')+'>'+fi('removeSet','fi-sm')+'</button><button type="button" class="secondary small-button icon-action-btn'+(ui.inlineSwapOpen?.[ex.id]?' is-active':'')+'" data-action="inline-swap-toggle" data-ex="'+esc(ex.id)+'" aria-expanded="'+Boolean(ui.inlineSwapOpen?.[ex.id])+'" aria-label="Substituir por exercício compatível" title="Substituir exercício">'+fi('swapEx','fi-sm')+'</button>'+(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')+'</div>'}
+      <div class="t1-exercise-actions"><div class="focus-inline-action-group">${hasSideSeries(en)?'':'<button type="button" class="secondary small-button icon-action-btn" data-action="add-set" data-ex="'+esc(ex.id)+'" aria-label="Adicionar série" title="Adicionar série" '+(en.sets.length>=12?'disabled':'')+'>'+fi('addSet','fi-sm')+'</button><button type="button" class="secondary small-button icon-action-btn" data-action="remove-set" data-ex="'+esc(ex.id)+'" aria-label="Retirar última série" title="Retirar última série" '+(en.sets.length<=1?'disabled':'')+'>'+fi('removeSet','fi-sm')+'</button>'}
+        <button type="button" class="secondary small-button icon-action-btn ${en.note?'has-note':''}" data-action="exercise-memo" data-ex="${esc(ex.id)}" aria-expanded="${!!ui.exerciseNotesOpen[ex.id]}" aria-label="${en.note?'Editar observação':'Adicionar observação'}" title="Observação">${fi('exerciseMemo')}</button>
+        ${hasSideSeries(en)?'':'<button type="button" class="secondary small-button icon-action-btn'+(ui.inlineSwapOpen?.[ex.id]?' is-active':'')+'" data-action="inline-swap-toggle" data-ex="'+esc(ex.id)+'" aria-expanded="'+Boolean(ui.inlineSwapOpen?.[ex.id])+'" aria-label="Substituir por exercício compatível" title="Substituir exercício">'+fi('swapEx','fi-sm')+'</button>'}
+        <button type="button" class="secondary small-button icon-action-btn exercise-withdraw-btn" data-action="flex-withdraw" data-confirm="1" data-ex="${esc(ex.id)}" title="Retirar exercício" aria-label="Retirar exercício deste treino">${fi('removeEx','fi-sm')}</button>
+      </div>
+      <div class="exercise-memo" ${ui.exerciseNotesOpen[ex.id]?'':'hidden'}>${exerciseNoteField(en)}</div>
+      ${hasSideSeries(en)?'':(uniSetsAPI?.classification(ex.id)&&!en.sets.some(s=>SETS.performed(s,ex))&&!FREE.isHistoryEdit(ui.draft)?' <button type="button" class="secondary small-button" data-action="enable-unilateral" data-ex="'+esc(ex.id)+'">Registrar por lado</button>':'')}
       ${ui.setFeedbackByEx?.[ex.id]?`<div class="inline-set-feedback is-${esc(ui.setFeedbackByEx[ex.id].kind)}" role="status">${fi(ui.setFeedbackByEx[ex.id].kind==='add'?'addSet':'removeSet','fi-sm')}<span>${esc(ui.setFeedbackByEx[ex.id].text)}</span></div>`:''}
       ${ui.inlineSwapOpen?.[ex.id]?renderInlineSwapCarousel(ex):''}
-      <details class="focus-exercise-tools t1-exercise-tools" data-focus-tools="${esc(ex.id)}" ${ui.focusToolsOpen[ex.id]?'open':''}><summary><span class="fi-label">${fi('expandSec','fi-sm')}<span>Opções do exercício</span></span></summary>
-      <div class="exercise-withdraw-row"><button type="button" class="secondary small-button exercise-withdraw-btn" data-action="flex-withdraw" data-confirm="1" data-ex="${esc(ex.id)}" aria-label="Retirar exercício deste treino">${fi('removeEx','fi-sm')}<span>Retirar exercício</span></button></div>
-      </details></div>
+      </div>
     </section>`;
   }
   function renderGoalPlannerSummary(result){
@@ -3906,8 +3917,10 @@
           }
         });
       });
-      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular|regiões para acompanhar/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal/i.test(name)?'health-connect':'';
-      const leadHtml=uiSlug?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/ui-${uiSlug}.webp" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
+      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular|regiões para acompanhar/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal|peso, desempenho e recuperação/i.test(name)?'health-connect':'';
+      const evoImage=/histórico de peso/i.test(name)?'ui-historico-peso.png':
+        /macros|macronutrientes/i.test(name)?'ui-macros.png':uiSlug?'ui-'+uiSlug+'.webp':'';
+      const leadHtml=evoImage?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/${evoImage}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
       summary.insertAdjacentHTML('afterbegin',leadHtml);
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
     }
@@ -3936,7 +3949,7 @@
           <span class="volume-track">${!w.sessions?'<span aria-hidden="true">—</span>':w.volume===0?'<span>0</span>':''}<i style="height:${100*w.volume/peak}%"></i></span>
           <small>${dateBR(w.start).slice(0,5)}</small></div>`;
       }).join('')}</div>
-      <details class="volume-details"><summary><span>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</span><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
+      <details class="volume-details"><summary><span>${current.sessions?fmt(current.volume)+' kg nesta semana':'Sem treino de força nesta semana'}</span><span class="history-chevron fold-local" aria-hidden="true"></span></summary>
       <p>Mesmo trecho da semana · ${dateBR(before.start)} a ${dateBR(before.until)} → ${dateBR(now.start)} a ${dateBR(now.until)}</p>
       <p>Treinos · ${metric(before,'count')} → ${metric(now,'count')}<br>Volume (kg) · ${metric(before,'volume')} → ${metric(now,'volume')}<br>Recordes · ${metric(before,'records')} → ${metric(now,'records')}</p>
       <b>Séries por grupo muscular</b>
@@ -4428,7 +4441,7 @@
       <div class="evo-indicator history-weekly-strip">${fiBadge(showStrength?'dumbbell':'glove','amber')}<span>Dias ativos nesta semana</span><strong>${esc(String(activeDaysWeek))}</strong></div>
       ${weeklyVolumeHtml}
       <details class="history-calendar-fold" ${ui.historyCalendarOpen?'open':''}>
-        <summary><span>Calendário de treinos</span><span class="history-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span></summary>
+        <summary><span>Calendário de treinos</span><span class="history-chevron fold-local" aria-hidden="true"></span></summary>
         <div class="history-calendar-content">${calendar}</div>
       </details>
       ${showStrength?`<section aria-label="Sessões de ${esc(combinedLabel.toLowerCase())}"><div class="section-row"><h2 class="section-title">${esc(combinedLabel)}</h2><small>Mostrando ${shown.length} de ${sessions.length}</small></div>
@@ -4742,7 +4755,10 @@
   }
   function exerciseNote(en){
     return '<details class="exercise-note"><summary>'+(en.note?'Editar observação':'+ Observação')+'</summary>'+
-      '<textarea rows="2" maxlength="1000" aria-label="Observação do exercício" data-ex-note="'+esc(en.id)+'" placeholder="Ex.: banco na posição 3">'+esc(en.note||'')+'</textarea></details>';
+      exerciseNoteField(en)+'</details>';
+  }
+  function exerciseNoteField(en){
+    return '<textarea rows="2" maxlength="1000" aria-label="Observação do exercício" data-ex-note="'+esc(en.id)+'" placeholder="Ex.: banco na posição 3">'+esc(en.note||'')+'</textarea>';
   }
   function workoutExtras(draft){
     const knees=Object.values(draft.entries).filter(en=>editExerciseFor(en.id)?.knee);
@@ -4924,7 +4940,7 @@
       const fin=uniStorage.finish(snap.raw,canonicalSession,discardConfirmed);
       if(!fin.ok)return notify('Não foi possível salvar o histórico ('+fin.error+'). O rascunho foi mantido.');
       state=uniStorage.snapshot().state;
-      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.focusToolsOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
+      resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.exerciseNotesOpen={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
     }else{
       state.sessions.push(newSession);
       if (!save()) {
@@ -5519,7 +5535,10 @@ if(action==='home-energy-toggle'){
       render();const scroll=document.querySelector('.t1-session-scroll');if(scroll)scroll.scrollTop=0;
       if(!ui.focusedMode&&ui.focusedExercise){
         const target=[...document.querySelectorAll('[data-full-exercise]')].find(node=>node.dataset.fullExercise===ui.focusedExercise);
-        target?.scrollIntoView({block:'nearest'});
+        if(target&&scroll){
+          const tRect=target.getBoundingClientRect(),sRect=scroll.getBoundingClientRect();
+          if(tRect.top<sRect.top||tRect.bottom>sRect.bottom)scroll.scrollTop=Math.max(0,scroll.scrollTop+tRect.top-sRect.top-8);
+        }else target?.scrollIntoView({block:'nearest'});
       }
       document.querySelector('[data-action="focus-toggle"]')?.focus({preventScroll:true});return;
     }
@@ -5530,7 +5549,11 @@ if(action==='home-energy-toggle'){
       const i=ids.indexOf(current);
       const id=action==='focus-select'?btn.dataset.ex:ids[i+(action==='focus-next'?1:-1)];
       if(!id||!ui.draft.entries[id])return;
-      ui.focusedExercise=id;render();document.querySelector('.workout-focus-bar')?.scrollIntoView({block:'start'});return;
+      ui.focusedExercise=id;render();
+      const scroll=document.querySelector('.t1-session-scroll');
+      if(scroll)scroll.scrollTop=0;
+      else document.querySelector('.workout-focus-bar')?.scrollIntoView({block:'start'});
+      return;
     }
     if(['open-series','complete-series','copy-side'].includes(action)){
       const id=btn.dataset.ex,i=Number(btn.dataset.index),en=ui.draft.entries[id],row=en.sets[i];
@@ -6150,6 +6173,17 @@ if(action==='home-energy-toggle'){
       if(!persistDraft())return notify('Não foi possível salvar a substituição.');
       render();notify('Substituído por '+newEx.name);return;
     }
+    if(action==='exercise-memo'){
+      const panel=btn.closest('.t1-exercise-actions').querySelector('.exercise-memo');
+      const show=panel.hidden;
+      ui.exerciseNotesOpen[btn.dataset.ex]=show;
+      panel.hidden=!show;
+      btn.setAttribute('aria-expanded',String(show));
+      const field=panel.querySelector('textarea');
+      btn.classList.toggle('has-note',!!field.value.trim());
+      if(show)field.focus();
+      return;
+    }
     if(action==='flex-withdraw'){
       if(btn.dataset.confirm==='1'){
         const exName=exerciseFor(btn.dataset.ex)?.name||btn.dataset.ex;
@@ -6726,7 +6760,6 @@ if(action==='home-energy-toggle'){
       const panel=fullSummary.parentElement;panel.open=!panel.open;
       if(panel.dataset.fullExercise)ui.fullExerciseOpen[panel.dataset.fullExercise]=panel.open;
       else if(panel.dataset.workoutFold)ui.workoutFoldOpen[panel.dataset.workoutFold]=panel.open;
-      else if(panel.dataset.focusTools)ui.focusToolsOpen[panel.dataset.focusTools]=panel.open;
       return;
     }
     const cp4Btn=event.target.closest('[data-cp4-action]');

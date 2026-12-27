@@ -80,7 +80,7 @@
   const date=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?day.slice(8)+'/'+day.slice(5,7):'—';
   const stairPace=pace=>pace&&CARDIO?.paceLabel?.({type:'escada',...pace})||'';
   const LEVELS=['Sem registro','Menor volume','Intermediário','Maior volume'];
-  const EXPAND_CHEVRON='<span class="nd-chevron" aria-hidden="true"><svg class="fi fi-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4.25" fill="currentColor" fill-opacity="0.22"/><path d="M8.75 9.5L12 6.25L15.25 9.5"/><path d="M8.75 14.5L12 17.75L15.25 14.5"/></svg></span>';
+  const EXPAND_CHEVRON='<span class="nd-chevron fold-local" aria-hidden="true"></span>';
   const validDays=days=>[7,30,90].includes(Number(days))?Number(days):30;
   function model(state,day,days=30){
     const w=validDays(days);

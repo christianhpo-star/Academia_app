@@ -386,7 +386,7 @@
       (presentation==='detail'?'':integrated?thumbnail(id,info.view):'<span class="ex-anatomy-thumb">'+figure(id,true,info.view)+'</span>')+
       '<span class="ex-anatomy-title"><strong>'+(integrated?'Ampliar mapa · execução':'Músculos e execução')+'</strong>'+
       (presentation==='detail'?'':integrated?muscleLabels(id):'<small>'+safe(item.primary)+'</small>')+'</span>'+
-      '<span class="ex-anatomy-chevron" aria-hidden="true">⌄</span></summary>'+
+      '<span class="ex-anatomy-chevron" aria-hidden="true"></span></summary>'+
       '<div class="ex-anatomy-expanded">'+viewer(id,info.view,'workout')+
       '<div class="ex-anatomy-info"><span class="ex-anatomy-legend"><span class="ex-anatomy-legend-head"><i class="ex-anatomy-swatch is-main"></i><b>Principal</b></span><span>'+safe(item.primary)+'</span>'+location('main')+'</span>'+
       (item.secondary?'<span class="ex-anatomy-legend"><span class="ex-anatomy-legend-head"><i class="ex-anatomy-swatch is-assist"></i><b>Auxiliares</b></span><span>'+safe(item.secondary)+'</span>'+location('assist')+'</span>':'')+

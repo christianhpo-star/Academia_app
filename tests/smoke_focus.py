@@ -102,11 +102,8 @@ with sync_playwright() as p:
     progress=page.evaluate("""id=>ForjaFocus.summary(JSON.parse(window.__testStorage['forja.academia.draft.v1']).draft.entries).byExercise[id]""",first)
     assert progress['done']==1 and not progress['finished'],progress
     page.locator('.focus-exercise-list > summary').click()
-    tools_panel=entry.locator('.focus-exercise-tools')
-    assert not tools_panel.evaluate('node => node.open')
     assert entry.locator('[data-action="add-set"]').is_visible()
-    tools_panel.locator('summary').click()
-    assert tools_panel.evaluate('node => node.open')
+    assert entry.locator('[data-action="flex-withdraw"]').is_visible()
     assert entry.locator('[data-action="remove-set"]').is_visible()
     assert entry.locator('[data-action="quick-current"]').count()==0
     data=page.evaluate('JSON.parse(window.__testStorage["forja.academia.draft.v1"]).draft')

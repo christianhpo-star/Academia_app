@@ -139,3 +139,24 @@ WebP `160×160` (`15,7 KB` no total), aplicados em `nutrition-ui.js` (`foodCateg
 | **Lado esquerdo** | `assets/muay/subtabs/muay-lado-esquerdo-{dark,light}.webp` (`ladoIcon('esquerdo')`) | Quando os lados tiverem **peso OU repetições diferentes** (exibir junto ao `lado-direito`) ou quando só o lado esquerdo estiver selecionado | **Não** usar letra `E` solta |
 | **Lado direito** | `assets/muay/subtabs/muay-lado-direito-{dark,light}.webp` (`ladoIcon('direito')`) | Quando os lados tiverem **peso OU repetições diferentes** (exibir junto ao `lado-esquerdo`) ou quando só o lado direito estiver selecionado | **Não** usar letra `D` solta |
 | **Novos assets 1.0.31 (`ui-*.webp` Opção B)** | `ui-sugestoes-treino`, `ui-troca-exercicio`, `ui-alivio-fadiga`, `ui-equilibrio-muscular`, `ui-cardio` | Pré-treino, Adicionar rápido, pílula `Ajuste hoje`, descanso auto (`ui-alivio-fadiga`) e indicador de cardio | Preferir sempre o PNG/WebP real ao ícone genérico |
+
+### Setas de expansão e movimento
+
+- **Seta simples** (`--fold-art`, 18 px). Abrir e recolher conteúdo no mesmo lugar, como detalhes de um exercício ou uma referência. Aponta para baixo quando fechado e para cima quando aberto. A rotação local de 200 ms apenas sinaliza o estado.
+- **Seta de Evolução** (`expandSec`). Reservar para interações que reorganizam a tela, como elevar um painel ou reposicionar cartões. O movimento do conteúdo é o critério, não a rotação do ícone.
+- Usar uma única seta por cabeçalho. Manter a mesma função nos dois temas e com movimento reduzido, sem transição nessa preferência. O cabeçalho inteiro continua acionável.
+
+### Treino ativo · ações de série
+S+ adiciona uma série e S− retira a última. Cada selo reúne o S e o sinal no mesmo contorno duotone de 32 × 24 px. Ordem da barra quando todas as ações se aplicam — S+, S−, Observação (lápis central), Substituir, Retirar exercício (com confirmação). O seletor S/W precede a seta de movimento. Preservar o índice da série no lado esquerdo.
+
+### Mapa de aplicação das setas
+| Comportamento | Onde usar |
+| --- | --- |
+| Abertura local, seta simples | Ficha completa, lista do modo focado, opções por lado, Ajustes, saúde, histórico e calendário, detalhes de alimentação, explicações do mapa muscular, planos e detalhes locais de Muay Thai. |
+| Movimento e reorganização, seta dupla | Séries desbloqueadas, grade de Evolução, ferramentas de Treinos que ocupam a linha, categorias animadas de Muay Thai e grade de ferramentas do editor alimentar. |
+| Série bloqueada | Cadeado, sem seta de expansão. |
+
+O estado aberto pertence ao painel imediato. Evitar um segundo indicador via CSS quando o cabeçalho já traz SVG. Não usar os sinais de adicionar e retirar séries como controles de expansão.
+
+### Evolução · variantes por tema
+Histórico de peso usa ui-historico-peso.png (balança e linha de tendência). Macros usa ui-macros.png (distribuição e garfo). Peso, desempenho e recuperação usa ui-health-connect.webp. As imagens são decorativas junto ao título. O tema claro reforça os contornos e o escuro realça a luminosidade em .evo-main. Manter os PNGs no cache e na lista de distribuição Android.

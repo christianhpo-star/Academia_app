@@ -40,7 +40,6 @@ with sync_playwright() as p:
     assert adjust.locator(':scope > summary').inner_text()=='Ajustar treino'
     assert adjust.evaluate('node=>node.open')
     assert adjust.locator('[data-action="catalog-session-open"][data-mode="add"]').is_visible()
-    page.locator('[data-exercise="pulley-aberto"] .t1-exercise-tools > summary').click()
     page.once('dialog',lambda d:d.accept())
     page.locator('[data-action="flex-withdraw"][data-ex="pulley-aberto"]').click()
     assert page.locator('[data-exercise="pulley-aberto"]').count()==0

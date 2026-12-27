@@ -21,9 +21,8 @@ with sync_playwright() as p:
     assert card.locator('[data-field="rir"]').first.get_attribute('type')=='number'
     assert card.locator('[data-field="rir"]').first.input_value()==''
     assert card.locator('[data-action="remove-set"]').is_visible()
-    before=readonly_baseline(page);card.locator('.t1-exercise-tools > summary').click()
+    before=readonly_baseline(page)
     assert card.locator('[data-action="flex-withdraw"]').is_visible();assert_readonly(page,before)
-    card.locator('.t1-exercise-tools > summary').click()
     before=readonly_baseline(page);card.locator('[data-action="anatomy-panel-toggle"]').click()
     card.locator('[data-action="anatomy-view"][data-view="front"]').click()
     assert thumb.locator('svg[data-anatomy-figure-view="front"]').count()==1
