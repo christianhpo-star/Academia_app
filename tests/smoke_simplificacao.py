@@ -98,7 +98,7 @@ with sync_playwright() as p:
     assert stored(page)['nutrition']['settings']['targets']==targets
     page.locator('[data-nd="close"]').click()
     page.locator('#nav [data-tab="progress"]').click()
-    page.locator('[data-action="evo-view"][data-view="training"]').click()
+    page.locator('[data-action="evo-view"][data-view="weight"]').click()
     page.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     page.locator('#progress-steps-editor > summary').click()
     page.locator('[data-action="steps-edit"]').click()

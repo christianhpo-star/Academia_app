@@ -3891,7 +3891,10 @@
         return '<div class="progress-steps-day'+(logged?' known':' missing')+'" role="img" aria-label="'+speech+'" title="'+speech+'">'+
           (logged?'<span class="progress-steps-bar" style="height:'+ratio+'%"></span>':'<span class="progress-steps-unknown" aria-hidden="true">–</span>')+
           '<small>'+(days===28?(i%4===0?row.date.slice(8):''):row.date.slice(8))+'</small></div>';
-      }).join('')+'</div></div></section>';
+      }).join('')+'</div></div>'+
+      '<details id="progress-steps-editor" class="progress-steps-editor"><summary>Registrar ou editar passos</summary>'+
+      (NUI?.stepEditor?NUI.stepEditor(state.activitySteps,today(),'home'):'')+
+      ((state.activitySteps||[]).length?'<ul class="mini-list progress-steps-list">'+[...(state.activitySteps||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14).map(row=>'<li><span>'+dateBR(row.date)+' · <strong>'+fmt(row.steps)+'</strong></span><span class="btnrow"><button type="button" class="button-inline" data-action="steps-edit" data-date="'+esc(row.date)+'">Editar</button><button type="button" class="button-inline" data-action="steps-remove" data-date="'+esc(row.date)+'">Remover</button></span></li>').join('')+'</ul>':'')+'</details></section>';
   }
   function progressStrengthSummary(){
     const leaders=strengthOverview(90).leaders.slice(0,3);
@@ -4039,11 +4042,12 @@
     }else if(ui.evolutionView==='training'){
       content='<section id="evo-panel-training" class="evo-pane" role="tabpanel" aria-labelledby="evo-tab-training">'+
         (window.ForjaHealthSessionUI?.get()?.renderWeekly?.(true)||'')+
-        renderMuscleMap()+progressStrengthSummary()+renderConditioningCard(day)+'</section>';
+        renderMuscleMap()+progressStrengthSummary()+renderConditioningCard(day)+
+        renderBalanceProgress()+renderPerformanceTrends()+'</section>';
     }else{
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
         weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,
-        bodyToolsHTML:progressStepsPanel(),
+        bodyToolsHTML:progressStepsPanel()+(PLANNER?.plan?renderGoalPlannerSummary(PLANNER.plan(state,day)):''),
         bodyExplorerHTML:renderBodyExplorer(),
       });
     }

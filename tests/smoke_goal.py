@@ -40,7 +40,7 @@ with sync_playwright() as p:
     assert saved['settings']['goalMode']=='muscle_gain'
     assert saved['nutrition']['settings'].get('targets',[])==[], 'Changing a body goal must never assign nutrition targets'
     page.locator('#nav [data-tab="progress"]').click()
-    page.locator('.evo-more-tools > summary').click()
+    page.locator('details.evo-demand:has(.goal-plan-card) > summary').click()
     assert page.locator('.goal-plan-card').count()==1
     assert page.locator('.goal-plan-card').is_visible()
     assert 'Ganhar massa muscular' in page.locator('.goal-plan-card').inner_text()

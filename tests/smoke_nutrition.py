@@ -104,11 +104,12 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
     page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
-    assert page.locator('.progress-steps-day').count()==14
-    assert page.locator('.progress-steps-day.known').count()==1
     assert page.locator('.progress-advanced-radar').count()==0
     assert page.locator('.muscle-map-card').count()==1
     assert 'Sem séries de musculação neste período' in page.locator('.muscle-map-card').inner_text()
+    page.locator('[data-action="evo-view"][data-view="weight"]').click()
+    assert page.locator('.progress-steps-day').count()==14
+    assert page.locator('.progress-steps-day.known').count()==1
     page.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     page.locator('[data-action="progress-steps-days"][data-days="28"]').click()
     assert page.locator('.progress-steps-day').count()==28
@@ -492,8 +493,8 @@ with sync_playwright() as p:
     assert evo.locator('.evo-body-change').is_visible()
     assert evo.locator('.evo-cta').is_visible()
     assert evo.locator('.evo-history-fold').count()==1
-    assert evo.locator('.evo-more-tools').count()==1
-    assert not evo.locator('.evo-more-tools').evaluate('(x)=>x.open')
+    assert evo.locator('details.evo-demand:has(.goal-plan-card)').count()==1
+    assert not evo.locator('details.evo-demand:has(.goal-plan-card)').evaluate('(x)=>x.open')
     assert evo.locator('.evo-hero').count()==0
     assert evo.locator('.evo-chart-selector').count()==0
     evo.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
@@ -508,22 +509,22 @@ with sync_playwright() as p:
     if not evo.locator('.muscle-map-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert evo.locator('.muscle-map-card').count()==1
     assert evo.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
+    evo.locator('[data-action="evo-view"][data-view="weight"]').click()
     if not evo.locator('.progress-steps-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     assert evo.locator('.progress-steps-card').count()==1
+    evo.locator('[data-action="evo-view"][data-view="training"]').click()
     if not evo.locator('[data-action="evo-volume-days"][data-days="90"]').is_visible(): evo.locator('.evo-demand > summary:has-text("Constância e volume")').click()
     evo.locator('[data-action="evo-volume-days"][data-days="90"]').click()
     assert evo.locator('[data-action="evo-volume-days"][data-days="90"]').get_attribute('aria-pressed')=='true'
     evo.locator('[data-action="evo-view"][data-view="nutrition"]').click()
     assert evo.locator('#evo-panel-nutrition').is_visible()
     while evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').count(): evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').first.click()
-    assert evo.get_by_role('heading',name='Objetivo (kcal)').count()==1
-    assert evo.get_by_role('heading',name='Distribuição de macros (%)').count()==1
-    assert evo.get_by_role('heading',name='Média de macronutrientes (g)').count()==1
-    assert evo.locator('[data-action="evo-period"]').count()==9
-    assert 'Nenhuma caloria registrada' in evo.locator('#evo-panel-nutrition').inner_text()
-    for kind in ('energy','macros','average'):
-        evo.locator('[data-action="evo-period"][data-kind="'+kind+'"][data-days="30"]').click()
-        assert evo.locator('[data-action="evo-period"][data-kind="'+kind+'"][data-days="30"]').get_attribute('aria-pressed')=='true'
+    assert evo.get_by_role('heading',name='Calorias vs. meta (kcal)').count()==1
+    assert evo.get_by_role('heading',name='Macros · média (g) e divisão (%)').count()==1
+    assert evo.locator('[data-action="evo-period"]').count()==3
+    assert 'Sem calorias registradas neste período.' in evo.locator('#evo-panel-nutrition').inner_text()
+    evo.locator('[data-action="evo-period"][data-kind="nutrition"][data-days="30"]').click()
+    assert evo.locator('[data-action="evo-period"][data-kind="nutrition"][data-days="30"]').get_attribute('aria-pressed')=='true'
     for width in (320,390):
         evo.set_viewport_size({'width':width,'height':844})
         assert evo.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
