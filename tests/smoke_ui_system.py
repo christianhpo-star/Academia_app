@@ -11,7 +11,10 @@ def no_overflow(page, width):
 def touch(locator):
     assert locator.is_visible()
     bounds = locator.bounding_box()
-    assert bounds and bounds["height"] >= 44, bounds
+    # Chromium may subtract fractional screen coordinates as 43.999969 for
+    # a 44px layout box. Still reject any real subpixel layout step (1/64px).
+    assert bounds and bounds["height"] >= 44 - 0.0001, bounds
+    assert locator.evaluate("el => el.offsetHeight >= 44"), bounds
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, executable_path=os.getenv('CHROMIUM_PATH'), args=["--no-sandbox"])
