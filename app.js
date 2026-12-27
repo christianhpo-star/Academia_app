@@ -43,6 +43,7 @@
     '<path fill="currentColor" stroke="none" d="M15.8 6.5l-1.6 2.6c-1-.7-2.2-1-3.3-1-1.1 0-1.7.4-1.7 1 0 1.6 6 1 6 5 0 3-2.6 4.7-6.1 4.7-2 0-3.8-.6-5.1-1.6l1.8-2.7c1.1.8 2.4 1.3 3.8 1.3 1.2 0 1.9-.4 1.9-1.1 0-1.6-6-1-6-5 0-2.9 2.6-4.6 6-4.6 1.7 0 3.2.5 4.3 1.4Z"/>'+
     '<path stroke-width="2.7" stroke-linecap="round" d="M18.5 12h8'+(add?'M22.5 8v8':'')+'"/>';
   const FI_PATHS = Object.freeze({
+    x:'<path d="M6 6l12 12M18 6 6 18"/>',
     pie:'<path d="M10 3a9 9 0 1 0 11 11H10Z"/><path d="M14 2v8h8a9 9 0 0 0-8-8Z"/>',
     bars:'<path d="M3 3v18h18M8 16V9m5 7V5m5 11v-4"/>',
     glove:'<path d="M7 16c-3-1-4-4-4-7 0-4 3-6 7-6h4c4 0 6 3 6 7 0 3-1 5-3 6v5H7zM7 16h10M8 8c-2 1-2 5 3 5"/>',
@@ -3067,7 +3068,7 @@
       '<select id="focus-rest-duration" aria-label="Duração do descanso deste exercício">'+FOCUS.restDurations.map(seconds=>'<option value="'+seconds+'" '+(seconds===ui.restSeconds?'selected':'')+'>'+seconds+' s</option>').join('')+'</select>'+
       '<button type="button" class="secondary small-button" data-action="rest-toggle">Iniciar</button>'+
       '<div class="focus-rest-adjust" id="focus-rest-adjust" hidden><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="-15">-15s</button><button type="button" class="ghost small-button" data-action="rest-adjust" data-delta="15">+15s</button><button type="button" class="ghost small-button" data-action="rest-skip">Pular</button></div>'+
-      '<label class="focus-rest-auto"><input type="checkbox" data-action="toggle-auto-rest"'+(autoRestEnabled()?' checked':'')+' /><span>Auto após série</span></label>'+
+      '<label class="focus-rest-auto"><input type="checkbox" data-action="toggle-auto-rest"'+(autoRestEnabled()?' checked':'')+' /><span>Descanso automático</span></label>'+
       (window.ForjaNotificationsBridge?.scheduleRest?'<button type="button" class="button-inline" id="rest-opt-in" style="grid-column:1/-1" data-action="rest-permission" hidden>'+fi('bell','fi-sm')+' Ativar aviso de descanso</button>':'')+
       (window.ForjaNotificationsBridge?.openExactAlarmSettings?'<button type="button" class="button-inline" id="rest-exact-alarm" style="grid-column:1/-1" data-action="rest-exact-alarm" hidden>'+fi('clock','fi-sm')+' Permitir alarme exato (tela bloqueada)</button>':'')+
       '<span class="focus-rest-status" id="focus-rest-status" role="status"></span></div>';
@@ -5402,6 +5403,7 @@ if(action==='home-energy-toggle'){
     if(action==='history-filter'||(action==='history-more'&&ui.historyFilter==='all')){
       if(!['all','strength','muay'].includes(btn.dataset.kind))return;
       ui.calendarDay=null;
+      const switching=ui.historyFilter!==btn.dataset.kind;
       ui.historyFilter=btn.dataset.kind;
       if(action==='history-more'){
         render();
@@ -5409,7 +5411,10 @@ if(action==='home-energy-toggle'){
         if(list){list.tabIndex=-1;list.focus({preventScroll:true});list.scrollIntoView({block:'start'});}
         return;
       }
-      render();document.querySelector('.history-filter[aria-pressed="true"]')?.focus({preventScroll:true});return;
+      render();
+      document.querySelector('.history-filter[aria-pressed="true"]')?.focus({preventScroll:true});
+      if(switching)window.scrollTo({top:0,behavior:'instant'});
+      return;
     }
     if(action==='history-review'){
       ui.tab='history';ui.editor=null;ui.historyFilter='strength';ui.calendarDay=null;muayMode=false;
@@ -6668,6 +6673,39 @@ if(action==='home-energy-toggle'){
     render();const workoutScroll=document.querySelector('.t1-session-scroll');if(workoutScroll)workoutScroll.scrollTop=0;window.scrollTo(0,0);
   });
   const screen=document.getElementById('screen');
+
+  // Android Back can hide the IME without blurring the input. Measure the
+  // viewport, keeping the full height for this width across keyboard resizes.
+  function watchWorkoutKeyboard(){
+    const viewport=window.visualViewport;
+    const root=document.documentElement;
+    let width=window.innerWidth,fullHeight=window.innerHeight;
+    const editing=()=>document.activeElement?.matches?.(
+      ':is(.t1-session-scroll,.free-exercise-card) :is(input:not([type=checkbox]):not([type=radio]),textarea)'
+    );
+    function sync(){
+      const height=window.innerHeight;
+      if(width!==window.innerWidth){
+        width=window.innerWidth;
+        fullHeight=height;
+      }
+      const visible=viewport&&viewport.scale===1?Math.min(height,viewport.height):height;
+      const typing=editing();
+      if(!typing||height>fullHeight)fullHeight=height;
+      const keyboard=typing&&fullHeight-visible>Math.max(110,fullHeight*.18);
+      root.toggleAttribute('data-workout-ime',!!keyboard);
+    }
+    window.addEventListener('resize',sync);
+    viewport?.addEventListener('resize',sync);
+    window.addEventListener('pageshow',sync);
+    document.addEventListener('focusin',sync);
+    document.addEventListener('focusout',()=>requestAnimationFrame(sync));
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden&&editing()&&!root.hasAttribute('data-workout-ime'))document.activeElement.blur();
+      sync();
+    });
+  }
+  watchWorkoutKeyboard();
   // Group only matching, visible rows. Preserve ranking, filters and exercise IDs.
   function renderVariations(rows,draw,query,limit=rows.length){
     if(!query.trim())return rows.map(draw).join('');

@@ -103,14 +103,17 @@ def main():
             load_input = stiff.locator('input[data-field="load"]').first
             load_input.focus()
             load_input.fill('80')
-            check_geometry(page, f'{theme}:full-stiff-focused', check_nav_visible=False)
+            check_geometry(page, f'{theme}:full-stiff-focused')
 
             # Simulate IME shrink and restore.
             page.set_viewport_size({'width': 384, 'height': 392})
             page.wait_for_timeout(120)
             check_geometry(page, f'{theme}:full-stiff-ime-392', check_nav_visible=False)
+            assert not page.locator('#nav').is_visible()
             page.set_viewport_size({'width': 384, 'height': 750})
             page.wait_for_timeout(120)
+            assert load_input.evaluate('e=>document.activeElement===e && e.value==="80"')
+            check_geometry(page, f'{theme}:full-back-without-blur')
             load_input.blur()
             page.wait_for_timeout(80)
             check_geometry(page, f'{theme}:full-stiff-after-ime')
@@ -133,8 +136,11 @@ def main():
             page.set_viewport_size({'width': 384, 'height': 392})
             page.wait_for_timeout(120)
             check_geometry(page, f'{theme}:focused-ex4-ime-392', check_nav_visible=False)
+            assert not page.locator('#nav').is_visible()
             page.set_viewport_size({'width': 384, 'height': 750})
             page.wait_for_timeout(120)
+            assert f_input.evaluate('e=>document.activeElement===e && e.value==="85"')
+            check_geometry(page, f'{theme}:focused-back-without-blur')
             f_input.blur()
             page.wait_for_timeout(80)
             assert page.locator('[data-exercise]').get_attribute('data-exercise') == ex4_id

@@ -3095,8 +3095,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
  .app-shell:has(.workout-execution-header) .training-controls{padding:4px 0;scroll-margin-bottom:72px;bottom:calc(62px + env(safe-area-inset-bottom))}
  html:has(.workout-execution-header){scroll-padding-bottom:140px}
  /* Editing retains the inline confirmation and an in-flow save/cancel. The
-    navigation returns on blur; no input is destroyed or value reset. */
- .app-shell:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}
+    navigation follows the keyboard, independently of input focus. */
  .app-shell:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .training-controls{position:static;background:transparent}
  html:has(.workout-execution-header):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus){scroll-padding-block:12px}
  :is(.execution-series,.focused-series) :is(input,select){scroll-margin-block:12px}
@@ -3335,7 +3334,7 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .workout-exercise-card .t1-set-history{min-height:0;padding:2px 0 4px;gap:2px}.t1-set-history .previous-workout-reference{border:0;background:transparent;padding:0}.t1-set-history .reference-heading{margin:0;font-size:10px;gap:4px}.t1-set-history .history-metric{padding:2px;border:0;background:transparent}.t1-set-history .history-metric dt{font-size:10px}.t1-set-history .history-metric dd{font-size:12px}.t1-set-history .set-delta{margin:3px 0;font-size:11px}
 .t1-rir-note{margin:4px 0 0}
 @media(max-width:719px){.t1-set-grid :is(input,select){scroll-margin-block:12px}.t1-muscle-thumb{width:76px;height:93px}}
-@media(max-width:719px) and (max-height:600px){.app-shell:has(.workout-full-header):has(.t1-set-grid :is(input,select):focus) .bottom-nav{visibility:hidden;pointer-events:none}.app-shell:has(.workout-full-header) .training-controls{position:static;background:transparent}html:has(.workout-full-header):has(.t1-set-grid :is(input,select):focus){scroll-padding-block:12px}}
+@media(max-width:719px) and (max-height:600px){.app-shell:has(.workout-full-header) .training-controls{position:static;background:transparent}html:has(.workout-full-header):has(.t1-set-grid :is(input,select):focus){scroll-padding-block:12px}}
 @media(max-width:355px){.full-exercise-fold.t1-exercise-fold>summary.t1-exercise-summary.has-map{grid-template-columns:68px minmax(0,1fr) 12px;gap:6px;padding:8px}.t1-muscle-thumb{width:68px;height:84px}.workout-exercise-card .t1-set-grid{grid-template-columns:22px 44px minmax(0,1fr) minmax(0,.85fr) minmax(45px,.75fr);gap:3px}}
 @media(prefers-reduced-motion:reduce){.t1-set-status,.t1-muscle-thumb{transition:none;animation:none}}
 
@@ -3356,8 +3355,8 @@ html:has(.t1-session-scroll),body:has(.t1-session-scroll){overflow:hidden;oversc
 .t1-session-menu>summary::-webkit-details-marker{display:none}.t1-session-menu>summary::after{content:'⋯';font-size:15px}
 .t1-session-menu>button{margin-top:4px;width:100%}
 .t1-session-scroll .focus-progress>span{transition:width .18s ease-out}
-@media(max-width:719px){.app-shell:has(.t1-session-scroll):has(:is(.execution-series,.focused-series) :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}.t1-session-scroll .workout-full-header{margin-top:0}}
-@media(max-width:719px) and (max-height:600px){.app-shell:has(.t1-session-scroll):has(.t1-set-grid :is(input,select):focus) .bottom-nav{visibility:hidden;pointer-events:none}.app-shell:has(.t1-session-scroll)>.topbar{height:44px}.t1-session-scroll{padding-block:5px}.t1-training-controls #draft-status{font-size:10px}.t1-action-row>button,.t1-session-menu>summary{padding-block:4px}}
+@media(max-width:719px){.t1-session-scroll .workout-full-header{margin-top:0}}
+@media(max-width:719px) and (max-height:600px){.app-shell:has(.t1-session-scroll)>.topbar{height:44px}.t1-session-scroll{padding-block:5px}.t1-training-controls #draft-status{font-size:10px}.t1-action-row>button,.t1-session-menu>summary{padding-block:4px}}
 @media(prefers-reduced-motion:reduce){.t1-session-scroll .focus-progress>span{transition:none}}
 
 /* Keep +Series visible; put preparation and structural changes in one fold. */
@@ -3698,7 +3697,6 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
  .app-shell:has(.free-exercise-card){height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
  .app-shell:has(.free-exercise-card)>#screen{min-height:0;flex:1;overflow-y:auto;scroll-padding-block:14px}
  .app-shell:has(.free-exercise-card)>.bottom-nav{position:static;transform:none;width:100%;flex:none;margin:0}
- .app-shell:has(.execution-fields input:focus)>.bottom-nav{visibility:hidden;pointer-events:none}
 }
 
 /* Encerramento do treino */
@@ -4688,7 +4686,7 @@ html[data-theme="light"] .serie-tipo-badge.is-warmup{color:#9E6200}
 .mixed-summary-row{display:flex;align-items:center;gap:6px}
 .mixed-summary-row .mixed-series-heading{flex:1 1 auto;min-width:0}
 .mixed-summary-row .serie-tipo-badge{padding:3px 6px;min-height:28px;border-radius:8px;flex:none}
-.execution-series.is-locked{opacity:.58;border-style:dashed;background:var(--bg)}
+.execution-series.is-locked{opacity:1;border-style:dashed;background:var(--bg)}
 .execution-series.is-locked .mixed-series-heading{cursor:not-allowed}
 .execution-series.is-open{border-color:var(--brand-border);background:linear-gradient(180deg,rgba(166,30,34,.08),var(--card) 55%)}
 .set-lock-ico{display:inline-flex;align-items:center;color:var(--muted);flex:none}
@@ -5512,7 +5510,7 @@ html[data-theme="light"] .pwa-backdrop{background:rgba(31,27,24,.32)}
 .pwa-mtitle{display:flex;align-items:center;gap:9px;min-width:0}
 .pwa-mtitle h3{margin:0;font-size:15px;font-weight:900;display:flex;align-items:center;gap:6px}
 .pwa-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand,#A61E22);color:#fff;font-size:11px;font-weight:900}
-.pwa-close{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;flex:0 0 auto}
+.pwa-close{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;flex:0 0 auto}
 .pwa-sugg{background:var(--surface-2,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px}
 .pwa-sugg-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .pwa-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 8px 3px 5px;border-radius:999px;background:var(--brand-tint);color:var(--brand-light);border:1px solid var(--brand-border)}
@@ -5842,3 +5840,57 @@ html[data-theme="light"] .evo-main .evo-demand > summary .pref-ico-img img {
 .history-filters[data-scope="muay"] .selected {background:#a61e22;color:#fff;border-color:#a61e22;box-shadow:none}
 .history-filters[data-scope="muay"] .selected .fi {color:inherit}
 @media(max-width:355px){#training-calendar .calendar-month{font-size:12px}.history-heading .history-weekly-strip{max-width:70px}}
+
+/* Android Back leaves the field focused. Release the nav row only while typing. */
+html[data-workout-ime] .app-shell:has(.t1-session-scroll,.free-exercise-card) > .bottom-nav {
+  visibility:hidden;
+  pointer-events:none;
+  height:0;
+  min-height:0;
+  padding-block:0;
+  overflow:hidden;
+  border:0;
+}
+
+/* Treino: descanso em uma linha enquanto não há contagem. */
+#focus-rest:not(.is-running,.is-finished) {
+  position:relative;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:5px;
+  padding:4px 0 0;
+  margin-top:4px;
+}
+#focus-rest:not(.is-running,.is-finished) .focus-rest-copy {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
+#focus-rest:not(.is-running,.is-finished) .focus-rest-auto {
+  grid-area:1 / 1;min-width:0;line-height:1.2;
+}
+#focus-rest .focus-rest-auto input{flex:none}
+#focus-rest .focus-rest-copy{display:flex;flex-wrap:wrap}
+#focus-rest .focus-rest-copy strong{display:block}
+#focus-rest.is-running .focus-rest-ring{width:26px;height:26px}
+.focus-compact-toolbar.workout-focus-bar{margin-bottom:0}
+.execution-series.is-locked .mixed-series-heading:disabled,
+.execution-series.is-locked :is(.series-glyph,.focused-series-meta small,.set-lock-ico){
+  opacity:1;color:var(--muted);-webkit-text-fill-color:currentColor;
+}
+.execution-series.is-locked .set-lock-ico .fi{width:18px;height:18px}
+.pwa-close .fi{width:21px;height:21px;stroke-width:2.2}
+body:has(.t1-session-scroll,.free-exercise-card) #toast:not(.training-confirmation){
+  top:calc(6px + env(safe-area-inset-top));bottom:auto;
+  max-width:calc(100vw - 116px);padding:8px 10px;text-align:center;
+}
+.history-filters[data-scope] {
+  position:sticky;top:0;z-index:4;background:var(--bg);padding:5px 0;
+}
+.history-results{scroll-margin-top:90px}
+#training-calendar .calendar-day{color:var(--text)}
+#training-calendar .calendar-day-number{font-size:13px}
+#training-calendar .calendar-stats strong{font-size:13px}
+#training-calendar .calendar-stats span{font-size:11.5px;color:var(--text)}
+#training-calendar .calendar-day-marks:has(>:nth-child(2)) :is(.calendar-ico,.calendar-svg){
+  width:clamp(13px,4vw,17px);height:clamp(13px,4vw,17px);
+}
+#training-calendar .calendar-day-marks{gap:1px}
+#training-calendar .calendar-day:has(.calendar-day-marks>:nth-child(2)){padding-inline:0}

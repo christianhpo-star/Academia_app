@@ -320,8 +320,9 @@
     if(mins!=null)metaChips.push('<span class="muay-hist-metric">'+muayIcon('clock')+'<span>'+esc(mins)+' min</span></span>');
     if(hc?.kcal!=null)metaChips.push('<span class="muay-hist-metric is-kcal">'+muayIcon('flame')+'<span>'+esc(Math.round(hc.kcal))+' kcal</span></span>');
     if(hc?.bpm!=null)metaChips.push('<span class="muay-hist-metric is-bpm">'+muayIcon('heartPulse')+'<span>'+esc(Math.round(hc.bpm))+' bpm</span></span>');
-    metaChips.push('<span class="muay-hist-metric">'+muayIcon('list')+'<span>'+items.length+' exerc.</span></span>');
-    if(s.intensity!=null)metaChips.push('<span class="muay-hist-metric is-effort"><span>RPE '+esc(s.intensity)+'</span></span>');
+    const workoutChips=[];
+    workoutChips.push('<span class="muay-hist-metric">'+muayIcon('list')+'<span>'+items.length+' exerc.</span></span>');
+    if(s.intensity!=null)workoutChips.push('<span class="muay-hist-metric is-effort"><span>RPE '+esc(s.intensity)+'</span></span>');
     const previewKeys=[];
     for(const a of items){
       const k=activityStrikeKey(a);
@@ -340,7 +341,7 @@
       '<summary class="history-summary muay-hist-summary">'+
       '<div class="muay-hist-head"><span class="muay-hist-date">'+esc(dateBR(s.day))+'</span><span class="muay-hist-place">'+esc(placeLabel)+'</span></div>'+
       '<div class="muay-hist-title-row"><strong>'+esc(title)+'</strong>'+muayIcon('chevron')+'</div>'+
-      '<div class="muay-hist-metrics">'+metaChips.join('<span class="muay-hist-sep" aria-hidden="true">·</span>')+'</div>'+
+      '<div class="muay-hist-metrics">'+[metaChips,workoutChips].filter(group=>group.length).map(group=>'<div class="muay-metric-row">'+group.join('')+'</div>').join('')+'</div>'+
       iconStrip+
       '</summary>'+
       '<div class="history-content muay-hist-content">'+

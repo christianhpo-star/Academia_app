@@ -2125,7 +2125,9 @@ html[data-theme="light"] .muay-fat-opt.is-active{color:#1d1916}
 .muay-custom-other-btn{min-height:40px!important;padding:8px 12px!important}
 html[data-theme="light"] .muay-hist-metric.is-kcal,html[data-theme="light"] .muay-hist-metric.is-kcal .muay-ico{color:#9e6200}
 html[data-theme="light"] .muay-hist-metric.is-bpm,html[data-theme="light"] .muay-hist-metric.is-bpm .muay-ico{color:#1e7a46}
-.muay-hist-sep{color:var(--muted);opacity:.6}
+.muay-hist-metrics .muay-metric-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;flex:1 0 100%}
+.muay-hist-metric{white-space:nowrap}
+@media(max-width:355px){.muay-hist-metrics .muay-metric-row{column-gap:8px;font-size:11px}}
 .muay-hist-content{padding:10px 0 14px;border-top:1px solid rgba(255,255,255,.08);display:grid;gap:10px}
 .history-entry.muay-record[open] > .muay-hist-content{animation:muayDrawerReveal 240ms cubic-bezier(0.16,1,0.3,1) both}
 .muay-hist-list{list-style:none;margin:0;padding:0;display:grid}

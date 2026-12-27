@@ -69,7 +69,12 @@ with sync_playwright() as p:
     before=readonly_baseline(page);assert page.locator('[data-action="cancel"]').is_visible();assert_readonly(page,before)
     # A short viewport is not a physical IME test. The field must nevertheless
     # be scrollable to an unoccluded position with both bars in their own rows.
-    page.set_viewport_size({'width':320,'height':360});field=card.locator('[data-field="reps"]').first;field.focus();field.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
+    page.set_viewport_size({'width':320,'height':750})
+    page.wait_for_timeout(100)
+    field=card.locator('[data-field="reps"]').first;field.focus()
+    page.set_viewport_size({'width':320,'height':360})
+    page.wait_for_function("document.documentElement.hasAttribute('data-workout-ime')")
+    field.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
     assert field.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&hit===e}')
     assert not page.locator('#nav').is_visible();field.blur();page.set_viewport_size({'width':390,'height':844})
     assert page.locator('#nav').is_visible()
