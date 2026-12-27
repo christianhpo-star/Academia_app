@@ -16,9 +16,9 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB_FILES = 322
+WEB_FILES = 400
 FINAL_FILES = WEB_FILES + len(BRIDGES) + 1  # notifications
-WEB = 'db47f676333398169c39b958a5f5d1bf6e3caef6'
+WEB = '8030d208fb42b9cc84c914cb9d4ca9638cceecbf'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
 CODE, VERSION = 31, '1.0.31'
