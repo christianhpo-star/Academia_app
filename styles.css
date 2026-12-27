@@ -5773,3 +5773,16 @@ html[data-theme="light"] .evo-main .evo-demand > summary .pref-ico-img img {
 .evo-main .pref-ico-img img:is([src$="ui-meu-corpo.webp"],[src$="ui-perfil-objetivos.webp"],[src$="ui-mapa-muscular.webp"],[src$="ui-forca-exercicio.webp"],[src$="ui-movimento-diario.webp"]) {
   transform: scale(1.2);
 }
+
+/* Evolução · Nutrição: títulos ao lado dos ícones. */
+#evo-panel-nutrition > .evo-demand > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px;
+}
+#evo-panel-nutrition > .evo-demand > summary > strong {min-width:0;flex:1}
+@media (max-width:355px) {
+  #evo-panel-nutrition > .evo-demand > summary {gap:5px;padding-inline:7px;font-size:12.5px}
+}
