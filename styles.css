@@ -5774,15 +5774,22 @@ html[data-theme="light"] .evo-main .evo-demand > summary .pref-ico-img img {
   transform: scale(1.2);
 }
 
-/* Evolução · Nutrição: títulos ao lado dos ícones. */
-#evo-panel-nutrition > .evo-demand > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 8px 10px;
+/* Evolução: a largura do próprio cartão define a posição do título. */
+.evo-main .evo-pane > .evo-demand {container: evo-card / inline-size}
+@container evo-card (min-width: 240px) {
+  .evo-main .evo-pane > details.evo-demand > summary:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+  .evo-main .evo-pane > .evo-demand > summary > strong {min-width:0;flex:1}
 }
-#evo-panel-nutrition > .evo-demand > summary > strong {min-width:0;flex:1}
-@media (max-width:355px) {
-  #evo-panel-nutrition > .evo-demand > summary {gap:5px;padding-inline:7px;font-size:12.5px}
+@container evo-card (min-width: 240px) and (max-width: 295px) {
+  .evo-main .evo-pane > details.evo-demand > summary:not([hidden]) {
+    gap: 5px;
+    padding-inline: 7px;
+    font-size: 12.5px;
+  }
 }
