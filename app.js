@@ -1044,26 +1044,26 @@
   window.addEventListener('popstate',e=>{
     if(ui.tab==='settings')showSettingsPage(e.state?.forjaPref||'');
   });
+  const uiPairIcon=(slug,size=28,extra='')=>`<span class="ui-pair-ico${extra?' '+extra:''}" style="--ui-ico-sz:${size}px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-${slug}-dark.webp" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-${slug}-light.webp" alt="" width="${size}" height="${size}" loading="lazy" decoding="async"></span>`;
   function settingsMenu(){
     const health=window.ForjaHealthSessionUI?.get();
-    const uiIcon=(slug,alt='')=>`<span class="pref-ico pref-ico-img" aria-hidden="true"><img src="./assets/brand/ui-${slug}.webp" alt="${alt}" width="24" height="24" loading="lazy" decoding="async"></span>`;
     const row=(id,title,icon,tone='',hint='')=>`<button data-action="pref-open" data-pref="${id}">${fiBadge(icon,tone)}<span>${title}${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">›</b></button>`;
-    const rowImg=(id,title,slug,hint='')=>`<button data-action="pref-open" data-pref="${id}">${uiIcon(slug)}<span>${title}${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">›</b></button>`;
+    const rowPair=(id,title,slug,hint='')=>`<button data-action="pref-open" data-pref="${id}">${uiPairIcon(slug,28,'pref-ico pref-ico-img')}<span>${title}${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">›</b></button>`;
     const toggle=(label,icon,on,attr)=>`<button ${attr} role="switch" aria-checked="${on}">${fiBadge(icon,'amber')}<span>${label}</span><i aria-hidden="true"></i></button>`;
-    const toggleImg=(label,slug,on,attr)=>`<button ${attr} role="switch" aria-checked="${on}">${uiIcon(slug)}<span>${label}</span><i aria-hidden="true"></i></button>`;
+    const togglePair=(label,slug,on,attr)=>`<button ${attr} role="switch" aria-checked="${on}">${uiPairIcon(slug,28,'pref-ico pref-ico-img')}<span>${label}</span><i aria-hidden="true"></i></button>`;
     const group=(title,items)=>`<section><h2>${title}</h2><div class="pref-list">${items}</div></section>`;
     const cloudSnap=cloudSync?.getSnapshot?.();
     const cloudHint=cloudSnap?.user?(cloudSnap.user.displayName||cloudSnap.user.email||'Conectado'):'Entrar';
     return `<div class="pref-menu" ${settingsPage?'hidden':''}><h1>Ajustes</h1>`+
-      group('Pessoal',rowImg('cloud','Conta e nuvem','conta-nuvem',cloudHint+' · Personal')+
-        rowImg('goal','Perfil e objetivos','perfil-objetivos',state.settings.targetWeight?fmt(state.settings.targetWeight)+' kg':'')+
-        toggleImg('Lembretes','lembretes',state.reminderPrefs?.enabled!==false,'data-action="reminder-toggle"')+
-        (window.ForjaNotificationsBridge?rowImg('reminders','Notificações no aparelho','lembretes'):'')+
-        rowImg('routine','Rotina diária','rotina-diaria'))+
-      group('Saúde',rowImg('health','Health Connect','health-connect',health?.syncSummary?.()||'')+
-        (health?.isAutoSyncEnabled?toggleImg('Sincronização automática','sincronizacao-automatica',health.isAutoSyncEnabled(),'data-cp4-action="hc3-autosync-toggle"'):''))+
-      group('Dados e privacidade',row('data','Dados e Backup','database','blue'))+
-      group('Aplicativo',rowImg('science','Base científica','base-cientifica')+rowImg('about','Sobre e Privacidade','sobre-privacidade'))+'</div>';
+      group('Pessoal',rowPair('cloud','Conta e nuvem','conta-nuvem',cloudHint+' · Personal')+
+        rowPair('goal','Perfil e objetivos','perfil-objetivos',state.settings.targetWeight?fmt(state.settings.targetWeight)+' kg':'')+
+        togglePair('Lembretes','lembretes',state.reminderPrefs?.enabled!==false,'data-action="reminder-toggle"')+
+        (window.ForjaNotificationsBridge?rowPair('reminders','Notificações no aparelho','notificacao-push'):'')+
+        rowPair('routine','Rotina diária','rotina-diaria'))+
+      group('Saúde',rowPair('health','Health Connect','health-connect',health?.syncSummary?.()||'')+
+        (health?.isAutoSyncEnabled?togglePair('Sincronização automática','sincronizacao-automatica',health.isAutoSyncEnabled(),'data-cp4-action="hc3-autosync-toggle"'):''))+
+      group('Dados e privacidade',rowPair('data','Dados e Backup','dados-backup'))+
+      group('Aplicativo',rowPair('science','Base científica','base-cientifica')+rowPair('about','Sobre e Privacidade','sobre-privacidade'))+'</div>';
   }
   // Relative positions keep calendar and header height changes out of the transition.
   function captureMeals(main){
@@ -1227,11 +1227,11 @@
     const current=state.reminderPrefs?.enabled!==false;
     const nativeOn=window.ForjaNotificationsBridge?.isGranted?.()===true;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
-      '<div class="hc-toggle-row"><span class="fi-label"><span>Lembretes no app</span><span class="pill '+(current?'green':'amber')+' hc-perm-active">'+(current?'● Ativados':'○ Pausados')+'</span></span>'+
+      '<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('lembretes',26)+'<span>Lembretes no app</span><span class="pill '+(current?'green':'amber')+' hc-perm-active">'+(current?'● Ativados':'○ Pausados')+'</span></span>'+
       '<button type="button" class="secondary small-button" data-action="reminder-toggle" aria-pressed="'+current+'">'+(current?'Desativar':'Ativar')+'</button></div>'+
-      (window.ForjaNotificationsBridge?'<div class="hc-toggle-row"><span class="fi-label"><span>Notificações no aparelho</span>'+(nativeOn?'<span class="pill green hc-perm-active">✓ Ativa</span>':'')+'</span>'+
+      (window.ForjaNotificationsBridge?'<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('notificacao-push',26)+'<span>Notificações no aparelho</span>'+(nativeOn?'<span class="pill green hc-perm-active">✓ Ativa</span>':'')+'</span>'+
       '<button type="button" class="secondary small-button" data-action="reminder-native-permission">'+(nativeOn?'Verificar':'Ativar')+'</button></div>'+
-      '<div class="hc-toggle-row"><span class="fi-label"><span>Alarme exato (tela bloqueada)</span></span>'+
+      '<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('alarme-exato',26)+'<span>Alarme exato (tela bloqueada)</span></span>'+
       '<button type="button" class="secondary small-button" data-action="reminder-exact-alarm">Configurar</button></div>':'')+
       (report.suppressed?'<p class="tiny muted mt-8 mb-0">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
       '<p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>';
@@ -1341,7 +1341,7 @@
       ['none','Sem hero','Limpo']
     ];
     return `<section class="card forja-hero-prefs mt-12" aria-labelledby="hero-prefs-title">
-      <h2 class="section-title" id="hero-prefs-title">Identidade e visual do hero</h2>
+      <div class="pref-card-head">${uiPairIcon('identidade-visual',28)}<h2 class="section-title" id="hero-prefs-title">Identidade e visual do hero</h2></div>
       <div class="field mt-8"><label for="profile-gender">Gênero</label>
         <select id="profile-gender" data-action="profile-gender-change">
           <option value="" ${gender===''?'selected':''}>Não informar</option>
@@ -1366,7 +1366,8 @@
     const archive=ROUTINE.normalize(state.dailyRoutine);
     const fields=archive.slots.map(slot=>{
       const title=ROUTINE.meta[slot.id].title;
-      return '<details class="hc-subfold mt-12"><summary>'+ (slot.label?esc(slot.label):'Adicionar · '+title)+'</summary><fieldset class="routine-config-item"><legend>'+title+'</legend>'+
+      const slug=slot.id==='medication'?'medicamento':'suplemento';
+      return '<details class="hc-subfold mt-12"><summary><span class="ui-fold-head">'+uiPairIcon(slug,24)+'<span>'+(slot.label?esc(slot.label):'Adicionar · '+title)+'</span></span></summary><fieldset class="routine-config-item"><legend>'+title+'</legend>'+
         '<label for="routine-'+slot.id+'-label">Nome</label>'+
         '<input id="routine-'+slot.id+'-label" name="'+slot.id+'Label" maxlength="80" placeholder="'+
           (slot.id==='medication'?'Nome do medicamento prescrito':'Nome do suplemento')+'" value="'+esc(slot.label)+'">'+
@@ -1382,7 +1383,7 @@
       '<p class="small muted">Cada pessoa configura seus próprios itens (medicamento, suplemento ou lembrete pessoal). A confirmação é manual e os dados ficam neste dispositivo.</p>'+
       (todayRows?'<h3>Hoje</h3>'+todayRows:'')+
       '<form id="daily-routine-form">'+fields+'<button class="primary full mt-12" type="submit">Salvar configuração</button></form>'+
-      '<details class="hc-subfold mt-12"'+(customList.length?' open':'')+'><summary>Lembretes personalizados ('+customList.length+'/10)</summary><div class="hc-subfold-body">'+
+      '<details class="hc-subfold mt-12"'+(customList.length?' open':'')+'><summary><span class="ui-fold-head">'+uiPairIcon('lembrete-personalizado',24)+'<span>Lembretes personalizados ('+customList.length+'/10)</span></span></summary><div class="hc-subfold-body">'+
       (customHtml||'<p class="tiny muted">Nenhum lembrete personalizado ainda. Adicione itens específicos da sua rotina.</p>')+
       '<div class="routine-custom-add mt-8"><input id="routine-custom-label" type="text" maxlength="80" placeholder="Ex.: Água, vitamina D, alongamento"/><input id="routine-custom-time" type="time" aria-label="Horário do lembrete"/><button type="button" class="secondary small-button" data-action="routine-add-custom">Adicionar</button></div></div></details>'+
       (ROUTINE.status({...archive,enabled:true},today()).items.length?
@@ -1532,7 +1533,7 @@
     const kcalText=energy?fmt(energy.totalKcal)+' kcal':'— kcal';
     const energyLabel=energy&&!energy.fullDay?'Calorias ativas':'Gasto de hoje';
     const strip=`<section class="home-activity-strip" aria-label="Passos e calorias gastas hoje">
-      <button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução"><img class="ui-ico-img" src="./assets/brand/ui-movimento-diario.webp" alt="" width="22" height="22" loading="lazy" decoding="async"><strong class="home-steps-total">${current?fmt(current.steps):'—'}</strong></button>
+      <button type="button" class="home-strip-item" data-action="progress-open-training" data-section="progress-steps-title" aria-label="Passos de hoje: ${esc(stepsText)}. Ver evolução">${uiPairIcon('movimento-diario',22,'ui-ico-img')}<strong class="home-steps-total">${current?fmt(current.steps):'—'}</strong></button>
       <span class="home-strip-divider" aria-hidden="true"></span>
       <button type="button" class="home-strip-item" data-action="home-energy-toggle" aria-expanded="${!!ui.homeEnergyOpen}" aria-controls="home-energy-info" ${energy?'data-hc3-private':''} aria-label="${energyLabel}: ${esc(kcalText)}. Ver informações">${fi('flame')}<strong>${esc(kcalText)}</strong>${fi('info','fi-sm')}</button>
     </section>`;
@@ -3273,7 +3274,7 @@
         <div class="session-catalog-actions" role="group" aria-label="Ajustes de exercícios">
           <button type="button" class="secondary icon-action-btn" data-action="catalog-session-open" data-mode="replace">${fi('swapEx','fi-sm')}<span>Substituir</span></button>
           <button type="button" class="secondary icon-action-btn" data-action="catalog-session-open" data-mode="add">${fi('addEx','fi-sm')}<span>Adicionar</span></button>
-          <button type="button" class="secondary icon-action-btn" data-action="quick-add-open"><img class="pwa-ico sm" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /><span>Sugerir +</span></button>
+          <button type="button" class="secondary icon-action-btn" data-action="quick-add-open">${uiPairIcon('sugestoes-treino',16,'pwa-ico sm')}<span>Sugerir +</span></button>
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
@@ -3308,8 +3309,8 @@
     if(!count)return '';
     const swapCard=swap?`<article class="pwa-sugg">
       <div class="pwa-sugg-top">
-        <span class="pwa-chip"><img class="pwa-ico sm" src="./assets/brand/ui-troca-exercicio.webp" alt="" />Troca</span>
-        <span class="pwa-chip neutral"><img class="pwa-ico sm" src="./assets/brand/ui-alivio-fadiga.webp" alt="" />${esc(swap.region||'Ajuste')}</span>
+        <span class="pwa-chip">${uiPairIcon('troca-exercicio',16,'pwa-ico sm')}Troca</span>
+        <span class="pwa-chip neutral">${uiPairIcon('alivio-fadiga',16,'pwa-ico sm')}${esc(swap.region||'Ajuste')}</span>
       </div>
       <div class="pwa-swap">
         <div class="pwa-ex-tile old">${exThumbTag(swap.sourceId,swap.sourceName)}<span class="pwa-ex-name">${esc(swap.sourceName)}</span></div>
@@ -3318,14 +3319,14 @@
       </div>
       <div class="pwa-sugg-foot">
         <details class="pwa-reason"><summary>${fi('info','fi-sm')}Motivo</summary><div class="pwa-reason-tags"><span class="pwa-rtag">${esc(swap.reason||'Equilíbrio da sessão')}</span></div></details>
-        <button type="button" class="pwa-apply" data-action="pre-advice-swap" data-id="${esc(swap.id)}"><img class="pwa-ico sm" src="./assets/brand/ui-troca-exercicio.webp" alt="" />Trocar</button>
+        <button type="button" class="pwa-apply" data-action="pre-advice-swap" data-id="${esc(swap.id)}">${uiPairIcon('troca-exercicio',16,'pwa-ico sm')}Trocar</button>
       </div>
     </article>`:'';
     const opt=alertItem?.options?.[0];
     const balCard=alertItem&&opt?`<article class="pwa-sugg">
       <div class="pwa-sugg-top">
-        <span class="pwa-chip amber"><img class="pwa-ico sm" src="./assets/brand/ui-equilibrio-muscular.webp" alt="" />Equilíbrio</span>
-        <span class="pwa-chip neutral"><img class="pwa-ico sm" src="./assets/brand/ui-mapa-muscular.webp" alt="" />${esc(alertItem.label)}</span>
+        <span class="pwa-chip amber">${uiPairIcon('equilibrio-muscular',16,'pwa-ico sm')}Equilíbrio</span>
+        <span class="pwa-chip neutral">${uiPairIcon('mapa-muscular',16,'pwa-ico sm')}${esc(alertItem.label)}</span>
       </div>
       <div class="pwa-ex-tile target">${exThumbTag(opt.id,opt.name)}<div><div class="pwa-ex-name">${esc(opt.name)}</div><div class="tiny muted">${esc(alertItem.reason||'Baixo volume na semana')}</div></div></div>
       <div class="pwa-sugg-foot">
@@ -3337,7 +3338,7 @@
       <div class="pwa-modal">
         <div class="pwa-mhead">
           <div class="pwa-mtitle">
-            <div class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></div>
+            <div class="pwa-ico-box">${uiPairIcon('sugestoes-treino',22,'pwa-ico')}</div>
             <h3 id="pwa-title">Ajustes do dia <span class="pwa-count">${count}</span></h3>
           </div>
           <button type="button" class="pwa-close" data-action="pre-advice-close" aria-label="Fechar">${fi('x','fi-sm')}</button>
@@ -3406,13 +3407,13 @@
         <div class="qa-thumb">${exThumbTag(it.id,it.name)}</div>
         <div class="qa-meta">
           <div class="qa-name">${esc(it.name)}</div>
-          <div class="qa-sub"><span class="pwa-chip amber"><img class="pwa-ico sm" src="./assets/brand/ui-mapa-muscular.webp" alt="" />${esc(it.region)}</span>${it.rx?`<span class="pwa-chip neutral">${esc(it.rx)}</span>`:''}</div>
+          <div class="qa-sub"><span class="pwa-chip amber">${uiPairIcon('mapa-muscular',16,'pwa-ico sm')}${esc(it.region)}</span>${it.rx?`<span class="pwa-chip neutral">${esc(it.rx)}</span>`:''}</div>
           <details class="pwa-reason"><summary>${fi('info','fi-sm')}Motivo</summary><div class="pwa-reason-tags"><span class="pwa-rtag">${esc(it.reason)}</span></div></details>
         </div>
         <button type="button" class="qa-pick" data-action="quick-add-toggle" data-ex="${esc(it.id)}" aria-pressed="${on?'true':'false'}">${on?'✓':'+ Add'}</button>
       </article>`;
     }).join(''):'<p class="tiny muted mb-0">Sem sugestões extras no momento. Use o Catálogo para buscar manualmente.</p>';
-    const cardioHtml=cardio.show?`<div class="qa-sec-label"><span><img class="pwa-ico sm" src="./assets/brand/ui-cardio.webp" alt="" />Opcional · Cardio</span><span class="qa-chip-cardio">OMS 150 min/sem</span></div>
+    const cardioHtml=cardio.show?`<div class="qa-sec-label"><span>${uiPairIcon('cardio',16,'pwa-ico sm')}Opcional · Cardio</span><span class="qa-chip-cardio">OMS 150 min/sem</span></div>
       <section class="qa-cardio${cPicked?' is-picked':''}">
         <div class="qa-cardio-top">
           <img class="qa-cardio-thumb" src="${esc(preset.img)}" alt="${esc(preset.label)}" loading="lazy" decoding="async" />
@@ -3427,12 +3428,12 @@
       <div class="pwa-modal">
         <div class="pwa-mhead">
           <div class="pwa-mtitle">
-            <div class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></div>
+            <div class="pwa-ico-box">${uiPairIcon('sugestoes-treino',22,'pwa-ico')}</div>
             <h3 id="qa-title">Adicionar rápido</h3>
           </div>
           <button type="button" class="pwa-close" data-action="quick-add-close" aria-label="Fechar">${fi('x','fi-sm')}</button>
         </div>
-        <div class="qa-sec-label"><span><img class="pwa-ico sm" src="./assets/brand/ui-equilibrio-muscular.webp" alt="" />Sugeridos · Musculação</span><span>${total} sel.</span></div>
+        <div class="qa-sec-label"><span>${uiPairIcon('equilibrio-muscular',16,'pwa-ico sm')}Sugeridos · Musculação</span><span>${total} sel.</span></div>
         ${strengthHtml}
         ${cardioHtml}
         <div class="pwa-actions">
@@ -3739,7 +3740,7 @@
       ${pair?`<div class="biset-strip"><strong>Biset ${label}</strong><button type="button" class="button-inline" data-action="biset-switch" data-ex="${esc(partner)}">Ir para ${label[0]}${pair.indexOf(partner)+1} · ${esc(exerciseFor(partner)?.name)} →</button></div>`:''}
       <div class="workout-exercise-heading">${ui.focusedMode?'':`<span class="workout-exercise-number">${String(index+1).padStart(2,'0')} <small>/ ${String(total).padStart(2,'0')}</small></span>`}
         <div class="workout-exercise-title">${ui.focusedMode?'':`<p class="section-eyebrow">EXERCÍCIO ${index+1} · <span data-exercise-count="${esc(ex.id)}">${completedSets} ${completedSets===1?'série efetiva registrada':'séries efetivas registradas'}</span></p>`}<h3 style="--title-length:${Math.max(1,ex.name.length)}" class="${ex.name.length>30?'is-xlong-title':ex.name.length>22?'is-long-title':''}">${esc(ex.name)}</h3>
-        ${en.dayPrescription?`<details class="workout-day-guidance-fold"><summary><img class="pwa-ico sm" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /><span>Ajuste hoje · ${en.dayPrescription.low}–${en.dayPrescription.high} ${SETS.isTimed(ex)?'s':'reps'}</span></summary><p class="small workout-day-guidance-body">${esc(en.dayPrescription.reason)} · RIR ${esc(en.dayPrescription.rirTarget)} · Ficha original mantida.</p></details>`:''}</div>
+        ${en.dayPrescription?`<details class="workout-day-guidance-fold"><summary>${uiPairIcon('sugestoes-treino',16,'pwa-ico sm')}<span>Ajuste hoje · ${en.dayPrescription.low}–${en.dayPrescription.high} ${SETS.isTimed(ex)?'s':'reps'}</span></summary><p class="small workout-day-guidance-body">${esc(en.dayPrescription.reason)} · RIR ${esc(en.dayPrescription.rirTarget)} · Ficha original mantida.</p></details>`:''}</div>
         <div class="workout-target-chips workout-target-side"><span class="target-chip" aria-label="${hasSideSeries(en)?(en.sideSeries.length+' séries por lado'):(en.sets.length+' séries')}">${fi('seriesFeitas','fi-sm')}<span>${hasSideSeries(en)?(en.sideSeries.length+'/lado'):en.sets.length}</span></span><span class="target-chip" aria-label="${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high} ${repsLabel(ex)}">${fi(SETS.isTimed(ex)?'clock':'repeat','fi-sm')}<span>${en.dayPrescription?.low||ex.low}–${en.dayPrescription?.high||ex.high}${SETS.isTimed(ex)?'s':''}</span></span></div></div>
       ${modeSwitch(en,ex)}
       ${ui.focusedMode?seriesEditor:''}
@@ -3854,7 +3855,7 @@
     const closed=known.filter(row=>!row.partial);
     const average=closed.length?Math.round(closed.reduce((sum,row)=>sum+row.steps,0)/closed.length):null;
     return '<section class="card progress-steps-card" aria-labelledby="progress-steps-title">'+
-      '<div class="row-between"><h2 class="section-title ui-head-with-ico" id="progress-steps-title"><img class="ui-ico-img" src="./assets/brand/ui-movimento-diario.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Movimento diário</span></h2><span class="pill">'+known.length+'/'+days+'d</span></div>'+
+      '<div class="row-between"><h2 class="section-title ui-head-with-ico" id="progress-steps-title">'+uiPairIcon('movimento-diario',24,'ui-ico-img')+'<span>Movimento diário</span></h2><span class="pill">'+known.length+'/'+days+'d</span></div>'+
       '<div class="evo-steps-kpi"><strong>'+(average==null?'—':fmt(average))+'</strong><span>passos/dia (média)</span></div>'+
       '<div class="progress-period-picker" role="group" aria-label="Período dos passos">'+[7,14,28].map(n=>'<button type="button" class="tab-chip'+(days===n?' selected':'')+'" data-action="progress-steps-days" data-days="'+n+'" aria-pressed="'+(days===n)+'">'+n+'d</button>').join('')+'</div>'+
       '<div class="progress-steps-scroll"><div class="progress-steps-bars" style="--steps-count:'+days+'" role="group" aria-label="Passos registrados por dia">'+points.map((row,i)=>{
@@ -3871,7 +3872,7 @@
   function progressStrengthSummary(){
     const leaders=strengthOverview(90).leaders.slice(0,3);
     return '<section class="card progress-strength-card" aria-labelledby="progress-strength-title">'+
-      '<h2 class="section-title ui-head-with-ico" id="progress-strength-title"><img class="ui-ico-img" src="./assets/brand/ui-forca-exercicio.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><span>Força por exercício</span></h2>'+
+      '<h2 class="section-title ui-head-with-ico" id="progress-strength-title">'+uiPairIcon('forca-exercicio',24,'ui-ico-img')+'<span>Força por exercício</span></h2>'+
       (leaders.length?'<div class="evo-strength-lead">'+emblem('progressaoCarga',28,'evo-head-emblem')+'<span>Maior evolução nos últimos 90 dias</span></div><ul class="mini-list">'+
         leaders.map(item=>'<li><span><strong>'+esc(item.name)+'</strong><small class="progress-strength-period">'+dateBR(item.firstDate)+' → '+dateBR(item.lastDate)+'</small></span><strong class="strength-leader-pct">'+fi('prRecorde','fi-sm')+((item.percent||0)>=0?'+':'')+fmt(item.percent)+'%</strong></li>').join('')+'</ul>':
         '<div class="forja-empty-emblem-row">'+emblem('progressaoCarga',46,'forja-empty-emblem')+'<p class="evo-empty">Registre ≥2 sessões do mesmo exercício para ver a tendência (90d).</p></div>')+
@@ -3955,10 +3956,8 @@
           }
         });
       });
-      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular|regiões para acompanhar/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal|peso, desempenho e recuperação/i.test(name)?'health-connect':'';
-      const evoImage=/histórico de peso/i.test(name)?'ui-historico-peso.png':
-        /macros|macronutrientes/i.test(name)?'ui-macros.png':uiSlug?'ui-'+uiSlug+'.webp':'';
-      const leadHtml=evoImage?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/${evoImage}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
+      const uiSlug=/histórico de peso/i.test(name)?'historico-peso':/macros|macronutrientes/i.test(name)?'macros':/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular|regiões para acompanhar/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal|peso, desempenho e recuperação/i.test(name)?'health-connect':'';
+      const leadHtml=uiSlug?uiPairIcon(uiSlug,28,'fi-badge pref-ico-img'):fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
       summary.insertAdjacentHTML('afterbegin',leadHtml);
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
     }
@@ -4176,7 +4175,7 @@
     const editing=readings.find(row=>row.date===day)||null;
     const fields=BODY.BIO_FIELDS.map(f=>'<div class="field"><label for="bio-'+esc(f.id)+'">'+esc(f.label)+' ('+esc(f.unit)+')</label>'+
       '<input id="bio-'+esc(f.id)+'" name="'+esc(f.id)+'" type="number" inputmode="decimal" min="'+f.min+'" max="'+f.max+'" step="any" placeholder="Opcional" value="'+esc(editing?.values?.[f.id]??'')+'"></div>').join('');
-    return '<details class="card bio-panel" '+(ui.bioOpen?'open':'')+'><summary>Bioimpedância · Galaxy Watch ('+readings.length+')</summary>'+
+    return '<details class="card bio-panel" '+(ui.bioOpen?'open':'')+'><summary><span class="bio-sum-head">'+uiPairIcon('bioimpedancia',26)+'<span>Bioimpedância · Galaxy Watch ('+readings.length+')</span></span></summary>'+
       '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+
       '<form id="bio-form"><div class="field"><label for="bio-date">Data da leitura</label><input id="bio-date" name="date" type="date" max="'+today()+'" value="'+esc(day)+'" required></div>'+
       '<div class="bio-field-grid">'+fields+'</div><button class="primary full mt-16" type="submit">Salvar leitura do relógio</button></form>'+
@@ -4544,7 +4543,7 @@
       <input type="hidden" name="step" value="${ex.step}" /><input type="hidden" name="unit" value="kg" /><input type="hidden" name="mode" value="${timed?'isometric':'bodyweight'}" />`:`<div class="field-row mt-12"><div class="field"><label for="ex-step">Incremento de carga</label><input id="ex-step" name="step" type="number" min="0.5" max="50" step="0.5" required value="${ex.step}" /></div>
       <div class="field"><label for="ex-unit">Unidade da carga</label><select id="ex-unit" name="unit"><option value="kg" ${ex.unit==='kg'?'selected':''}>kg (total/máquina)</option><option value="kg/halter" ${ex.unit==='kg/halter'?'selected':''}>kg por halter</option></select></div></div>
       <div class="field mt-12"><label for="ex-mode">Método de progressão</label><select id="ex-mode" name="mode"><option value="double" ${ex.mode==='double'?'selected':''}>Séries com carga estável</option><option value="pyramid" ${ex.mode==='pyramid'?'selected':''}>Pirâmide crescente</option></select></div>`}
-      <label class="setting-item mt-12"><span>Exercício que exige acompanhamento do joelho</span><input class="switch" type="checkbox" name="knee" ${ex.knee?'checked':''}/></label>
+      <label class="setting-item mt-12"><span class="pref-row-ico-title">${uiPairIcon('alerta-saude',24)}<span>Exercício que exige acompanhamento do joelho</span></span><input class="switch" type="checkbox" name="knee" ${ex.knee?'checked':''}/></label>
       <label class="setting-item mt-12"><span>Ativo no treino</span><input class="switch" type="checkbox" name="active" ${ex.active?'checked':''}/></label>
       <p class="small muted">${timed?'Acompanhe a sustentação em segundos e a postura.':bodyweight?'Acompanhe a progressão pelas repetições e pela técnica.':'Sugestões de carga só aparecem após duas sessões consistentes.'} Séries de aquecimento são excluídas da análise.</p>
       <div class="btnrow mt-16"><button class="primary" type="submit" style="flex:2">Salvar exercício</button><button class="ghost" type="button" data-action="exit-editor" style="flex:1">Voltar</button></div></form>`;
@@ -4580,38 +4579,66 @@
     }catch(err){notify('Importação não concluída: '+err.message);}
     finally{const input=document.getElementById('import-health-file');if(input)input.value='';}
   }
+  function renderGoalSummaryCard(){
+    const latest=PLANNER.latestWeight(state,today());
+    const start=Number(state.settings.startWeight);
+    const target=Number(state.settings.targetWeight);
+    const current=latest?Number(latest.weight):null;
+    const modeLabel=PLANNER.MODES[state.settings.goalMode||'weight']||'Objetivo';
+    let pct=0;
+    if(Number.isFinite(start)&&Number.isFinite(target)&&current!==null&&start!==target){
+      pct=Math.max(0,Math.min(100,Math.round(((current-start)/(target-start))*100)));
+    }
+    const hasMeta=Number.isFinite(target)&&target>0;
+    const dateLabel=state.settings.goalDate?dateBR(state.settings.goalDate):'';
+    return `<section class="card goal-hero-summary" aria-label="Resumo do objetivo">
+      ${uiPairIcon('meta-peso',44)}
+      <div class="goal-hero-summary-copy">
+        <strong>${esc(modeLabel)}</strong>
+        <div class="goal-hero-metrics">
+          <span>${current!==null?fmt(current)+' kg':'Sem peso'}</span>
+          <span class="muted">→</span>
+          <span>${hasMeta?fmt(target)+' kg':'Sem meta definida'}</span>
+          ${dateLabel?`<span class="pill">${esc(dateLabel)}</span>`:''}
+        </div>
+        ${hasMeta&&Number.isFinite(start)&&current!==null&&start!==target?`<div class="goal-hero-track" aria-label="${pct}% da meta"><span style="width:${pct}%"></span></div>`:''}
+      </div>
+    </section>`;
+  }
   function renderSettings() {
-    const legacy=`<details class="hc-subfold"><summary>${fi('upload','fi-sm')}<span>Importar arquivo do Samsung</span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`;
+    const legacy=`<details class="hc-subfold"><summary><span class="ui-fold-head">${uiPairIcon('samsung-health-import',24)}<span>Importar arquivo do Samsung</span></span></summary><div class="hc-subfold-body">${renderHealthSummary()}<button class="secondary full mt-8 btn-with-icon" data-action="import-health">${fi('upload','fi-sm')}<span>Selecionar arquivo do Samsung Health</span></button><p class="tiny muted mt-8 mb-0">Somente para arquivos exportados manualmente. Registros atuais têm prioridade.</p></div></details>`;
     const health=window.ForjaHealthSessionUI?.get()?.renderSettings(legacy)||
       '<p class="small muted">Sincronização disponível no aplicativo Android com Health Connect.</p>'+legacy;
     return `${settingsMenu()}
-      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+renderProfileHeroCard()+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState,today())||''),false,'database','blue')}
+      ${settingsPanel('cloud','Conta e nuvem',(window.ForjaAuthUI?.renderPanel(cloudSync?.getSnapshot(),{mode:ui.cloudMode,feedback:ui.cloudError})||'<p class="small muted">Módulo de nuvem indisponível.</p>')+(window.ForjaCoachUI?.renderPanel(cloudSync?.getSnapshot(),ui.coachState,today())||''),false,'database','blue')}
       ${settingsPanel('health','Health Connect',health)}
-      ${settingsPanel('goal','Perfil e objetivos',`<form id="goal-form" class="card"><h2 class="section-title">Objetivo e prazo</h2>
+      ${settingsPanel('goal','Perfil e objetivos',`${renderGoalSummaryCard()}<form id="goal-form" class="card mt-12"><div class="pref-card-head">${uiPairIcon('meta-peso',26)}<h2 class="section-title">Objetivo e prazo</h2></div>
       <div class="field mt-12"><label for="goal-mode">Meu objetivo</label><select id="goal-mode" name="goalMode">${Object.entries(PLANNER.MODES).map(([key,label])=>`<option value="${esc(key)}" ${(state.settings.goalMode||'weight')===key?'selected':''}>${esc(label)}</option>`).join('')}</select></div>
       <p class="small muted">Peso atual: <strong>${PLANNER.latestWeight(state,today())?fmt(PLANNER.latestWeight(state,today()).weight)+' kg':'Não informado'}</strong>. O peso inicial é referência histórica e não precisa ser atualizado diariamente.</p>
       <div class="field-row mt-12"><div class="field"><label for="initial-weight">Peso inicial (kg)</label><input id="initial-weight" name="startWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.startWeight)}" /></div>
       <div class="field"><label for="target-weight">Meta (kg)</label><input id="target-weight" name="targetWeight" type="number" step="0.1" min="30" max="350" value="${esc(state.settings.targetWeight)}" /></div></div>
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
-      <button class="secondary full mt-12" data-action="nutrition-goals">Perfil nutricional e metas alimentares</button><p class="small muted">Altura, idade, atividade e metas vigentes. As pesagens registradas são reaproveitadas.</p>
-      <section class="card mt-12"><div class="pwa-toggle-row"><label class="pwa-toggle-label" for="pre-workout-advice-toggle"><span class="pwa-ico-box"><img class="pwa-ico" src="./assets/brand/ui-sugestoes-treino.webp" alt="" /></span><span>Sugestões pré-treino</span></label><input id="pre-workout-advice-toggle" class="switch" type="checkbox" role="switch" data-action="toggle-pre-workout-advice" ${preWorkoutAdviceEnabled()?'checked':''} /></div></section>`,false,'target')}
+      ${renderProfileHeroCard()}
+      <button type="button" class="pref-link-card mt-12" data-action="nutrition-goals">${uiPairIcon('perfil-nutricional',30)}<span><strong>Perfil nutricional e metas alimentares</strong><small>Altura, idade, atividade e metas vigentes. Pesagens reaproveitadas.</small></span><b aria-hidden="true">›</b></button>
+      <section class="card mt-12"><div class="pwa-toggle-row"><label class="pwa-toggle-label" for="pre-workout-advice-toggle"><span class="pwa-ico-box">${uiPairIcon('sugestoes-treino',22,'pwa-ico')}</span><span>Sugestões pré-treino</span></label><input id="pre-workout-advice-toggle" class="switch" type="checkbox" role="switch" data-action="toggle-pre-workout-advice" ${preWorkoutAdviceEnabled()?'checked':''} /></div></section>`,false,'target')}
       ${settingsPanel('reminders','Lembretes opcionais',renderReminderPreferences())}
       ${settingsPanel('routine','Rotina diária',renderDailyRoutineSettings())}
-      ${settingsPanel('data','Dados e Backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><h2 class="section-title" id="settings-data-title" tabindex="-1">Backup e restauração</h2><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
+      ${settingsPanel('data','Dados e Backup',`<section class="card" id="settings-data" aria-labelledby="settings-data-title"><div class="pref-card-head">${uiPairIcon('dados-backup',28)}<h2 class="section-title" id="settings-data-title" tabindex="-1">Backup e restauração</h2></div><p class="small muted">Os registros ficam salvos neste aparelho. Exporte um backup periodicamente para não perder seu histórico.</p>
       <button class="primary full mt-12 btn-with-icon" data-action="export-json">${fi('download','fi-sm')} Criar backup</button>
       <button class="secondary full mt-12 btn-with-icon" data-action="import-json">${fi('upload','fi-sm')} Restaurar backup</button>
         <details class="hc-subfold mt-12"><summary>${fi('info','fi-sm')}<span>Como funciona a importação</span></summary><div class="hc-subfold-body"><p class="tiny muted mb-0">Ao importar, a FORJA preserva os registros existentes e acrescenta apenas sessões e exercícios novos. Treinos em andamento neste aparelho são mantidos.</p></div></details></section>
-      <section class="card mt-12"><h2 class="section-title">Exportar para análise</h2><p class="small muted">Arquivos para planilhas ou IA. Para restaurar o histórico, use o backup acima.</p>
-      <button class="secondary full mt-12" data-action="export-csv">Exportar séries (CSV)</button>
-      <button class="secondary full mt-12" data-action="export-ai">Exportar tudo para IA (JSON)</button><p class="tiny muted mt-8">O arquivo pode conter dados pessoais. Compartilhe apenas com serviços de confiança.</p></section>`,true,'database','blue')}
+      <section class="card mt-12"><h2 class="section-title">Exportar para análise</h2><p class="small muted mb-8">Arquivos para planilhas ou IA. Para restaurar o histórico, use o backup acima.</p>
+      <div class="pref-export-row">${uiPairIcon('exportar-csv',30)}<div><strong>Planilha de séries (CSV)</strong><small>Compatível com Excel e Google Sheets.</small></div><button class="secondary small-button" data-action="export-csv">Exportar</button></div>
+      <div class="pref-export-row">${uiPairIcon('exportar-ia',30)}<div><strong>Tudo para IA (JSON)</strong><small>Pode conter dados pessoais; compartilhe apenas em serviços confiáveis.</small></div><button class="secondary small-button" data-action="export-ai">Exportar</button></div></section>`,true,'database','blue')}
       ${settingsPanel('science','Base científica',(window.ForjaEvidence?.renderLibrary()||'').replace('<details ','<details open '))}
-      ${settingsPanel('about','Sobre e Privacidade',`<section class="card"><h2 class="section-title">Sobre as sugestões</h2><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
-      <div class="callout warn">Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</div>
+      ${settingsPanel('about','Sobre e Privacidade',`<section class="card"><div class="pref-card-head">${uiPairIcon('sobre-privacidade',26)}<h2 class="section-title">Sobre as sugestões</h2></div><p class="small muted">O app diferencia aquecimento e séries efetivas. Para sugerir aumento, exige duas sessões consistentes dentro da faixa de repetições e RIR informado. Em exercícios de joelho, também exige ausência de sintomas durante e no dia seguinte.</p>
+      <div class="callout warn"><div class="pref-row-ico-title">${uiPairIcon('alerta-saude',26)}<span>Não é um diagnóstico. Dor recorrente abaixo da patela deve ser avaliada por profissional de saúde; uma joelheira não garante segurança para aumentar a carga.</span></div></div>
       <div class="forja-empty-inline mt-12">${heroBadge('offline','forja-empty-mascot-sm',36)}<div><strong>Disponível offline</strong><span class="tiny muted">Funciona sem rede após o primeiro acesso.</span></div></div></section>
       <section class="card mt-12"><h2 class="section-title">Privacidade e segurança</h2><p class="small muted">Seus registros ficam salvos neste aparelho. Antes de apagar os dados, salve um backup em local seguro.</p>
-      <button class="secondary full mt-12" data-action="history-data">Ir para backup</button>
-      <button class="danger-button full mt-12" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
+      <button class="secondary full mt-12" data-action="history-data">Ir para backup</button></section>
+      <section class="card mt-12 pref-danger-card"><div class="pref-card-head">${uiPairIcon('zona-perigo',26)}<h2 class="section-title">Zona de perigo</h2></div><p class="small muted">Remove permanentemente os registros locais deste aparelho. Faça backup antes.</p>
+      <button class="danger-button full mt-8" data-action="reset">Apagar registros deste aparelho</button></section>`,false,'shield','green')}
 `;
   }
   // Capture before blur moves focus to the confirmation button.

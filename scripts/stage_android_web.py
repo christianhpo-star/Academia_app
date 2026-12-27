@@ -38,6 +38,21 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/brand/ui-{name}.webp'
     for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio')
 } | {
+    f'assets/brand/ui-{name}-{theme}.webp'
+    for name in (
+        'meta-peso', 'identidade-visual', 'perfil-nutricional', 'referencia-profissional',
+        'ajuste-manual', 'dados-backup', 'personal-coach', 'medicamento', 'suplemento',
+        'lembrete-personalizado', 'notificacao-push', 'alarme-exato', 'exportar-csv',
+        'exportar-ia', 'samsung-health-import', 'bioimpedancia', 'alerta-saude',
+        'zona-perigo', 'guias-visuais',
+        'base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular',
+        'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem',
+        'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino',
+        'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio',
+        'historico-peso', 'macros'
+    )
+    for theme in ('dark', 'light')
+} | {
     f'assets/exercises/{name}.webp'
     for name in (
         'forja_3d_agachamento', 'forja_3d_agachamento_start',

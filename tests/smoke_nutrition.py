@@ -367,11 +367,17 @@ with sync_playwright() as p:
     mixed.locator('#nav [data-tab="nutrition"]').click()
     mixed.locator('#nd-date').fill(day)
     mixed.locator('#nd-date').dispatch_event('change')
-    assert '≈486,7' in mixed.locator('.nd-energy-tile').text_content()
-    assert '≈252 kcal' in mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
+    assert '486,7' in mixed.locator('.nd-energy-tile').text_content()
+    assert '≈' not in mixed.locator('.nd-energy-tile').text_content()
+    assert mixed.locator('.nd-energy-tile').get_attribute('data-approx') in ('estimated','partial','mixed')
+    snack_text=mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
+    assert '252 kcal' in snack_text
+    assert '≈' not in snack_text
+    assert 'Estimado' in snack_text or 'Parcial' in snack_text
     mixed.locator('.nd-nutrients > summary').click()
     assert 'valores aproximados ou incompletos' in mixed.locator('.nd-data-quality').text_content().lower()
-    assert '≈' in mixed.locator('#nd-overview').inner_text()
+    assert 'estimativa' in mixed.locator('#nd-overview').inner_text().lower() or 'parcial' in mixed.locator('#nd-overview').inner_text().lower()
+    assert '≈' not in mixed.locator('#nd-overview').inner_text()
     for width in (320,390):
         mixed.set_viewport_size({'width':width,'height':844})
         assert mixed.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -414,7 +420,8 @@ with sync_playwright() as p:
       const n=window.ForjaNutrition,archive=JSON.parse(localStorage.getItem('forja.academia.v1')).nutrition;
       return n.observedTotals(archive.entries,archive.entries[0].date).totals.energyKcal===null;
     }""")
-    assert '≈' in shared.locator('#nd-overview').inner_text()
+    assert '≈' not in shared.locator('#nd-overview').inner_text()
+    assert 'estimativa' in shared.locator('#nd-overview').inner_text().lower()
     shared.locator('#toast').wait_for(state='hidden')
     shared.evaluate('window.scrollTo(0,0)')
     shared.screenshot(path=str(ROOT/'screenshots/nutrition-shared-390.png'),full_page=True)

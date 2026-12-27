@@ -38,7 +38,8 @@ test('five CC0 and 39 FORJA guides match the offline inventory',()=>{
 });
 test('preview exposes the reviewed guides without a workout; other drills retain text',()=>{
  const html=M.renderPage(M.archive(),'2026-11-29');
- assert.match(html,/Guias visuais disponíveis \(44\)/);
+ assert.match(html,/Guias visuais disponíveis/);
+ assert.match(html,/44 movimentos/);
  for(const id of V.ids)assert.ok(html.includes('data-drill="'+id+'"'));
  assert.match(html,/Ver demonstração de Bird dog/);
  const draft=M.homeDraft('2026-11-29','stability');

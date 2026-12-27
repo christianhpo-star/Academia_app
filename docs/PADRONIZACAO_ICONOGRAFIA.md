@@ -160,3 +160,34 @@ O estado aberto pertence ao painel imediato. Evitar um segundo indicador via CSS
 
 ### Evolução · variantes por tema
 Histórico de peso usa ui-historico-peso.png (balança e linha de tendência). Macros usa ui-macros.png (distribuição e garfo). Peso, desempenho e recuperação usa ui-health-connect.webp. As imagens são decorativas junto ao título. O tema claro reforça os contornos e o escuro realça a luminosidade em .evo-main. Manter os PNGs no cache e na lista de distribuição Android.
+
+### Novos ícones com contorno por tema (`ui-*-{dark,light}.webp`, 19 pares / 38 arquivos · 27/12/2026)
+WebP `128×128` RGBA transparente (`151,5 KB` no total). A variante `-dark.webp` (contorno creme `#F3EDE3`) é exibida no tema escuro e a `-light.webp` (contorno escuro `#26211E`) no tema claro via `.ui-pair-ico`.
+
+| Slug | Uso |
+| --- | --- |
+| `meta-peso` | Perfil e objetivos · resumo da meta e prazo |
+| `identidade-visual` | Perfil e objetivos · identidade e visual do hero |
+| `perfil-nutricional` | Minhas metas · perfil nutricional e atalho em Perfil e objetivos |
+| `referencia-profissional` | Minhas metas · referência profissional salva |
+| `ajuste-manual` | Minhas metas · editar metas manualmente |
+| `dados-backup` | Menu Ajustes e Dados e Backup |
+| `personal-coach` | Conta e nuvem · Personal / Coach |
+| `medicamento` | Rotina diária · medicamento |
+| `suplemento` | Rotina diária · suplemento |
+| `lembrete-personalizado` | Rotina diária · lembretes personalizados |
+| `notificacao-push` | Lembretes opcionais · notificações no aparelho |
+| `alarme-exato` | Lembretes opcionais · alarme exato |
+| `exportar-csv` | Dados e Backup · exportar séries CSV |
+| `exportar-ia` | Dados e Backup · exportar JSON para IA |
+| `samsung-health-import` | Health Connect · importar arquivo Samsung Health |
+| `bioimpedancia` | Medidas corporais · bioimpedância Galaxy Watch |
+| `alerta-saude` | Sobre (aviso joelho) e Editar exercício (acompanhamento do joelho) |
+| `zona-perigo` | Sobre e Privacidade · apagar registros |
+| `guias-visuais` | Muay Thai em casa · Guias visuais disponíveis |
+
+### Ícones anteriores atualizados para pares por tema (`ui-*-{dark,light}.webp`, 18 pares / 36 arquivos · 27/12/2026)
+Extraídos sem alteração artística do pacote `zip (10)` (`118,1 KB` dark + `108,4 KB` light, `128×128` RGBA transparente) e ligados via `.ui-pair-ico`:
+`base-cientifica`, `calorias-metas`, `forca-exercicio`, `lembretes`, `mapa-muscular`, `meu-corpo`, `movimento-diario`, `rotina-diaria`, `sobre-privacidade`, `conta-nuvem`, `health-connect`, `perfil-objetivos`, `sincronizacao-automatica`, `sugestoes-treino`, `troca-exercicio`, `alivio-fadiga`, `equilibrio-muscular`, `cardio`.
+
+**Fechamento final (2 pares / 4 arquivos · 27/12/2026):** `ui-historico-peso-{dark,light}.webp` e `ui-macros-{dark,light}.webp` gerados a partir dos PNGs originais em supersampling `4×` (`#F3EDE3` no escuro, `#201E1C` no claro, `128×128` RGBA WebP, `23,9 KB` total). **Cobertura: 39/39 ícones Opção B em pares claro/escuro (100%).**

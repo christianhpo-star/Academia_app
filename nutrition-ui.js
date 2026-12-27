@@ -232,26 +232,28 @@
     const breakdown=N.recordedBreakdown([e],e.date);
     const total=breakdown.totals.energyKcal;
     const energyMeta=breakdown.counts.energyKcal;
-    const approximate=energyMeta.estimated>0||energyMeta.unknown>0;
+    const entryNote=energyMeta.estimated>0&&energyMeta.unknown>0?'estimativa e parcial':energyMeta.unknown>0?'parcial':energyMeta.estimated>0?'estimativa':'';
     const estimate=N.estimatedTotals([e],e.date);
     return '<section class="nd-entry" aria-label="Registro '+(index+1)+'">'+
-      '<div class="nd-entry-caption"><span>'+(approximate&&total!=null?'≈':'')+fmt(total)+' kcal'+(total!=null&&energyMeta.unknown?' (parcial)':'')+' · '+e.items.length+' alimento(s)</span></div>'+
+      '<div class="nd-entry-caption"><span>'+fmt(total)+' kcal'+(total!=null&&entryNote?' · '+entryNote:'')+' · '+e.items.length+' alimento(s)</span></div>'+
       '<div class="nd-food-list">'+e.items.map((item,itemIndex)=>{
         const itemTotal=N.recordedBreakdown([{...e,items:[item]}],e.date);
         const energy=itemTotal.totals.energyKcal;
         const itemApprox=itemTotal.counts.energyKcal.estimated>0;
+        const itemUnknown=itemTotal.counts.energyKcal.unknown>0;
+        const itemTag=itemApprox?' <span class="nd-item-tag">estimado</span>':itemUnknown?' <span class="nd-item-tag is-partial">parcial</span>':'';
         return button('edit',
           '<span class="nd-food-id">'+foodVisual(item)+'<span class="nd-food-copy"><span class="nd-food-short">'+esc(shortFoodLabel(item.label))+
-          '</span><small>'+esc(portionLabel(item))+'</small></span></span>'+
-          '<span class="nd-food-energy">'+(itemApprox?'≈':'')+fmt(energy)+'<small>kcal</small></span>',
-          'data-id="'+esc(e.id)+'" data-item-index="'+itemIndex+'" aria-label="Editar '+esc(foodTitle(item.label))+', '+esc(portionLabel(item))+'"',
+          '</span><small>'+esc(portionLabel(item))+itemTag+'</small></span></span>'+
+          '<span class="nd-food-energy">'+fmt(energy)+'<small>kcal</small></span>',
+          'data-id="'+esc(e.id)+'" data-item-index="'+itemIndex+'" aria-label="Editar '+esc(foodTitle(item.label))+', '+esc(portionLabel(item))+(itemApprox?', estimativa':itemUnknown?', parcial':'')+'"',
           'nd-food-line');
       }).join('')+'</div>'+
       (estimate.estimatedItems?'<details class="nd-estimate-detail"><summary>Sobre as estimativas</summary><p class="small">Estimativa de confiança baixa: '+
         (estimate.totals.central.energyKcal==null?'calorias incompletas':fmt(estimate.totals.central.energyKcal)+' kcal')+
         (estimate.totals.low.energyKcal!=null&&estimate.totals.high.energyKcal!=null?
           ' (faixa '+fmt(estimate.totals.low.energyKcal)+'–'+fmt(estimate.totals.high.energyKcal)+')':' (sem faixa completa confiável)')+
-        '. Valores disponíveis incluídos no total registrado com ≈.</p>'+
+        '. Valores disponíveis incluídos no total registrado como estimativa.</p>'+
         e.items.filter(i=>i.estimate).map(i=>'<p class="small">'+esc(i.estimate.assumptions)+'</p>').join('')+'</details>':'')+
       '<details class="nd-entry-actions"><summary><span>Mais ações</span>'+EXPAND_CHEVRON+'</summary><div class="btnrow">'+button('edit','Editar refeição','data-id="'+esc(e.id)+'"')+
       button('repeat','Repetir nesta data','data-id="'+esc(e.id)+'"')+
@@ -307,16 +309,19 @@
       const amount=detail.totals[key],quality=detail.counts[key];
       const unit=key==='energyKcal'?'kcal':'g';
       const note=quality.unknown?'parcial':quality.estimated?'estimativa':'';
-      const value=amount==null?'—':(quality.estimated?'≈':'')+fmt(amount)+' '+unit+(quality.unknown?'*':'');
-      const description=nutrients[key]+' '+(amount==null?'sem informação':value.replace('*','')+(note?', '+note:''));
-      return '<span class="meal-metric" data-meal-nutrient="'+key+'" role="img" aria-label="'+esc(description)+'" title="'+esc(description)+'">'+
+      const value=amount==null?'—':fmt(amount)+' '+unit;
+      const description=nutrients[key]+' '+(amount==null?'sem informação':value+(note?', '+note:''));
+      return '<span class="meal-metric'+(note?' is-approx':'')+'" data-meal-nutrient="'+key+'"'+(note?' data-approx="'+(quality.unknown?'partial':'estimated')+'"':'')+' role="img" aria-label="'+esc(description)+'" title="'+esc(description)+'">'+
         (MACRO_ICONS[key]||mealFlame)+'<span>'+esc(value)+'</span></span>';
     }).join('')+'</span>';
   }
   function mealCardHTML(type,label,rows,date,external=[],next=false,extraHTML=''){
     const detail=diaryTotals(rows,date,external);
     const populated=rows.length+external.length;
+    const mealEstimated=['energyKcal','proteinG','carbsG'].some(k=>detail.counts[k].estimated>0);
+    const mealUnknown=['energyKcal','proteinG','carbsG'].some(k=>detail.counts[k].unknown>0);
     const partial=['energyKcal','proteinG','carbsG'].some(k=>detail.counts[k].unknown&&detail.totals[k]!=null);
+    const qualityChip=(mealEstimated||mealUnknown)?'<span class="nd-quality-chip'+(mealUnknown?' is-partial':' is-estimated')+'">'+(mealUnknown&&mealEstimated?'Estimado · parcial':mealUnknown?'Parcial':'Estimado')+'</span>':'';
     const foodCount=rows.reduce((n,row)=>n+row.items.length,external.length);
     const kcal=populated?'':'Sem registros';
     const preview=populated?rows.flatMap(e=>e.items.map(i=>shortFoodLabel(i.label))).concat(external.map(r=>r.name||'Samsung Health')).slice(0,2).join(' · '):'';
@@ -328,7 +333,7 @@
       button('add','+','data-meal="'+esc(type)+'" aria-label="Adicionar ao '+esc(label)+'"','nd-add')+'</div>';
     if(populated){
       const entries=rows.map((e,index)=>entryHTML(e,index)).join('')+external.map(r=>'<article class="nd-entry" data-hc3-private><strong>'+esc(r.name||label)+'</strong><p class="small">Samsung Health · '+(r.nutrients.energyKcal==null?'Energia não informada':fmt(r.nutrients.energyKcal)+' kcal')+'</p></article>').join('');
-      return '<section data-slot="'+type+'" class="card nd-meal" data-recorded><details class="nd-meal-details"><summary>'+mealSymbol(type)+'<h2>'+esc(label)+'</h2>'+mealMetrics(detail,external.length>0)+'<span class="meal-edit" aria-label="Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+' e editar">Editar</span></summary>'+(partial?'<p class="small muted">* Total parcial. Faltam dados de algum alimento.</p>':'')+
+      return '<section data-slot="'+type+'" class="card nd-meal" data-recorded><details class="nd-meal-details"><summary>'+mealSymbol(type)+'<span class="nd-meal-title-wrap"><h2>'+esc(label)+'</h2>'+qualityChip+'</span>'+mealMetrics(detail,external.length>0)+'<span class="meal-edit" aria-label="Ver '+foodCount+' '+(foodCount===1?'alimento':'alimentos')+' e editar">Editar</span></summary>'+(partial?'<p class="small muted">Total parcial. Faltam dados de algum alimento.</p>':'')+
         '<div class="meal-reopen">'+main+entries+'</div></details>'+extraHTML+'</section>';
     }
     return '<section data-slot="'+type+'" class="card nd-meal"'+(next?' data-next-meal':'')+'>'+(next?'<small class="meal-next-label">Próxima refeição</small>':'')+main+extraHTML+'</section>';
@@ -422,20 +427,24 @@
   function macroTile(k,totals,target){
     const value=totals.totals[k],goal=target?.values[k],count=totals.counts[k];
     const energy=k==='energyKcal',name=energy?'Calorias':nutrients[k],unit=energy?' kcal':' g';
-    const prefix=count.estimated||count.unknown?'≈':'';
+    const isApprox=value!=null&&(count.estimated>0||count.unknown>0);
+    const isUnknown=value!=null&&count.unknown>0;
+    const approxKind=isUnknown&&count.estimated>0?'mixed':isUnknown?'partial':isApprox?'estimated':'';
+    const approxLabel=isUnknown&&count.estimated>0?'inclui estimativa e dados parciais':isUnknown?'subtotal parcial':isApprox?'inclui estimativa':'';
     const ratio=value!=null&&goal>0?value/goal:null;
     const p=Math.max(0,Math.min(1,ratio??0)),length=2*Math.PI*46;
-    const amount=value==null?'—':prefix+fmt(value)+unit;
+    const amount=value==null?'—':fmt(value)+unit;
     const label=goal>0?'Meta '+fmt(goal)+unit:'Sem meta';
     const delta=goal-value;
-    const balance=ratio==null?'':delta===0?(prefix?'≈100%':'Meta atingida'):
-      (delta>0?'Faltam ':'+')+prefix+fmt(Math.abs(delta))+unit;
+    const balance=ratio==null?'':delta===0?(isApprox?'Aprox. meta':'Meta atingida'):
+      (delta>0?'Faltam ':'+')+fmt(Math.abs(delta))+unit;
+    const a11y=approxLabel?' aria-label="'+esc(name+' '+amount+', '+label+', '+approxLabel)+'"':'';
     const toggle=ratio==null?'disabled':'data-nd="macro-toggle" aria-pressed="false" data-amount="'+amount+'" data-label="'+label+
-      '" data-percent="'+prefix+Math.floor(ratio*100)+'%" data-balance="'+balance+'"';
-    return '<button type="button" class="'+(energy?'nd-energy-tile':k==='fiberG'?'nd-fiber-tile':'nd-quick-macro')+'" '+toggle+
-      ' data-nutrient="'+k+'"><span>'+name+'</span><strong>'+amount+'</strong><small class="nd-quick-goal">'+label+'</small>'+
+      '" data-percent="'+Math.floor(ratio*100)+'%" data-balance="'+balance+'"';
+    return '<button type="button" class="'+(energy?'nd-energy-tile':k==='fiberG'?'nd-fiber-tile':'nd-quick-macro')+(isApprox?' is-approx':'')+'" '+toggle+
+      ' data-nutrient="'+k+'"'+(approxKind?' data-approx="'+approxKind+'"':'')+a11y+'><span>'+name+'</span><strong>'+amount+'</strong><small class="nd-quick-goal">'+label+'</small>'+
       '<span class="nd-meter" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke-width="8">'+
-      '<circle cx="50" cy="50" r="46" stroke="currentColor" opacity=".14"/>'+
+      '<circle class="nd-meter-track" cx="50" cy="50" r="46" stroke="currentColor" opacity=".14"/>'+
       '<circle class="nd-meter-fill" cx="50" cy="50" r="46" stroke="'+macroColor(p,macroStarts[k])+
       '" stroke-linecap="'+(p>0?'round':'butt')+'" stroke-dasharray="'+length+'" stroke-dashoffset="'+length*(1-p)+'"/></svg>'+
       (energy?mealFlame:MACRO_ICONS[k])+'</span></button>';
@@ -448,6 +457,7 @@
     const energyMeta=totals.counts.energyKcal;
     const hasEstimated=Object.values(totals.counts).some(v=>v.estimated>0);
     const hasUnknown=Object.values(totals.counts).some(v=>v.unknown>0);
+    const mainHasUnknown=['energyKcal','proteinG','carbsG','fatG'].some(k=>totals.counts[k].unknown>0);
     const combined=effective.concat(external),daily=combined.filter(e=>e.date===date);
     const days=[...new Set(combined.filter(e=>e.date!==date).map(e=>e.date))].sort().reverse();
 
@@ -458,6 +468,10 @@
     const weekday=new Date(date+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'});
     const dayContext=isToday?'Hoje · '+weekday:date===B.shift(todayDate,-1)?'Ontem · '+weekday:weekday;
     const macroSummary=Object.keys(macroStarts).map(k=>macroTile(k,totals,target)).join('');
+    const qualityLabel=hasEstimated&&mainHasUnknown?'Estimado e parcial':mainHasUnknown?'Subtotal parcial':hasEstimated?'Inclui estimativa':'Detalhes dos registros';
+    const nutrientsSummary=(hasEstimated||mainHasUnknown)
+      ?'<span class="nd-quality-chip'+(mainHasUnknown?' is-partial':' is-estimated')+'"><span class="nd-approx-dot" aria-hidden="true"></span>'+qualityLabel+'</span><span class="sr-only"> — detalhes dos registros</span>'
+      :'<span class="nd-nutrients-hint">'+qualityLabel+'</span>';
     const usual=isToday?usualMeals(archive,date,{rows:effective,external}):[];
     const nextMeal=isToday?nextMealType(effective,daily,date):null;
     return `<div class="nutrition-screen nd-simple" ${external.length||pending?'data-hc5-diary':''}>
@@ -473,9 +487,9 @@
       <section class="nd-daily-summary${daily.length?'':' is-empty'}" id="nd-overview" aria-label="Resumo dos registros do dia">
         ${daily.length?'':'<div class="nd-daily-energy nd-daily-empty"><div class="forja-empty-inline">'+(globalThis.ForjaHero?.badge('alimentacao','home-nutrition-mascot',44)??'<img class="home-nutrition-mascot" src="./assets/brand/forja-mascote-alimentacao.webp" alt="" width="44" height="44" loading="lazy" decoding="async">')+'<div><strong>'+(isToday?'Comeu algo?':'Sem registros neste dia')+'</strong><span>'+(goal>0?'Meta: '+fmt(goal)+' kcal':'Toque em uma refeição abaixo')+'</span></div></div></div>'}
         <div class="nd-quick-macros" aria-label="Calorias registradas e macronutrientes">${macroSummary}</div>
-        <details class="nd-nutrients"><summary><span class="sr-only">Detalhes dos registros</span>${EXPAND_CHEVRON}</summary>
+        <details class="nd-nutrients"><summary>${nutrientsSummary}${EXPAND_CHEVRON}</summary>
           <p class="nd-summary-note">Totais dos alimentos registrados. Não representa o consumo total do dia. — indica ausência de dados, não zero.</p>
-          ${(hasEstimated||hasUnknown)?'<div class="nd-data-quality"><strong>Detalhes e incerteza</strong><p>Valores aproximados ou incompletos. Energia com composição informada: '+fmt(totals.confirmedTotals.energyKcal)+' kcal. '+(energyMeta.unknown?energyMeta.unknown+' alimento(s) sem calorias disponíveis. ':'')+'≈ indica estimativa ou subtotal parcial.</p></div>':''}
+          ${(hasEstimated||hasUnknown)?'<div class="nd-data-quality"><strong>Detalhes e incerteza</strong><p>Valores aproximados ou incompletos. Energia com composição informada: '+fmt(totals.confirmedTotals.energyKcal)+' kcal. '+(energyMeta.unknown?energyMeta.unknown+' alimento(s) sem calorias disponíveis. ':'')+'Anéis com trilha tracejada e os selos “Estimado” ou “Parcial” indicam valores aproximados ou incompletos.</p></div>':''}
         </details>
         ${dailyAdjustment?'<p class="nd-balance-active">Meta temporária aceita · '+fmt(dailyAdjustment.values.energyKcal)+' kcal</p>':''}
       </section>
@@ -681,7 +695,7 @@
       button(saved?'update-usual':'save-usual',action,'data-meal="'+row.mealType+'" data-day="'+date+'" data-id="'+esc(row.id||'')+'" aria-label="'+action+' · '+labels[row.mealType]+'"','primary')+'</div>';
   }
   function controller({get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
-    let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
+    let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',searchFilter='all',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
     const copies=new Map();
     const undoMeals=new Map(),usualEdits=new Map();
     let closingReview=null,dismissedClosingDay=null,planPending=null,planEpoch=0;
@@ -818,11 +832,11 @@
       photoReview?.reset();draft=entry?{editId:repeat?null:entry.id,entry:clone(entry)}:blank(meal);
       if(repeat){draft.entry.time=null;delete draft.entry.recordedAt;delete draft.entry.observedLocalTime;delete draft.entry.estimatedPeriod;draft.entry.id=id('meal');draft.entry.date=day;draft.entry.items.forEach(i=>i.id=id('item'));}
       if(repeat)copies.set(draft.entry.id,null);
-      picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
+      picked=null;sharedPicked=null;search='';searchFilter='all';all=false;mode=archive().entries.length?'recent':'search';saving=false;openModal(entry&&!repeat?'Editar refeição':'Registrar refeição');mealBody();saveDraft();return true;
     }
     function resumeDraft(){
       draft=clone(archive().draft);if(!draft)return false;
-      picked=null;sharedPicked=null;search='';all=false;mode=archive().entries.length?'recent':'search';
+      picked=null;sharedPicked=null;search='';searchFilter='all';all=false;mode=archive().entries.length?'recent':'search';
       openModal('Continuar refeição');mealBody();return true;
     }
     function openTodayMeal(meal){
@@ -868,7 +882,7 @@
       const previous=!e.items.length&&!draft.editId?previousMeal():null;
       dialog.classList.add('nd-editor','nd-diary-dialog');
       dialog.querySelector('#nd-dialog-body').innerHTML=`<div class="nd-editor-scroll"><div class="nd-editor-context"><strong>${esc(labels[e.mealType])} · ${e.date===today()?'Hoje':dateBR(e.date)}</strong>${button('edit-context','Alterar','','button-inline')}</div>
-      <section id="nd-photo-panel" class="nd-photo-panel" hidden aria-labelledby="nd-photo-heading"></section><div id="nd-normal-editor"><section class="nd-search-section"><div class="nd-photo-search-row"><div class="field"><label for="nd-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label><input id="nd-search" type="search" value="${esc(search)}" aria-label="Buscar alimento" placeholder="Buscar alimento" autocomplete="off"></div>${photoReview?button('photo-open',root.ForjaMealPhotoUI.camera,'aria-label="Registrar refeição por foto"','secondary nd-photo-trigger'):''}</div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
+      <section id="nd-photo-panel" class="nd-photo-panel" hidden aria-labelledby="nd-photo-heading"></section><div id="nd-normal-editor"><section class="nd-search-section"><div class="nd-photo-search-row"><div class="field"><label for="nd-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label><input id="nd-search" type="search" value="${esc(search)}" aria-label="Buscar alimento" placeholder="Buscar alimento" autocomplete="off"></div>${photoReview?button('photo-open',root.ForjaMealPhotoUI.camera,'aria-label="Registrar refeição por foto"','secondary nd-photo-trigger'):''}</div><div class="nd-search-filters" role="group" aria-label="Filtrar resultados" ${search.trim()?'':'hidden'}>${[['all','Todos'],['recent','Recentes'],['protein','Proteínas'],['estimated','Estimados']].map(([key,label])=>button('search-filter',label,`data-filter="${key}" aria-pressed="${searchFilter===key}"`,'nd-filter-chip')).join('')}</div><div class="nd-editor-tabs">${[['recent','Mais usados'],['favorites','Favoritos'],['diet','Minha dieta']].map(([key,label])=>button('mode',label,`data-mode="${key}" aria-pressed="${mode===key}"`,'secondary')).join('')}</div></section>
       ${previous?button('repeat-last','<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9"/></svg>Repetir última<span>'+dateBR(previous.date).slice(0,5)+' · '+previous.items.length+' '+(previous.items.length===1?'alimento':'alimentos')+'</span>','', 'nd-repeat-last'):quick?button('review-items','Ajustar porções <span aria-hidden="true">↓</span>','', 'nd-repeat-last'):''}
       <form id="nd-meal"><details class="nd-editor-meta" hidden><summary>Data e refeição</summary><div class="field-row">${field('mealDate','Data',e.date,`type="date" max="${today()}" required`)}${select('mealType','Refeição',labels,e.mealType)}</div></details><div class="nd-selected-heading" ${e.items.length?'':'hidden'}><h3 tabindex="-1">Selecionados <span>${e.items.length}</span></h3></div><div id="nd-items">${e.items.map(itemEditor).join('')}</div></form>
       <section class="nd-food-choices"><div id="nd-portion-panel"></div><div id="nd-results"></div></section><div class="nd-tools"><details class="nd-editor-more nd-entry-options"><summary>Mais opções</summary><div class="btnrow">${button('mode','Catálogo','data-mode="search"')}${button('mode','Frutas','data-mode="fruits"')}${button('mode','Dividir porção','data-mode="portions"')}</div>${field('notes','Observações',e.notes,'maxlength="500" form="nd-meal"')}${button('discard','Descartar rascunho','','ghost full')}</details>
@@ -942,6 +956,20 @@
         notify('Plano completo exportado. Guarde em local privado.');
       }catch(_){error('Não foi possível exportar. Preserve o arquivo original.');}
     }
+    function itemKcalValue(item){
+      if(!item)return null;
+      const b=N.recordedBreakdown([{id:'prev',date:today(),mealType:'other',items:[item]}],today());
+      return b.counts.energyKcal.unknown&&b.totals.energyKcal==null?null:b.totals.energyKcal;
+    }
+    function catalogPreview(food){
+      const photoSnack=food?.id==='recipe:joelho-frango-assado-2026'||food?.id==='recipe:hamburgao-assado-carne-presunto-2026';
+      const portionId=photoSnack?'one':food?.nutrientsPerMl?'customMl':food?.servingPortionId||(!food?.nutrientsPerServing&&(!food?.estimate||food?.estimateGramsBase)?'custom':food?.portions?.[0]?.id);
+      const qty=photoSnack?1:food?.nutrientsPerMl?200:food?.servingPortionId?1:!food?.nutrientsPerServing&&(!food?.estimate||food?.estimateGramsBase)?100:1;
+      const item=portionId?CAT.makeItem(food.id,portionId,qty,p=>'prev-'+p):null;
+      if(!item)return {kcal:null,unitLabel:''};
+      const unitLabel=food.nutrientsPerMl?fmt(qty)+' ml':portionId==='custom'?fmt(qty)+' g':(food.portions?.find(p=>p.id===portionId)?.label||'1 porção');
+      return {kcal:itemKcalValue(item),unitLabel};
+    }
     function recentButton(row,searchMatch=false,catalogFood=null){
       const {i,e,habitual,mealCount,portionDays,latest}=row;
       const days=n=>n+' '+(n===1?'dia':'dias');
@@ -954,12 +982,30 @@
       const context=[mealCount?(habitual&&portionDays===mealCount?'':days(mealCount)+' nesta refeição'):'Sem histórico nesta refeição',
         different?'Última: '+amount(latest.i):''].filter(Boolean).join(' · ');
       const selected=draft.entry.items.find(item=>quickSources.get(item)===i.id+'|'+e.id);
-      const visible=amount(selected||i)+(i.estimate?' · estimativa':'');
-      return button('recent',foodVisual(i)+'<span class="nd-result-copy"><strong>'+esc(foodTitle(catalogFood?.name||i.label))+'</strong><small>'+esc(visible)+'</small></span><span class="nd-recent-add" aria-hidden="true">'+(selected?'✓':'+')+'</span>',
-        `data-entry="${esc(e.id)}" data-id="${esc(i.id)}" aria-pressed="${!!selected}" aria-label="${esc(selected?'Retirar '+i.label+' — '+visible:'Adicionar '+i.label+' — '+description+(context?' · '+context:''))}"`,'nd-result nd-food-result'+(searchMatch?' nd-recent-search':''));
+      const activeItem=selected||i;
+      const kcal=itemKcalValue(activeItem);
+      const tags=(searchMatch?' <span class="nd-result-badge">'+(habitual?'Habitual':'Recente')+'</span>':'')+(activeItem.estimate?' <span class="nd-item-tag">estimado</span>':'');
+      const kcalHTML=kcal!=null?'<span class="nd-result-kcal">'+fmt(kcal)+'<small>kcal</small></span>':'';
+      return button('recent',foodVisual(i)+'<span class="nd-result-copy"><strong>'+esc(foodTitle(catalogFood?.name||i.label))+'</strong><small>'+esc(amount(activeItem))+tags+'</small></span>'+kcalHTML+'<span class="nd-recent-add" aria-hidden="true">'+(selected?'✓':'+')+'</span>',
+        `data-entry="${esc(e.id)}" data-id="${esc(i.id)}" aria-pressed="${!!selected}" aria-label="${esc(selected?'Retirar '+i.label+' — '+amount(activeItem):'Adicionar '+i.label+' — '+description+(kcal!=null?' · '+fmt(kcal)+' kcal':'')+(context?' · '+context:''))}"`,'nd-result nd-food-result'+(searchMatch?' nd-recent-search':''));
     }
     function catalogButton(f){
-      return button('pick',foodVisual(f)+'<span class="nd-result-copy"><strong>'+esc(foodTitle(f.name))+'</strong><small>'+esc(f.category)+(f.estimate?' · estimativa':'')+(f.nutrientsPerServing?' · rótulo por porção':'')+(f.source?.name==='Growth Supplements — tabela nutricional oficial'?' · tabela oficial Growth':'')+'</small></span>',`data-id="${esc(f.id)}"`,'nd-result nd-food-result');
+      const preview=catalogPreview(f);
+      const meta=[f.category,preview.unitLabel].filter(Boolean).join(' · ');
+      const tags=(f.estimate?' <span class="nd-item-tag">estimado</span>':'')+
+        (f.nutrientsPerServing?' · rótulo':'')+
+        (f.source?.name==='Growth Supplements — tabela nutricional oficial'?' · oficial':'');
+      const kcalHTML=preview.kcal!=null?'<span class="nd-result-kcal">'+fmt(preview.kcal)+'<small>kcal</small></span>':'';
+      return button('pick',foodVisual(f)+'<span class="nd-result-copy"><strong>'+esc(foodTitle(f.name))+'</strong><small>'+esc(meta)+tags+'</small></span>'+kcalHTML+'<span class="nd-result-chev" aria-hidden="true">›</span>',`data-id="${esc(f.id)}"`,'nd-result nd-food-result');
+    }
+    function isHighProtein(food,item){
+      const src=item?.estimate?.central||item?.nutrientsPerServing||item?.nutrientsPerMl||item?.nutrientsPer100g||
+        food?.estimate?.central||food?.nutrientsPerServing||food?.nutrientsPerMl||food?.nutrientsPer100g;
+      if(!src)return false;
+      const p=src.proteinG,kcal=src.energyKcal;
+      if(!Number.isFinite(p)||p<=0)return false;
+      const scale=item?.nutrientsPerMl||(!item&&food?.nutrientsPerMl)?200:1;
+      return p*scale>=10||(Number.isFinite(kcal)&&kcal>0&&(p*4)/kcal>=0.25);
     }
     function results(){
       let rows=[],prefix='';
@@ -970,7 +1016,12 @@
       // Move existing nodes; do not rebuild the active input or the selected items.
       const choices=target.closest('.nd-food-choices'), form=dialog.querySelector('#nd-meal');
       const searchSection=dialog.querySelector('.nd-search-section'), tabs=dialog.querySelector('.nd-editor-tabs');
+      const filterBar=dialog.querySelector('.nd-search-filters');
       tabs.hidden=searching;
+      if(filterBar){
+        filterBar.hidden=!searching;
+        filterBar.querySelectorAll('[data-nd="search-filter"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===searchFilter)));
+      }
       if(searching){
         if(searchSection.nextElementSibling!==choices)searchSection.after(choices);
         if(choices.nextElementSibling!==tabs)choices.after(tabs);
@@ -985,17 +1036,33 @@
       if(picked||sharedPicked){target.innerHTML='';return;}
       if(mode==='diet'&&!searching){target.innerHTML='<div class="nd-diet-library">'+(recipeSuggestionsHTML(draft.entry.mealType,[],selectedPlan())||'<p class="small muted">Sem opções da dieta para esta refeição. Use a busca para registrar seus alimentos.</p>')+'</div>';return;}
       if(searching){
-        const {ranked,personal}=mealFoodSearch(archive(),today(),draft.entry.mealType,search);
-        const imported=importedMatches(archive(),search);
+        const raw=mealFoodSearch(archive(),today(),draft.entry.mealType,search);
+        const importedAll=importedMatches(archive(),search);
+        const keepRanked=({food,history})=>{
+          if(searchFilter==='recent')return !!history;
+          if(searchFilter==='protein')return isHighProtein(food,history?.i);
+          if(searchFilter==='estimated')return Boolean(food?.estimate||history?.i?.estimate);
+          return true;
+        };
+        const keepPersonal=({food,item})=>{
+          if(searchFilter==='recent')return true;
+          if(searchFilter==='protein')return isHighProtein(food,item);
+          if(searchFilter==='estimated')return Boolean(food?.estimate||item?.estimate);
+          return true;
+        };
+        const ranked=raw.ranked.filter(keepRanked);
+        const personal=raw.personal.filter(keepPersonal);
+        const imported=searchFilter==='all'?importedAll:searchFilter==='recent'?importedAll:importedAll.filter(r=>searchFilter==='protein'&&Number.isFinite(r.nutrients?.proteinG)&&r.nutrients.proteinG>=10);
+        const filterNames={all:'',recent:' · Recentes',protein:' · Proteínas',estimated:' · Estimados'};
         const total=ranked.length+personal.length+imported.length;
-        prefix='<h3 class="nd-results-heading" role="status">'+total+' '+(total===1?'resultado':'resultados')+'</h3>';
+        prefix='<h3 class="nd-results-heading" role="status">'+total+' '+(total===1?'resultado':'resultados')+(filterNames[searchFilter]||'')+'</h3>';
         // One result per catalogue food. Its usual portion and alternate measure
         // are separate actions in the same row, with no nested buttons.
         rows=ranked.map(({food,history})=>{
           if(!history)return catalogButton(food);
           if(!food)return recentButton(history,true);
           return '<div class="nd-search-ranked">'+recentButton(history,true,food)+
-            button('pick','Outra medida',`data-id="${esc(food.id)}" aria-label="${esc('Escolher outra medida de '+food.name)}"`,'secondary nd-search-measure')+'</div>';
+            button('pick','Ajustar',`data-id="${esc(food.id)}" aria-label="${esc('Escolher outra medida de '+food.name)}"`,'secondary nd-search-measure')+'</div>';
         });
         rows.unshift(...personal.map(({food,item})=>item?button('personal',foodVisual(food)+'<span class="nd-result-copy"><strong>'+esc(foodTitle(food.name))+'</strong><small>Personalizado · '+esc(fmt(item.quantity)+' '+units[item.unit])+' · quantidade editável</small></span><span class="nd-recent-add" aria-hidden="true">+</span>',`data-id="${esc(food.id)}"`,'nd-result nd-food-result'):'<div class="nd-result"><strong>'+esc(foodTitle(food.name))+'</strong><small>Personalizado · sem porção compatível. Consulte o registro original.</small></div>'));
         rows.push(...imported.map(r=>'<div class="nd-result nd-food-result" data-hc3-private><span class="nd-result-copy"><strong>'+esc(r.name)+'</strong><small>Samsung Health · '+esc(dateBR(r.date))+' · registro sem porção individual</small></span></div>'));
@@ -1010,10 +1077,12 @@
         rows=found.map(catalogButton);
       }
       const empty=!searching&&mode==='favorites'?'Sem favoritos ainda. Busque um alimento para começar.':
+        searching&&searchFilter!=='all'?'Nenhum item encontrado neste filtro.':
         'Nenhum item encontrado. Confira o nome ou adicione manualmente.';
       const resultHTML=(searching||all?rows:rows.slice(0,6)).join('');
       target.innerHTML=prefix+(resultHTML||'<p class="small muted">'+empty+'</p>');
-      if(searching&&!rows.length)target.innerHTML+=button('manual-search',draft.pending?'Continuar preenchendo o rótulo':'Adicionar pelo nome digitado');
+      if(searching&&!rows.length&&searchFilter!=='all')target.innerHTML+=button('search-filter','Mostrar todos','data-filter="all"','secondary');
+      else if(searching&&!rows.length)target.innerHTML+=button('manual-search',draft.pending?'Continuar preenchendo o rótulo':'Adicionar pelo nome digitado');
       if(!searching&&!all&&rows.length>6)target.innerHTML+=button('all','Ver mais alimentos');
     }
     function portion(){
@@ -1176,16 +1245,17 @@
       if(latest)profileDraft.weightKg=latest.weight;
       openModal('Minhas metas');goalsBody();
     }
+    const uiPair=(slug,sz=26)=>`<span class="ui-pair-ico" style="--ui-ico-sz:${sz}px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-${slug}-dark.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-${slug}-light.webp" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span>`;
     function goalsBody(){
       const p=profileDraft,current=G.active(archive().settings,day);
       const reference=G.professionalReference(archive().settings,today());
       const latest=observedWeight(get(),today()),bodyGoal=bodyNutritionGoal(get(),today());
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
-      dialog.querySelector('#nd-dialog-body').innerHTML=`<p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso da última pesagem (kg)':'Peso de referência para cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
+      dialog.querySelector('#nd-dialog-body').innerHTML=`<div class="nd-goal-sec-head">${uiPair('perfil-nutricional',28)}<strong>Perfil corporal e atividade</strong></div><p class="small muted">Altura, idade, peso e atividade ajudam a estimar suas necessidades. Você pode editar as metas.</p><form id="nd-profile"><div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade (anos completos)',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso da última pesagem (kg)':'Peso de referência para cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Parâmetro da fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
       <p id="nd-weight-source" class="small">${latest?'Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.':'Sem pesagem registrada. O peso de cálculo não é uma aferição.'}</p>
       ${weightEditor?button('open-weight-editor',latest?'Registrar ou corrigir pesagem':'Registrar pesagem','','button-inline'):''}
-      ${reference?`<div class="nd-professional-recipe"><strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong>
+      ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',24)}<strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong></div>
       <p>${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'não informado':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
       ${G.difference(reference.values)!=null&&Math.abs(G.difference(reference.values))>20?`<p class="small muted">Energia e macros diferem em ${fmt(G.difference(reference.values))} kcal pelo cálculo 4/4/9. Valores originais mantidos.</p>`:''}
       ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:'<p class="small muted">Para registrar uma orientação profissional, use Editar metas manualmente e selecione a origem correspondente.</p>'}
@@ -1200,7 +1270,7 @@
       <details id="nd-weight-editor" class="nd-weight-editor" hidden><summary>Registrar ou corrigir pesagem</summary><div class="nd-weight-editor-slot"></div></details>
       <section id="nd-suggestion" aria-live="polite" class="nd-suggestion-slot"></section>
       ${activityPanel()}
-      <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary>Editar metas manualmente</summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
+      <details class="nd-goals-manual mt-12" ${current?.source==='manual'||current?.source==='professional'?'open':''}><summary><span class="nd-goal-sum-head">${uiPair('ajuste-manual',24)}<span>Editar metas manualmente</span></span></summary><p class="small muted">Opção para substituir a estimativa. Metas manuais ou profissionais não são alteradas sem sua confirmação.</p><form id="nd-target"><div class="field-row">${G.KEYS.map(k=>field('target-'+k,nutrients[k]+(k==='energyKcal'?' (kcal/dia)':' (g/dia)'),current?.values[k],`type="number" min="1" max="${k==='energyKcal'?10000:1000}" step="any"`)).join('')}</div><p class="small muted">Campos vazios deixam o nutriente sem meta. Fibra: referência mínima, não teto. Valores manuais ficam protegidos.</p>
       ${select('source','Origem',{manual:'Ajustada por você',professional:'Informada por profissional'},current?.source==='professional'?'professional':'manual')}${field('from','Válida a partir de',today(),`type="date" min="${today()}" required`)}<p id="nd-macro-diff" class="small" aria-live="polite"></p>${button('balance','Recalcular carboidratos pelo saldo','','button-inline')}<button class="primary full mt-12" type="submit">Salvar metas manuais</button></form></details>
       <details class="mt-16"><summary>Como calculamos · fontes e limites</summary><p class="small">Mifflin–St Jeor: 10 × peso + 6,25 × altura − 5 × idade + constante. Repouso × atividade estima manutenção. Recomposição/manutenção começam na manutenção; redução de gordura em −10%; ganho em +5%. São pontos de partida, não garantia de resultado.</p><p class="small">Proteína: referência 1,6–2,2 g/kg com treino resistido, sugestão inicial 1,8. Gordura: referência 20–35% da energia, início em 25%. Carboidratos: saldo energético após proteína e gordura. Fibras: referência mínima 25 g/dia. Constantes de início são escolhas do produto, ajustáveis.</p><p class="small">Circunferências não viram gordura corporal estimada. Sem dados completos não inferimos baixa ingestão. Metas não mudam por uma pesagem ou sessão. Revisão de tendências em 2–4 semanas é uma janela operacional.</p><ul class="small"><li><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin et al., 1990</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/42867412/" target="_blank" rel="noopener">ISSN, 2026</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" target="_blank" rel="noopener">Morton et al., 2018</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26920240/" target="_blank" rel="noopener">AND/DC/ACSM, 2016</a></li><li><a href="https://www.who.int/publications/b/69157" target="_blank" rel="noopener">OMS: carboidratos e fibras</a></li></ul></details>
       <details class="mt-16"><summary>Histórico de metas (${(archive().settings.targets||[]).length})</summary>${(archive().settings.targets||[]).slice().sort((a,b)=>b.from.localeCompare(a.from)).map(t=>`<p class="small">${dateBR(t.from)} · ${esc(t.source)} · ${fmt(t.values.energyKcal)} kcal · ${esc(t.formula)}</p>`).join('')||'Nenhuma meta salva.'}</details>`;
@@ -1226,7 +1296,7 @@
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
       const caution=profile.activity>=1.725?'O fator de atividade selecionado é alto; pode superestimar as necessidades se a rotina fora do treino for pouco ativa. Valide por tendências ao longo de 2–4 semanas.':'';
       node.innerHTML='<section class="nd-goal-recommendation" aria-label="Sugestão nutricional calculada">'+
-        '<p class="eyebrow">SUGESTÃO INICIAL · NÃO APLICADA</p><h3>Metas estimadas para seu objetivo</h3>'+
+        '<div class="nd-goal-sec-head">'+uiPair('calorias-metas',24)+'<div><p class="eyebrow" style="margin:0">SUGESTÃO INICIAL · NÃO APLICADA</p><h3>Metas estimadas para seu objetivo</h3></div></div>'+
         '<div class="nd-goal-energy"><strong>'+fmt(suggestion.values.energyKcal)+' kcal/dia</strong>'+
         '<span>Energia de partida · manutenção estimada '+fmt(suggestion.maintenance)+' kcal</span></div>'+
         '<div class="nd-goal-macro-grid">'+G.KEYS.slice(1).map(k=>
@@ -1475,7 +1545,8 @@
         const previous=previousMeal();if(!previous||draft.entry.items.length)return;
         mode='recent';if(addItems(previous.items.map(i=>({...clone(i),id:id('item')}))))notify('Refeição de '+dateBR(previous.date)+' pronta para revisar.');return;
       }
-      if(a==='mode'){mode=b.dataset.mode;search='';all=false;picked=null;sharedPicked=null;dialog.querySelector('#nd-search').value='';portion();}
+      if(a==='search-filter'){searchFilter=b.dataset.filter||'all';results();return;}
+      if(a==='mode'){mode=b.dataset.mode;search='';searchFilter='all';all=false;picked=null;sharedPicked=null;dialog.querySelector('#nd-search').value='';portion();}
       if(a==='all'){all=true;results();}
       if(a==='pick'){sharedPicked=null;picked=b.dataset.id;portion();dialog.querySelector('#nd-portion-panel').scrollIntoView({block:'nearest'});dialog.querySelector('#nd-count')?.focus({preventScroll:true});dialog.querySelector('#nd-count')?.select();}
       if(a==='cancel-pick'){picked=null;portion();dialog.querySelector('#nd-search')?.focus({preventScroll:true});}

@@ -28,9 +28,12 @@
 
     return `<section class="card forja-coach-card mt-12" aria-label="Personal e fichas recebidas">
       <div class="row-between">
-        <div>
-          <span class="eyebrow">Personal / Coach</span>
-          <h3 class="section-title">Acompanhamento e fichas</h3>
+        <div class="forja-coach-head">
+          <span class="ui-pair-ico" style="--ui-ico-sz:32px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-personal-coach-dark.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-personal-coach-light.webp" alt="" width="32" height="32" loading="lazy" decoding="async"></span>
+          <div>
+            <span class="eyebrow">Personal / Coach</span>
+            <h3 class="section-title">Acompanhamento e fichas</h3>
+          </div>
         </div>
         <button type="button" class="secondary small-button" data-action="coach-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Buscando…' : 'Atualizar'}</button>
       </div>

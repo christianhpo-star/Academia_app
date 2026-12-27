@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE='20261220-forja110'
-CACHE=f'forja-shell-v104-{RELEASE}-cardio1-drop1-evo1'
+CACHE=f'forja-shell-v104-{RELEASE}-cardio1-drop1-evo1-ui39'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -45,6 +45,7 @@ try:
         }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
         page.get_by_role('button',name='Muay Thai',exact=True).click()
         page.locator('.muay-available-visuals > summary').click()
+        page.locator('.muay-available-visuals [data-muay-guide-all]').click()
         thumb=page.locator('.muay-available-visuals [data-drill="reverse-lunge"]')
         thumb.click()
         visual=page.locator('.muay-visual-dialog')

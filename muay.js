@@ -927,11 +927,56 @@
     });
   }
   bindBuilderDelegation();
+  const normGuideText=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const uiPairIco=(slug,size=30)=>'<span class="ui-pair-ico" style="--ui-ico-sz:'+size+'px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-'+slug+'-dark.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-'+slug+'-light.webp" alt="" width="'+size+'" height="'+size+'" loading="lazy" decoding="async"></span>';
+  let guideLimit=4,guideQuery='';
+  function syncVisualGallery(rootEl){
+    const box=rootEl?.closest?.('.muay-available-visuals')||rootEl;
+    if(!box)return;
+    const items=[...box.querySelectorAll('.muay-visual-gallery > li[data-guide-name]')];
+    if(!items.length)return;
+    const q=normGuideText(guideQuery.trim());
+    let matched=0,shown=0;
+    items.forEach(li=>{
+      const ok=!q||normGuideText(li.dataset.guideName).includes(q);
+      if(ok){
+        matched++;
+        const show=q?true:matched<=guideLimit;
+        li.hidden=!show;
+        if(show)shown++;
+      }else{
+        li.hidden=true;
+      }
+    });
+    const countEl=box.querySelector('[data-muay-guide-count]');
+    if(countEl)countEl.textContent=q?matched+' encontrado(s)':'Mostrando '+shown+' de '+items.length+' movimentos';
+    const emptyEl=box.querySelector('[data-muay-guide-empty]');
+    if(emptyEl)emptyEl.hidden=matched>0;
+    const actions=box.querySelector('[data-muay-guide-actions]');
+    if(actions)actions.hidden=Boolean(q)||items.length<=4;
+    const moreBtn=box.querySelector('[data-muay-guide-more]');
+    if(moreBtn)moreBtn.hidden=guideLimit>=items.length;
+    const allBtn=box.querySelector('[data-muay-guide-all]');
+    if(allBtn)allBtn.textContent=guideLimit>=items.length?'Recolher para 4':'Ver todos ('+items.length+')';
+  }
   function renderAvailableVisuals(){
     const visual=visualGuide(),rows=(visual?.ids||[]).map(homeDrill).filter(Boolean);
     if(!rows.length)return '';
-    return '<details class="muay-home-focus muay-available-visuals"><summary><span>Guias visuais disponíveis ('+rows.length+')</span>'+muayIcon('chevron')+'</summary>'+
-      '<p class="tiny muted muay-visual-intro">Consulte os movimentos sem precisar iniciar um treino.</p><ul class="muay-home-preview muay-visual-gallery">'+rows.map(row=>'<li>'+visual.thumbnail(row,true)+'<span>'+esc(row.name)+'</span></li>').join('')+'</ul></details>';
+    const q=normGuideText(guideQuery.trim());
+    let matched=0,shown=0;
+    const listHtml=rows.map(row=>{
+      const searchText=row.name+' '+(row.focus||'')+' '+(row.cue||'');
+      const ok=!q||normGuideText(searchText).includes(q);
+      let isHidden=true;
+      if(ok){matched++;const show=q?true:matched<=guideLimit;isHidden=!show;if(show)shown++;}
+      return '<li data-guide-name="'+esc(searchText)+'"'+(isHidden?' hidden':'')+'>'+visual.thumbnail(row,true)+'<span>'+esc(row.name)+'</span></li>';
+    }).join('');
+    const searchIco='<svg class="muay-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    return '<details class="muay-home-focus muay-available-visuals"><summary><span class="muay-guides-head">'+uiPairIco('guias-visuais',32)+'<span><strong>Guias visuais disponíveis</strong><small>'+rows.length+' movimentos · busca rápida</small></span></span>'+muayIcon('chevron')+'</summary>'+
+      '<div class="muay-guides-body"><label class="muay-guide-search">'+searchIco+'<input type="search" data-muay-guide-search value="'+esc(guideQuery)+'" placeholder="Buscar movimento (ex.: jab, chute, teep…)" autocomplete="off" aria-label="Buscar movimento nos guias visuais"></label>'+
+      '<div class="muay-guide-meta-row"><span data-muay-guide-count>'+(q?matched+' encontrado(s)':'Mostrando '+shown+' de '+rows.length+' movimentos')+'</span></div>'+
+      '<ul class="muay-home-preview muay-visual-gallery">'+listHtml+'<li class="muay-guide-empty" data-muay-guide-empty'+(matched?' hidden':'')+'>Nenhum movimento encontrado.</li></ul>'+
+      '<div class="muay-guide-actions" data-muay-guide-actions'+(q||rows.length<=4?' hidden':'')+'><button type="button" class="secondary small-button" data-muay-guide-more'+(guideLimit>=rows.length?' hidden':'')+'>Mostrar mais 4</button><button type="button" class="secondary small-button" data-muay-guide-all>'+(guideLimit>=rows.length?'Recolher para 4':'Ver todos ('+rows.length+')')+'</button></div></div></details>';
   }
   function renderHomeChoices(){
     const visual=visualGuide();
@@ -1025,8 +1070,30 @@
       if(el.hasAttribute('open'))OPEN_DETAILS.add(key);
       else OPEN_DETAILS.delete(key);
     },true);
+    root.document.addEventListener('input',e=>{
+      const search=e.target.closest?.('[data-muay-guide-search]');
+      if(!search)return;
+      guideQuery=search.value||'';
+      syncVisualGallery(search);
+    });
     // #4 Base trocada (Destra + Canhota) toggle & live quantity sync
     root.document.addEventListener('click',e=>{
+      const moreGuides=e.target.closest?.('[data-muay-guide-more]');
+      if(moreGuides){
+        const box=moreGuides.closest('.muay-available-visuals');
+        const total=box?.querySelectorAll('.muay-visual-gallery > li[data-guide-name]').length||0;
+        guideLimit=Math.min(total,guideLimit+4);
+        syncVisualGallery(box);
+        return;
+      }
+      const allGuides=e.target.closest?.('[data-muay-guide-all]');
+      if(allGuides){
+        const box=allGuides.closest('.muay-available-visuals');
+        const total=box?.querySelectorAll('.muay-visual-gallery > li[data-guide-name]').length||0;
+        guideLimit=guideLimit>=total?4:total;
+        syncVisualGallery(box);
+        return;
+      }
       // Flat side-by-side category tile toggle (expand on demand, collapse/switch with Motion)
       const catBtn=e.target.closest?.('[data-muay-cat-toggle]');
       if(catBtn){

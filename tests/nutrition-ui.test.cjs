@@ -102,8 +102,12 @@ test('tela diária soma almoço conhecido e brigadeiro estimado com sinalizaçã
   assert.match(html,/Não representa o consumo total do dia/);
   assert.match(html,/nd-data-quality/);
   assert.match(html,/valores aproximados ou incompletos/i);
-  assert.match(html,/≈486,7/);
-  assert.match(html,/≈252 kcal/);
+  assert.match(html,/486,7 kcal/);
+  assert.match(html,/is-approx/);
+  assert.match(html,/Inclui estimativa/);
+  assert.match(html,/252 kcal/);
+  assert.match(html,/nd-quality-chip is-estimated">Estimado</);
+  assert.doesNotMatch(html,/≈486,7|≈252 kcal/);
   assert.match(html,/234,7 kcal/);
   assert.match(html,/Detalhes e incerteza/);
   assert.match(html,/Estimativa de confiança baixa: 252/);
@@ -116,7 +120,10 @@ test('dados desconhecidos mantêm subtotais por nutriente sem assumir ingestão 
  const whey=CAT.makeItem('growth:whey-unknown','dose',1,id);
  archive.entries.push({id:'mix-unknown',date,mealType:'breakfast',items:[yogurt,whey]});
  const html=UI.render({archive,date});
- assert.match(html,/≈52/);
+ assert.match(html,/<strong>52 kcal<\/strong>/);
+ assert.match(html,/data-approx="partial"/);
+ assert.match(html,/Subtotal parcial/);
+ assert.doesNotMatch(html,/≈52/);
  assert.match(html,/1 alimento\(s\) sem calorias disponíveis/);
  assert.match(html,/Energia com composição informada: 52 kcal/);
  assert.match(html,/não zero/);
@@ -239,7 +246,11 @@ test('indicadores por refeição somam os itens uma vez, sem misturar dias, meta
  const extra={date,mealType:'lunch',nutrients:{energyKcal:30,proteinG:3,carbsG:4}};
  assert.equal(UI.diaryTotals(archive.entries,date,[extra]).totals.proteinG,25.5);
  archive.entries[0].items[0].nutrientsPer100g.proteinG=null;
- assert.match(UI.render({archive,date}),/2,5 g[*]/);
+ const partialHtml=UI.render({archive,date});
+ assert.match(partialHtml,/data-approx="partial"/);
+ assert.match(partialHtml,/nd-quality-chip is-partial">Parcial</);
+ assert.match(partialHtml,/2,5 g/);
+ assert.doesNotMatch(partialHtml,/2,5 g[*]/);
 });
 
 test('a próxima refeição lidera só hoje e as registradas mantêm a ordem do dia',()=>{
