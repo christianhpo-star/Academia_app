@@ -75,6 +75,10 @@ try:
                     modal.get_by_role('button', name='Continuar treino').click()
                 modal.wait_for(state='detached')
                 assert page.evaluate("localStorage.getItem('forja.academia.draft.v1')") == draft
+                cancel.click()
+                modal.evaluate("el=>el.dispatchEvent(new Event('cancel',{cancelable:true}))")
+                modal.wait_for(state='detached', timeout=2000)
+                assert page.evaluate("localStorage.getItem('forja.academia.draft.v1')") == draft
         page.set_viewport_size({'width': 390, 'height': 844})
         cancel.click()
         page.locator('#workout-discard [data-discard-confirm]').click()

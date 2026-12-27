@@ -620,6 +620,8 @@
       '<button type="button" class="primary full" autofocus>'+(id?'Continuar edição':'Continuar treino')+'</button>'+
       '<button type="button" class="secondary full" data-discard-confirm>Descartar</button>';
     dialog.onclose=()=>dialog.remove();
+    // Android Back dispatches a synthetic cancel without the browser default.
+    dialog.oncancel=event=>{event.preventDefault();dialog.close();};
     dialog.querySelector('.primary').onclick=()=>dialog.close();
     dialog.querySelector('[data-discard-confirm]').onclick=()=>{
       if(!dialog.open)return;
