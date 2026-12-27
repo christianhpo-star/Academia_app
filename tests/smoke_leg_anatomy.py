@@ -106,7 +106,9 @@ def assert_mobile_bounds(page, viewer):
     }""")
     for button in viewer.get_by_role('button').all():
         box = button.bounding_box()
-        assert box and box['height'] >= 44, box
+        # Fractional viewport coordinates can report 43.999969 for 44px.
+        assert box and box['height'] >= 44 - 0.0001, box
+        assert button.evaluate("el => el.offsetHeight >= 44"), box
         assert box['x'] >= -1 and box['x'] + box['width'] <= page.viewport_size['width'] + 1, box
 
 
