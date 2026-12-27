@@ -76,7 +76,13 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.hasAttribute('data-workout-ime')")
     field.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
     assert field.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&hit===e}')
-    assert not page.locator('#nav').is_visible();field.blur();page.set_viewport_size({'width':390,'height':844})
+    assert not page.locator('#nav').is_visible()
+    # Android Back restores the viewport without blurring the input.
+    page.set_viewport_size({'width':320,'height':750})
+    page.locator('#nav').wait_for(state='visible',timeout=2000)
+    assert field.evaluate('e=>document.activeElement===e') and field.input_value()=='10'
+    field.blur()
+    page.set_viewport_size({'width':390,'height':844})
     assert page.locator('#nav').is_visible()
     assert not errors,errors
     browser.close()
