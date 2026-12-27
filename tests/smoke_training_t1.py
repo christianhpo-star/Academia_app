@@ -20,14 +20,14 @@ with sync_playwright() as p:
     assert card.locator('.quick-rir,.quick-set-confirm').count()==0
     assert card.locator('[data-field="rir"]').first.get_attribute('type')=='number'
     assert card.locator('[data-field="rir"]').first.input_value()==''
-    assert not card.locator('[data-action="remove-set"]').is_visible()
+    assert card.locator('[data-action="remove-set"]').is_visible()
     before=readonly_baseline(page);card.locator('.t1-exercise-tools > summary').click()
-    assert card.locator('[data-action="remove-set"]').is_visible();assert_readonly(page,before)
+    assert card.locator('[data-action="flex-withdraw"]').is_visible();assert_readonly(page,before)
     card.locator('.t1-exercise-tools > summary').click()
-    before=readonly_baseline(page);card.locator('.ex-anatomy > summary').click()
+    before=readonly_baseline(page);card.locator('[data-action="anatomy-panel-toggle"]').click()
     card.locator('[data-action="anatomy-view"][data-view="front"]').click()
     assert thumb.locator('svg[data-anatomy-figure-view="front"]').count()==1
-    assert_readonly(page,before);card.locator('[data-action="anatomy-view"][data-view="back"]').click();assert_readonly(page,before);card.locator('.ex-anatomy > summary').click()
+    assert_readonly(page,before);card.locator('[data-action="anatomy-view"][data-view="back"]').click();assert_readonly(page,before);card.locator('[data-action="anatomy-panel-toggle"]').click()
     card.locator('[data-field="load"]').first.fill('55');card.locator('[data-field="rir"]').first.fill('0')
     assert card.locator('[data-full-status]').count()==0 or '0/' in fold.locator('[data-full-status]').inner_text()
     card.locator('[data-field="reps"]').first.fill('10');card.locator('[data-field="reps"]').first.press('Tab')
@@ -52,17 +52,17 @@ with sync_playwright() as p:
             page.evaluate('document.querySelector(".t1-session-scroll").scrollTop=document.querySelector("[data-full-exercise=pulley-aberto]").offsetTop-65')
             page.screenshot(path=str(shots/'t1-integrated-390.png'))
     page.locator('[data-action="focus-toggle"]').click();active=page.locator('[data-exercise="'+first+'"]')
-    assert active.locator('.t1-anatomy-inline .t1-muscle-thumb').is_visible()
+    assert active.locator('.forja-visual-bar .t1-muscle-thumb').is_visible()
     if active.locator('[data-action="open-series"][data-index="0"]').count():
         active.locator('[data-action="open-series"][data-index="0"]').click()
     assert active.locator('[data-field="load"]').first.input_value()=='55'
     assert active.locator('[data-field="reps"]').first.input_value()=='10'
     assert active.locator('[data-field="rir"]').first.input_value()==''
-    page.set_viewport_size({'width':390,'height':844});active.locator('.ex-anatomy-summary').scroll_into_view_if_needed()
+    page.set_viewport_size({'width':390,'height':844});active.locator('.forja-visual-bar').scroll_into_view_if_needed()
     page.screenshot(path=str(shots/'t1-focused-390.png'))
-    before=readonly_baseline(page);active.locator('.ex-anatomy > summary').click()
+    before=readonly_baseline(page);active.locator('[data-action="anatomy-panel-toggle"]').click()
     active.locator('[data-action="anatomy-view"][data-view="front"]').click();assert_readonly(page,before)
-    active.locator('.ex-anatomy > summary').click()
+    active.locator('[data-action="anatomy-panel-toggle"]').click()
     page.locator('[data-action="focus-toggle"]').click()
     if card.locator('[data-field="reps"]').first.input_value()!='10' and card.locator('[data-action="open-series"][data-index="0"]').count():
         card.locator('[data-action="open-series"][data-index="0"]').click()

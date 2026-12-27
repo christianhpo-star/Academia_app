@@ -76,16 +76,17 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Iniciar treino A').click()
     expand_workout(page)
     first=page.locator('[data-exercise="pulley-aberto"]')
-    guide=first.locator('.ex-anatomy')
-    assert guide.count()==1
-    assert guide.get_attribute('open') is None
+    toggle=first.locator('[data-action="anatomy-panel-toggle"]')
+    assert toggle.count()==1
+    assert toggle.get_attribute('aria-expanded')=='false'
     assert page.locator('[data-full-exercise="pulley-aberto"] > summary .ex-anatomy-thumb svg[aria-hidden="true"]').count()==1
     before=page.evaluate('JSON.stringify(window.__testStorage)')
-    guide.locator('summary').click()
-    assert guide.get_attribute('open') is not None
-    assert guide.locator('.ex-anatomy-expanded svg[role="img"]').count()==1
-    assert 'Latíssimo do dorso' in guide.inner_text()
-    assert 'Ilustração orientativa' in guide.inner_text()
+    toggle.click()
+    assert toggle.get_attribute('aria-expanded')=='true'
+    guide=first.locator('.forja-visual-drawer .ex-anatomy-panel, .forja-visual-drawer .ex-anatomy-expanded').first
+    assert first.locator('.ex-anatomy-expanded svg[role="img"]').count()==1
+    assert 'Latíssimo do dorso' in first.locator('.forja-visual-drawer').first.inner_text()
+    assert 'Ilustração orientativa' in first.locator('.forja-visual-drawer').first.inner_text()
     assert page.evaluate('JSON.stringify(window.__testStorage)')==before
 
     # A view switch must not remount the current set input or rewrite its draft.
@@ -97,7 +98,7 @@ with sync_playwright() as p:
     # so the strict storage equality below still detects any writes they make.
     reps.press('Tab')
     before=page.evaluate('JSON.stringify(window.__testStorage)')
-    viewer=guide.locator('.ex-anatomy-viewer')
+    viewer=first.locator('.ex-anatomy-viewer')
     assert viewer.get_attribute('data-anatomy-view')=='back'
     assert viewer.locator('.ex-anatomy-secondary [data-muscle="biceps"]').count()==0
     svg=switch(viewer,'front',keyboard=True)
@@ -109,8 +110,8 @@ with sync_playwright() as p:
     assert reps.evaluate('(node)=>node===window.__anatomySetInput')
     assert page.evaluate('JSON.stringify(window.__testStorage)')==before
     no_duplicate_svg_ids(page)
-    guide.locator('summary').click()
-    assert guide.get_attribute('open') is None
+    toggle.click()
+    assert toggle.get_attribute('aria-expanded')=='false'
 
     # The new planned peck-deck reverse fly is already in A and cannot be
     # added twice. Exercise the same add/catalog/anatomy path with its optional
@@ -123,10 +124,11 @@ with sync_playwright() as p:
     page.locator('[data-action="catalog-intent"]').click()
     page.locator('[data-action="catalog-confirm"]').click()
     expand_workout(page)
-    reverse=page.locator('[data-exercise="crucifixo-inverso-halter"] .ex-anatomy')
-    reverse.locator('summary').click()
-    assert reverse.get_attribute('open') is not None
-    assert 'Trapézio médio e romboides' in reverse.inner_text()
+    reverse=page.locator('[data-exercise="crucifixo-inverso-halter"]')
+    reverse_toggle=reverse.locator('[data-action="anatomy-panel-toggle"]')
+    reverse_toggle.click()
+    assert reverse_toggle.get_attribute('aria-expanded')=='true'
+    assert 'Trapézio médio e romboides' in reverse.locator('.forja-visual-drawer').first.inner_text()
     viewer=reverse.locator('.ex-anatomy-viewer')
     assert viewer.get_attribute('data-anatomy-view')=='back'
     assert viewer.locator('.ex-anatomy-primary [data-muscle="rearDelts"]').count()>0

@@ -1586,7 +1586,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Atividade</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
-        <div class="home-food-card">${renderHomeNutrition()}${NUI.homeMealActions(state.nutrition)}</div>
+        <div class="home-food-card">${renderHomeNutrition()}${diary.homeClosing()}${NUI.homeMealActions(state.nutrition)}</div>
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
           <details class="home-recovery home-recovery-tile" ${ui.homeRecoveryOpen?'open':''}>
@@ -2748,13 +2748,13 @@
     return en.sets.map((r,i)=>{
       const attrs=' data-ex="'+esc(en.id)+'" data-index="'+i+'"';
       const done=Boolean(SETS.normalizeSeries(r,en));
-      const locked=!done&&firstPending>=0&&i>firstPending;
+      const locked=!done&&!SETS.started(r)&&firstPending>=0&&i>firstPending;
       const open=!locked&&i===active;
       const modeLbl=SETS.paired(r)?'Unilateral':'Bilateral';
       const kindLbl=r.warmup?'Aquec.':done?'Concluída':locked?'Aguardando':modeLbl;
       const refRow=refs[i];
       const refValid=showRef&&!SETS.paired(r)&&refRow&&SETS.performed(refRow,exObj);
-      const compactRef=refValid?`<div class="ref-inline-bar" role="note" aria-label="Referência anterior"><span class="ref-chip" title="Carga anterior">${fi('histCarga','fi-sm')}<strong>${esc(fmt(refRow.load))}</strong></span><span class="ref-chip" title="Repetições anteriores">${fi('histReps','fi-sm')}<strong>${esc(refRow.reps)}</strong></span>${refRow.rir!=null&&refRow.rir!==''?`<span class="ref-chip" title="RIR anterior">${fi('rirGauge','fi-sm')}<strong>${esc(refRow.rir)}</strong></span>`:''}</div>`:'';
+      const compactRef=refValid?`<div class="ref-inline-bar" role="note" aria-label="Referência anterior"><button type="button" class="ref-chip ref-chip-btn" data-action="apply-previous-load"${attrs} data-load="${esc(refRow.load)}" title="Usar carga anterior" aria-label="Usar carga anterior ${esc(fmt(refRow.load))} ${esc(exObj?.unit||'kg')}">${fi('histCarga','fi-sm')}<strong>${esc(fmt(refRow.load))}</strong></button><span class="ref-chip" title="Repetições anteriores">${fi('histReps','fi-sm')}<strong>${esc(refRow.reps)}</strong></span>${refRow.rir!=null&&refRow.rir!==''?`<span class="ref-chip" title="RIR anterior">${fi('rirGauge','fi-sm')}<strong>${esc(refRow.rir)}</strong></span>`:''}</div>`:'';
       const warmupBtn=open&&canBeWarmup(i)?'<button type="button" class="secondary small-button serie-tipo-badge '+(r.warmup?'is-warmup':'is-work')+'" data-action="toggle-warmup" aria-label="Alternar entre aquecimento e série efetiva" title="Alternar tipo"'+attrs+'>'+(r.warmup?fi('warmup','fi-sm'):seriesBadge(i,false))+'</button>':'';
       const stateIcon=locked?`<span class="set-lock-ico" aria-label="Conclua a série anterior">${fi('lock','fi-sm')}</span>`:(done||open||SETS.started(r)?setLiveIcon(done):'');
       const expandIcon=!locked?`<span class="expand-sec-ico${open?' is-open':''}" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`:'';
@@ -3197,6 +3197,7 @@
           <button type="button" class="button-inline" data-action="catalog-session-open" data-mode="extra">Tenho energia para mais</button>
         </div>
       </details>
+      ${ui.draft?.energy==='leve'?renderDosePanel(true):''}
       ${workoutExtras(ui.draft)}
       <div class="training-controls t1-training-controls" aria-label="Ações da sessão"><span id="draft-status" class="draft-status focused-draft-status ${ui.draftSaveOk?'':'save-error'}" role="status">${ui.draftSaveOk?(ui.recovered?'Treino recuperado após interrupção. · Rascunho salvo':'Rascunho salvo'):esc(draftStatusText())}</span>
         <div class="t1-action-row"><button type="button" class="primary" data-action="finish">Salvar treino</button>
@@ -3983,7 +3984,7 @@
           }
         });
       });
-      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':'';
+      const uiSlug=/mapa muscular/i.test(name)?'mapa-muscular':/meu corpo/i.test(name)?'meu-corpo':/movimento diário/i.test(name)?'movimento-diario':/força por exercício/i.test(name)?'forca-exercicio':/calorias vs|objetivo \(kcal\)/i.test(name)?'calorias-metas':/equilíbrio muscular/i.test(name)?'equilibrio-muscular':/cardio e muay/i.test(name)?'cardio':/plano por objetivo/i.test(name)?'perfil-objetivos':/composição corporal/i.test(name)?'health-connect':'';
       const leadHtml=uiSlug?`<span class="fi-badge pref-ico-img" aria-hidden="true"><img src="./assets/brand/ui-${uiSlug}.webp" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`:fiBadge(symbol,ui.evolutionView==='nutrition'?'amber':ui.evolutionView==='weight'?'green':'blue');
       summary.insertAdjacentHTML('afterbegin',leadHtml);
       if(!summary.querySelector('.evo-chevron'))summary.insertAdjacentHTML('beforeend',`<span class="evo-chevron" aria-hidden="true">${fi('expandSec','fi-sm')}</span>`);
@@ -4045,9 +4046,10 @@
         renderMuscleMap()+progressStrengthSummary()+renderConditioningCard(day)+
         renderBalanceProgress()+renderPerformanceTrends()+'</section>';
     }else{
+      const hcReadings=renderHealthReadings();
       content=EVO.renderWeight(state,day,ui.evolutionWeightLimit,{
         weightOpen:ui.evolutionWeightOpen,weightListOpen:ui.evolutionWeightListOpen,bodyDays:ui.evolutionPeriods.body,
-        bodyToolsHTML:progressStepsPanel()+(PLANNER?.plan?renderGoalPlannerSummary(PLANNER.plan(state,day)):''),
+        bodyToolsHTML:progressStepsPanel()+(PLANNER?.plan?renderGoalPlannerSummary(PLANNER.plan(state,day)):'')+(hcReadings?`<details class="evo-demand"><summary>Composição corporal e sono</summary>${hcReadings}</details>`:''),
         bodyExplorerHTML:renderBodyExplorer(),
       });
     }
@@ -6503,6 +6505,18 @@ if(action==='home-energy-toggle'){
       persistDraft();render();
     }}
     else if(action==='toggle-warmup'){const set=ui.draft?.entries[btn.dataset.ex]?.sets[Number(btn.dataset.index)];if(set?.drops?.length)return notify('Remova os drops antes de mudar o tipo da série.');if(set){if(SETS.flexible.has(btn.dataset.ex))ui.focusedSetByExercise[btn.dataset.ex]=Number(btn.dataset.index);if(!set.warmup&&!set.failure){set.warmup=true;set.failure=false;}else if(set.warmup){set.warmup=false;set.failure=true;}else{set.warmup=false;set.failure=false;}persistDraft();render();}}
+    else if(action==='apply-previous-load'){
+      const id=btn.dataset.ex,i=Number(btn.dataset.index),en=ui.draft?.entries[id],row=en?.sets[i];
+      if(!row||SETS.paired(row)||hasSideSeries(en))return;
+      const val=Number(btn.dataset.load);
+      if(!Number.isFinite(val)||val<0)return;
+      row.load=String(val);
+      if(SETS.flexible.has(id))row.editedLoad=true;
+      if(!persistDraft())return notify('Não foi possível salvar a carga anterior.');
+      ui.focusedSetByExercise[id]=i;
+      render();
+      notify('Carga anterior aplicada ('+fmt(val)+' '+((exerciseFor(id)?.unit)||'kg')+').');
+    }
     else if(action==='apply-reco'){
       const ex=exerciseFor(btn.dataset.ex), en=ui.draft?.entries[btn.dataset.ex];
       if(!ex||!en||hasSideSeries(en))return;

@@ -3366,8 +3366,8 @@ body{background:radial-gradient(ellipse at 90% 0%,#301c1d 0%,transparent 32%),va
 .t1-session-menu>summary::-webkit-details-marker{display:none}.t1-session-menu>summary::after{content:'⋯';font-size:15px}
 .t1-session-menu>button{margin-top:4px;width:100%}
 .t1-session-scroll .focus-progress>span{transition:width .18s ease-out}
-@media(max-width:719px){.app-shell:has(.t1-session-scroll):has(.focused-series :is(input,select,textarea):focus) .bottom-nav{display:none}.t1-session-scroll .workout-full-header{margin-top:0}}
-@media(max-width:719px) and (max-height:600px){.app-shell:has(.t1-session-scroll):has(.t1-set-grid :is(input,select):focus) .bottom-nav{display:none}.app-shell:has(.t1-session-scroll)>.topbar{height:44px}.t1-session-scroll{padding-block:5px}.t1-training-controls #draft-status{font-size:10px}.t1-action-row>button,.t1-session-menu>summary{padding-block:4px}}
+@media(max-width:719px){.app-shell:has(.t1-session-scroll):has(.focused-series :is(input,select,textarea):focus) .bottom-nav{visibility:hidden;pointer-events:none}.t1-session-scroll .workout-full-header{margin-top:0}}
+@media(max-width:719px) and (max-height:600px){.app-shell:has(.t1-session-scroll):has(.t1-set-grid :is(input,select):focus) .bottom-nav{visibility:hidden;pointer-events:none}.app-shell:has(.t1-session-scroll)>.topbar{height:44px}.t1-session-scroll{padding-block:5px}.t1-training-controls #draft-status{font-size:10px}.t1-action-row>button,.t1-session-menu>summary{padding-block:4px}}
 @media(prefers-reduced-motion:reduce){.t1-session-scroll .focus-progress>span{transition:none}}
 
 /* Keep +Series visible; put preparation and structural changes in one fold. */
@@ -3708,7 +3708,7 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
  .app-shell:has(.free-exercise-card){height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
  .app-shell:has(.free-exercise-card)>#screen{min-height:0;flex:1;overflow-y:auto;scroll-padding-block:14px}
  .app-shell:has(.free-exercise-card)>.bottom-nav{position:static;transform:none;width:100%;flex:none;margin:0}
- .app-shell:has(.execution-fields input:focus)>.bottom-nav{display:none}
+ .app-shell:has(.execution-fields input:focus)>.bottom-nav{visibility:hidden;pointer-events:none}
 }
 
 /* Encerramento do treino */
@@ -4691,6 +4691,8 @@ html[data-theme="light"] .serie-tipo-badge.is-warmup{color:#9E6200}
 /* v4 polish: single-line neutral ref, sequential lock, expand-sec, inline drop, direct Cancel, equal inputs */
 .ref-inline-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 9px;margin:6px 0 8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
 .ref-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text)}
+.ref-chip-btn{appearance:none;background:transparent;border:1px solid transparent;border-radius:7px;padding:3px 6px;margin:-3px -6px;cursor:pointer;min-height:30px;transition:background .15s,border-color .15s}
+.ref-chip-btn:hover,.ref-chip-btn:focus-visible{background:color-mix(in srgb,var(--brand-light) 14%,transparent);border-color:color-mix(in srgb,var(--brand-light) 45%,transparent);outline:none}
 .ref-chip .fi{width:15px;height:15px;color:var(--brand-light);flex:none}
 .ref-chip strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700}
 .ref-use-pill{border:1px solid var(--brand-border);background:var(--brand-tint);color:var(--brand-light);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}

@@ -172,13 +172,11 @@ with sync_playwright() as playwright:
     page.locator('[data-action="progress-open-training"]').click()
     assert page.locator('#nav [data-tab="progress"]').get_attribute('aria-current') == 'page'
     assert page.locator('.evo-tabs [data-view="training"]').get_attribute('aria-selected') == 'true'
-    assert page.locator('.progress-steps-card').count() == 1
-    assert page.locator('.evo-volume-card').count() == 1
     assert page.locator('.progress-strength-card').count() == 1
+    assert page.locator('#evo-conditioning').count() == 1
+    assert page.locator('.balance-progress').count() == 1
     assert page.locator('.evo-performance').get_attribute('open') is None
     assert page.locator('.history-card, .muay-record, .history-calendar-fold').count() == 0
-    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
-    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
     assert page.locator('.evo-tabs [role="tab"]').count() == 3
 
     evolution_view(page, 'weight')
@@ -191,7 +189,10 @@ with sync_playwright() as playwright:
         page.locator('.evo-tabs [aria-selected="true"]').press(key)
         assert_evolution_selected(page, expected, focused=True)
     assert page.locator('.evo-body-chart').count() == 1
-    assert page.locator('.progress-steps-card, .evo-volume-card, .progress-strength-card').count() == 0
+    assert page.locator('.progress-steps-card').count() == 1
+    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
+    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
+    assert page.locator('.progress-strength-card, #evo-conditioning').count() == 0
     page.locator('details:has(> section [data-action="body-explore-mode"]) > summary').first.click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     assert page.locator('#evo-measure-field').count()==0
@@ -231,11 +232,11 @@ with sync_playwright() as playwright:
 
     # Backup operations have one destination in Settings.
     assert page.locator('[data-action="export-json"]').count() == 0
-    page.locator('[data-action="history-data"]').click()
+    assert page.locator('[data-action="history-data"]').count() == 0
+    page.locator('.top-settings').click()
+    page.locator('[data-pref="data"]:visible').click()
     assert page.locator('[data-action="export-json"]').is_visible()
     assert page.locator('[data-action="import-json"]').is_visible()
-    page.locator('.pref-back:visible').click()
-    page.locator('[data-pref="export"]:visible').click()
     assert page.locator('[data-action="export-csv"]').is_visible()
     assert_readonly(page, before)
 
@@ -326,6 +327,8 @@ with sync_playwright() as playwright:
     navigate(reminder_page, 'progress')
     evolution_view(reminder_page, 'nutrition')
     navigate(reminder_page, 'home')
+    if reminder_page.locator('details.reminder-panel').count() and not reminder_page.locator('details.reminder-panel').evaluate('e=>e.open'):
+        reminder_page.locator('details.reminder-panel > summary').click()
     reminder_page.locator('[data-action="reminder-open"][data-reminder="weight-check"]').click()
     assert_evolution_selected(reminder_page, 'weight')
     assert reminder_page.locator('#evo-weight-editor').get_attribute('open') is not None

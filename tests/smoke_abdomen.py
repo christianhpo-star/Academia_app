@@ -293,7 +293,7 @@ def check_logging(context, seed, errors, folder):
     exercise = page.locator('[data-exercise="abdominal-solo"]')
     assert exercise.locator('[data-field="load"]').first.input_value() == '0'
     assert exercise.locator('[data-field="reps"]').first.input_value() == ''
-    assert exercise.locator('.previous-workout-reference').first.is_visible()
+    assert exercise.locator('.previous-workout-reference, .focused-reference-line, .ref-inline-bar').first.is_visible()
     assert exercise.locator('[data-action="apply-reco"]').count() == 0
     assert '0 séries efetivas registradas' in page.locator('.focus-progress-label').inner_text()
     page.close()

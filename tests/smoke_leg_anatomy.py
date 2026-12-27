@@ -164,6 +164,9 @@ def check_catalog(context, errors, folder):
 
 def fill_two_sets(exercise, values):
     for index, row in enumerate(values):
+        fold = exercise.locator(f'details.focused-series[data-focused-set="{index}"]')
+        if fold.count() and not fold.evaluate('e => e.open'):
+            fold.locator('> summary').click()
         for field, value in row.items():
             ctrl = exercise.locator(f'[data-field="{field}"]')
             target = ctrl.first if exercise.locator('[data-action="complete-series"]').count() else ctrl.nth(index)
@@ -182,6 +185,9 @@ def assert_two_sets(exercise, values):
         btn = exercise.locator(f'[data-action="open-series"][data-index="{index}"]')
         if btn.count():
             btn.click()
+        fold = exercise.locator(f'details.focused-series[data-focused-set="{index}"]')
+        if fold.count() and not fold.evaluate('e => e.open'):
+            fold.locator('> summary').click()
         for field, value in row.items():
             ctrl = exercise.locator(f'[data-field="{field}"]')
             target = ctrl.first if exercise.locator('[data-action="open-series"],[data-action="complete-series"]').count() else ctrl.nth(index)
@@ -197,11 +203,11 @@ def check_session(context, errors, folder, plan, exercise_id, values):
     exercise = page.locator(f'[data-exercise="{exercise_id}"]')
     fill_two_sets(exercise, values)
     before = readonly_baseline(page)
-    guide = exercise.locator('.ex-anatomy')
-    assert guide.get_attribute('open') is None
+    toggle = exercise.locator('[data-action="anatomy-panel-toggle"]')
+    assert toggle.get_attribute('aria-expanded') == 'false'
     assert page.locator(f'[data-full-exercise="{exercise_id}"] > summary .ex-anatomy-thumb svg[data-anatomy-body="lower"][aria-hidden="true"]').count() == 1
-    guide.locator('summary').click()
-    viewer = guide.locator('.ex-anatomy-viewer')
+    toggle.click()
+    viewer = exercise.locator('.ex-anatomy-viewer')
     assert viewer.get_attribute('data-anatomy-view') == 'back', exercise_id
     assert assert_svg_names(viewer, 'back').locator('.ex-anatomy-primary [data-muscle="hamstrings"]').count() > 0
     front = switch_view(viewer, 'front', keyboard=True)

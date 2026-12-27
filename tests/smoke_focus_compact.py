@@ -24,11 +24,11 @@ with sync_playwright() as p:
     assert tools.count() == 1
     assert not tools.evaluate("el => el.open")
     assert page.locator('[data-action="add-set"]').is_visible()
-    assert not tools.locator('[data-action="quick-current"]').is_visible()
+    assert not tools.locator('[data-action="flex-withdraw"]').is_visible()
     before = snapshot(page)
     tools.locator("summary").click()
     assert tools.evaluate("el => el.open")
-    assert tools.locator('[data-action="quick-current"]').is_visible()
+    assert tools.locator('[data-action="flex-withdraw"]').is_visible()
     assert snapshot(page) == before, "Opening options changed draft"
     tools.locator("summary").click()
     assert not tools.evaluate("el => el.open")

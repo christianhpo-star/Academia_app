@@ -274,6 +274,9 @@ def check_populated(context, seed, errors, folder):
     assert card.get_by_label('Explorar músculo', exact=True).input_value() == 'chest'
     assert card.locator('#muscle-map-detail').get_attribute('data-selected-muscle') == 'chest'
     assert card.locator('#muscle-map-detail').is_visible()
+    subfold = card.locator('details.muscle-map-subfold')
+    if subfold.count() and not subfold.evaluate('e=>e.open'):
+        subfold.locator(':scope > summary').click()
     comparison = card.locator('.muscle-progress-compare')
     assert comparison.count() == 1
     assert comparison.get_by_role('heading', name='Comparar períodos').count() == 1
@@ -342,7 +345,7 @@ def check_populated(context, seed, errors, folder):
             card.screenshot(path=str(folder / f'muscle-history-back-{width}.png'))
     page.emulate_media(reduced_motion='reduce')
     choose_period(card, 7)
-    assert card.locator('svg').evaluate('node => node.getAnimations({subtree:true}).length === 0')
+    assert card.locator('svg.muscle-body-svg').evaluate('node => node.getAnimations({subtree:true}).length === 0')
     assert_readonly(page, before)
     page.locator('[data-action="evo-view"][data-view="weight"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()

@@ -121,6 +121,9 @@ def run():
             page.set_viewport_size({'width': 390, 'height': 844})
 
             # Set knee pain 0 for bulgaro & fill reps on first scalar exercise in C to make it a MIXED workout
+            note_fold = page.locator('details.exercise-note:has([data-ex-pain="bulgaro"])')
+            if note_fold.count() and not note_fold.evaluate('e=>e.open'):
+                note_fold.locator('> summary').click()
             if page.locator('[data-ex-pain="bulgaro"]').count():
                 page.select_option('[data-ex-pain="bulgaro"]', '0')
             first_scalar_fold = page.locator('[data-full-exercise]').first
@@ -185,8 +188,6 @@ def run():
                 page.click('[data-action="export-json"]')
             json_path = EVID / 'forja-u1-backup.json'
             dl_json.value.save_as(str(json_path))
-            page.locator('.pref-back:visible').click()
-            page.locator('[data-pref="export"]:visible').click()
             with page.expect_download() as dl_csv:
                 page.click('[data-action="export-csv"]')
             csv_path = EVID / 'forja-u1-series.csv'
