@@ -102,7 +102,6 @@ def backup_roundtrip(context, stored, errors, raw):
     reference=source.locator('.nd-professional-recipe')
     assert '1.900' in reference.inner_text() and 'Referência profissional salva' in reference.inner_text()
     assert state(source)==before
-    source.once('dialog', lambda d: d.accept())
     source.locator('[data-nd="close"]').click()
     assert source.locator('dialog[open]').count()==0
     exported=export_backup(source)
@@ -140,7 +139,6 @@ def backup_roundtrip(context, stored, errors, raw):
     target.get_by_text('Toque em uma refeição abaixo',exact=True).wait_for()
     target.locator('.nd-head-goals').click()
     assert target.locator('[data-nd="apply-professional"]').count()==0
-    target.once('dialog', lambda d: d.accept())
     target.locator('[data-nd="close"]').click()
     assert target.locator('dialog[open]').count()==0
     target.locator('[data-nd="diet"]').click()
