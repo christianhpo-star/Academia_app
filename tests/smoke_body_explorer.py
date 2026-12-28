@@ -112,7 +112,8 @@ with sync_playwright() as p:
             assert '20 %' in card.locator('.body-explore-delta').inner_text()
             card.locator('[data-action="body-explore-select"][data-field="skeletalMuscleKg"]').click()
             assert '+3 kg' in card.locator('.body-explore-delta').inner_text()
-            card.locator('.body-visual-compare > summary').click()
+            if card.locator('.body-visual-compare').get_attribute('open') is None:
+                card.locator('.body-visual-compare > summary').click()
             assert card.locator('.body-pair-figure').count()==2
             assert '25 %' in card.locator('.body-pair-figure').first.inner_text()
             assert '33 kg' in card.locator('.body-pair-figure').last.inner_text()
@@ -123,7 +124,8 @@ with sync_playwright() as p:
             assert card.locator('.body-pair-figure').count()==0
             card.locator('[data-action="body-explore-period"][data-days="30"]').click()
             assert card.locator('.body-pair-figure').count()==2
-            card.locator('.body-visual-compare > summary').click()
+            if card.locator('.body-visual-compare').get_attribute('open') is None:
+                card.locator('.body-visual-compare > summary').click()
             for width in (320,360,390,430):
                 page.set_viewport_size({'width':width,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
