@@ -28,7 +28,10 @@
     ],
     'voador': [{ label: 'Execução', src: './assets/exercises/forja_3d_voador.webp' }],
     'crossover-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_crossover_polia.webp' }],
-    'crucifixo-cabo': [{ label: 'Execução', src: './assets/exercises/forja_3d_crossover_polia.webp' }],
+    'crucifixo-cabo': [
+      { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_cabo_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_crucifixo_cabo_end.webp' },
+    ],
     // Costas
     'pulley-aberto': [{ label: 'Execução', src: './assets/exercises/forja_3d_puxada_alta.webp' }],
     'pulley-fechado': [{ label: 'Execução', src: './assets/exercises/forja_3d_puxada_alta.webp' }],
@@ -64,19 +67,28 @@
       { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_start.webp' },
       { label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_end.webp' }
     ],
-    'crucifixo-inverso-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso.webp' }],
+    'crucifixo-inverso-polia': [
+      { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_inverso_polia_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_crucifixo_inverso_polia_end.webp' },
+    ],
     'crucifixo-inverso-banco': [
       { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_start.webp' },
       { label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_end.webp' }
     ],
     'crucifixo-inverso-elastico': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_elastico.webp' }],
     'elevacao-y-inclinada': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_y_inclinada.webp' }],
-    'elevacao-y-elastico': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_y_inclinada.webp' }],
+    'elevacao-y-elastico': [
+      { label: 'Início', src: './assets/exercises/forja_3d_elevacao_y_elastico_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_elevacao_y_elastico_end.webp' },
+    ],
     'face-pull': [{ label: 'Execução', src: './assets/exercises/forja_3d_face_pull.webp' }],
     'face-pull-alto': [{ label: 'Execução', src: './assets/exercises/forja_3d_face_pull.webp' }],
     'face-pull-elastico': [{ label: 'Execução', src: './assets/exercises/forja_3d_face_pull.webp' }],
     'elevacao-lateral': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_lateral.webp' }],
-    'elevacao-lateral-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_lateral.webp' }],
+    'elevacao-lateral-polia': [
+      { label: 'Início', src: './assets/exercises/forja_3d_elevacao_lateral_polia_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_elevacao_lateral_polia_end.webp' },
+    ],
     'elevacao-lateral-maquina': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_lateral.webp' }],
     'elevacao-lateral-sentado': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_lateral.webp' }],
     'elevacao-lateral-unilateral-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_lateral.webp' }],
@@ -102,7 +114,10 @@
     'desenvolvimento-maquina': [{ label: 'Execução', src: './assets/exercises/forja_3d_desenvolvimento.webp' }],
     'desenvolvimento-maquina-neutro': [{ label: 'Execução', src: './assets/exercises/forja_3d_desenvolvimento.webp' }],
     // Bíceps e Tríceps
-    'rosca-w': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_direta_halteres.webp' }],
+    'rosca-w': [
+      { label: 'Início', src: './assets/exercises/forja_3d_rosca_w_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_rosca_w_end.webp' },
+    ],
     'rosca-inclinada-halter': [
       { label: 'Início', src: './assets/exercises/forja_3d_rosca_inclinada_halter_start.webp' },
       { label: 'Execução', src: './assets/exercises/forja_3d_rosca_inclinada_halter_end.webp' }
@@ -137,7 +152,10 @@
     ],
     // Abdômen
     'abdominal-solo': [{ label: 'Execução', src: './assets/exercises/forja_3d_abdominal.webp' }],
-    'abdominal-inverso': [{ label: 'Execução', src: './assets/exercises/forja_3d_abdominal.webp' }],
+    'abdominal-inverso': [
+      { label: 'Início', src: './assets/exercises/forja_3d_abdominal_inverso_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_abdominal_inverso_end.webp' },
+    ],
     'abdominal-inclinado': [{ label: 'Execução', src: './assets/exercises/forja_3d_abdominal_maquina.webp' }],
     'abdominal-bicicleta': [{ label: 'Execução', src: './assets/exercises/forja_3d_abdominal_bicicleta.webp' }],
     'abdominal-polia': [
@@ -155,7 +173,7 @@
     ],
     'elevacao-joelhos-suspenso': [{ label: 'Execução', src: './assets/exercises/forja_3d_abdominal_infra.webp' }],
     'prancha-frontal': [{ label: 'Execução', src: './assets/exercises/forja_3d_prancha.webp' }],
-    'prancha-joelhos': [{ label: 'Execução', src: './assets/exercises/forja_3d_prancha.webp' }],
+    'prancha-joelhos': [{ label: 'Execução', src: './assets/exercises/forja_3d_prancha_joelhos.webp' }],
     'prancha-lateral': [{ label: 'Execução', src: './assets/exercises/forja_3d_muay_side_plank.webp' }],
     'dead-bug': [
       { label: 'Início', src: './assets/exercises/forja_3d_muay_dead_bug_start.webp' },
@@ -214,7 +232,10 @@
     'extensao-lombar-45': [{ label: 'Execução', src: './assets/exercises/forja_3d_extensao_lombar_45.webp' }],
     'extensao-lombar-horizontal': [{ label: 'Execução', src: './assets/exercises/forja_3d_extensao_lombar_horizontal.webp' }],
     'abdutora': [{ label: 'Execução', src: './assets/exercises/forja_3d_cadeira_abdutora.webp' }],
-    'abdutora-inclinada': [{ label: 'Execução', src: './assets/exercises/forja_3d_cadeira_abdutora.webp' }],
+    'abdutora-inclinada': [
+      { label: 'Início', src: './assets/exercises/forja_3d_abdutora_inclinada_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_abdutora_inclinada_end.webp' },
+    ],
     'abducao-polia': [
       { label: 'Início', src: './assets/exercises/forja_3d_abducao_polia_start.webp' },
       { label: 'Execução', src: './assets/exercises/forja_3d_abducao_polia_end.webp' }
@@ -225,7 +246,10 @@
       { label: 'Execução', src: './assets/exercises/forja_3d_aducao_polia_end.webp' }
     ],
     'panturrilha-leg': [{ label: 'Execução', src: './assets/exercises/forja_3d_panturrilha.webp' }],
-    'panturrilha-banco': [{ label: 'Execução', src: './assets/exercises/forja_3d_panturrilha.webp' }],
+    'panturrilha-banco': [
+      { label: 'Início', src: './assets/exercises/forja_3d_panturrilha_banco_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_panturrilha_banco_end.webp' },
+    ],
     'panturrilha-em-pe': [{ label: 'Execução', src: './assets/exercises/forja_3d_panturrilha.webp' }],
     'panturrilha-smith': [{ label: 'Execução', src: './assets/exercises/forja_3d_panturrilha.webp' }],
     'panturrilha-sentada-maquina': [{ label: 'Execução', src: './assets/exercises/forja_3d_panturrilha_sentado.webp' }],

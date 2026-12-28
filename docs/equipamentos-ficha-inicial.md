@@ -241,22 +241,16 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 
 ## Pendências visuais para o Antigravity
 
-17 imagens iniciais compartilhadas por 49 exercícios. Uso compartilhado não comprova erro. Verificar rosca-w e crucifixo-inverso-polia. As novas artes de triceps-testa mostram polia baixa em pé com barra W ou corda. A alternativa deitada com barra reta permanece sem prévia específica. A imagem não participa da decisão de acesso.
+11 imagens iniciais compartilhadas por 35 exercícios. Uso compartilhado não comprova erro. Verificar rosca-w e crucifixo-inverso-polia. As novas artes de triceps-testa mostram polia baixa em pé com barra W ou corda. A alternativa deitada com barra reta permanece sem prévia específica. A imagem não participa da decisão de acesso.
 
-- abdominal-inverso · abdominal-solo
-- abdutora · abdutora-inclinada
-- crossover-polia · crucifixo-cabo
 - crucifixo-inverso-banco · crucifixo-inverso-halter
-- crucifixo-inverso-polia · voador-inverso
 - desenvolvimento-barra · desenvolvimento-halter · desenvolvimento-halter-sentado · desenvolvimento-maquina · desenvolvimento-maquina-neutro
-- elevacao-lateral · elevacao-lateral-maquina · elevacao-lateral-polia · elevacao-lateral-sentado · elevacao-lateral-unilateral-polia
-- elevacao-y-elastico · elevacao-y-inclinada
+- elevacao-lateral · elevacao-lateral-maquina · elevacao-lateral-sentado · elevacao-lateral-unilateral-polia
 - encolhimento-barra · encolhimento-halteres · encolhimento-polia · encolhimento-smith
 - extensora · extensora-d · extensora-unilateral
 - face-pull · face-pull-alto · face-pull-elastico
 - flexora-c · flexora-d
-- panturrilha-banco · panturrilha-em-pe · panturrilha-hack · panturrilha-leg · panturrilha-smith
-- prancha-frontal · prancha-joelhos
+- panturrilha-em-pe · panturrilha-hack · panturrilha-leg · panturrilha-smith
 - pulley-aberto · pulley-fechado · puxada-estribo · puxada-neutra
 - remada-baixa · remada-baixa-triangulo
 - triceps-corda · triceps-polia-w
