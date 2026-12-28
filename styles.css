@@ -3501,7 +3501,6 @@ button:hover>.forja-plus-badge,button:active>.forja-plus-badge{background:var(--
 /* Mobile-safe wrapping & alignment fixes (320-430px) */
 .home-row-head>span,.hc-toggle-row>span,.plan-exercise-detail,.card-row>div{min-width:0}
 .home-row-head strong,.home-row-head small,.hc-subfold>summary>span{overflow-wrap:break-word}
-.home-nutrition-body #home-nutrition-info{display:grid!important;gap:2px}
 .home-nutrition-body b,.nutrition-screen .section-title,.bottom-nav .nav-link span,.plan-exercise-detail h3,.workout-exercise-title h3,.history-summary-main strong{overflow-wrap:break-word!important}
 .primary,.secondary,.ghost,.danger-button{text-wrap:balance}
 .workout-queue-label{color:var(--brand-light)!important;font-weight:750}
@@ -5417,16 +5416,17 @@ html[data-theme="light"] #screen:has(.home-day-heading){
 #screen .home-review>summary strong{margin:0}
 .app-shell:has(.home-day-heading) .bottom-nav .nav-link span{font-size:clamp(10px,2.88vw,12px)}
 .app-shell:has(.home-day-heading) .bottom-nav .nav-link svg{width:20px;height:20px}
-#screen .home-food-card{margin:9px 0;padding:0 10px 7px}
-#screen .home-food-card .home-nutrition-link{background:none;border:0;box-shadow:none;margin:0;padding:10px 0 0;width:100%}
-#screen .home-food-card .home-meal-actions{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--day-rule);padding-top:6px}
-#screen .home-food-card .home-nutrition-track{background:var(--day-soft);height:6px}
+#screen .home-food-card{margin:9px 0;padding:0 10px 6px}
+#screen .home-food-card .home-nutrition-link{background:none;border:0;box-shadow:none;margin:0;padding:8px 0 4px;width:100%}
+#screen .home-food-card .home-meal-actions{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--day-rule);padding-top:5px}
+#screen .home-food-card .home-nutrition-track{background:var(--day-soft);height:5px;margin-top:3px}
 #screen .home-food-card .home-nutrition-track span{background:var(--day-accent)}
-#screen .home-food-card #home-nutrition-info{display:flex;gap:3px 8px;align-items:baseline;flex-wrap:wrap}
-#screen .home-food-card #home-nutrition-info>b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-#screen .home-food-card #home-nutrition-info>.val-unit{font-size:12.5px;font-weight:500;color:var(--muted)}
-#screen .home-food-card .home-nutrition-body strong{font-size:17px}
-#screen .home-food-card .home-nutrition-sub{margin:0}
+#screen .home-food-card #home-nutrition-info{display:flex;gap:1px 6px;align-items:baseline;flex-wrap:wrap}
+#screen .home-food-card #home-nutrition-info>b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+#screen .home-food-card #home-nutrition-info>.val-unit{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
+#screen .home-food-card .home-nutrition-body{gap:2px}
+#screen .home-food-card .home-nutrition-body strong{font-size:16px;line-height:1.2}
+#screen .home-food-card .home-nutrition-sub{margin:0;flex-basis:100%}
 #screen .home-food-card .home-protein-chip{color:var(--text);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 #screen .home-food-card .home-protein-chip .val-unit{font-size:1em;font-weight:500;color:var(--muted)}
 #screen .home-food-card .home-meal-action svg,#screen .home-food-card .home-protein-chip svg,#screen .home-task-section .fi-badge,#screen .home-pending .fi-badge{color:var(--day-accent);background:none;border:0}
@@ -5744,7 +5744,7 @@ html #toast:not(.training-confirmation){background:var(--card);color:var(--text)
 .nd-meter{grid-column:1;grid-row:1/4;width:38px;aspect-ratio:1;position:relative;display:grid;place-items:center}
 .nd-meter>svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .nd-meter .fi{width:48%;height:48%}
-.nd-quick-macros>button.is-approx .nd-meter-track{opacity:.42;stroke-dasharray:10 8;stroke-linecap:butt}
+.nd-quick-macros>button.is-approx .nd-meter-track{opacity:.14;stroke-linecap:round}
 .nd-energy-tile .fi{color:var(--forja-accent)}
 .nd-quick-macros .nd-energy-tile{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px;background:none;border-color:transparent;padding:2px 4px 6px}
 .nd-energy-tile .nd-meter{width:50px;grid-row:1/3}
@@ -5759,14 +5759,14 @@ html #toast:not(.training-confirmation){background:var(--card);color:var(--text)
 #nd-overview .nd-nutrients[open] .nd-data-quality{margin:0 4px 8px;padding:10px 12px}
 html[data-theme="light"] .nd-simple .nd-estimate-detail>summary{color:var(--forja-accent)}
 .nd-nutrients-hint{font-size:12px;font-weight:600;color:var(--muted)}
-.nd-quality-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap;border:1px dashed var(--line);color:var(--muted);background:color-mix(in srgb,var(--text) 4%,transparent)}
-.nd-quality-chip.is-estimated{border-color:color-mix(in srgb,var(--text) 28%,transparent);color:var(--text)}
-.nd-quality-chip.is-partial{border-color:color-mix(in srgb,#d97706 55%,transparent);color:#f5c56b;background:color-mix(in srgb,#d97706 10%,transparent)}
-html[data-theme="light"] .nd-quality-chip.is-partial{color:#8a4b00;background:rgba(217,119,6,.08);border-color:rgba(180,83,9,.45)}
-.nd-approx-dot{width:10px;height:10px;border-radius:50%;border:1.5px dashed currentColor;flex:none}
+.nd-quality-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap;border:1px solid var(--line);color:var(--muted);background:color-mix(in srgb,var(--text) 4%,transparent)}
+.nd-quality-chip.is-estimated{border-color:color-mix(in srgb,var(--text) 20%,transparent);color:var(--text)}
+.nd-quality-chip.is-partial{border-color:color-mix(in srgb,#d97706 48%,transparent);color:#f5c56b;background:color-mix(in srgb,#d97706 10%,transparent)}
+html[data-theme="light"] .nd-quality-chip.is-partial{color:#8a4b00;background:rgba(217,119,6,.08);border-color:rgba(180,83,9,.38)}
+.nd-approx-icon{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none;opacity:.9}
 .nd-meal-title-wrap{grid-area:name;display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
 .nd-meal-title-wrap .nd-quality-chip{padding:1px 7px;font-size:10px}
-.nd-item-tag{display:inline-block;font-size:10px;font-weight:650;line-height:1.25;color:var(--text);border:1px dashed color-mix(in srgb,var(--text) 28%,transparent);border-radius:999px;padding:1px 6px;vertical-align:middle;white-space:nowrap}
+.nd-item-tag{display:inline-block;font-size:10px;font-weight:650;line-height:1.25;color:var(--text);border:1px solid color-mix(in srgb,var(--text) 20%,transparent);border-radius:999px;padding:1px 6px;vertical-align:middle;white-space:nowrap}
 .nd-item-tag.is-partial{color:#f5c56b;border-color:color-mix(in srgb,#d97706 55%,transparent)}
 html[data-theme="light"] .nd-item-tag.is-partial{color:#8a4b00;border-color:rgba(180,83,9,.45)}
 html[data-theme="light"] .nd-meter-fill{filter:brightness(.74) saturate(1.25)}

@@ -440,7 +440,7 @@
     const balance=ratio==null?'':delta===0?(isApprox?'Aprox. meta':'Meta atingida'):
       (delta>0?'Faltam ':'+')+fmt(Math.abs(delta))+unit;
     const a11y=approxLabel?' aria-label="'+esc(name+' '+amount+', '+label+', '+approxLabel)+'"':'';
-    const toggle=ratio==null?'disabled':'data-nd="macro-toggle" aria-pressed="false" data-amount="'+amount+'" data-label="'+label+
+    const toggle=value==null?'disabled':ratio==null?'data-nd="macro-no-goal" aria-pressed="false"':'data-nd="macro-toggle" aria-pressed="false" data-amount="'+amount+'" data-label="'+label+
       '" data-percent="'+Math.floor(ratio*100)+'%" data-balance="'+balance+'"';
     return '<button type="button" class="'+(energy?'nd-energy-tile':k==='fiberG'?'nd-fiber-tile':'nd-quick-macro')+(isApprox?' is-approx':'')+'" '+toggle+
       ' data-nutrient="'+k+'"'+(approxKind?' data-approx="'+approxKind+'"':'')+a11y+'><span>'+name+'</span><strong>'+amount+'</strong><small class="nd-quick-goal">'+label+'</small>'+
@@ -471,7 +471,7 @@
     const macroSummary=Object.keys(macroStarts).map(k=>macroTile(k,totals,target)).join('');
     const qualityLabel=hasEstimated&&mainHasUnknown?'Estimado e parcial':mainHasUnknown?'Subtotal parcial':hasEstimated?'Inclui estimativa':'Detalhes dos registros';
     const nutrientsSummary=(hasEstimated||mainHasUnknown)
-      ?'<span class="nd-quality-chip'+(mainHasUnknown?' is-partial':' is-estimated')+'"><span class="nd-approx-dot" aria-hidden="true"></span>'+qualityLabel+'</span><span class="sr-only"> — detalhes dos registros</span>'
+      ?'<span class="nd-quality-chip'+(mainHasUnknown?' is-partial':' is-estimated')+'"><span class="nd-approx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.6M8 4.8h.01"/></svg></span>'+qualityLabel+'</span><span class="sr-only"> — detalhes dos registros</span>'
       :'<span class="nd-nutrients-hint">'+qualityLabel+'</span>';
     const usual=isToday?usualMeals(archive,date,{rows:effective,external}):[];
     const nextMeal=isToday?nextMealType(effective,daily,date):null;
@@ -490,7 +490,7 @@
         <div class="nd-quick-macros" aria-label="Calorias registradas e macronutrientes">${macroSummary}</div>
         <details class="nd-nutrients"><summary>${nutrientsSummary}${EXPAND_CHEVRON}</summary>
           <p class="nd-summary-note">Totais dos alimentos registrados. Não representa o consumo total do dia. — indica ausência de dados, não zero.</p>
-          ${(hasEstimated||hasUnknown)?'<div class="nd-data-quality"><strong>Detalhes e incerteza</strong><p>Valores aproximados ou incompletos. Energia com composição informada: '+fmt(totals.confirmedTotals.energyKcal)+' kcal. '+(energyMeta.unknown?energyMeta.unknown+' alimento(s) sem calorias disponíveis. ':'')+'Anéis com trilha tracejada e os selos “Estimado” ou “Parcial” indicam valores aproximados ou incompletos.</p></div>':''}
+          ${(hasEstimated||hasUnknown)?'<div class="nd-data-quality"><strong>Detalhes e incerteza</strong><p>Valores aproximados ou incompletos. Energia com composição informada: '+fmt(totals.confirmedTotals.energyKcal)+' kcal. '+(energyMeta.unknown?energyMeta.unknown+' alimento(s) sem calorias disponíveis. ':'')+'Os selos “Estimado” ou “Parcial” indicam valores aproximados ou incompletos.</p></div>':''}
         </details>
         ${dailyAdjustment?'<p class="nd-balance-active">Meta temporária aceita · '+fmt(dailyAdjustment.values.energyKcal)+' kcal</p>':''}
       </section>
@@ -1687,6 +1687,10 @@
         b.setAttribute('aria-pressed',String(show));
         b.querySelector('strong').textContent=show?b.dataset.percent:b.dataset.amount;
         b.querySelector('small').textContent=show?b.dataset.balance:b.dataset.label;
+        return true;
+      }
+      if(a==='macro-no-goal'){
+        notify('Defina suas metas em "Configurar metas" para alternar entre valor e porcentagem.');
         return true;
       }
       if(a==='toggle-usual'){syncUsual(b.closest('.nd-usual'),b);return;}
