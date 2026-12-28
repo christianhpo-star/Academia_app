@@ -532,7 +532,7 @@
     const old=state.activitySteps;state.activitySteps=next;
     if(!save()){state.activitySteps=old;return false;}return true;
   }
-  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,
+  const diary=NUI.controller({get:()=>state,today,refresh:render,notify,download,fi,
     commitSteps:commitActivitySteps,
     weightEditor:()=>weightForm('nutrition'),commitWeight,
     commit(next){
@@ -870,6 +870,20 @@
     if(review.skipped)issues.push(review.skipped+(review.skipped===1?' exercício sem registro.':' exercícios sem registro.'));
     return {review,issues};
   }
+  function homeRecoveryHero(){
+    if(ui.draft||state.muay?.draft||checkin()||!PERF?.homeObservation)return '';
+    const note=PERF.homeObservation(state,today());
+    if(!note)return '';
+    return `<section class="home-hero-check" aria-labelledby="hero-energy-question">
+      ${heroBadge('recuperacao','home-hero-art',70)}
+      <div class="home-hero-message"><span>${esc(note)}</span>
+        <strong id="hero-energy-question">Como está sua energia?</strong></div>
+      <button type="button" class="button-inline" data-action="hero-recovery-review" aria-label="Ver análise da recuperação">${fi('arrowUpRight')}</button>
+      <div class="home-hero-answers" role="group" aria-labelledby="hero-energy-question">
+        ${[['boa','Boa'],['normal','Normal'],['baixa','Baixa']].map(([key,label])=>
+          `<button type="button" class="secondary" data-action="hero-energy" data-value="${key}" data-day="${today()}">${label}</button>`).join('')}
+      </div></section>`;
+  }
   function renderRecoveryCheckin() {
     const c=checkin(),energy=c?.energy||'';
     const hs=HEALTH?.recoverySignals?.(state,today());
@@ -883,7 +897,8 @@
       </div>
       <div class="field-row mt-12"><div class="field"><label for="recovery-fatigue">Fadiga das pernas hoje</label>
         <select id="recovery-fatigue" data-recovery-field="fatigue">
-        ${[['normal','Normal'],['moderada','Moderada'],['alta','Alta']].map(([value,label])=>`<option value="${value}" ${c?.fatigue===value?'selected':''}>${label}</option>`).join('')}</select></div>
+        ${state.settings.recoveryCheckin?.fatigueReported===false&&c?'<option value="" selected disabled>Informar</option>':''}
+        ${[['normal','Normal'],['moderada','Moderada'],['alta','Alta']].map(([value,label])=>`<option value="${value}" ${c?.fatigue===value&&state.settings.recoveryCheckin?.fatigueReported!==false?'selected':''}>${label}</option>`).join('')}</select></div>
         <div class="field"><label for="recovery-knee">Dor no joelho hoje</label>
         <select id="recovery-knee" data-recovery-field="kneePain">${painOptions(c?.kneePain??'')}</select></div></div>
       <p class="small muted mt-8">Sem check-in novo, o histórico anterior não é interpretado como recuperação atual.</p>
@@ -1754,6 +1769,7 @@
       <section class="home-task-section" aria-labelledby="home-daily-records">
         <div class="home-task-heading-row"><h2 id="home-daily-records" class="home-task-heading">Atividade</h2><button type="button" class="home-health-shortcut btn-with-icon" data-action="top-settings-health" aria-label="Abrir Saúde e atividade">${fi('heartPulse','fi-sm')}<span>Saúde</span></button></div>
         ${homeStepsCard()}
+        ${homeRecoveryHero()}
         <div class="home-food-card">${renderHomeNutrition()}${NUI.homeMealActions(state.nutrition)}${diary.homeClosing()}</div>
         <div class="home-pair-row">
           ${renderHomeWeight(true)}
@@ -4002,17 +4018,66 @@
         '<div class="forja-empty-emblem-row">'+emblem('progressaoCarga',46,'forja-empty-emblem')+'<p class="evo-empty">Registre ≥2 sessões do mesmo exercício para ver a tendência (90d).</p></div>')+
       '</section>';
   }
+  function recoveryComparison(report){
+    const {before,now,nextDay,signals,coincidence}=report.personal;
+    const sessions=p=>p.strength+' + '+p.muay;
+    const units=p=>p.units==null?'—':fmt(p.units);
+    const fatigue=p=>p.fatigue==null?'—':fmt(p.fatigue)+'/10';
+    const ratio=p=>p.checkins>=4?p.alerts+'/'+p.checkins:'—';
+    const line=(icon,title,read)=>`<div class="personal-line">${fi(icon)}<span>${title}</span><b>${read(before)}</b><b>${read(now)}</b></div>`;
+    const comparable=report.training.comparisons.length;
+    const history=[['strength','Musculação','dumbbell'],['muay','Muay Thai','glove'],['both','Ambos','layers']]
+      .filter(([key])=>nextDay[key].days).map(([key,label,icon])=>{
+        const row=nextDay[key];
+        return `<div class="personal-next">${fi(icon)}<span>${label}</span>
+          <strong>${row.recorded>=3?row.alerts+' de '+row.recorded:'—'}</strong>
+          ${row.recorded<row.days||row.recorded<3?'<small>'+row.recorded+'/'+row.days+' respostas</small>':''}</div>`;
+      }).join('');
+    const single=report.training.comparisons[0];
+    const strengthText=!comparable?'Força ainda sem exercícios comparáveis':comparable===1?
+      'Força estimada · '+esc(state.exercises.find(e=>e.id===single.exerciseId)?.name||single.exerciseId)+' '+
+        (single.changePct>0?'+':'')+fmt(single.changePct)+'%':
+      report.training.decliningExercises+' de '+comparable+' exercícios com queda de força estimada de 5% ou mais';
+    const note=coincidence?'Mudanças na mesma quinzena: '+signals.join(' · ')+'.':
+      before.days&&now.days?'':'Registre esforço, duração e recuperação para comparar as quinzenas.';
+    return `<section class="personal-recovery" aria-label="Recuperação individual">
+      <header>${fi('activity')}<strong>Sua recuperação</strong></header>
+      <p>Últimos 14 dias comparados aos 14 anteriores</p>
+      <div class="personal-line personal-label"><span>Indicador</span><span>Antes</span><span>Agora</span></div>
+      ${line('layers','Musc. + Muay',sessions)}
+      ${line('activity','Carga (UA)',units)}
+      ${line('fadigaPernas','Fadiga nas pernas',fatigue)}
+      ${line('calendar','Baixa energia ou fadiga alta',ratio)}
+      <div class="personal-strength">${fi('dumbbell')}${strengthText}</div>
+      ${note?'<p class="personal-readout">'+note+'</p>':''}
+      <details class="personal-follow"><summary>${fi('calendar')} No dia seguinte · 90 dias</summary>
+        <p>Energia baixa ou fadiga alta no dia seguinte, entre os dias com resposta.</p>
+        ${history||'<p>Sem treinos anteriores neste período.</p>'}
+        <p>“Ambos” indica as duas modalidades no mesmo dia. Mínimo de 3 respostas por grupo. Sono e rotina também influenciam a recuperação.</p>
+      </details>
+      <details><summary>${fi('info')} Como comparar</summary>
+        <p>Musculação e Muay Thai, sem cardio avulso. A carga exige 3 dias de treino e esforço e duração em todas as sessões. Cobertura anterior: ${before.paired}/${before.sessions}. Atual: ${now.paired}/${now.sessions}.</p>
+        <p>Fadiga nas pernas usa a mediana das médias diárias após o treino, com pelo menos 3 dias. Dias com sinais conta energia baixa ou fadiga alta entre pelo menos 4 registros diários.</p>
+        <p>Força compara a mediana da melhor série por sessão no mesmo exercício, com 2 sessões por quinzena. Traço indica dados insuficientes. Os mínimos são critérios do FORJA, sem valor diagnóstico.</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/29345524/" target="_blank" rel="noopener noreferrer">Consenso sobre recuperação</a>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/26423706/" target="_blank" rel="noopener noreferrer">Revisão sobre autorrelatos</a>
+      </details></section>`;
+  }
   function renderPerformanceTrends(){
     if(!PERF)return '';
-    const r=PERF.assess(state,today()),w=r.weight,t=r.training,v=r.recovery;
+    const r=PERF.assess(state,today()),w=r.weight,t=r.training;
     const fmtDelta=n=>n==null?'—':(n>0?'+':'')+fmt(n)+'%';
-    const status=r.interpretation==='review'?'Vale conferir tendências':'Acompanhamento longitudinal';
+    const status=r.personal.coincidence?'Ver mudanças':'Comparar quinzenas';
     return '<details class="evo-performance card" id="evo-performance">'+
       '<summary><strong>Peso, desempenho e recuperação</strong><span>'+status+'</span></summary>'+
+      '<section class="evo-load" aria-label="Carga de treino">'+
+      '<div class="nd-routine-period" role="group" aria-label="Período da carga">'+
+      [7,28,90].map(n=>`<button type="button" class="nd-period" data-action="load-period" data-days="${n}" aria-pressed="${n===7}">${n} dias</button>`).join('')+
+      '</div><div class="evo-load-body" aria-live="polite">'+NUI.loadPanel(ACT.assess(state,today()).windows.last7.load,fi)+'</div></section>'+
+      recoveryComparison(r)+
       '<div class="evo-performance-grid">'+
       '<div><small>Peso · últimas 4 semanas</small><strong>'+(w.ready?fmtDelta(w.pctPerWeek)+'/sem.':'Dados insuficientes')+'</strong><span>'+w.previousCount+' + '+w.recentCount+' pesagens em quinzenas</span></div>'+
-      '<div><small>Força · exercícios comparáveis</small><strong>'+t.comparisons.length+' exercícios</strong><span>'+t.decliningExercises+' com queda de 5% ou mais (regra experimental)</span></div>'+
-      '<div><small>Energia e fadiga</small><strong>'+v.recordedDays+' check-ins</strong><span>'+v.lowEnergyDays+' baixa energia · '+v.highFatigueDays+' fadiga alta</span></div></div>'+
+      '</div>'+
       (r.interpretation==='review'?'<p class="evo-performance-note">Há mudanças simultâneas de força e recuperação. Confira sono, rotina, técnicas, descanso planejado e alimentação; se persistirem, converse com os profissionais que o acompanham. Nenhuma meta foi alterada.</p>':r.interpretation==='insufficient'?'<p class="evo-performance-note">Registre pesagens ao longo das semanas e check-ins do treino para uma comparação significativa. Ausência de informação não significa piora.</p>':'<p class="evo-performance-note">Tendências para revisão, não diagnóstico. Compare o mesmo exercício e considere semanas de recuperação.</p>')+
       (t.comparisons.length?'<details class="evo-performance-detail"><summary>Exercícios analisados</summary>'+t.comparisons.slice(0,8).map(c=>'<p>'+esc(state.exercises.find(e=>e.id===c.exerciseId)?.name||c.exerciseId)+': '+fmtDelta(c.changePct)+' · '+c.samplesBefore+' + '+c.samplesNow+' sessões</p>').join('')+'</details>':'')+
       '<p class="small muted">Janelas de 14 dias; 5% e cobertura mínima são heurísticas do FORJA, não limites clínicos. Não estimamos calorias gastas pela carga do treino nem diagnosticamos excesso de treinamento.</p></details>';
@@ -4972,7 +5037,8 @@
       <input id="post-${id}" type="range" min="0" max="10" step="1" value="0" data-score="${id}" aria-valuetext="Não informado">
       <div class="post-endpoints"><span>0 · ${low}</span><span>10 · ${high}</span></div>
     </div>`;
-    const showDuration=muay&&session.place==='casa'&&!session.duration;
+    const showDuration=muay?!session.duration:
+      !session.blockTiming?.elapsed&&!CARDIO.isStandalone(session)&&!session.postWorkout?.duration;
     dlg.innerHTML=`<header class="muay-post-dlg-head">
       ${heroBadge('recuperacao','post-hero',64)}
       <div><p>Treino salvo</p><h2 id="post-title">Como você terminou?</h2></div>
@@ -4980,7 +5046,7 @@
       <form><div class="muay-post-dlg-body">
         ${muay&&session.fatigue?'':scale('fatigueScore','Fadiga das pernas','fadigaPernas','Nenhuma','Máxima')}
         ${muay&&session.kneePain!=null?'':scale('kneePain','Dor no joelho agora','joelhoAlerta','Sem dor','Máxima')}
-        ${(muay?session.intensity!=null:session.energy)?'':scale('intensity','Esforço','activity','Repouso','Máximo')}
+        ${(muay?session.intensity!=null:session.postWorkout?.intensity!=null)?'':scale('intensity','Esforço da sessão','activity','Repouso','Máximo')}
         ${showDuration?'<label class="field">Duração (min)<input name="duration" type="number" min="1" max="360" inputmode="numeric"></label>':''}
         <small role="status">Respostas opcionais</small></div>
         <footer class="muay-post-dlg-foot"><button class="secondary" type="button" data-close>Pular</button><button class="primary" type="submit">Registrar</button></footer>
@@ -5435,6 +5501,13 @@
     }
     if(authGateState()&&action!=='toggle-theme'){
       notify('Aguarde a confirmação da conta para interagir com seus dados.');
+      return;
+    }
+    if(action==='load-period'){
+      const days=Number(btn.dataset.days),panel=btn.closest('.evo-load');
+      if(!panel||![7,28,90].includes(days))return;
+      for(const el of panel.querySelectorAll('.nd-period'))el.setAttribute('aria-pressed',String(el===btn));
+      panel.querySelector('.evo-load-body').innerHTML=NUI.loadPanel(ACT.assess(state,today()).windows['last'+days].load,fi);
       return;
     }
     if(action==='training-profile')return openFirstAccess();
@@ -6068,17 +6141,37 @@ if(action==='home-energy-toggle'){
       field?.focus();
       return notify('Carga preparada. Registre as repetições após a série.');
     }
-    if(action==='recovery-energy'){
+    if(action==='hero-recovery-review'){
+      openProgress('training');
+      const fold=document.getElementById('evo-performance');
+      if(fold){
+        fold.open=true;
+        const panel=fold.querySelector('.personal-recovery');
+        panel.tabIndex=-1;panel.focus({preventScroll:true});panel.scrollIntoView({block:'center'});
+      }
+      return;
+    }
+    if(action==='recovery-energy'||action==='hero-energy'){
       if(!['boa','normal','baixa'].includes(btn.dataset.value))return;
-      ui.homeRecoveryOpen=true;
-      const existing=checkin();
+      const quick=action==='hero-energy',existing=checkin(),previous=state.settings.recoveryCheckin;
+      if(quick&&(existing||btn.dataset.day!==today())){render();return;}
+      // Keep the legacy neutral fallback for existing readers, mark unreported fatigue explicitly.
+      const partial=existing?previous.fatigueReported===false:quick;
       state.settings.recoveryCheckin={
         day:today(),energy:btn.dataset.value,fatigue:existing?.fatigue||'normal',
-        kneePain:existing?.kneePain??''};
-      const beforeHistory=(state.recoveryHistory||[]).slice();
+        ...(partial?{fatigueReported:false}:{}),kneePain:existing?.kneePain??''};
+      const beforeHistory=state.recoveryHistory;
       state.recoveryHistory=PERF?.upsertRecovery(beforeHistory,state.settings.recoveryCheckin)||beforeHistory;
-      if(!save()){state.recoveryHistory=beforeHistory;return;}
-      render();notify('Check-in de hoje salvo.');return;
+      if(!save()){
+        state.recoveryHistory=beforeHistory;
+        if(previous===undefined)delete state.settings.recoveryCheckin;
+        else state.settings.recoveryCheckin=previous;
+        return;
+      }
+      ui.homeRecoveryOpen=!quick;
+      render();
+      if(quick)document.querySelector('.home-recovery>summary')?.focus({preventScroll:true});
+      notify(quick?'Energia registrada. Edite em Recuperação.':'Check-in de hoje salvo.');return;
     }
     if(action==='quick-previous' || action==='quick-current'){
       if(!ui.draft)return;
@@ -7303,7 +7396,7 @@ if(action==='home-energy-toggle'){
       const previous=state.settings.recoveryCheckin;
       state.settings.recoveryCheckin={
         day:today(),energy:current?.energy||'normal',fatigue:current?.fatigue||'normal',
-        kneePain:current?.kneePain??'', [field]:value
+        kneePain:current?.kneePain??'', ...(current&&previous?.fatigueReported===false&&field!=='fatigue'?{fatigueReported:false}:{}), [field]:value
       };
       const beforeHistory=(state.recoveryHistory||[]).slice();
       state.recoveryHistory=PERF?.upsertRecovery(beforeHistory,state.settings.recoveryCheckin)||beforeHistory;

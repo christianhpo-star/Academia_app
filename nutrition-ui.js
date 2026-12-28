@@ -695,7 +695,37 @@
     return '<div class="nd-usual" data-key="'+key+'">'+items+
       button(saved?'update-usual':'save-usual',action,'data-meal="'+row.mealType+'" data-day="'+date+'" data-id="'+esc(row.id||'')+'" aria-label="'+action+' · '+labels[row.mealType]+'"','primary')+'</div>';
   }
-  function controller({get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
+  function loadPanel(load,fi,compact=false){
+    const {total,paired,units,minutes,byKind,effort,fatigue,recoveryDays,lowEnergy,highFatigue}=load;
+    if(compact&&!total&&!recoveryDays)return '';
+    const gauge=(icon,label,metric)=>metric.count?`<div class="workload-gauge">
+      <span>${fi(icon)}${label}</span><strong>${fmt(metric.value)}<small>/10</small></strong>
+      <span class="workload-track" aria-hidden="true"><i style="width:${metric.value*10}%"></i></span>
+      <small>${metric.count} ${metric.count===1?'resposta':'respostas'}</small></div>`:'';
+    const modes=[['strength','dumbbell','Musculação'],['muay','glove','Muay Thai'],['cardio','activity','Cardio avulso']];
+    const split=modes.filter(([k])=>byKind[k]!=null).map(([k,icon,name])=>
+      `<span aria-label="${name} · ${fmt(byKind[k])} UA">${fi(icon)} ${fmt(byKind[k])}</span>`).join('');
+    const coverage=total?`${paired} de ${total} ${total===1?'sessão':'sessões'}${paired?' · '+fmt(minutes)+' min':''}`:'Sem sessões no período';
+    const missing=total-paired;
+    const gaps=[load.missingDuration?'duração':'',effort.count<total?'esforço':''].filter(Boolean).join(' ou ');
+    const alerts=[lowEnergy?lowEnergy+' com energia baixa':'',highFatigue?highFatigue+' com fadiga alta':''].filter(Boolean);
+    const recoveryText=recoveryDays?recoveryDays+(recoveryDays===1?' dia registrado':' dias registrados')+
+      ' · '+(alerts.join(' · ')||'Sem relatos de energia baixa ou fadiga alta'):'Sem registros no período';
+    const content=`<div class="workload-head">${fi('activity')}<div><strong>Carga percebida</strong>
+      <small>${coverage}</small></div><b>${units==null?'—':fmt(units)+' <small>UA</small>'}</b></div>`;
+    const detail=`${paired?'<div class="workload-split">'+split+'</div>':''}
+      ${missing?'<p>Falta '+gaps+' em '+missing+(missing===1?' sessão.':' sessões.')+'</p>':''}
+      <div class="workload-metrics">${gauge('activity','Esforço',effort)}${gauge('fadigaPernas','Fadiga nas pernas',fatigue)}</div>
+      <div class="workload-recovery">${fi('calendar')}<div><strong>Recuperação</strong>
+      <small>${recoveryText}</small></div></div>`;
+    const notes=`<p>UA são unidades arbitrárias. Somamos o esforço de cada sessão (0–10) multiplicado pelos minutos. Uma sessão de 40 min com esforço 6 vale 240 UA. O cardio integrado conta dentro do treino.</p>
+      <p>As médias usam as respostas disponíveis. Fadiga e recuperação dão contexto e não alteram a carga nem as calorias. Compare períodos de mesma duração e cobertura semelhante.</p>
+      <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/" target="_blank" rel="noopener noreferrer">Método sRPE</a>
+      <a href="https://pubmed.ncbi.nlm.nih.gov/26423706/" target="_blank" rel="noopener noreferrer">Recuperação</a>`;
+    return compact?`<details class="workload"><summary>${content}</summary>${detail}${notes}</details>`:
+      `<div class="workload">${content}${detail}<details><summary>${fi('info')} Como calculamos</summary>${notes}</details></div>`;
+  }
+  function controller({fi=()=>'',get,commit,commitSteps,notify,today,refresh,download,weightEditor,commitWeight}){
     let day=today(),limit=3,dialog=null,returnFocus=null,draft=null,picked=null,sharedPicked=null,search='',searchFilter='all',mode='search',all=false,profileDraft=null,suggestion=null,saving=false;
     const copies=new Map();
     const undoMeals=new Map(),usualEdits=new Map();
@@ -1205,29 +1235,54 @@
       return saved;
     }
 
+    let routinePeriod=28;
+    function routineMetrics(w){
+      const metric=(icon,n,label)=>n==null||n===0&&icon!=='footprints'?'':`<span>${fi(icon)}<b>${fmt(n)}</b> ${label}</span>`;
+      const row=(icon,label,n,details,unit='')=>`<div class="nd-routine-row">
+        ${fi(icon)}<div><strong>${label}</strong><div class="nd-routine-values">${details}</div></div>
+        <b>${fmt(n)}${unit}</b></div>`;
+      return `<div class="nd-routine-count">${fi('calendar')} ${w.workoutDays?fmt(w.workoutDays)+(w.workoutDays===1?' dia com treino':' dias com treino'):'Sem treino registrado'}</div>`+
+        (w.strength?row('dumbbell','Musculação',w.strength,
+          metric('layers',w.exercises,'exerc.')+metric('seriesFeitas',w.sets,w.sets===1?'série':'séries')+
+          metric('clock',w.strengthMinutes,'min')+
+          (w.exercisesPerDay?'<small>'+fmt(w.exercisesPerDay)+' exerc./dia</small>':'')):'')+
+        (w.muay?row('glove','Muay Thai',w.muay,metric('layers',w.muayExercises,'exerc.')+metric('clock',w.muayMinutes,'min')):'')+
+        (w.cardioMinutes?row('activity','Cardio',w.cardioMinutes,w.cardio?metric('calendar',w.cardio,w.cardio===1?'avulso':'avulsos'):'Integrado ao treino',' min'):'')+
+        (w.stepDays?row('footprints','Passos/dia',w.avgSteps,fmt(w.stepDays)+(w.stepDays===1?' dia registrado':' dias registrados')):'')+loadPanel(w.load,fi,true);
+    }
+    function routineHTML({routine:{observedDays,weeklyDays},windows}){
+      if(!observedDays)return '';
+      const frequency=weeklyDays==null?'Atividade registrada':
+        (weeklyDays===0?'Menos de 0,1':fmt(weeklyDays))+' '+(weeklyDays===1?'dia':'dias')+' de treino/sem.';
+      return `<section class="nd-routine" aria-label="Rotina observada">
+        <div class="nd-routine-heading">${fi('activity')}<div><strong>${frequency}</strong>
+        <small>${observedDays} ${observedDays===1?'dia observado':'dias observados'}</small></div></div>
+        <div class="nd-routine-period" role="group" aria-label="Período da atividade">${[7,28,90].map(n=>
+          button('routine-period',n+' dias','data-period="'+n+'" aria-pressed="'+(routinePeriod===n)+'"','nd-period')).join('')}</div>
+        <div class="nd-routine-body" aria-live="polite">${routineMetrics(windows['last'+routinePeriod])}</div>
+        <details><summary>${fi('info')} Como calculamos</summary>
+          <p>A frequência semanal usa até 90 dias desde o primeiro registro. Cada dia conta uma vez. Os números à direita mostram sessões, minutos de cardio ou média de passos.</p>
+          <p>Exercícios por dia considera dias de musculação com séries realizadas, sem aquecimento. Cada par unilateral conta uma série. O cardio integrado pode coincidir com o tempo de treino.</p>
+          <p>Minutos e passos usam apenas registros disponíveis. O fator considera 28 dias, independentemente do filtro. Não somamos calorias por exercício.</p>
+          <a href="https://www.who.int/publications/i/item/9789240015128" target="_blank" rel="noopener noreferrer">OMS</a>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/30063555/" target="_blank" rel="noopener noreferrer">Séries e volume</a>
+        </details></section>`;
+    }
     function activityAdvice(){
       const a=ACT.assess(get(),today());
-      const w=a.windows.last28;
       const monthly=HEALTH?.averages(get().healthMonthly||[])||[];
       const latestMonthly=monthly.slice(-3);
       const factorTxt=a.suggestedFactor==null?null:String(a.suggestedFactor).replace('.',',');
       const head=factorTxt
-        ?`<div class="nd-act-kpi-row"><span class="nd-act-factor">${esc(factorTxt)}</span><span class="nd-act-meta"><strong>Fator sugerido</strong><small>Provisório · faixa ${esc(a.range.map(v=>String(v).replace('.',',')).join('–'))}</small></span></div>`
-        :`<div class="nd-act-kpi-row"><span class="nd-act-meta"><strong>Sem sugestão numérica ainda</strong><small>Registre ao menos 7 dias com passos variados</small></span></div>`;
-      const chips=`<div class="nd-act-chips">
-        <span><b>${w.stepDays}</b><small>d passos</small></span>
-        <span><b>${w.strength}</b><small>musc.</small></span>
-        <span><b>${w.muay}</b><small>Muay</small></span>
-        ${w.cardio?`<span><b>${w.cardio}</b><small>cardio</small></span>`:''}
-        ${w.avgSteps!=null?`<span class="is-wide"><b>${fmt(w.avgSteps)}</b><small>passos/dia</small></span>`:''}
-      </div>`;
-      const actions=`<div class="nd-act-actions">${factorTxt?button('apply-activity','Usar '+factorTxt,'data-factor="'+a.suggestedFactor+'"','secondary small-button'):''}${
+        ?`<div class="nd-act-kpi-row"><span class="nd-act-factor">${esc(factorTxt)}</span><span class="nd-act-meta"><strong>Fator sugerido</strong><small>28 dias · faixa ${esc(a.range.map(v=>String(v).replace('.',',')).join('–'))}</small></span></div>`
+        :`<div class="nd-act-kpi-row"><span class="nd-act-meta"><strong>Sem sugestão numérica ainda</strong><small>Registre passos por pelo menos 7 dias, incluindo dias sem treino</small></span></div>`;
+      const actions=`<div class="nd-act-actions">${factorTxt?button('apply-activity','Usar '+factorTxt,'data-factor="'+a.suggestedFactor+'"'+(profileDraft?.activity===a.suggestedFactor?' hidden':''),'secondary small-button'):''}${
         button('show-steps','Registrar passos / consultar histórico','','button-inline')+
       ''}</div>`;
       const samsung=latestMonthly.length?'<details class="nd-health-context"><summary>Samsung Health mensal ('+latestMonthly.length+')</summary>'+latestMonthly.map(m=>
           '<p class="tiny muted">'+esc(m.month)+' · '+fmt(m.stepsPerCalendarDay)+' passos/dia ('+(m.complete?'completo':'parcial')+')</p>').join('')+
           '<p class="tiny muted">Médias mensais não alteram o fator automaticamente.</p></details>':'';
-      return '<section class="nd-activity-advice" aria-label="Atividade observada">'+head+chips+actions+samsung+'</section>';
+      return '<section class="nd-activity-advice" aria-label="Atividade observada">'+routineHTML(a)+head+actions+samsung+'</section>';
     }
     function activityPanel(open=false){
       const rows=get().activitySteps||[];
@@ -1244,9 +1299,15 @@
       return dialog?.querySelector('#nd-profile')&&originalGoals!==goalFields();
     }
     function goals(){
+      routinePeriod=28;
       draft=null;
       const bodyGoal=bodyNutritionGoal(get(),today()),latest=observedWeight(get(),today());
-      profileDraft=clone(archive().settings.profile||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:bodyGoal||'recomposition',adultScope:false,confirmedAt:today()});
+      const saved=archive().settings.profile||G.active(archive().settings,today())?.profile;
+      const training=get().settings?.trainingProfile;
+      const linkedGoal=training?.version===1?[null,null,'loss','recomposition',null,'maintain'][training.goal]:null;
+      profileDraft=clone(saved||{heightCm:null,age:null,weightKg:null,activity:null,sex:'',goal:bodyGoal||linkedGoal||'recomposition',adultScope:false,confirmedAt:today()});
+      // Preview only. Neither a profile nor a target is persisted on opening.
+      if(profileDraft.activity==null)profileDraft.activity=ACT.assess(get(),today()).suggestedFactor;
       if(latest)profileDraft.weightKg=latest.weight;
       openModal('Minhas metas');goalsBody();
     }
@@ -1498,6 +1559,10 @@
       }else if(form.id==='nd-target'){saveTarget({id:id('target'),from:f.get('from'),source:f.get('source'),values:values(),profile:archive().settings.profile||null,formula:'manual-v1'});}
     }
     function input(event){const el=event.target;
+      if(el.id==='nd-activity'){
+        const apply=dialog.querySelector('[data-nd="apply-activity"]');
+        if(apply)apply.hidden=apply.dataset.factor===el.value;
+      }
       if(draft&&el.closest('#nd-manual')){draft.pending=draft.pending||{};draft.pending[el.name]=el.value;if(Object.values(draft.pending).every(v=>!String(v).trim()))delete draft.pending;saveDraft();}
       if(el.closest('#nd-close-day')){previewClosing(el.closest('form'));return;}
       if(el.id==='nd-search'){search=el.value;all=false;picked=null;sharedPicked=null;portion();return;}
@@ -1541,6 +1606,15 @@
         draft.entry.items.splice(index,1);saveDraft();mealBody();const focusTarget=draft.entry.items.length?dialog.querySelector('.nd-selected-heading h3'):dialog.querySelector('#nd-dialog-title');focusTarget?.focus({preventScroll:true});
     }
     function modalClick(event){const b=event.target.closest('[data-nd]');if(!b)return;const a=b.dataset.nd;
+      if(a==='routine-period'){
+        const n=Number(b.dataset.period);
+        if(![7,28,90].includes(n))return;
+        routinePeriod=n;
+        const panel=b.closest('.nd-routine');
+        for(const btn of panel.querySelectorAll('[data-period]'))btn.setAttribute('aria-pressed',String(btn===b));
+        panel.querySelector('.nd-routine-body').innerHTML=routineMetrics(ACT.assess(get(),today()).windows['last'+n]);
+        return;
+      }
       if(a==='manual-search'){
         const form=dialog.querySelector('#nd-manual'),label=form.elements.namedItem('label');
         form.closest('details').open=true;
@@ -1628,7 +1702,7 @@
         if(!current||current!==factor)return error('Histórico insuficiente para essa sugestão. Revise os passos.');
         const el=dialog.querySelector('#nd-activity');
         if(!el)return;
-        el.value=String(factor);
+        el.value=String(factor);b.hidden=true;
         profileDraft=readProfile();previewSuggestion(false);
         error('Fator selecionado como prévia. Salve o perfil e aceite as metas para confirmar.');
         return;
@@ -1876,5 +1950,5 @@
       [['breakfast','Café'],['lunch','Almoço'],['snack','Lanche'],['dinner','Jantar']].map(([type,label])=>
         '<button type="button" class="secondary home-meal-action" data-action="home-meal-open" data-meal="'+type+'" aria-label="Registrar '+esc(labels[type])+'">'+mealSymbol(type)+'<span>'+label+'</span></button>').join('')+'</div>';
   }
-  const api={adjustUsual,foodTitle,usualMeals,mealHabit,nextMealType,mealTiming,importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={loadPanel,adjustUsual,foodTitle,usualMeals,mealHabit,nextMealType,mealTiming,importedMatches,diaryView,diaryTotals,render,controller,newId:id,recentFoodChoices,rankFoodSearch,mealFoodSearch,dayCloseSuggestions,closeDayHour,stepEditor,updateStepForm,stepResult,stepHistory,homeMealActions,bodyNutritionGoal,observedWeight};root.ForjaNutritionUI=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
