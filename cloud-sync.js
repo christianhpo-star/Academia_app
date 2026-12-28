@@ -37,6 +37,7 @@
       (Array.isArray(state.healthReadings)&&state.healthReadings.length)||
       (Array.isArray(state.healthMonthly)&&state.healthMonthly.length)||
       (Array.isArray(state.healthWeightReports)&&state.healthWeightReports.length)||
+      Boolean(state.settings?.goalMode || state.nutrition?.settings?.profile || state.nutrition?.settings?.targets?.length)||
       Boolean(state.settings?.trainingProfile)||
       state.settings?.targetWeight!=null||
       state.settings?.startWeight!=null||
@@ -111,10 +112,22 @@
 
   // Daily cloud sync merge (NOT backup import).
   // Preserves tombstones, updates edited templates in-place by ID, and records real conflicts without data loss.
-  function mergeStates(localState,cloudState){
+  function mergeStates(localState,cloudState,{restoreGoals=true}={}){
     if(!cloudState||typeof cloudState!=='object')return clone(localState);
     if(!localState||typeof localState!=='object')return clone(cloudState);
     const out=clone(localState);
+    // A newly initialized workspace already contains null weights and targets: [].
+    // Recover only absent goal groups for the same account. Never mix body plans.
+    if(restoreGoals && cloudState.settings){
+      const saved=cloudState.settings, own=localState.settings||{};
+      const body=['goalMode','startWeight','targetWeight','goalDate'];
+      const recovered={};
+      if(body.every(k=>own[k]==null)){
+        for(const k of body)if(saved[k]!=null)recovered[k]=saved[k];
+      }
+      if(own.trainingProfile===undefined && saved.trainingProfile)recovered.trainingProfile=saved.trainingProfile;
+      if(Object.keys(recovered).length)out.settings={...own,...clone(recovered)};
+    }
     out.sessions=mergeById(localState.sessions,cloudState.sessions);
     out.weights=mergeById(localState.weights,cloudState.weights);
     if(Array.isArray(localState.bodyMeasures)||Array.isArray(cloudState.bodyMeasures))
@@ -136,6 +149,14 @@
         entries:mergeById(localState.nutrition?.entries,cloudState.nutrition?.entries),
         customFoods:mergeById(localState.nutrition?.customFoods,cloudState.nutrition?.customFoods)
       };
+    }
+    if(restoreGoals && cloudState.nutrition?.settings){
+      const saved=cloudState.nutrition.settings, own=localState.nutrition?.settings||{};
+      const goals={...own};
+      if(own.profile===undefined && saved.profile)goals.profile=clone(saved.profile);
+      if(!own.targets?.length && Array.isArray(saved.targets) && saved.targets.length)
+        goals.targets=clone(saved.targets);
+      out.nutrition.settings=goals;
     }
     const hasTpl=Object.hasOwn(localState,'customTemplates')||Object.hasOwn(cloudState,'customTemplates')||
       Object.hasOwn(localState,'templateTombstones')||Object.hasOwn(cloudState,'templateTombstones');
@@ -570,7 +591,7 @@
         return applyPendingHealth({include:includeHealth,expectedUid:uid});
       }
       const live=getState?.()||emptyWorkspace();
-      const merged=mergeStates(live,unowned);
+      const merged=mergeStates(live,unowned,{restoreGoals:false});
       const pendingHealth={...(existingPending||{}),ownerUid:uid};
       const pendingHealthKeys=[];
       for(const k of HEALTH_KEYS){

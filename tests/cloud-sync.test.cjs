@@ -677,3 +677,22 @@ test('ForjaFirebaseAdapter prevents broken popup inside native Capacitor WebView
   assert.match(res.error,/versão atualizada/);
   if(global.window)global.window.Capacitor=prevCap;
 });
+
+test('same account restores missing goals over fresh defaults and preserves deliberate local choices',()=>{
+  const local={settings:{startWeight:null,targetWeight:null,goalDate:null},nutrition:{settings:{mode:'simple',targets:[]}}};
+  const remote={settings:{trainingProfile:{version:1,goal:2},goalMode:'weight',targetWeight:80},
+    nutrition:{settings:{profile:{activity:1.55},targets:[{id:'saved'}]}}};
+  const merged=Cloud.mergeStates(local,remote);
+  assert.equal(merged.settings.targetWeight,80);
+  assert.deepEqual(merged.settings.trainingProfile,remote.settings.trainingProfile);
+  assert.deepEqual(merged.nutrition.settings.targets,remote.nutrition.settings.targets);
+  assert.equal(merged.nutrition.settings.profile.activity,1.55);
+  assert.deepEqual(local.nutrition.settings.targets,[]);
+  merged.settings.goalMode='maintenance';
+  merged.settings.targetWeight=null;
+  merged.nutrition.settings.profile.activity=1.2;
+  merged.nutrition.settings.targets=[{id:'manual'}];
+  const again=Cloud.mergeStates(merged,remote);
+  assert.deepEqual(again.settings,merged.settings);
+  assert.deepEqual(again.nutrition.settings,merged.nutrition.settings);
+});
