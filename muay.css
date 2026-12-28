@@ -2172,7 +2172,7 @@ html[data-theme="light"] .muay-hist-dot.is-high{color:#a61e22}
 .muay-cat-shelf-head .section-title{margin:0}
 .muay-cat-shelf-head small{font-size:11.5px}
 .muay-cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.muay-cat-tile{appearance:none;border:1px solid var(--line);background:var(--surface,#221F1E);color:var(--text);border-radius:13px;padding:8px 6px 7px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:76px;cursor:pointer;text-align:left;transition:border-color 200ms cubic-bezier(0.16,1,0.3,1),background-color 200ms cubic-bezier(0.16,1,0.3,1),transform 200ms cubic-bezier(0.16,1,0.3,1)}
+.muay-cat-tile{appearance:none;border:1px solid var(--line);background:var(--surface,#221F1E);color:var(--text);border-radius:13px;padding:8px 6px 7px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:76px;min-width:0;overflow:hidden;cursor:pointer;text-align:left;transition:border-color 200ms cubic-bezier(0.16,1,0.3,1),background-color 200ms cubic-bezier(0.16,1,0.3,1),transform 200ms cubic-bezier(0.16,1,0.3,1)}
 .muay-cat-tile:active{transform:scale(0.96)}
 .muay-cat-tile.is-open{border-color:rgba(255,135,135,.55);background:rgba(166,30,34,.16);transform:translateY(-1px)}
 .muay-cat-tile.has-done:not(.is-open){border-color:rgba(124,221,168,.38)}
@@ -2184,7 +2184,8 @@ html[data-theme="light"] .muay-hist-dot.is-high{color:#a61e22}
 .muay-cat-tile-lbl{font-family:"Archivo","Inter",sans-serif;font-weight:850;font-size:10.5px;letter-spacing:-.01em;text-transform:uppercase;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .muay-cat-tile-exp .muay-ico{width:13px;height:13px;color:var(--muted);transition:transform 240ms cubic-bezier(0.16,1,0.3,1),color 200ms ease}
 .muay-cat-tile.is-open .muay-cat-tile-exp .muay-ico{transform:rotate(180deg);color:var(--brand-light,#ff8787)}
-.muay-cat-panel{border-top:2px solid rgba(229,72,77,.45);border-bottom:1px solid var(--line);padding:12px 2px 6px;margin-top:2px;background:transparent}
+.muay-cat-panel{border-top:2px solid rgba(229,72,77,.45);border-bottom:1px solid var(--line);padding:12px 2px 6px;margin-top:2px;background:transparent;min-width:0;max-width:100%;overflow-x:clip;box-sizing:border-box}
+.muay-cat-panel .muay-home-visual-info,.muay-cat-panel .muay-drill-title-row,.muay-cat-panel .muay-drill-title-row strong{min-width:0;overflow-wrap:break-word}
 .muay-cat-panel[hidden]{display:none!important}
 .muay-cat-panel.is-entering{animation:muayDrawerReveal 240ms cubic-bezier(0.16,1,0.3,1) both}
 @keyframes muayDrawerReveal{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
@@ -2200,8 +2201,10 @@ html[data-theme="light"] .muay-hist-dot.is-high{color:#a61e22}
 html[data-theme="light"] .muay-cat-tile{background:#fff;border-color:rgba(29,25,22,.14)}
 html[data-theme="light"] .muay-cat-tile.is-open{background:rgba(166,30,34,.08);border-color:rgba(166,30,34,.45)}
 html[data-theme="light"] .muay-cat-tile-count.has-done{color:#1e7a46}
-html[data-theme="light"] .muay-cat-panel-head,
-html[data-theme="light"] .muay-flat-drill-list .muay-home-drill{border-color:rgba(29,25,22,.1)}
+html[data-theme="light"] .muay-cat-panel-head{border-color:rgba(29,25,22,.1)}
+html[data-theme="light"] .muay-flat-drill-list .muay-home-drill{background:transparent;border:0;border-bottom:1px solid rgba(29,25,22,.1);border-radius:0;box-shadow:none}
+html[data-theme="light"] .muay-flat-drill-list .muay-home-drill:last-child{border-bottom:0}
+html[data-theme="light"] .muay-flat-drill-list .muay-home-drill.is-logged{background:rgba(30,122,70,.08);border:0;border-radius:10px;padding:10px 8px;margin:4px 0}
 @media(prefers-reduced-motion:reduce){.muay-cat-tile,.muay-cat-tile-exp .muay-ico,.muay-cat-panel.is-entering,.history-entry.muay-record[open] > .muay-hist-content{transition:none!important;animation:none!important}}
 /* Ícones PNG/WebP transparentes das sub-abas do Muay Thai em casa (SUBTAB_MEDIA) */
 .muay-subtab-icon{width:28px;height:28px;object-fit:contain;background:#1C1B1B;border-radius:8px;padding:3px;flex-shrink:0;border:1px solid rgba(255,255,255,0.08);box-sizing:border-box}
@@ -2298,14 +2301,16 @@ html[data-theme="light"] .muay-home-plan .muay-plan-thumbs img{filter:brightness
 .muay-home-plan .muay-plan-body{border-top:1px solid rgba(255,255,255,.08);padding:12px 0 14px;gap:10px}
 html[data-theme="light"] .muay-home-plan .muay-plan-body{border-top-color:rgba(29,25,22,.09)}
 .muay-home-plan .muay-home-preview{gap:0}
-.muay-home-plan .muay-home-preview li{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);gap:10px}
+.muay-home-plan .muay-home-preview li{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);gap:8px;min-width:0;align-items:center}
+.muay-home-plan .muay-home-preview li>span:not(.muay-visual-thumb):not(.muay-mini-fallback){flex:1 1 0;min-width:0;overflow-wrap:break-word}
 .muay-home-plan .muay-home-preview li:first-child{border-top:0;padding-top:4px}
 html[data-theme="light"] .muay-home-plan .muay-home-preview li{border-top-color:rgba(29,25,22,.09)}
 .muay-home-plan .muay-home-preview .muay-visual-thumb{border:0;background:transparent;padding:0}
 .muay-home-plan .muay-home-preview .muay-visual-thumb img{border-radius:10px}
 .muay-home-plan .muay-plan-rest{padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
 html[data-theme="light"] .muay-home-plan .muay-plan-rest{border-top-color:rgba(29,25,22,.09)}
-.muay-home-plan .muay-dose-chips{flex-wrap:nowrap;white-space:nowrap}
+.muay-home-plan .muay-dose-chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;flex:0 0 auto;max-width:44%}
+.muay-home-plan .muay-dose-chip{white-space:nowrap}
 .muay-home-plan[open]>summary>.muay-plan-side>.muay-chevron{transform:rotate(180deg)}
 
 /* Guias visuais disponíveis: ícone escuro/claro, busca rápida e 4 por vez */
