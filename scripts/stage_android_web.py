@@ -128,6 +128,15 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_crucifixo_inverso_banco_start', 'forja_3d_crucifixo_inverso_banco_end',
         'forja_3d_terra_romeno_halter_start', 'forja_3d_terra_romeno_halter_end',
         'forja_3d_ponte_gluteo_start', 'forja_3d_ponte_gluteo_end',
+        'forja_3d_rosca_w_start', 'forja_3d_rosca_w_end',
+        'forja_3d_crucifixo_inverso_polia_start', 'forja_3d_crucifixo_inverso_polia_end',
+        'forja_3d_crucifixo_cabo_start', 'forja_3d_crucifixo_cabo_end',
+        'forja_3d_abdominal_inverso_start', 'forja_3d_abdominal_inverso_end',
+        'forja_3d_abdutora_inclinada_start', 'forja_3d_abdutora_inclinada_end',
+        'forja_3d_elevacao_lateral_polia_start', 'forja_3d_elevacao_lateral_polia_end',
+        'forja_3d_panturrilha_banco_start', 'forja_3d_panturrilha_banco_end',
+        'forja_3d_elevacao_y_elastico_start', 'forja_3d_elevacao_y_elastico_end',
+        'forja_3d_prancha_joelhos',
         'forja_3d_rosca_inclinada_halter_start', 'forja_3d_rosca_inclinada_halter_end',
         'forja_3d_rosca_polia_baixa_start', 'forja_3d_rosca_polia_baixa_end'
     )
