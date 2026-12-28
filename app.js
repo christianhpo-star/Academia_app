@@ -4360,14 +4360,42 @@
        '<p class="tiny muted mt-12">Deixe vazias as regiões não medidas. O registro pode ser complementado depois, e fica guardado neste aparelho e no backup JSON.</p></form>')+
       renderBioSection()+'</div>';
   }
+  const BIO_DRAFT_KEY='forja.bio-draft.v1';
+  function readBioDraft(){
+    try{
+      const raw=localStorage.getItem(BIO_DRAFT_KEY);
+      if(!raw)return null;
+      const d=JSON.parse(raw);
+      return d&&typeof d==='object'&&d.values&&typeof d.values==='object'?d:null;
+    }catch(_){return null;}
+  }
+  function saveBioDraft(form){
+    if(!form)return;
+    try{
+      const fd=new FormData(form);
+      const values={};
+      let hasAny=false;
+      for(const f of BODY.BIO_FIELDS){
+        const v=String(fd.get(f.id)??'').trim();
+        values[f.id]=v;
+        if(v)hasAny=true;
+      }
+      const date=String(fd.get('date')||'');
+      if(!hasAny){localStorage.removeItem(BIO_DRAFT_KEY);return;}
+      localStorage.setItem(BIO_DRAFT_KEY,JSON.stringify({date,values}));
+    }catch(_){}
+  }
+  function clearBioDraft(){try{localStorage.removeItem(BIO_DRAFT_KEY);}catch(_){}}
   function renderBioSection(){
     const readings=BODY.recentBio(state.bioimpedance||[]);
-    const day=ui.bioEditDate||today();
+    const draft=readBioDraft();
+    const day=draft?.date||ui.bioEditDate||today();
     const editing=readings.find(row=>row.date===day)||null;
     const fields=BODY.BIO_FIELDS.map(f=>'<div class="field"><label for="bio-'+esc(f.id)+'">'+esc(f.label)+' ('+esc(f.unit)+')</label>'+
-      '<input id="bio-'+esc(f.id)+'" name="'+esc(f.id)+'" type="number" inputmode="decimal" min="'+f.min+'" max="'+f.max+'" step="any" placeholder="Opcional" value="'+esc(editing?.values?.[f.id]??'')+'"></div>').join('');
-    return '<details class="card bio-panel" '+(ui.bioOpen?'open':'')+'><summary><span class="bio-sum-head">'+uiPairIcon('bioimpedancia',26)+'<span>Bioimpedância · Galaxy Watch ('+readings.length+')</span></span></summary>'+
+      '<input id="bio-'+esc(f.id)+'" name="'+esc(f.id)+'" type="number" inputmode="decimal" min="'+f.min+'" max="'+f.max+'" step="any" placeholder="Opcional" value="'+esc(draft?.values?.[f.id]??editing?.values?.[f.id]??'')+'"></div>').join('');
+    return '<details class="card bio-panel" '+((ui.bioOpen||draft)?'open':'')+'><summary><span class="bio-sum-head">'+uiPairIcon('bioimpedancia',26)+'<span>Bioimpedância · Galaxy Watch ('+readings.length+')</span></span></summary>'+
       '<p class="small muted">Registro manual do Samsung Health. O relógio estima composição corporal; leituras isoladas podem variar com hidratação e horário. Nenhuma meta calórica será alterada automaticamente.</p>'+
+      (draft?'<div class="row-between small mt-8 mb-8" data-bio-draft-banner><span class="muted">Rascunho salvo automaticamente neste aparelho.</span><button type="button" class="button-inline" data-action="bio-draft-clear">Limpar rascunho</button></div>':'')+
       '<form id="bio-form"><div class="field"><label for="bio-date">Data da leitura</label><input id="bio-date" name="date" type="date" max="'+today()+'" value="'+esc(day)+'" required></div>'+
       '<div class="bio-field-grid">'+fields+'</div><button class="primary full mt-16" type="submit">Salvar leitura do relógio</button></form>'+
       (readings.length?'<details class="bio-history mt-12"><summary>Ver leituras anteriores</summary>'+readings.slice(0,12).map(r=>
@@ -4385,6 +4413,7 @@
     const old=state.bioimpedance;
     state.bioimpedance=result.items;
     if(!save()){state.bioimpedance=old;return notify('Não foi possível salvar a leitura. Seus dados anteriores foram mantidos.');}
+    clearBioDraft();
     ui.bioOpen=true;ui.bioEditDate=null;render();notify('Leitura do relógio salva neste aparelho.');
   }
   function saveBodyMeasures(form){
@@ -6271,8 +6300,12 @@ if(action==='home-energy-toggle'){
     }
     if(action==='bio-edit'){
       if(!BODY.validDate(btn.dataset.date))return;
+      clearBioDraft();
       ui.bioEditDate=btn.dataset.date;ui.bioOpen=true;ui.bodyView='current';
       render();document.querySelector('#bio-form')?.scrollIntoView({block:'nearest'});return;
+    }
+    if(action==='bio-draft-clear'){
+      clearBioDraft();ui.bioOpen=true;ui.bioEditDate=null;render();notify('Rascunho limpo.');return;
     }
     if(action==='bio-delete'){
       const date=btn.dataset.date;
@@ -7201,6 +7234,8 @@ if(action==='home-energy-toggle'){
     const btn=event.target.closest('[data-action]');if(btn)handleAction(btn,event);
   });
   screen.addEventListener('input',event=>{
+    const bioForm=event.target.closest('#bio-form');
+    if(bioForm){saveBioDraft(bioForm);return;}
     const pref=event.target.closest('#goal-form,#daily-routine-form');
     if(pref)pref.dataset.prefDirty='1';
     if(event.target.matches('[data-temp-search]')){

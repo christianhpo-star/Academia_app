@@ -171,12 +171,22 @@ with sync_playwright() as playwright:
     assert page.locator('.home-last-session, .home-steps-history, .history-card').count() == 0
     assert page.locator('#home-step-count').input_value() == '6900'
 
-    # Optional Home check-in: yesterday included both modalities. Use isolated pages.
+    # Optional Home check-in: yesterday included both modalities and today has sleep recorded
+    # (so the morning/post-sleep Hero gate is satisfied at any CI clock hour). Use isolated pages.
     for mode,answer in [('f','boa'),('m','normal'),('both','baixa'),('none','normal')]:
         data=populated_storage(saved,current_day)
         account=json.loads(data[KEY])
         account['settings']['heroMascot']=mode
         account['recoveryHistory']=[]
+        from datetime import datetime as _dt
+        day_str=current_day.isoformat()
+        start_ms=int(_dt.fromisoformat(day_str+'T00:30:00').timestamp()*1000)
+        end_ms=int(_dt.fromisoformat(day_str+'T07:30:00').timestamp()*1000)
+        account['healthReadings']=[{
+            'id':'hc-sleep-'+day_str,'kind':'sleep','date':day_str,'source':'health-connect',
+            'origin':'synthetic.app','recordId':'hc-sleep-nav-1','start':start_ms,'measuredAt':end_ms,
+            'syncedAt':end_ms,'stages':{'awake':0,'light':end_ms-start_ms,'deep':0,'rem':0,'sleeping':0,'unknown':0}
+        }]
         data[KEY]=json.dumps(account)
         quick=open_app(context,data,errors)
         card=quick.locator('.home-hero-check')
