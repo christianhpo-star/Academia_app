@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 # Explicit review boundary: never copy entire repo, even when a new file is tracked.
 ROOT_ASSETS = set('''index.html styles.css muay.css sw.js manifest.webmanifest nutrition-prescription.json
-activity.js app.js body-measures.js calendar.js cardio.js catalog-advice.js
+activity.js app.js first-access.js first-access.css training-equipment.js training-proposal.js body-measures.js calendar.js cardio.js catalog-advice.js
 catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
 evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
@@ -25,6 +25,10 @@ unilateral-storage.js unilateral-editor.js unilateral-workout-ui.js unilateral-w
 weekly-planner.js plan-store.js plan-templates.js firebase-config.js cloud-sync.js auth-ui.js coach-ui.js unilateral-sets.js unilateral-entry.js
 icons/icon-192.png icons/icon-512.png'''.split())
 ALLOWED = ROOT_ASSETS | {
+    f'assets/brand/forja-hero-{pose}-{variant}.webp'
+    for pose in ('boas-vindas', 'apresentacao', 'objetivo', 'experiencia', 'disponibilidade', 'equipamentos', 'escuta', 'celebracao')
+    for variant in ('m', 'f')
+} | {
     f'assets/muay/{name}-{phase}.webp'
     for name in ('adductors', 'leg-raise', 'reverse-lunge', 'rope-march', 'thoracic')
     for phase in ('start', 'end')
@@ -115,7 +119,17 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_muay_bag_teep', 'forja_3d_muay_cooldown',
         'forja_3d_elevacao_pelvica',
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
-        'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
+        'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start',
+        'forja_3d_passada_reversa_start', 'forja_3d_passada_reversa_end',
+        'forja_3d_sumo_maquina_start', 'forja_3d_sumo_maquina_end',
+        'forja_3d_triceps_testa_polia_w_start', 'forja_3d_triceps_testa_polia_w_end',
+        'forja_3d_triceps_testa_polia_corda_start', 'forja_3d_triceps_testa_polia_corda_end',
+        'forja_3d_remada_peito_apoiado_start', 'forja_3d_remada_peito_apoiado_end',
+        'forja_3d_crucifixo_inverso_banco_start', 'forja_3d_crucifixo_inverso_banco_end',
+        'forja_3d_terra_romeno_halter_start', 'forja_3d_terra_romeno_halter_end',
+        'forja_3d_ponte_gluteo_start', 'forja_3d_ponte_gluteo_end',
+        'forja_3d_rosca_inclinada_halter_start', 'forja_3d_rosca_inclinada_halter_end',
+        'forja_3d_rosca_polia_baixa_start', 'forja_3d_rosca_polia_baixa_end'
     )
 } | {
     f'assets/muay/strikes/muay-{name}.webp'

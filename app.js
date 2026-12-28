@@ -263,6 +263,9 @@
       Array.isArray(value.exercises) && value.exercises.length <= 200 &&
       value.exercises.every(validExercise) &&
       (!Object.hasOwn(value,'customTemplates')||window.ForjaTemplates?.valid(value.customTemplates,value.exercises)) &&
+      (!Object.hasOwn(value,'templateTombstones')||window.ForjaTemplates?.validTombstones(value.templateTombstones)) &&
+      (!Object.hasOwn(value,'templateConflicts')||(Array.isArray(value.templateConflicts)&&value.templateConflicts.length<=50&&value.templateConflicts.every(c=>c&&typeof c.id==='string'&&c.cloudVersion&&typeof c.cloudVersion==='object'))) &&
+      (!Object.hasOwn(value,'activeTemplateId')||value.activeTemplateId===null||(typeof value.activeTemplateId==='string'&&Array.isArray(value.customTemplates)&&value.customTemplates.some(t=>t?.id===value.activeTemplateId))) &&
       (!Object.hasOwn(value,'weeklyAdjustments')||window.ForjaWeeklyPlanner?.validChanges(value.weeklyAdjustments)) &&
       (!Object.hasOwn(value,'weeklyAvailability')||window.ForjaWeeklyPlanner?.validAvailability(value.weeklyAvailability)) &&
       (!Object.hasOwn(value, 'planLibrary') || Boolean(window.ForjaPlanStore?.normalize(value.planLibrary, value.exercises))));
@@ -660,9 +663,20 @@
     ui.draftSaveOk = false;
     return true;
   }
+  function authGateState(){
+    const snap=cloudSync?.getSnapshot?.();
+    if(!snap)return null;
+    if(snap.isolationBlocked)return 'blocked';
+    if(snap.ownerUid&&snap.authResolved===false)return 'pending';
+    return null;
+  }
   function save() {
     if (loadFailure) {
       notify('Dados antigos protegidos. Exporte a cópia original antes de tentar recuperar.');
+      return false;
+    }
+    if (!skipCloudPush && authGateState()) {
+      notify('Aguarde a confirmação ou recuperação da conta antes de salvar alterações.');
       return false;
     }
     if(state.version===2){
@@ -682,18 +696,76 @@
         } catch (_) { /* never copy a corrupt state into the validated snapshot */ }
       }
       localStorage.setItem(KEY,JSON.stringify(state));
-      cloudSync?.schedulePush?.();
+      if(!skipCloudPush)cloudSync?.schedulePush?.();
       return true;
     }
     catch (err) { notify('Armazenamento indisponível. Exporte um backup antes de sair.'); return false; }
   }
+  let skipCloudPush=false;
+  const saveWithoutPush=()=>{skipCloudPush=true;try{return save();}finally{skipCloudPush=false;}};
+  const ACCOUNT_DRAFT_PREFIX='forja.cloud.account-draft.v1.';
+  const UNOWNED_DRAFT_KEY='forja.cloud.unowned-draft.v1';
+  let activeDraftOwner=localStorage.getItem('forja.cloud.owner.v1')||'';
+  function swapDraftOwner(nextUid){
+    const targetOwner=nextUid||'';
+    if(activeDraftOwner===targetOwner)return true;
+    const outKey=activeDraftOwner?ACCOUNT_DRAFT_PREFIX+encodeURIComponent(activeDraftOwner):UNOWNED_DRAFT_KEY;
+    const inKey=targetOwner?ACCOUNT_DRAFT_PREFIX+encodeURIComponent(targetOwner):UNOWNED_DRAFT_KEY;
+    const prevRaw=localStorage.getItem(DRAFT_KEY);
+    const prevIn=localStorage.getItem(inKey);
+    try{
+      if(prevRaw!==null)localStorage.setItem(outKey,prevRaw);
+      else localStorage.removeItem(outKey);
+      if(prevIn!==null){
+        localStorage.setItem(DRAFT_KEY,prevIn);
+        const parsed=safeParseDraftRecord(prevIn);
+        ui.draft=parsed?.draft||null;ui.draftSavedAt=parsed?.savedAt||null;ui.draftSaveOk=Boolean(parsed);
+      }else{
+        localStorage.removeItem(DRAFT_KEY);
+        ui.draft=null;ui.draftSavedAt=null;ui.draftSaveOk=false;
+      }
+      if(targetOwner)localStorage.removeItem(inKey);
+      activeDraftOwner=targetOwner;
+      return true;
+    }catch(_){
+      // Roll back draft pointer without deleting outgoing or incoming backup.
+      return false;
+    }
+  }
+  const safeParseDraftRecord=raw=>{try{const r=JSON.parse(raw);return r?.draft?r:null;}catch(_){return null;}};
+  let appBooted=false;
   const cloudSync=window.ForjaCloudSync?.create({
     storage:localStorage,
     getState:()=>state,
-    applyMergedState:merged=>{state=merged;save();render();},
-    onStatus:({user})=>{
+    createEmptyState:()=>initial(),
+    applyMergedState:(merged,meta)=>{
+      const previous=state;
+      const prevOwner=activeDraftOwner;
+      if(meta?.reason==='account_switch'||meta?.reason==='sign_out'){
+        if(!swapDraftOwner(meta.uid||null))return false;
+      }
+      state=merged;
+      const ok=meta?.skipPush?saveWithoutPush():save();
+      if(!ok){
+        state=previous;
+        if(meta?.reason==='account_switch'||meta?.reason==='sign_out')swapDraftOwner(prevOwner||null);
+        return false;
+      }
+      if(meta?.reason==='account_switch'||meta?.reason==='sign_out'){
+        ui.coachState=null;
+        ui.activeTemplateBlock=null;
+      }
+      if(appBooted)render();
+      return true;
+    },
+    onStatus:({user,authResolved,isolationBlocked})=>{
       if(ui.coachState?.uid!==user?.uid)ui.coachState=null;
-      if(ui.tab==='settings')render();
+      const openHc=document.querySelector('dialog.health-consent-dialog[open]');
+      if(openHc&&(openHc.dataset.ownerUid!==String(user?.uid||'')||!authResolved||isolationBlocked)){
+        openHc.close();
+        openHc.remove();
+      }
+      if(appBooted&&(authResolved||isolationBlocked||ui.tab==='settings'))render();
     }
   });
   cloudSync?.init?.();
@@ -1109,6 +1181,20 @@
         '<p>O FORJA encontrou dados locais que não conseguiu validar. O arquivo original NÃO foi apagado pelo carregamento e nenhum novo registro poderá sobrescrevê-lo nesta tela.</p>'+
         (unreadableOriginal?'<button type="button" class="primary full" data-action="recovery-export-raw">Baixar cópia dos registros encontrados (JSON)</button>':'<p>O navegador não permitiu ler o armazenamento. Não limpe os dados deste site.</p>')+
         '<p class="small muted">Após guardar o arquivo, procure o suporte para uma recuperação segura. Não desinstale ou limpe o armazenamento local.</p></section>';
+      return;
+    }
+    const gate=authGateState();
+    if (gate) {
+      const blocked=gate==='blocked';
+      main.innerHTML='<section class="card" role="alert" aria-label="Proteção de conta" data-auth-gate="'+gate+'">'+
+        '<h1>'+(blocked?'Não foi possível isolar a conta anterior.':'Confirmando sua conta…')+'</h1>'+
+        '<p>'+(blocked
+          ?'O armazenamento do navegador não permitiu salvar com segurança os dados da conta anterior ao desconectar. Os dados continuam protegidos e não foram exibidos ou alterados.'
+          :'Aguarde enquanto confirmamos a conta proprietária dos dados salvos neste aparelho.')+'</p>'+
+        '<div class="btnrow mt-12">'+
+          (blocked?'<button type="button" class="primary" data-action="cloud-retry-isolation">Tentar novamente</button>':'')+
+        '</div>'+
+        '<p class="small muted mt-12">Nenhuma visualização, edição ou exportação será liberada enquanto a conta proprietária não for confirmada com segurança. Os dados locais continuam preservados.</p></section>';
       return;
     }
     if(uniWorkoutUI&&!uniWorkoutUI.release()){notify('Confirme ou descarte a edição pendente antes de sair do cartão.');return;}
@@ -2547,6 +2633,42 @@
     },{passive:true});
   }
 
+  function activeCustomTemplate(){
+    if(!state.activeTemplateId||!Array.isArray(state.customTemplates))return null;
+    return state.customTemplates.find(t=>t?.id===state.activeTemplateId)||null;
+  }
+  function hasAnyActiveDraft(){
+    return Boolean(ui.draft||state.muay?.draft||localStorage.getItem(DRAFT_KEY)!==null);
+  }
+  function renderActiveTemplateBanner(resolved){
+    const tpl=activeCustomTemplate();
+    if(!tpl)return '';
+    const tempActive=resolved?.source==='temporary'?state.planLibrary?.temporary:null;
+    const selectedId=ui.activeTemplateBlock&&tpl.blocks.some(b=>b.id===ui.activeTemplateBlock)?ui.activeTemplateBlock:tpl.blocks[0].id;
+    const blk=tpl.blocks.find(b=>b.id===selectedId)||tpl.blocks[0];
+    const weekNames=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+    const icons=window.ForjaTemplates?.muscleIcons?.(blk.groups.flat(),2)||'';
+    const blkStats=window.ForjaTemplates?.volume?.([blk])||{items:[],count:0};
+    return `<section class="card model-active-card" aria-label="Ficha ativa personalizada">
+      <div class="model-active-head">
+        <span class="model-badge model-badge-active">Ficha ativa</span>
+        <button type="button" class="button-inline" data-action="active-template-edit" data-id="${esc(tpl.id)}">Trocar / editar</button>
+      </div>
+      <h2>${esc(tpl.name)}</h2>
+      ${tempActive?`<p class="callout warn small">Ficha temporária/Personal em vigor até ${esc(dateBR(tempActive.end))}. Sua ficha «${esc(tpl.name)}» segue preservada.</p>`:''}
+      <div class="model-active-blocks" role="group" aria-label="Treinos de ${esc(tpl.name)}">
+        ${tpl.blocks.map(b=>`<button type="button" class="tab-chip ${b.id===blk.id?'selected':''}" data-action="active-template-select" data-block="${b.id}" aria-pressed="${b.id===blk.id}"><strong>${b.id}</strong>${Number.isInteger(b.day)?`<small>${weekNames[b.day]}</small>`:''}</button>`).join('')}
+      </div>
+      <div class="model-active-summary">
+        <span class="model-block-muscles" aria-hidden="true">${icons}</span>
+        <div><strong>${esc(blk.name)}</strong><small>${blkStats.items.length} ex. · ${blkStats.count} séries${Number.isInteger(blk.day)?' · '+weekNames[blk.day]:''}</small></div>
+      </div>
+      <button type="button" class="primary full btn-with-icon" data-action="active-template-start" data-block="${blk.id}">${fi('startTrain')}<span>Iniciar treino ${blk.id}</span></button>
+      <div class="model-active-foot">
+        <button type="button" class="button-inline" data-action="active-template-clear">Voltar para ficha habitual</button>
+      </div>
+    </section>`;
+  }
   function renderPlans() {
     const next=getNext(), p=planFor(ui.plan);
     const hasLib=Object.hasOwn(state,'planLibrary');
@@ -2560,6 +2682,7 @@
     const isNext=!next.sideReviewRequired&&next.pending[0]===ui.plan;
     return `${resumeBanner()}
       ${window.ForjaTemplates?'<button type="button" class="model-link model-open" data-action="model-open">'+fi('layers','fi-sm')+' Minhas fichas <span>Escolher ou criar ›</span></button>':''}
+      ${renderActiveTemplateBanner(resolved)}
       <section class="workout-plan-top" aria-label="Planejamento da musculação">
         ${next.sideReviewRequired?'<button type="button" class="secondary full" data-action="history-review">'+fi('alert')+' Revisar registros por lado</button>':''}
       <div class="tabs plan-block-selector" role="group" aria-label="Escolher grupo de treino">
@@ -4621,6 +4744,7 @@
       <div class="field mt-12"><label for="goal-date">Data-alvo desejada</label><input id="goal-date" name="goalDate" type="date" value="${esc(state.settings.goalDate)}" /></div><p class="small muted">Pesos e prazo são opcionais até você defini-los. Nenhuma mudança de calorias é aplicada automaticamente.</p>
       <button class="primary full mt-12" type="submit">Salvar meta</button></form>
       ${renderProfileHeroCard()}
+      ${!ui.draft&&!state.muay.draft&&window.ForjaFirstAccess?'<button type="button" class="secondary full mt-12" data-action="training-profile">'+fi('edit')+' Revisar perfil de treino</button>':''}
       <button type="button" class="pref-link-card mt-12" data-action="nutrition-goals">${uiPairIcon('perfil-nutricional',30)}<span><strong>Perfil nutricional e metas alimentares</strong><small>Altura, idade, atividade e metas vigentes. Pesagens reaproveitadas.</small></span><b aria-hidden="true">›</b></button>
       <section class="card mt-12"><div class="pwa-toggle-row"><label class="pwa-toggle-label" for="pre-workout-advice-toggle"><span class="pwa-ico-box">${uiPairIcon('sugestoes-treino',22,'pwa-ico')}</span><span>Sugestões pré-treino</span></label><input id="pre-workout-advice-toggle" class="switch" type="checkbox" role="switch" data-action="toggle-pre-workout-advice" ${preWorkoutAdviceEnabled()?'checked':''} /></div></section>`,false,'target')}
       ${settingsPanel('reminders','Lembretes opcionais',renderReminderPreferences())}
@@ -5049,6 +5173,7 @@
     a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportJSON() {
+    if(authGateState()){notify('Aguarde a confirmação da conta para exportar dados.');return;}
     // Export a copy so a legacy plan is included without mutating this device.
     let snapshot;let planIncluded=true,draftIncluded=true;
     if(state.version===2&&uniStorage){
@@ -5073,6 +5198,7 @@
       ' Guarde em local seguro.');
   }
   function exportForAI(){
+    if(authGateState()){notify('Aguarde a confirmação da conta para exportar dados.');return;}
     // Generate a single analysis file on-device. FORJA never uploads this data.
     let strengthDraft=null;
     try {const raw=localStorage.getItem(DRAFT_KEY);if(raw)strengthDraft=JSON.parse(raw);}
@@ -5113,6 +5239,7 @@
     return `"${safe.replace(/"/g,'""')}"`;
   };
   function exportCSV() {
+    if(authGateState()){notify('Aguarde a confirmação da conta para exportar dados.');return;}
     const rows=[['Data','Treino','Exercício','Série','Lado','Aquecimento','Carga (unidade indicada)','Unidade','Quantidade','Medida','RIR','Dor no joelho durante','Dor no dia seguinte']];
     latestSessions().forEach(s=>s.entries.forEach(en=>{
       const ex=exerciseFor(en.id),name=ex?.name||en.id,unit=ex?.unit||'kg',measure=SETS.isTimed(en)?'segundos':'repetições';
@@ -5146,9 +5273,14 @@
     const mergedExercises=unionById(current.exercises,incoming.exercises);
     const mergedPlanLib=planStoreAPI?planStoreAPI.mergePlanLibrary(current,incoming,mergedExercises):{ok:true,planLibrary:current.planLibrary??incoming.planLibrary};
     if(!mergedPlanLib.ok)throw new Error(mergedPlanLib.error);
-    return {
+    const mergedCustom=window.ForjaTemplates?window.ForjaTemplates.merge(current.customTemplates,incoming.customTemplates):undefined;
+    const mergedTombstones=window.ForjaTemplates?.mergeTombstones?
+      window.ForjaTemplates.mergeTombstones(current.templateTombstones,incoming.templateTombstones):undefined;
+    const mergedActiveId=(Object.hasOwn(current,'activeTemplateId')&&current.activeTemplateId&&mergedCustom?.some(t=>t.id===current.activeTemplateId))?current.activeTemplateId:null;
+    const merged={
       ...incoming,...current,
-      ...(incoming.customTemplates||current.customTemplates?{customTemplates:window.ForjaTemplates.merge(current.customTemplates,incoming.customTemplates)}:{}),
+      ...(incoming.customTemplates||current.customTemplates?{customTemplates:mergedCustom}:{}),
+      ...(mergedTombstones?.length?{templateTombstones:mergedTombstones}:{}),
       ...(incoming.weeklyAdjustments||current.weeklyAdjustments?{weeklyAdjustments:{...incoming.weeklyAdjustments,...current.weeklyAdjustments}}:{}),
       ...(incoming.weeklyAvailability||current.weeklyAvailability?{weeklyAvailability:{...incoming.weeklyAvailability,...current.weeklyAvailability}}:{}),
       version:Math.max(current.version||1,incoming.version||1),
@@ -5177,6 +5309,9 @@
         draft:current.muay.draft||incoming.muay.draft||null},
       migrationAudit:incoming.migrationAudit||current.migrationAudit,
     };
+    if(mergedActiveId)merged.activeTemplateId=mergedActiveId;
+    else delete merged.activeTemplateId;
+    return merged;
   }
   async function importJSON(file) {
     // Clear the picker on completion, including cancellation or failure.
@@ -5291,6 +5426,18 @@
   }
   function handleAction(btn,event=null) {
     const action=btn.dataset.action;
+    if(action==='cloud-retry-isolation'){
+      const res=cloudSync?.retryIsolation?.();
+      if(res?.ok)notify('Conta anterior isolada com segurança.');
+      else notify('Armazenamento ainda indisponível ('+(res?.status||'erro')+'). Libere espaço e tente novamente.');
+      render();
+      return;
+    }
+    if(authGateState()&&action!=='toggle-theme'){
+      notify('Aguarde a confirmação da conta para interagir com seus dados.');
+      return;
+    }
+    if(action==='training-profile')return openFirstAccess();
     if(action==='pref-open'){showSettingsPage(btn.dataset.pref,true);return;}
     if(action==='pref-back'){
       if(window.history.state?.forjaPref)window.history.back();
@@ -5591,7 +5738,23 @@ if(action==='home-energy-toggle'){
       state.settings.heroMascot=v;save();render();notify('Visual do hero atualizado.');return;
     }
     if(action==='cloud-sync'){void cloudSync?.syncNow?.().then(r=>{if(r?.ok)notify('Sincronização concluída.');});return;}
-    if(action==='cloud-signout'){ui.cloudError='';void cloudSync?.signOut?.().then(()=>notify('Conta desconectada neste aparelho.'));return;}
+    if(action==='cloud-import-unowned'){
+      const snap=cloudSync?.getSnapshot?.();
+      if(!snap?.user||!snap.hasUnownedData)return;
+      if(!confirm('Associar os dados locais anteriores à conta '+snap.user.uid+' e sincronizá-los?'))return;
+      const res=cloudSync.importUnownedLocalData({includeHealth:false});
+      if(res?.ok){
+        if(res.pendingHealthKeys?.length){
+          openHealthConsentModal();
+        }else notify('Dados locais associados à conta atual.',true);
+      }else notify('Não foi possível associar os dados locais ('+(res?.status||'erro')+').');
+      return;
+    }
+    if(action==='cloud-health-consent'){
+      openHealthConsentModal();
+      return;
+    }
+    if(action==='cloud-signout'){ui.cloudError='';void cloudSync?.signOut?.().then(r=>{if(r?.ok===false)notify('Não foi possível sair com segurança ('+r.status+').');else notify('Conta desconectada neste aparelho.');});return;}
     if(action==='rest-toggle'){toggleRestTimer();return;}
     if(action==='rest-adjust'){
       if(!ui.restTimer)return;
@@ -6334,13 +6497,78 @@ if(action==='home-energy-toggle'){
     if(action==='history-repeat'){repeatWorkout(btn.dataset.id);return;}
     if(action==='history-delete'){deleteHistoryRecord(btn.dataset.id);return;}
     if(action==='plan-metrics'){showPlanMetrics();return;}
-    if(action==='model-open'){
-      window.ForjaTemplates.open(state.exercises,startModel,state.customTemplates,templates=>{
+    const currentAccount=()=>cloudSync?.getSnapshot?.()?.user?.uid;
+    function setActiveTemplate(nextId,expectedUid){
+      if(loadFailure)return {ok:false,message:'Dados protegidos. Exporte um backup antes de alterar fichas.'};
+      if(expectedUid!==currentAccount())return {ok:false,message:'A conta foi alterada. Reabra Minhas fichas.'};
+      if(hasAnyActiveDraft())return {ok:false,message:'Conclua ou descarte o treino em andamento antes de trocar a ficha ativa.'};
+      if(nextId!==null&&(!Array.isArray(state.customTemplates)||!state.customTemplates.some(t=>t?.id===nextId)))
+        return {ok:false,message:'Ficha não encontrada em Minhas fichas.'};
+      const previous=state;
+      const next={...state};
+      if(nextId===null)delete next.activeTemplateId;
+      else next.activeTemplateId=nextId;
+      state=next;
+      if(!save()){state=previous;return {ok:false,message:'Não foi possível salvar neste aparelho. O estado anterior foi mantido.'};}
+      ui.activeTemplateBlock=null;
+      render();
+      return {ok:true};
+    }
+    function openTemplates(focusId=null){
+      if(loadFailure)return notify('Dados antigos protegidos. Exporte um backup antes de abrir Minhas fichas.');
+      const uid=currentAccount();
+      const tempActive=resolveEffectivePlan(today())?.source==='temporary'?state.planLibrary?.temporary:null;
+      window.ForjaTemplates.open(state.exercises,startModel,state.customTemplates,(templates,nextActiveId)=>{
+        if(loadFailure||uid!==currentAccount())return false;
+        if(!window.ForjaTemplates.valid(templates,state.exercises))return false;
         const previous=state;
-        state={...state,customTemplates:templates};
-        if(save())return true;
+        const nextTombstones=window.ForjaTemplates.recordDeletions?
+          window.ForjaTemplates.recordDeletions(state.customTemplates||[],templates,state.templateTombstones||[]):
+          (state.templateTombstones||[]);
+        const aliveIds=new Set(templates.map(t=>t.id));
+        const nextConflicts=(Array.isArray(state.templateConflicts)?state.templateConflicts:[]).filter(c=>aliveIds.has(c.id)&&!previous.customTemplates?.some(p=>p.id===c.id&&JSON.stringify(p)!==JSON.stringify(templates.find(t=>t.id===c.id))));
+        const next={...state,customTemplates:templates};
+        if(nextTombstones.length)next.templateTombstones=nextTombstones;
+        else delete next.templateTombstones;
+        if(nextConflicts.length)next.templateConflicts=nextConflicts;
+        else delete next.templateConflicts;
+        if(nextActiveId!==undefined){
+          if(nextActiveId===null)delete next.activeTemplateId;
+          else if(templates.some(t=>t?.id===nextActiveId))next.activeTemplateId=nextActiveId;
+          else return false;
+        }else if(next.activeTemplateId&&!templates.some(t=>t?.id===next.activeTemplateId)){
+          delete next.activeTemplateId;
+        }
+        state=next;
+        if(save()){if(nextActiveId===null)ui.activeTemplateBlock=null;render();return true;}
         state=previous;return false;
+      },{
+        focusId,
+        activeId:state.activeTemplateId||null,
+        temporaryActive:tempActive,
+        hasDraft:hasAnyActiveDraft,
+        onActivate:id=>setActiveTemplate(id,uid),
+        onDeactivate:()=>setActiveTemplate(null,uid)
       });
+    }
+    if(action==='model-open'){openTemplates();return;}
+    if(action==='active-template-select'){ui.activeTemplateBlock=btn.dataset.block;render();return;}
+    if(action==='active-template-edit'){openTemplates(btn.dataset.id||state.activeTemplateId||null);return;}
+    if(action==='active-template-start'){
+      const tpl=activeCustomTemplate();
+      if(!tpl)return notify('Nenhuma ficha personalizada ativa.');
+      const blk=tpl.blocks.find(b=>b.id===btn.dataset.block)||tpl.blocks[0];
+      startModel(tpl,blk);
+      return;
+    }
+    if(action==='active-template-clear'){
+      const tpl=activeCustomTemplate();
+      if(!tpl)return;
+      if(hasAnyActiveDraft())return notify('Conclua ou descarte o treino em andamento antes de trocar a ficha ativa.');
+      if(!confirm('Voltar para a ficha habitual? «'+tpl.name+'» continuará salva em Minhas fichas.'))return;
+      const res=setActiveTemplate(null,currentAccount());
+      if(!res.ok)return notify(res.message);
+      notify('Aba Treinos voltou para a ficha habitual.',true);
       return;
     }
     if(action==='free-start'){startFreeWorkout(btn.dataset.origin||'');return;}
@@ -7122,6 +7350,163 @@ if(action==='home-energy-toggle'){
   document.getElementById('import-file').addEventListener('change',event=>importJSON(event.target.files?.[0]));
   document.getElementById('import-health-file').addEventListener('change',event=>importHealthFile(event.target.files?.[0]));
   render();
+  function openHealthConsentModal(){
+    const snap=cloudSync?.getSnapshot?.();
+    if(!snap?.user||authGateState())return;
+    const modalUid=snap.user.uid;
+    if(snap.ownerUid!==modalUid)return;
+    const summary=cloudSync?.getPendingHealthSummary?.(modalUid);
+    if(!summary?.hasPending)return notify('Não há registros de saúde pendentes.');
+    document.querySelectorAll('dialog.health-consent-dialog').forEach(el=>{try{el.close();}catch(_){}el.remove();});
+    const dialog=document.createElement('dialog');
+    dialog.className='model-dialog health-consent-dialog';
+    dialog.dataset.ownerUid=modalUid;
+    dialog.setAttribute('aria-labelledby','hc-consent-title');
+    const c=summary.counts||{};
+    const items=[
+      c.healthReadings?`<li><strong>${c.healthReadings}</strong> leitura(s) de saúde (sono / composição / TMB)</li>`:'',
+      c.healthMonthly?`<li><strong>${c.healthMonthly}</strong> resumo(s) mensal(is)</li>`:'',
+      c.healthWeightReports?`<li><strong>${c.healthWeightReports}</strong> relatório(s) de peso</li>`:''
+    ].filter(Boolean).join('');
+    dialog.innerHTML=`<header><span class="section-eyebrow">SAÚDE · LOCAL</span><button type="button" data-hc-close aria-label="Fechar">×</button></header>
+      <h2 id="hc-consent-title" tabindex="-1">Registros locais de saúde pendentes</h2>
+      <p class="small muted">Encontramos registros de saúde salvos neste aparelho antes da associação à conta <strong>${esc(modalUid)}</strong>:</p>
+      <ul class="hc-consent-list">${items}</ul>
+      <div class="callout small"><p class="mb-0">Esses dados permanecem <strong>somente neste aparelho</strong>, protegidos sob sua conta, respeitando revogações e exclusões. <strong>Nenhum dado de saúde é enviado à nuvem.</strong></p></div>
+      <div class="model-actions-row mt-12">
+        <button type="button" class="secondary" data-hc-defer>Decidir depois</button>
+        <button type="button" class="primary" data-hc-import>Importar localmente</button>
+      </div>`;
+    const close=()=>dialog.close();
+    const stillSameOwner=()=>{
+      const cur=cloudSync?.getSnapshot?.();
+      return Boolean(cur?.user&&cur.user.uid===modalUid&&cur.ownerUid===modalUid&&!authGateState());
+    };
+    dialog.querySelector('[data-hc-close]').onclick=close;
+    dialog.querySelector('[data-hc-defer]').onclick=()=>{
+      if(!stillSameOwner()){close();notify('A conta ativa mudou. Operação cancelada.');render();return;}
+      cloudSync?.applyPendingHealth?.({include:false,expectedUid:modalUid});
+      close();
+      notify('Registros de saúde mantidos protegidos neste aparelho.');
+    };
+    dialog.querySelector('[data-hc-import]').onclick=()=>{
+      if(!stillSameOwner()){close();notify('A conta ativa mudou. Operação cancelada.');render();return;}
+      const res=cloudSync?.applyPendingHealth?.({include:true,expectedUid:modalUid});
+      close();
+      if(res?.ok)notify('Registros de saúde importados localmente nesta conta.',true);
+      else notify('Não foi possível importar os registros ('+(res?.status||'erro')+').');
+      render();
+    };
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.querySelector('#hc-consent-title')?.focus({preventScroll:true});
+  }
+  appBooted=true;
+  function openFirstAccess(automatic=false){
+    if(loadFailure||ui.draft||state.muay.draft||ui.editor)return;
+    const initialSettings=state.settings;
+    const account=()=>cloudSync?.getSnapshot?.()?.user?.uid;
+    const uid=account();
+    if(automatic&&(uid||state.sessions.length||state.muay.sessions.length))return;
+    const setActiveFromWizard=id=>{
+      if(loadFailure||uid!==account())return {ok:false,message:'A conta foi alterada. Reabra o assistente.'};
+      if(hasAnyActiveDraft())return {ok:false,message:'Conclua ou descarte o treino em andamento antes de trocar a ficha ativa.'};
+      if(!Array.isArray(state.customTemplates)||!state.customTemplates.some(t=>t?.id===id))
+        return {ok:false,message:'Ficha não encontrada em Minhas fichas.'};
+      const previous=state;
+      state={...state,activeTemplateId:id};
+      if(!save()){state=previous;return {ok:false,message:'Não foi possível ativar neste aparelho. O estado anterior foi mantido.'};}
+      render();
+      return {ok:true};
+    };
+    window.ForjaFirstAccess?.open({
+      settings:initialSettings,toggleTheme,icon:fi,
+      exercises:()=>state.exercises,
+      templates:()=>state.customTemplates||[],
+      activeTemplateId:()=>state.activeTemplateId||null,
+      hasDraft:hasAnyActiveDraft,
+      saveTemplate(template,proposal,avoid=[]){
+        if(loadFailure||uid!==account())return {ok:false,message:'A conta foi alterada. Reabra o assistente.'};
+        if(!window.ForjaTemplates?.fromProposal)return {ok:false,message:'Minhas fichas indisponível.'};
+        const check=window.ForjaTemplates.fromProposal(proposal,{
+          name:template?.name,existing:state.exercises,saved:state.customTemplates||[],avoid
+        });
+        if(!check.ok)return check;
+        const next=[check.template,...(state.customTemplates||[])];
+        if(!window.ForjaTemplates.valid(next,state.exercises))
+          return {ok:false,message:'Dados da ficha inválidos.'};
+        const previous=state;
+        state={...state,customTemplates:next};
+        if(!save()){state=previous;return {ok:false,message:'Não foi possível salvar a ficha neste aparelho. Seus ajustes continuam abertos.'};}
+        render();
+        return {ok:true,template:check.template};
+      },
+      activateTemplate:setActiveFromWizard,
+      openTemplates(focusId){
+        const curUid=account();
+        const tempActive=resolveEffectivePlan(today())?.source==='temporary'?state.planLibrary?.temporary:null;
+        window.ForjaTemplates?.open(state.exercises,startModel,state.customTemplates,(templates,nextActiveId)=>{
+          if(loadFailure||curUid!==account())return false;
+          if(!window.ForjaTemplates.valid(templates,state.exercises))return false;
+          const previous=state;
+          const nextTombstones=window.ForjaTemplates.recordDeletions?
+            window.ForjaTemplates.recordDeletions(state.customTemplates||[],templates,state.templateTombstones||[]):
+            (state.templateTombstones||[]);
+          const next={...state,customTemplates:templates};
+          if(nextTombstones.length)next.templateTombstones=nextTombstones;
+          else delete next.templateTombstones;
+          if(nextActiveId!==undefined){
+            if(nextActiveId===null)delete next.activeTemplateId;
+            else if(templates.some(t=>t?.id===nextActiveId))next.activeTemplateId=nextActiveId;
+            else return false;
+          }else if(next.activeTemplateId&&!templates.some(t=>t?.id===next.activeTemplateId)){
+            delete next.activeTemplateId;
+          }
+          state=next;
+          if(save()){if(nextActiveId===null)ui.activeTemplateBlock=null;render();return true;}
+          state=previous;return false;
+        },{
+          focusId,
+          activeId:state.activeTemplateId||null,
+          temporaryActive:tempActive,
+          hasDraft:hasAnyActiveDraft,
+          onActivate:id=>setActiveFromWizard(id),
+          onDeactivate:()=>{
+            if(loadFailure||curUid!==account())return {ok:false,message:'A conta foi alterada.'};
+            if(hasAnyActiveDraft())return {ok:false,message:'Conclua ou descarte o treino em andamento antes de trocar a ficha ativa.'};
+            const previous=state;
+            const next={...state};delete next.activeTemplateId;state=next;
+            if(!save()){state=previous;return {ok:false,message:'Não foi possível voltar para a ficha habitual.'};}
+            ui.activeTemplateBlock=null;render();return {ok:true};
+          }
+        });
+      },
+      startTemplate(plan,block){
+        if(loadFailure||uid!==account())return {ok:false,message:'A conta foi alterada.'};
+        if(hasAnyActiveDraft())return {ok:false,message:'Conclua ou descarte o treino em andamento antes de iniciar outro.'};
+        startModel(plan,block);
+        return {ok:Boolean(ui.draft)};
+      },
+      save(trainingProfile,gender,heroMascot){
+        if(uid!==account()||initialSettings!==state.settings||ui.draft||state.muay.draft)return false;
+        const previous=state;
+        state={...state,settings:{...initialSettings,trainingProfile,gender,heroMascot}};
+        if(save())return true;
+        state=previous;return false;
+      },
+      route(target){
+        if(target==='cloud'){ui.tab='settings';settingsPage='cloud';}
+        if(['plans','models','muay'].includes(target)){
+          ui.tab='plans';muayMode=target==='muay';
+        }
+        render();
+        if(target!=='return')window.scrollTo(0,0);
+        if(target==='models')document.querySelector('#screen [data-action="model-open"]')?.click();
+      }
+    },automatic);
+  }
+  openFirstAccess(true);
   // Resuming the installed PWA after midnight must show today's status,
   // even if Android kept the JavaScript tab alive in the background.
   let lastVisibleDay=today();

@@ -3817,7 +3817,7 @@ body:has(#finish-sheet[open]){overflow:hidden}
 .model-dialog [role=alert]:empty{display:none}
 .model-edit-tabs,.model-edit-row>div{display:flex;gap:8px;flex-wrap:wrap}
 .model-edit-tabs button,.model-edit-row button,.model-results button{border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);min-height:44px;min-width:44px;font-weight:700;font-size:14px;padding:8px}
-.model-edit-tabs [aria-pressed=true]{background:var(--brand,#ad2027)}
+.model-edit-tabs [aria-pressed=true]{background:var(--brand,#ad2027);color:#fff}
 .model-edit-row{border-top:1px solid var(--line);padding:12px 0}
 .model-edit-row label{flex:1;min-width:0}
 .model-edit-row button{flex:1}
@@ -4564,6 +4564,49 @@ html[data-theme="light"] .model-block-letter{border-color:#A61E22;color:#A61E22;
 .model-block-muscles{display:flex;align-items:center;gap:4px;color:#F2797D;overflow-x:auto}
 html[data-theme="light"] .model-block-muscles{color:#A61E22}
 .model-block-muscles .muscle-region-svg{width:38px;height:40px}
+
+/* Lote 6 · Badges, confirmação inline e ficha personalizada ativa */
+.model-badges{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.model-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.2px;vertical-align:middle}
+.model-badge-active{background:#163826;color:#9BE5B4}
+html[data-theme="light"] .model-badge-active{background:#E4F6EA;color:#1D6F42}
+.model-badge-copy{background:var(--brand-tint);color:var(--brand-light)}
+html[data-theme="light"] .model-badge-copy{background:rgba(166,30,34,.09);color:#A61E22}
+.model-badge-day{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.model-link.is-active-plan{border-color:#2F855A}
+.model-block-meta{font-size:13px;font-weight:700;color:var(--text);min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.model-status{padding:9px 12px;border-radius:12px;background:#163826;color:#9BE5B4;font-size:13px;font-weight:700;margin:8px 0}
+html[data-theme="light"] .model-status{background:#E4F6EA;color:#1D6F42}
+.model-saved-actions{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.model-actions-row{display:flex;gap:8px;flex-wrap:wrap}
+.model-actions-row>button{flex:1;min-width:120px}
+.model-actions-subtle{justify-content:space-between;padding-top:4px}
+.model-actions-subtle>button{flex:0 1 auto;min-width:0}
+.model-confirm-panel{border:1.5px solid var(--brand-light);background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
+.model-confirm-panel h3{margin:0 0 6px}
+.model-confirm-panel p{margin:0 0 10px}
+.model-confirm-danger{border-color:#C92A2F}
+.danger-btn{background:#A61E22;color:#fff;border:0;border-radius:12px;min-height:44px;font-weight:800;padding:10px 14px;cursor:pointer}
+.danger-link{color:var(--brand-light)}
+html[data-theme="light"] .danger-link{color:#A61E22}
+.model-edit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.model-edit-grid.is-timed{grid-template-columns:repeat(3,minmax(0,1fr))}
+.model-edit-grid label{margin:4px 0;font-size:12px}
+.model-edit-grid input{padding:8px 6px;font-size:15px;text-align:center}
+@media(max-width:360px){.model-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.model-active-card{margin:10px 0 12px;border:1.5px solid #2F855A}
+.model-active-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.model-active-card h2{margin:0 0 8px;font-size:19px}
+.model-active-blocks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.model-active-blocks .tab-chip{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:6px 12px}
+.model-active-blocks .tab-chip small{font-weight:600;opacity:.85}
+.model-active-summary{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.model-active-summary strong{display:block;font-size:15px}
+.model-active-summary small{color:var(--muted);font-size:13px}
+.model-active-foot{display:flex;justify-content:center;margin-top:6px}
+.health-consent-dialog h2{font-size:20px;margin:4px 0 8px}
+.hc-consent-list{margin:8px 0 12px;padding-left:18px;font-size:14px;line-height:1.5;color:var(--text)}
+.hc-consent-list li+li{margin-top:4px}
 @media(max-width:359px){.plan-block-choice .muscle-region-svg{width:22px;height:24px}.plan-block-choice .block-glyph{width:20px;height:20px}}
 
 /* Focus mode compact polish: collapsed details, non-wrapping kind badge, collapsible history list */
