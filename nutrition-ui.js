@@ -1335,6 +1335,7 @@
       const p=profileDraft,current=G.active(archive().settings,day);
       const reference=G.professionalReference(archive().settings,today());
       const latest=observedWeight(get(),today()),bodyGoal=bodyNutritionGoal(get(),today());
+      const fmtWeight=v=>v!=null&&Number.isFinite(Number(v))?String(Math.round(Number(v)*10)/10).replace('.',','):'';
       const circumference=BODY?.recent(get().bodyMeasurements||[])[0];
       const wearable=BODY?.recentBio(get().bioimpedance||[])[0];
       const targetCount=(archive().settings.targets||[]).length;
@@ -1342,14 +1343,14 @@
       <section class="nd-goal-block" aria-label="Perfil corporal e atividade">
         <div class="nd-goal-sec-head">${uiPair('perfil-nutricional',26)}<strong>Perfil e atividade</strong></div>
         <form id="nd-profile">
-          <div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso atual (kg)':'Peso de cálculo (kg)',latest?latest.weight:p.weightKg,latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
+          <div class="field-row">${field('heightCm','Altura (cm)',p.heightCm,'inputmode="decimal" placeholder="Ex.: 175,5"')}${field('age','Idade',p.age,'type="number" min="18" max="100" step="1"')}${field('weightKg',latest?'Peso atual (kg)':'Peso de cálculo (kg)',latest?fmtWeight(latest.weight):fmtWeight(p.weightKg),latest?'readonly inputmode="decimal"':'inputmode="decimal"')}${select('sex','Fórmula',{'':'Não informado',male:'Masculino (+5)',female:'Feminino (−161)'},p.sex)}</div>
           <div class="nd-goal-weight-bar"><span id="nd-weight-source" class="tiny muted">${latest?'Pesagem de '+dateBR(latest.date)+' · histórico':'Sem pesagem registrada'}</span>${weightEditor?button('open-weight-editor',latest?'Corrigir pesagem':'Registrar peso','','button-inline'):''}</div>
           ${reference?`<div class="nd-professional-recipe"><div class="nd-goal-sec-head">${uiPair('referencia-profissional',22)}<strong>Referência profissional salva · ${esc(dateBR(reference.from))}</strong></div>
           <p class="tiny">${G.KEYS.map(k=>esc(nutrients[k])+': '+(reference.values[k]==null?'—':fmt(reference.values[k])+(k==='energyKcal'?' kcal':' g'))).join(' · ')}</p>
           ${button('apply-professional','Usar referência salva','','secondary full')}</div>`:''}
           ${bodyGoal?`<details class="nd-body-goal" ${p.goal!==bodyGoal?'open':''}><summary id="nd-body-goal-summary">${p.goal===bodyGoal?'Objetivo compartilhado: ':'Objetivo separado: '}${esc(goalLabels[p.goal])}</summary>${select('goal','Objetivo do cálculo nutricional',goalLabels,p.goal)}${button('use-body-goal','Usar objetivo corporal','','button-inline')}</details>`:select('goal','Objetivo',goalLabels,p.goal)}
-          ${select('activity','Atividade habitual',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Leve (1,375)','1.55':'Moderada (1,55)','1.725':'Alta (1,725)','1.9':'Muito alta (1,9)'},p.activity??'')}
           <div id="nd-activity-advice">${activityAdvice()}</div>
+          ${select('activity','Atividade habitual',{'':'Selecione','1.2':'Pouca atividade (1,2)','1.375':'Leve (1,375)','1.55':'Moderada (1,55)','1.725':'Alta (1,725)','1.9':'Muito alta (1,9)'},p.activity??'')}
           <label class="nd-check nd-goal-check"><input type="checkbox" name="adultScope" ${p.adultScope?'checked':''}> <span>Sou adulto sem restrição clínica que exija plano individual.</span></label>
           <div class="btnrow nd-goal-actions"><button type="submit" class="primary">Salvar perfil e calcular</button>${button('suggest','Prévia','','secondary')}</div>
           <details class="nd-goal-fold"><summary>Notas do cálculo e última confirmação</summary>
@@ -1546,7 +1547,7 @@
         if(result.error)return error(result.error);
         const latest=observedWeight(get(),today()),input=dialog.querySelector('#nd-weightKg');
         if(latest&&input){
-          input.value=String(latest.weight);input.readOnly=true;
+          input.value=Number.isFinite(Number(latest.weight))?String(Math.round(Number(latest.weight)*10)/10).replace('.',','):'';input.readOnly=true;
           dialog.querySelector('label[for="nd-weightKg"]').textContent='Peso da última pesagem (kg)';
           dialog.querySelector('#nd-weight-source').textContent='Pesagem de '+dateBR(latest.date)+' · reaproveitada do histórico.';
         }

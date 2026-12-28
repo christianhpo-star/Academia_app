@@ -872,6 +872,8 @@
   }
   function homeRecoveryHero(){
     if(ui.draft||state.muay?.draft||checkin()||!PERF?.homeObservation)return '';
+    const hasSleepToday=Boolean(HEALTH?.recoverySignals?.(state,today())?.hasSleep);
+    if(!hasSleepToday && new Date().getHours()<5)return '';
     const note=PERF.homeObservation(state,today());
     if(!note)return '';
     return `<section class="home-hero-check" aria-labelledby="hero-energy-question">

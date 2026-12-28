@@ -172,8 +172,10 @@
       }
       const documented=new Set(rows.filter(row=>row.exercises).map(row=>row.date));
       return {periodDays:n,stepDays:daySteps.length,...totals,
+        muayMinutes:Math.round((totals.muayMinutes||0)*10)/10,
+        cardioMinutes:Math.round((totals.cardioMinutes||0)*10)/10,
         load:loadSummary(rows,[...recovery.values()].filter(check=>check.day>=from)),
-        exercisesPerDay:documented.size?totals.exercises/documented.size:null,
+        exercisesPerDay:documented.size?Math.round(totals.exercises/documented.size*10)/10:null,
         avgSteps:daySteps.length?Math.round(daySteps.reduce((sum,row)=>sum+row.steps,0)/daySteps.length):null,
         strength:strength.filter(d=>d>=from).length,
         cardio:cardio.filter(d=>d>=from).length,
