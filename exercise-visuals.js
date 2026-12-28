@@ -43,7 +43,10 @@
       { label: 'Execução', src: './assets/exercises/forja_3d_pullover_polia_end.webp' }
     ],
     'remada-articulada': [{ label: 'Execução', src: './assets/exercises/forja_3d_remada_articulada.webp' }],
-    'remada-peito-apoiado': [{ label: 'Execução', src: './assets/exercises/forja_3d_remada_articulada.webp' }],
+    'remada-peito-apoiado': [
+      { label: 'Início', src: './assets/exercises/forja_3d_remada_peito_apoiado_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_remada_peito_apoiado_end.webp' }
+    ],
     'remada-baixa': [{ label: 'Execução', src: './assets/exercises/forja_3d_remada_baixa_polia.webp' }],
     'remada-baixa-triangulo': [{ label: 'Execução', src: './assets/exercises/forja_3d_remada_baixa_polia.webp' }],
     'remada-cavalinho': [{ label: 'Execução', src: './assets/exercises/forja_3d_remada_cavalinho.webp' }],
@@ -57,9 +60,15 @@
     'encolhimento-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_encolhimento_trapezio.webp' }],
     // Ombros
     'voador-inverso': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso.webp' }],
-    'crucifixo-inverso-halter': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso.webp' }],
+    'crucifixo-inverso-halter': [
+      { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_end.webp' }
+    ],
     'crucifixo-inverso-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso.webp' }],
-    'crucifixo-inverso-banco': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso.webp' }],
+    'crucifixo-inverso-banco': [
+      { label: 'Início', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_banco_end.webp' }
+    ],
     'crucifixo-inverso-elastico': [{ label: 'Execução', src: './assets/exercises/forja_3d_crucifixo_inverso_elastico.webp' }],
     'elevacao-y-inclinada': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_y_inclinada.webp' }],
     'elevacao-y-elastico': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_y_inclinada.webp' }],
@@ -94,13 +103,24 @@
     'desenvolvimento-maquina-neutro': [{ label: 'Execução', src: './assets/exercises/forja_3d_desenvolvimento.webp' }],
     // Bíceps e Tríceps
     'rosca-w': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_direta_halteres.webp' }],
-    'rosca-inclinada-halter': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_direta_halteres.webp' }],
-    'rosca-polia-baixa': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_direta_halteres.webp' }],
+    'rosca-inclinada-halter': [
+      { label: 'Início', src: './assets/exercises/forja_3d_rosca_inclinada_halter_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_rosca_inclinada_halter_end.webp' }
+    ],
+    'rosca-polia-baixa': [
+      { label: 'Início', src: './assets/exercises/forja_3d_rosca_polia_baixa_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_rosca_polia_baixa_end.webp' }
+    ],
     'rosca-martelo': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_martelo.webp' }],
     'rosca-scott': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_scott.webp' }],
     'rosca-inversa': [{ label: 'Execução', src: './assets/exercises/forja_3d_rosca_inversa.webp' }],
     'triceps-corda': [{ label: 'Execução', src: './assets/exercises/forja_3d_triceps_corda.webp' }],
-    'triceps-testa': [{ label: 'Execução', src: './assets/exercises/forja_3d_triceps_testa.webp' }],
+    'triceps-testa': [
+      { label: 'Barra W · Início', src: './assets/exercises/forja_3d_triceps_testa_polia_w_start.webp' },
+      { label: 'Barra W · Execução', src: './assets/exercises/forja_3d_triceps_testa_polia_w_end.webp' },
+      { label: 'Corda · Início', src: './assets/exercises/forja_3d_triceps_testa_polia_corda_start.webp' },
+      { label: 'Corda · Execução', src: './assets/exercises/forja_3d_triceps_testa_polia_corda_end.webp' }
+    ],
     'triceps-frances': [{ label: 'Execução', src: './assets/exercises/forja_3d_triceps_testa_polia.webp' }],
     'triceps-polia-w': [{ label: 'Execução', src: './assets/exercises/forja_3d_triceps_corda.webp' }],
     'triceps-coice-halter': [
@@ -154,7 +174,10 @@
     'agachamento-smith': [{ label: 'Execução', src: './assets/exercises/forja_3d_agachamento_smith.webp' }],
     'agachamento-hack': [{ label: 'Execução', src: './assets/exercises/forja_3d_hack_squat.webp' }],
     'agachamento-sumo-halter': [{ label: 'Execução', src: './assets/exercises/forja_3d_agachamento_sumo.webp' }],
-    'sumo-maquina': [{ label: 'Execução', src: './assets/exercises/forja_3d_agachamento_sumo.webp' }],
+    'sumo-maquina': [
+      { label: 'Início', src: './assets/exercises/forja_3d_sumo_maquina_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_sumo_maquina_end.webp' }
+    ],
     'afundo-estatico': [{ label: 'Execução', src: './assets/exercises/forja_3d_afundo_estatico.webp' }],
     'avanco-halteres': [
       { label: 'Início', src: './assets/exercises/forja_3d_avanco_halteres_start.webp' },
@@ -167,8 +190,8 @@
     'step-up-baixo': [{ label: 'Execução', src: './assets/exercises/forja_3d_step_up_baixo.webp' }],
     'bulgaro': [{ label: 'Execução', src: './assets/exercises/forja_3d_bulgaro.webp' }],
     'passada-reversa': [
-      { label: 'Início', src: './assets/muay/reverse-lunge-start.webp?v=20261220-forja110' },
-      { label: 'Execução', src: './assets/muay/reverse-lunge-end.webp?v=20261220-forja110' }
+      { label: 'Início', src: './assets/exercises/forja_3d_passada_reversa_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_passada_reversa_end.webp' }
     ],
     'leg-press': [{ label: 'Execução', src: './assets/exercises/forja_3d_leg_press_45.webp' }],
     'leg-press-horizontal': [{ label: 'Execução', src: './assets/exercises/forja_3d_leg_press_linear.webp' }],
@@ -182,7 +205,10 @@
     'flexora-em-pe': [{ label: 'Execução', src: './assets/exercises/forja_3d_flexora_em_pe.webp' }],
     'elevacao-pelvica': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_pelvica.webp' }],
     'hip-thrust-maquina': [{ label: 'Execução', src: './assets/exercises/forja_3d_hip_thrust_maquina.webp' }],
-    'ponte-gluteo': [{ label: 'Execução', src: './assets/exercises/forja_3d_elevacao_pelvica.webp' }],
+    'ponte-gluteo': [
+      { label: 'Início', src: './assets/exercises/forja_3d_ponte_gluteo_start.webp' },
+      { label: 'Execução', src: './assets/exercises/forja_3d_ponte_gluteo_end.webp' }
+    ],
     'gluteo-cabo': [{ label: 'Execução', src: './assets/exercises/forja_3d_gluteo_coice_polia.webp' }],
     'pull-through-polia': [{ label: 'Execução', src: './assets/exercises/forja_3d_pull_through_polia.webp' }],
     'extensao-lombar-45': [{ label: 'Execução', src: './assets/exercises/forja_3d_extensao_lombar_45.webp' }],
@@ -213,8 +239,8 @@
       { label: 'Final', src: './assets/exercises/forja_3d_stiff_end.webp' }
     ],
     'terra-romeno-halter': [
-      { label: 'Início', src: './assets/exercises/forja_3d_stiff_start.webp' },
-      { label: 'Final', src: './assets/exercises/forja_3d_stiff_end.webp' }
+      { label: 'Início', src: './assets/exercises/forja_3d_terra_romeno_halter_start.webp' },
+      { label: 'Final', src: './assets/exercises/forja_3d_terra_romeno_halter_end.webp' }
     ],
     'terra': [
       { label: 'Início', src: './assets/exercises/forja_3d_terra_start.webp' },
