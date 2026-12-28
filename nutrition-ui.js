@@ -1417,7 +1417,15 @@
       if(!G.validTarget(t)||!G.KEYS.some(k=>t.values[k]!=null))return error('Informe ao menos uma meta positiva e revise os campos.');
       if(t.from<today())return error('Escolha hoje ou uma data futura; metas passadas são preservadas.');
       if((archive().settings.targets||[]).some(x=>x.from===t.from)&&!confirm('Substituir a meta com esta mesma data de início?'))return;
-      if(transact(a=>{if(t.source==='suggested')a.settings.profile=clone(t.profile);a.settings.targets=[...(a.settings.targets||[]).filter(x=>x.from!==t.from),t];})){close(true);refresh();notify('Metas salvas. Suas escolhas serão preservadas.');}else error('Não foi possível salvar as metas. Tente novamente.');
+      if(transact(a=>{
+        if(t.source==='suggested')a.settings.profile=clone(t.profile);
+        const before=a.settings.targets||[];
+        const next=[...before.filter(x=>x.from!==t.from),t];
+        a.settings.targets=next;
+        const tombstones=G.recordTargetDeletions?G.recordTargetDeletions(before,next,a.settings.targetTombstones||[]):[];
+        if(tombstones.length)a.settings.targetTombstones=tombstones;
+        else delete a.settings.targetTombstones;
+      })){close(true);refresh();notify('Metas salvas. Suas escolhas serão preservadas.');}else error('Não foi possível salvar as metas. Tente novamente.');
     }
 
     function reviewBalanceDay(date){

@@ -153,9 +153,28 @@
     if(restoreGoals && cloudState.nutrition?.settings){
       const saved=cloudState.nutrition.settings, own=localState.nutrition?.settings||{};
       const goals={...own};
+      const tombMap=new Map();
+      for(const list of [own.targetTombstones,saved.targetTombstones]){
+        if(!Array.isArray(list))continue;
+        for(const t of list){
+          if(!t||typeof t.id!=='string'||!Number.isFinite(t.deletedAt)||t.deletedAt<=0)continue;
+          const prev=tombMap.get(t.id);
+          if(!prev||t.deletedAt>prev.deletedAt)tombMap.set(t.id,{id:t.id,deletedAt:t.deletedAt});
+        }
+      }
+      const mergedTargetTombstones=[...tombMap.values()].sort((x,y)=>x.id.localeCompare(y.id));
+      const deletedTargetIds=new Set(mergedTargetTombstones.map(t=>t.id));
       if(own.profile===undefined && saved.profile)goals.profile=clone(saved.profile);
-      if(!own.targets?.length && Array.isArray(saved.targets) && saved.targets.length)
-        goals.targets=clone(saved.targets);
+      if(Array.isArray(goals.targets)&&deletedTargetIds.size){
+        goals.targets=goals.targets.filter(t=>!deletedTargetIds.has(t?.id));
+      }
+      if(!goals.targets?.length && Array.isArray(saved.targets) && saved.targets.length){
+        const aliveSaved=saved.targets.filter(t=>t?.id&&!deletedTargetIds.has(t.id));
+        if(aliveSaved.length)goals.targets=clone(aliveSaved);
+        else if(deletedTargetIds.size)goals.targets=[];
+      }
+      if(mergedTargetTombstones.length)goals.targetTombstones=mergedTargetTombstones;
+      else delete goals.targetTombstones;
       out.nutrition.settings=goals;
     }
     const hasTpl=Object.hasOwn(localState,'customTemplates')||Object.hasOwn(cloudState,'customTemplates')||

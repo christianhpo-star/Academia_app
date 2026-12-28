@@ -678,6 +678,38 @@ test('ForjaFirebaseAdapter prevents broken popup inside native Capacitor WebView
   if(global.window)global.window.Capacitor=prevCap;
 });
 
+test('P1: targetTombstones prevents intentionally deleted nutritional targets from resurrecting during cloud sync',()=>{
+  const Goals=require('../nutrition-goals.js');
+  const deletedTarget={id:'manual-2026-12-20',from:'2026-12-20',source:'manual',values:{energyKcal:2100,proteinG:160,carbsG:200,fatG:70,fiberG:25},profile:null,formula:'manual'};
+  const keptTarget={id:'manual-2026-12-25',from:'2026-12-25',source:'manual',values:{energyKcal:2200,proteinG:170,carbsG:210,fatG:72,fiberG:28},profile:null,formula:'manual'};
+  const tombstones=Goals.recordTargetDeletions([deletedTarget],[],[],1798400000000);
+  assert.equal(Goals.validTargetTombstones(tombstones),true);
+
+  // Case 1: All local targets deleted -> cloud still has deletedTarget -> MUST stay empty
+  const localEmpty={nutrition:{settings:{targets:[],targetTombstones:tombstones}}};
+  const remoteWithOld={nutrition:{settings:{targets:[deletedTarget]}}};
+  const mergedEmpty=Cloud.mergeStates(localEmpty,remoteWithOld);
+  assert.deepEqual(mergedEmpty.nutrition.settings.targets,[]);
+  assert.deepEqual(mergedEmpty.nutrition.settings.targetTombstones,tombstones);
+
+  // Case 2: Remote has both deleted and alive target -> ONLY alive target is recovered
+  const remoteBoth={nutrition:{settings:{targets:[deletedTarget,keptTarget]}}};
+  const mergedPartial=Cloud.mergeStates(localEmpty,remoteBoth);
+  assert.deepEqual(mergedPartial.nutrition.settings.targets.map(t=>t.id),[keptTarget.id]);
+  assert.deepEqual(mergedPartial.nutrition.settings.targetTombstones,tombstones);
+
+  // Case 3: Remote tombstone removes stale local target on other device
+  const localStale={nutrition:{settings:{targets:[deletedTarget]}}};
+  const remoteTomb={nutrition:{settings:{targets:[],targetTombstones:tombstones}}};
+  const mergedRemoteTomb=Cloud.mergeStates(localStale,remoteTomb);
+  assert.deepEqual(mergedRemoteTomb.nutrition.settings.targets,[]);
+  assert.deepEqual(mergedRemoteTomb.nutrition.settings.targetTombstones,tombstones);
+
+  // Case 4: restoreGoals:false keeps unowned goals isolated
+  const unownedMerged=Cloud.mergeStates(localEmpty,remoteBoth,{restoreGoals:false});
+  assert.deepEqual(unownedMerged.nutrition.settings.targets,[]);
+});
+
 test('same account restores missing goals over fresh defaults and preserves deliberate local choices',()=>{
   const local={settings:{startWeight:null,targetWeight:null,goalDate:null},nutrition:{settings:{mode:'simple',targets:[]}}};
   const remote={settings:{trainingProfile:{version:1,goal:2},goalMode:'weight',targetWeight:80},
