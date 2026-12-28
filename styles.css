@@ -5155,11 +5155,18 @@ html[data-theme="light"] .balance-region span{color:#171717}
 html[data-theme="light"] .balance-region small,
 html[data-theme="light"] .balance-region p{color:#554D45}
 
-/* Meu corpo (Body Explorer) na identidade FORJA */
-.body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF}
-html[data-theme="light"] .body-explorer .body-explore-controls{background:#EBE3D6;border:1px solid var(--line)}
+/* Meu corpo (Body Explorer) na identidade FORJA — filtros segmentados limpos */
+.body-explorer .body-explore-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.body-explorer .body-compare-toolbar{display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 8px}
+.body-explorer .body-explore-controls{display:flex;align-items:stretch;gap:3px;padding:3px;margin:0;width:100%;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);box-sizing:border-box}
+.body-explorer .body-explore-toolbar .body-explore-controls[aria-label="Visualização corporal"]{flex:1 1 200px}
+.body-explorer .body-explore-toolbar .body-explore-controls[aria-label="Vista anatômica"]{flex:0 0 auto;width:auto}
+.body-explorer .body-explore-toolbar .body-explore-controls button,
+.body-explorer .body-compare-toolbar .body-explore-controls button{flex:1 1 0;min-width:0;min-height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;line-height:1.1;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+.body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+html[data-theme="light"] .body-explorer .body-explore-controls{background:#EAE2D5;border:1px solid rgba(29,25,22,.1)}
 html[data-theme="light"] .body-explorer .body-explore-controls button{color:#554D45}
-html[data-theme="light"] .body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF}
+html[data-theme="light"] .body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF;box-shadow:0 1px 3px rgba(166,30,34,.25)}
 html[data-theme="light"] .body-floating-map{background:radial-gradient(ellipse at 50% 42%,rgba(166,30,34,.06) 0%,transparent 65%)}
 html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] span,
 html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] strong{color:#A61E22}

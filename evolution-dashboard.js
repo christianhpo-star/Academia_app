@@ -232,11 +232,13 @@
     if(!BODY?.overview||!root.ForjaMuscleBody?.measurementFigure)return '';
     const mode=['measures','composition','compare'].includes(options.mode)?options.mode:'measures';
     const view=options.view==='back'?'back':'front';
-    const compareKind=options.compareKind==='composition'?'composition':'measures';
-    const isComposition=mode==='composition'||(mode==='compare'&&compareKind==='composition');
     const dates=BODY.evaluationDates(state,day),historical=dates.includes(options.date)&&options.date!==day;
     const selectedDay=historical?options.date:day;
     const model=BODY.overview(state,selectedDay,options.days??30);
+    const hasMeasureDelta=model.measures.some(r=>r.delta!=null);
+    const hasCompDelta=model.composition.some(r=>r.delta!=null);
+    const compareKind=options.compareKind==='composition'?'composition':options.compareKind==='measures'?'measures':(!hasMeasureDelta&&hasCompDelta?'composition':'measures');
+    const isComposition=mode==='composition'||(mode==='compare'&&compareKind==='composition');
     const simOpen=!!options.simOpen&&!historical&&mode!=='compare',sim=simOpen?(options.simulation||{}):{};
     const compSimulation=simOpen&&isComposition?{bodyFatPercent:model.metrics.bodyFatPercent?.value??25,skeletalMuscleKg:model.metrics.skeletalMuscleKg?.value??35,...sim}:null;
     const visual=isComposition?BODY.compositionVisual(model,compSimulation):null;
@@ -293,7 +295,7 @@
     const simulationControls=mode==='measures'&&!historical&&(model.weight||chosen.latest)?'<div class="body-sim-controls">'+
       '<button type="button" class="button-inline" data-action="body-explore-sim" aria-pressed="'+simOpen+'">'+(simOpen?'Encerrar simulação':'Simular mudanças')+'</button>'+
       (simOpen?'<p class="small muted">Simulação ilustrativa · não altera registros, metas ou composição medida.</p>'+slider('weight','Peso',model.weight,'kg')+slider(chosen.id,chosen.label,chosen.latest,'cm')+'<button type="button" class="button-inline" data-action="body-explore-sim-reset">Restaurar valores registrados</button>':'')+'</div>':'';
-    const compareControls=mode==='compare'?'<div class="body-compare-toolbar">'+viewControls+controls('body-explore-kind',[['measures','Medidas'],['composition','Composição']],compareKind,'kind','O que comparar')+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'</div>':'';
+    const compareControls=mode==='compare'?'<div class="body-compare-toolbar">'+(isComposition?'':viewControls)+controls('body-explore-kind',[['measures','Medidas'],['composition','Composição']],compareKind,'kind','O que comparar')+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'</div>':'';
     const measures=
       '<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw(markers,true)+slots.map(pin).join('')+'</div>'+simulationControls+
       '<p class="tiny muted">Silhueta ilustrativa'+(shape.changed?' · variação relativa à primeira aferição de cada medida':' · sem variação visual registrada')+'.'+(mode==='compare'&&shape.comparable?' Tracejado: referência por medida no período.':'')+'</p></div>'+measureDetail+'</div>';
@@ -329,7 +331,7 @@
     const visualDates=!compSimulation&&isComposition?'<p class="tiny muted body-tissue-dates">Gordura: '+esc(sourceText(model.metrics.bodyFatPercent))+' · Músculo: '+esc(sourceText(model.metrics.skeletalMuscleKg))+(visual.fat.date&&visual.muscle.date&&visual.fat.date!==visual.muscle.date?' · leituras em datas distintas':'')+'</p>':'';
     const pair=mode==='compare'&&isComposition?BODY.compositionPair(state,selectedDay,model.period):null;
     const comparisonFigure=(item,label)=>'<figure class="body-pair-figure"><figcaption><strong>'+label+'</strong><span>'+dateText(item.date)+'</span></figcaption>'+root.ForjaMuscleBody.measurementFigure({view,composition:item.visual})+'<div class="body-pair-values"><span>Gordura <strong>'+number(item.visual.fat.value,'%')+'</strong></span><span>Músculo <strong>'+number(item.visual.muscle.value,'kg')+'</strong></span></div></figure>';
-    const visualCompare=mode==='compare'&&isComposition?'<details class="body-visual-compare" data-body-disclosure="pair"><summary>Comparar silhuetas</summary>'+(pair?'<p class="tiny muted">Duas leituras manuais completas no período, na mesma escala ilustrativa. As datas podem diferir das do indicador selecionado.</p><div class="body-pair-grid">'+comparisonFigure(pair.first,'Anterior')+comparisonFigure(pair.last,'Recente')+'</div>':'<p class="small muted">São necessárias duas leituras manuais completas de gordura e músculo no período. Não combinamos avaliações de datas diferentes.</p>')+'</details>':'';
+    const visualCompare=mode==='compare'&&isComposition?'<details class="body-visual-compare" data-body-disclosure="pair"'+(pair?' open':'')+'><summary>Comparar silhuetas</summary>'+(pair?'<p class="tiny muted">Duas leituras manuais completas no período, na mesma escala ilustrativa. As datas podem diferir das do indicador selecionado.</p><div class="body-pair-grid">'+comparisonFigure(pair.first,'Anterior')+comparisonFigure(pair.last,'Recente')+'</div>':'<p class="small muted">São necessárias duas leituras manuais completas de gordura e músculo no período. Não combinamos avaliações de datas diferentes.</p>')+'</details>':'';
     const composition='<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map body-composition-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw([],true,compMarkers)+compPins+'</div>'+compositionSim+
       '<div class="body-tissue-key"><span><i></i> Músculo</span><span><i></i> Gordura</span></div>'+visualDates+'<p class="tiny muted">Forma ilustrativa em escala fixa; não representa distribuição anatômica medida. '+(visual?.fat.level===null?'Gordura sem leitura. ':'')+(visual?.muscle.level===null?'Músculo sem leitura. ':'')+'Indicadores do corpo inteiro. A bioimpedância é uma estimativa; músculos e água não são parcelas adicionais da massa livre de gordura.</p>'+visualCompare+'</div>'+compDetail+'</div>';
     return '<section class="evo-section body-explorer" id="body-explorer" aria-labelledby="body-explorer-heading">'+
