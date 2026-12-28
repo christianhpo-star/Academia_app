@@ -70,6 +70,29 @@ with sync_playwright() as p:
     assert len(state()['activitySteps'])==7
     assert '1,55' in page.locator('#nd-activity-advice').inner_text()
     assert state()['nutrition']['settings']['profile']['activity']==1.725
+    assert page.locator('#nd-activity').input_value()=='1.725'
+    # A new profile previews the observed factor, without persisting a choice or changing targets.
+    seed=state()
+    del seed['nutrition']['settings']['profile']
+    seed['nutrition']['settings']['targets']=[]
+    preview=launch(ctx,{KEY:json.dumps(seed)},errors)
+    preview.locator('#nav [data-tab="nutrition"]').click()
+    preview.locator('[data-nd="goals"]').first.click()
+    assert preview.locator('#nd-activity').input_value()=='1.55'
+    for n in (7,90,28):
+        toggle=preview.locator(f'.nd-period[data-period="{n}"]')
+        toggle.click()
+        assert toggle.get_attribute('aria-pressed')=='true'
+        assert '8.000' in preview.locator('.nd-routine-body').inner_text()
+    for theme in ('light','dark'):
+        preview.evaluate('t=>document.documentElement.dataset.theme=t',theme)
+        for width in (320,390,430):
+            preview.set_viewport_size({'width':width,'height':844})
+            assert preview.locator('.nd-routine').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),(theme,width)
+    after=json.loads(preview.evaluate('localStorage.getItem("forja.academia.v1")'))
+    assert 'profile' not in after['nutrition']['settings']
+    assert after['nutrition']['settings']['targets']==[]
+    preview.close()
     page.locator('[data-nd="apply-activity"]').click()
     assert page.locator('#nd-activity').input_value()=='1.55'
     assert state()['nutrition']['settings']['profile']['activity']==1.725
