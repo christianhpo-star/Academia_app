@@ -107,7 +107,7 @@
        !['normal','moderada','alta'].includes(raw.fatigue))return null;
     const knee=raw.kneePain===null||raw.kneePain===undefined?'':String(raw.kneePain);
     if(knee!=='' && (!Number.isInteger(Number(knee))||Number(knee)<0||Number(knee)>10))return null;
-    return {day,energy:raw.energy,fatigue:raw.fatigue,kneePain:knee};
+    return {day,energy:raw.energy,fatigue:raw.fatigue,kneePain:knee,...(raw.fatigueReported===false?{fatigueReported:false}:{})};
   }
   // An optional rest clock is purely UI state. An absolute deadline avoids drift
   // when Android throttles background JavaScript. No storage or training effects.

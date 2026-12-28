@@ -15,7 +15,61 @@
  function upsertRecovery(rows,check){
    if(!check||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(check.day)||!['boa','normal','baixa'].includes(check.energy)||!['normal','moderada','alta'].includes(check.fatigue))return null;
    const keep=(Array.isArray(rows)?rows:[]).filter(row=>row.day!==check.day);
-   return [...keep,{day:check.day,energy:check.energy,fatigue:check.fatigue,kneePain:check.kneePain??''}].sort((a,b)=>a.day.localeCompare(b.day)).slice(-1095);
+   return [...keep,{day:check.day,energy:check.energy,fatigue:check.fatigue,kneePain:check.kneePain??'',...(check.fatigueReported===false?{fatigueReported:false}:{})}].sort((a,b)=>a.day.localeCompare(b.day)).slice(-1095);
+ }
+ // Descriptive within-person comparisons. Sample minimums are display rules,
+ // not physiological thresholds. See PMID 29345524 and PMID 26423706.
+ const ACT=root.ForjaActivity||(typeof require==='function'?require('./activity.js'):null);
+ function personalRecovery(state,endDay,training){
+   const first=shift(endDay,-89),start=shift(endDay,-13),prior=shift(endDay,-27);
+   const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=first&&d<=endDay&&
+     Number.isFinite(Date.parse(d+'T12:00:00Z'))&&shift(d,0)===d;
+   const diary=new Map(),days=new Map();
+   for(const r of [state?.settings?.recoveryCheckin,...(state?.recoveryHistory||[])]){
+     if(valid(r?.day)&&['normal','moderada','alta'].includes(r.fatigue)&&['baixa','normal','boa'].includes(r.energy))
+       diary.set(r.day,r);
+   }
+   function collect(session,kind){
+     const date=dayOf(session);
+     if(!valid(date)||kind==='strength'&&CARDIO?.isStandalone(session))return;
+     const group=days.get(date)||[];
+     group.push(ACT.sessionLoad(session,kind));
+     days.set(date,group);
+   }
+   for(const session of state?.sessions||[])collect(session,'strength');
+   for(const session of state?.muay?.sessions||[])collect(session,'muay');
+   function period(from,to){
+     const groups=[...days].filter(([d])=>d>=from&&d<=to).map(([,group])=>group);
+     const all=groups.flat(),paired=all.filter(s=>s.units!=null);
+     const fatigue=groups.map(group=>average(group.map(s=>s.fatigue).filter(Number.isFinite))).filter(Number.isFinite);
+     const reports=[...diary.values()].filter(r=>r.day>=from&&r.day<=to);
+     return {days:groups.length,sessions:all.length,paired:paired.length,
+       units:groups.length>=3&&paired.length===all.length?round(paired.reduce((sum,s)=>sum+s.units,0)):null,
+       fatigueDays:fatigue.length,fatigue:fatigue.length>=3?round(median(fatigue)):null,
+       checkins:reports.length,alerts:reports.filter(r=>r.energy==='baixa'||r.fatigue==='alta').length,
+       strength:all.filter(r=>r.kind==='strength').length,muay:all.filter(r=>r.kind==='muay').length};
+   }
+   const before=period(prior,shift(start,-1)),now=period(start,endDay);
+   const nextDay={};
+   for(const key of ['strength','muay','both'])nextDay[key]={days:0,recorded:0,alerts:0};
+   for(const [date,group] of days){
+     if(date===endDay)continue;
+     const key=group.some(s=>s.kind!==group[0].kind)?'both':group[0].kind;
+     const row=nextDay[key],report=diary.get(shift(date,1));
+     row.days++;
+     if(!report)continue;
+     row.recorded++;
+     if(report.energy==='baixa'||report.fatigue==='alta')row.alerts++;
+   }
+   const higherLoad=before.units!=null&&now.units!=null&&now.units>before.units;
+   const moreFatigue=before.fatigue!=null&&now.fatigue!=null&&now.fatigue>before.fatigue;
+   const moreReports=before.checkins>=4&&now.checkins>=4&&
+     now.alerts*before.checkins>before.alerts*now.checkins;
+   const lowerStrength=training.decliningExercises>=2;
+   const signals=[higherLoad&&'carga maior',moreFatigue&&'mais fadiga nas pernas',
+     moreReports&&'maior proporção de dias com energia baixa ou fadiga alta',
+     lowerStrength&&'queda de força estimada em vários exercícios'].filter(Boolean);
+   return {before,now,nextDay,signals,coincidence:(higherLoad||lowerStrength)&&(moreFatigue||moreReports)};
  }
  function assess(state,endDay){
    const recentStart=shift(endDay,-13),previousStart=shift(endDay,-27),previousEnd=shift(endDay,-14);
@@ -34,14 +88,20 @@
    function exerciseScores(rows){
      const map=new Map();
      for(const session of rows){
+       const bestInSession=new Map();
        for(const ex of session.entries||[]){
+         if(!ex||ex.skipped||ex.status==='skipped'||ex.sideSeries||SETS.isTimed(ex.id))continue;
          // Added external load is only part of a bodyweight movement's resistance.
          // It must never be treated as total load for Epley or decline alerts.
          if(SETS.allowsZero(ex))continue;
          const scored=SETS.workSets(ex).filter(set=>Number(set.reps)<=12)
            .map(set=>E?.estimateStrength(Number(set.load),Number(set.reps))).filter(Number.isFinite);
          if(!scored.length)continue;
-         const best=Math.max(...scored),arr=map.get(ex.id)||[];arr.push(best);map.set(ex.id,arr);
+         bestInSession.set(ex.id,Math.max(bestInSession.get(ex.id)||0,...scored));
+       }
+       for(const [id,best] of bestInSession){
+         if(best<=0)continue;
+         const arr=map.get(id)||[];arr.push(best);map.set(id,arr);
        }
      }
      return map;
@@ -60,7 +120,8 @@
    const enoughForEnergy=recovery.length>=4;
    const repeatedLower=down.length>=2;
    const review=repeatedLower&&(enoughForEnergy&&(lowEnergy>=2||highFatigue>=2));
-   return {window:{recentStart,endDay,previousStart,previousEnd},
+   const personal=personalRecovery(state,endDay,{decliningExercises:down.length});
+   return {personal,window:{recentStart,endDay,previousStart,previousEnd},
      weight:{ready:weightReady,previousCount:previousWeights.length,recentCount:recentWeights.length,
        previousMean:meanPrev==null?null:round(meanPrev),recentMean:meanRecent==null?null:round(meanRecent),
        pctPerWeek:weightChangePctWeek},
@@ -77,6 +138,30 @@
        'Sem gastos energéticos medidos, não calculamos disponibilidade energética/RED-S nem ajustamos a dieta automaticamente.'
      ]};
  }
- const api={VERSION:1,shift,median,upsertRecovery,assess};root.ForjaPerformanceTrends=api;
+ // Only mention completed days. Never infer today's energy from yesterday's session.
+ function homeObservation(state,day){
+   if(state?.settings?.recoveryCheckin?.day===day||state?.recoveryHistory?.some(r=>r.day===day))return '';
+   const yesterday=shift(day,-1),start=shift(day,-7);
+   const recent=s=>dayOf(s)>=start&&dayOf(s)<=yesterday;
+   const strength=(state.sessions||[]).filter(s=>recent(s)&&!CARDIO?.isStandalone(s));
+   const muay=(state.muay?.sessions||[]).filter(recent);
+   if(!strength.length&&!muay.length)return '';
+   const last=s=>dayOf(s)===yesterday;
+   const weights=strength.some(last),fight=muay.some(last);
+   const {personal}=assess(state,day);
+   if(personal.coincidence){
+     const {before,now}=personal;
+     const load=before.units!=null&&now.units!=null&&now.units>before.units;
+     const tired=before.fatigue!=null&&now.fatigue!=null&&now.fatigue>before.fatigue;
+     if(load&&tired)return 'Sua carga e a fadiga nas pernas subiram na última quinzena.';
+     if(load)return 'A carga subiu e o cansaço ficou mais frequente.';
+     return 'A força estimada caiu em alguns exercícios e o cansaço aumentou.';
+   }
+   if(weights&&fight)return 'Ontem teve musculação e Muay Thai.';
+   if(fight)return 'Ontem foi dia de Muay Thai.';
+   if(weights)return 'Ontem foi dia de musculação.';
+   return '';
+ }
+ const api={VERSION:1,shift,median,upsertRecovery,assess,homeObservation};root.ForjaPerformanceTrends=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
