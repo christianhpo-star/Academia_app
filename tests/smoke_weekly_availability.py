@@ -11,6 +11,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     page.add_init_script(CLOCK_INIT)
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
+    page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
     page.goto(f'http://127.0.0.1:{server.server_port}/index.html', wait_until='networkidle')
     def open_editor():
         page.click('#nav [data-tab="plans"]')

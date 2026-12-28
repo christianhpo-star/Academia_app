@@ -14,12 +14,27 @@ from smoke_fa2_r3_e2e import CLOCK_INIT, snap
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from stage_android_web import stage, git
+from stage_android_web import ALLOWED, stage, git
 from audit_android_web_parity import BRIDGES, NATIVE, OVERLAY
 
 BEFORE = 'f2a63c3c832b51d6efbd00bf341ecf667696761e'
 SHOTS = ROOT / 'screenshots'
 SHOTS.mkdir(exist_ok=True)
+
+
+def stage_worktree(target):
+    www = target / 'www'
+    www.mkdir(parents=True, exist_ok=True)
+    files = []
+    for rel in sorted(ALLOWED):
+        src = ROOT / rel
+        if not src.is_file():
+            continue
+        dst = www / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        files.append({'path': rel})
+    return {'commit': 'WORKTREE', 'files': files}
 
 
 def pin(ref):
@@ -33,7 +48,8 @@ def pin(ref):
 def prepare(out):
     for ref in {BEFORE,NATIVE,*(v[0] for v in BRIDGES.values())}:
         pin(ref)
-    report=stage(ROOT,'HEAD',out/'web')
+    use_worktree = os.environ.get('FORJA_PARITY_WORKTREE') == '1' or '--worktree' in sys.argv
+    report = stage_worktree(out/'web') if use_worktree else stage(ROOT,'HEAD',out/'web')
     web=out/'web'/'www'
     android=out/'android'
     old=out/'before'
@@ -85,6 +101,7 @@ def check(browser,folder,platform,width,height):
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('dialog',lambda d:d.accept())
+    p.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
     p.goto('https://localhost/index.html')
     def tap(sel):
         p.locator(sel).first.tap()

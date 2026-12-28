@@ -86,6 +86,7 @@ def run():
             page.on('dialog', on_dialog)
 
             # FA26: First test legacy compatibility WITHOUT planLibrary (date = 2026-12-28)
+            page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             page.goto(url, wait_until='networkidle')
             page.wait_for_selector('.home-day-heading h1', timeout=10000)
             legacy_expected = page.evaluate("() => { const s = JSON.parse(localStorage.getItem('forja.academia.v1') || 'null'); return null; }")
@@ -268,6 +269,7 @@ def run():
             page.close()
 
             page2.goto(url, wait_until='networkidle')
+            page2.get_by_role('button', name='Explorar o FORJA', exact=True).click(timeout=5000)
             set_mock_date(page2, '2026-12-31T12:00:00-03:00')
             page2.click('.top-settings')
             page2.set_input_files('#import-file', str(bkp_path))

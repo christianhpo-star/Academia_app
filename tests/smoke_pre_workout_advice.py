@@ -30,6 +30,7 @@ try:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('dialog', lambda d: d.accept())
 
+        page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='load')
         page.locator('#screen h1').wait_for()
 

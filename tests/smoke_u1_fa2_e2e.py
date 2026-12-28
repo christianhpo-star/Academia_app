@@ -54,6 +54,7 @@ def run():
             page.on('dialog', on_dialog)
 
             # U01: Legacy v1 load without automatic migration
+            page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             page.goto(url, wait_until='networkidle')
             page.wait_for_selector('.home-day-heading h1', timeout=10000)
             s0 = snap(page)

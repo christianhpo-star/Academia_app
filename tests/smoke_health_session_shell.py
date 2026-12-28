@@ -90,6 +90,7 @@ def run(root, diagnostic=False):
                     for name in ordered:
                         page.add_script_tag(content=(bridge if name=='forja-health-sessions.js' else (root/name).read_bytes()).decode('utf-8'))
                 else:
+                    page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
                     page.goto(ORIGIN+'/',wait_until='load')
                     assert page.evaluate('isSecureContext && !!navigator.locks'), 'Real Web Locks required'
                 page.locator('#screen h1').wait_for()

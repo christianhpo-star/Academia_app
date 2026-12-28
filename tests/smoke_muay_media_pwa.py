@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE='20261220-forja110'
-CACHE=f'forja-shell-v104-{RELEASE}-cardio1-drop1-evo1-ui39'
+CACHE=f'forja-shell-v104-{RELEASE}-cardio1-drop1-evo1-ui39-welcome5'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -25,6 +25,7 @@ try:
         page=ctx.new_page()
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
+        page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='load')
         page.locator('#screen h1').wait_for()
         assert page.evaluate("window.isSecureContext")

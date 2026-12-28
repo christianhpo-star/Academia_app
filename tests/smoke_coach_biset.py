@@ -36,6 +36,7 @@ with sync_playwright() as pw:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/*',serve)
+    page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
     page.goto(ORIGIN)
     def action(name):
         page.locator(f'[data-action="{name}"]').first.click()
@@ -137,6 +138,7 @@ with sync_playwright() as pw:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('dialog',lambda d:d.accept('halter-unilateral-lab') if d.type=='prompt' else d.accept())
         page.route('**/*',serve)
+        page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page.goto(ORIGIN)
         page.evaluate("theme=>document.documentElement.dataset.theme=theme",theme)
         page.locator('#nav [data-tab=plans]').tap()
@@ -163,6 +165,7 @@ with sync_playwright() as pw:
     page=browser.new_page(service_workers='block')
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/*',serve)
+    page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
     page.goto(ORIGIN)
     action('start')
     expand_workout(page)
