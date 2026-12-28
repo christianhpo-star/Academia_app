@@ -91,3 +91,78 @@ test('malformed, duplicate, future, out-of-window, wrong-day and permission-deni
   assert.ok(A.syncHealthSteps(manual,invalid,d).error);assert.equal(manual[0].steps,5000);
  }
 });
+
+test('90-day routine counts distinct days, mixed sessions, edges and future dates',()=>{
+  const state={sessions:[-1,0,61,62,83,89,90].map(workout),
+    muay:{sessions:[workout(83),workout(84)]},
+    activitySteps:steps(3,4000)};
+  state.sessions.push({...workout(83),planId:'FREE',entries:[],cardio:[{type:'esteira',minutes:30}]});
+  const a=A.assess(state,day(89));
+  assert.deepEqual(a.routine,{observedDays:90,weeklyDays:0.5});
+  assert.equal(a.windows.last90.strength,5);
+  assert.equal(a.windows.last90.stepDays,3);
+  assert.equal(a.windows.last28.strength,3);
+  assert.equal(a.windows.last7.cardio,1);
+  assert.equal(a.windows.last7.muay,2);
+  assert.equal(a.windows.last7.workoutDays,3);
+  assert.equal(a.suggestedFactor,null);
+});
+test('training frequency without steps, incomplete week and absent records',()=>{
+  const sessions=Array.from({length:90},(_,i)=>workout(i)).filter((_,i)=>i%7<4);
+  assert.equal(A.assess({sessions},day(89)).routine.weeklyDays,4);
+  assert.equal(A.assess({sessions:[workout(88)]},day(89)).routine.weeklyDays,null);
+  assert.equal(A.assess({},day(89)).routine.observedDays,0);
+});
+
+test('workload counts completed work, paired sides once and mixed cardio separately',()=>{
+  const U=require('../unilateral-sets.js');
+  const id='remada-unilateral-halter';
+  const side=U.create(U.context({id,unit:'kg/halter'},'confirmed-bench-A'),'s1');
+  const pair=U.confirmEqual(side,{status:'performed',load:20,result:12,rir:2,warmup:false},true).row;
+  const set={load:12,reps:10};
+  const session={day:day(0),entries:[
+    {id,sets:[],sideSeries:[pair]},
+    {id:'supino-halteres',sets:[{...set,warmup:true},set,set]},
+    {id:'skip',skipped:true,sets:[set]},
+    {id:'empty',sets:[{reps:'',load:50}]}
+  ],blockTiming:{elapsed:1800},cardio:[{type:'esteira',minutes:15}]};
+  const w=A.assess({sessions:[session],muay:{sessions:[{day:day(0),duration:45,activities:[{},{}]}]}},day(0)).windows.last7;
+  assert.equal(w.workoutDays,1);
+  assert.deepEqual([w.exercises,w.exercisesPerDay,w.sets,w.strengthMinutes],[2,2,3,30]);
+  assert.deepEqual([w.cardio,w.cardioMinutes,w.muayExercises,w.muayMinutes],[0,15,2,45]);
+});
+
+test('session RPE: mixed session counted once, standalone cardio, Muay and daily recovery',()=>{
+  const day0=day(0),cardio=[{type:'esteira',minutes:20}];
+  const check={day:day0,energy:'baixa',fatigue:'alta'};
+  const state={sessions:[
+    {day:day0,blockTiming:{elapsed:3600},cardio,postWorkout:{intensity:6,fatigueScore:0}},
+    {day:day0,planId:'FREE',entries:[],cardio,postWorkout:{intensity:4}}],
+    muay:{sessions:[{day:day0,duration:30,intensity:8,fatigueScore:6}]},
+    recoveryHistory:[check],settings:{recoveryCheckin:check}};
+  const snapshot=JSON.stringify(state);
+  const w=A.assess(state,day(0)).windows.last7;
+  assert.deepEqual(w.load.byKind,{strength:360,cardio:80,muay:240});
+  assert.deepEqual([w.load.paired,w.load.minutes,w.load.units],[3,110,680]);
+  assert.deepEqual(w.load.fatigue,{count:2,value:3});
+  assert.deepEqual(w.load.effort,{count:3,value:6});
+  assert.deepEqual([w.load.recoveryDays,w.load.lowEnergy,w.load.highFatigue],[1,1,1]);
+  assert.equal(JSON.stringify(state),snapshot);
+});
+test('missing data, invalid scores, zero and time windows never turn into invented load',()=>{
+  const sessions=[
+    {day:day(89),energy:'normal',blockTiming:{elapsed:1800}},
+    {day:day(89),postWorkout:{intensity:8}},
+    {day:day(89),postWorkout:{intensity:11,duration:30}},
+    {day:day(62),postWorkout:{intensity:0,duration:20}},
+    {day:day(0),postWorkout:{intensity:9,duration:30}},
+    {day:day(90),postWorkout:{intensity:6,duration:60}}];
+  const {last7,last28,last90}=A.assess({sessions},day(89)).windows;
+  assert.equal(last7.load.units,null);
+  assert.equal(last7.load.effort.count,1);
+  assert.equal(last7.load.missingDuration,1);
+  assert.equal(last28.load.units,0);
+  assert.equal(last28.load.paired,1);
+  assert.equal(last90.load.units,270);
+  assert.equal(last90.load.total,5);
+});
