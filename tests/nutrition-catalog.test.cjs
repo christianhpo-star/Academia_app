@@ -316,7 +316,7 @@ test('Growth: tipos sem rótulo oficial continuam desconhecidos, sem falso zero'
 
 test('leites e bebidas: ml livres, rótulos distintos e fibra desconhecida não é zero',()=>{
  const drinks=C.foods.filter(f=>f.id.startsWith('drink:'));
- assert.equal(drinks.length,5);
+ assert.equal(drinks.length,8);
  assert.ok(drinks.every(f=>N.validFood(f)));
  const skim=C.makeItem('drink:itambe-uht-desnatado','customMl',200,id);
  const whole=C.makeItem('drink:itambe-uht-integral','customMl',200,id);
