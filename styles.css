@@ -5167,6 +5167,8 @@ html[data-theme="light"] .balance-region p{color:#554D45}
 html[data-theme="light"] .body-explorer .body-explore-controls{background:#EAE2D5;border:1px solid rgba(29,25,22,.1)}
 html[data-theme="light"] .body-explorer .body-explore-controls button{color:#554D45}
 html[data-theme="light"] .body-explorer .body-explore-controls button[aria-pressed="true"]{background:#A61E22;color:#FFFFFF;box-shadow:0 1px 3px rgba(166,30,34,.25)}
+.body-compare-hint{text-align:center;margin:0 0 6px}
+.body-explore-pin.is-latest-fallback strong{opacity:.78;font-weight:650}
 html[data-theme="light"] .body-floating-map{background:radial-gradient(ellipse at 50% 42%,rgba(166,30,34,.06) 0%,transparent 65%)}
 html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] span,
 html[data-theme="light"] .body-floating-map .body-explore-pin[aria-pressed="true"] strong{color:#A61E22}

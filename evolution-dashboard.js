@@ -265,10 +265,13 @@
     const short={neck:'Pescoço',chest:'Peitoral',armRight:'Braço D',armLeft:'Braço E',forearmRight:'Antebraço D',forearmLeft:'Antebraço E',abdomen:'Abdômen',hip:'Quadril',thighRight:'Coxa D',thighLeft:'Coxa E',calfRight:'Panturrilha D',calfLeft:'Panturrilha E'};
     const slots=groups.flatMap((ids,i)=>ids.map((id,j)=>({id,side:i?'right':'left',labelY:48+j*93})));
     const pin=slot=>{
-      const {id,side,labelY}=slot,r=byId.get(id),value=mode==='compare'?signed(r.delta,'cm'):number(r.latest&&Number.isFinite(sim[id])?sim[id]:r.latest?.value,'cm');
-      return '<button type="button" class="body-explore-pin body-float-'+side+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+id+'" aria-pressed="'+(id===chosen.id)+'" aria-label="'+esc(r.label+': '+(value==='—'?'sem dados comparáveis':value))+'"><span>'+esc(short[id])+'</span><strong>'+value+'</strong></button>';
+      const {id,side,labelY}=slot,r=byId.get(id);
+      const isFallback=mode==='compare'&&r.delta==null&&!!r.latest;
+      const value=mode==='compare'?(r.delta!=null?signed(r.delta,'cm'):r.latest?number(r.latest.value,'cm'):'—'):number(r.latest&&Number.isFinite(sim[id])?sim[id]:r.latest?.value,'cm');
+      const ariaVal=isFallback?'última registrada '+value+' em '+dateText(r.latest.date):(value==='—'?'sem dados comparáveis':value);
+      return '<button type="button" class="body-explore-pin body-float-'+side+(isFallback?' is-latest-fallback':'')+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+id+'" aria-pressed="'+(id===chosen.id)+'" aria-label="'+esc(r.label+': '+ariaVal)+'"><span>'+esc(short[id])+'</span><strong>'+value+'</strong></button>';
     };
-    const markers=slots.map(slot=>({...BODY.anchor(slot.id,view),side:slot.side,labelY:slot.labelY,selected:slot.id===chosen.id,known:mode==='compare'?byId.get(slot.id).delta!=null:!!byId.get(slot.id).latest}));
+    const markers=slots.map(slot=>({...BODY.anchor(slot.id,view),side:slot.side,labelY:slot.labelY,selected:slot.id===chosen.id,known:mode==='compare'?(byId.get(slot.id).delta!=null||!!byId.get(slot.id).latest):!!byId.get(slot.id).latest}));
     // Single contextual history and graph. Composition lines use only the
     // current indicator's comparable source/method, not a mixture of origins.
     const indicatorHistory=(field,rows,historyHTML)=>{
@@ -295,19 +298,22 @@
     const simulationControls=mode==='measures'&&!historical&&(model.weight||chosen.latest)?'<div class="body-sim-controls">'+
       '<button type="button" class="button-inline" data-action="body-explore-sim" aria-pressed="'+simOpen+'">'+(simOpen?'Encerrar simulação':'Simular mudanças')+'</button>'+
       (simOpen?'<p class="small muted">Simulação ilustrativa · não altera registros, metas ou composição medida.</p>'+slider('weight','Peso',model.weight,'kg')+slider(chosen.id,chosen.label,chosen.latest,'cm')+'<button type="button" class="button-inline" data-action="body-explore-sim-reset">Restaurar valores registrados</button>':'')+'</div>':'';
-    const compareControls=mode==='compare'?'<div class="body-compare-toolbar">'+(isComposition?'':viewControls)+controls('body-explore-kind',[['measures','Medidas'],['composition','Composição']],compareKind,'kind','O que comparar')+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'</div>':'';
+    const compareFallbackHint=mode==='compare'&&((isComposition?model.composition:model.measures).some(r=>r.delta==null&&r.latest))?'<p class="tiny muted body-compare-hint">Sem 2 leituras nos últimos '+model.period+' dias em alguns itens — exibindo a última registrada.</p>':'';
+    const compareControls=mode==='compare'?'<div class="body-compare-toolbar">'+(isComposition?'':viewControls)+controls('body-explore-kind',[['measures','Medidas'],['composition','Composição']],compareKind,'kind','O que comparar')+controls('body-explore-period',[[7,'7 dias'],[30,'30 dias'],[90,'90 dias']],model.period,'days','Período da comparação')+'</div>'+compareFallbackHint:'';
     const measures=
       '<div class="body-explore-stage"><div class="body-explore-stage-main"><div class="body-explore-map body-floating-map">'+(simOpen?'<span class="body-sim-badge">Simulação</span>':'')+draw(markers,true)+slots.map(pin).join('')+'</div>'+simulationControls+
       '<p class="tiny muted">Silhueta ilustrativa'+(shape.changed?' · variação relativa à primeira aferição de cada medida':' · sem variação visual registrada')+'.'+(mode==='compare'&&shape.comparable?' Tracejado: referência por medida no período.':'')+'</p></div>'+measureDetail+'</div>';
     // Composition shares the anatomical stage and interaction with Medidas.
     // Its connectors attach to the body as a whole, not a regional deposit.
     const compSlots=model.composition.map((r,i)=>({r,side:i<3?'left':'right',labelY:100+(i%3)*170}));
-    const compMarkers=compSlots.map(({r,side,labelY})=>({side,labelY,selected:r.id===compChosen.id,known:mode==='compare'?r.delta!=null:!!r.latest}));
+    const compMarkers=compSlots.map(({r,side,labelY})=>({side,labelY,selected:r.id===compChosen.id,known:mode==='compare'?(r.delta!=null||!!r.latest):!!r.latest}));
     const compPins=compSlots.map(({r,side,labelY})=>{
       const compactUnit=r.unit==='kcal/dia'?'kcal':r.unit,deltaUnit=r.deltaUnit==='kcal/dia'?'kcal':r.deltaUnit;
       const value=compSimulation?(Object.hasOwn(compSimulation,r.id)?compSimulation[r.id]:null):r.latest?.value;
-      const text=mode==='compare'?signed(r.delta,deltaUnit):number(value,compactUnit);
-      return '<button type="button" class="body-explore-pin body-float-'+side+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+r.id+'" aria-pressed="'+(r.id===compChosen.id)+'" aria-label="'+esc(r.label+': '+(mode==='compare'?signed(r.delta,r.deltaUnit):number(value,r.unit)))+'"><span>'+esc(r.short)+'</span><strong>'+text+'</strong></button>';
+      const isFallback=mode==='compare'&&r.delta==null&&value!=null;
+      const text=mode==='compare'?(r.delta!=null?signed(r.delta,deltaUnit):value!=null?number(value,compactUnit):'—'):number(value,compactUnit);
+      const ariaVal=isFallback?'última registrada '+number(value,r.unit)+(r.latest?.date?' em '+dateText(r.latest.date):''):(mode==='compare'?signed(r.delta,r.deltaUnit):number(value,r.unit));
+      return '<button type="button" class="body-explore-pin body-float-'+side+(isFallback?' is-latest-fallback':'')+'" style="--pin-top:'+labelY/564*100+'%" data-action="body-explore-select" data-field="'+r.id+'" aria-pressed="'+(r.id===compChosen.id)+'" aria-label="'+esc(r.label+': '+ariaVal)+'"><span>'+esc(r.short)+'</span><strong>'+text+'</strong></button>';
     }).join('');
     const p=model.partition,c=compChosen,latest=c.latest;
     const matchingPartition=p&&latest&&['bodyFatPercent','fatMassKg','leanMassKg'].includes(c.id)&&p.date===latest.date&&p.source===latest.source&&(p.origin||null)===(latest.origin||null);
