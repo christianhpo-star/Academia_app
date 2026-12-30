@@ -16,7 +16,7 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = '28040fc25224e9e45f78fa9e491e693d2a959ed3'
+WEB = 'a8aed16443067f81bfaa60a498fe7d4eae430ae4'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
 CODE, VERSION = 29, '1.0.29'
@@ -106,7 +106,13 @@ def project(out):
     tree.write(manifest,encoding='utf-8',xml_declaration=True)
     mark=tools/'mark.svg'
     mark.write_bytes(git(ROOT,'cat-file','blob',brand.MARK_BLOB))
+    dvc = b'--brand:#990000' in blob(WEB, 'styles.css')
+    if dvc:
+        brand.RED = '#990000'
     brand.apply(work,mark)
+    if dvc:
+        for name in ('drawable/forja_splash_mark.xml', 'values/forja_brand.xml'):
+            require(b'#990000' in (main/'res'/name).read_bytes(), 'Missing native wine: '+name)
     fp,gradle,text,activity,_=overlay.check_native(main,app)
     text=re.sub(r'(?m)^(\s*versionCode\s+)3\s*$',rf'\g<1>{CODE}',text)
     text=replace(text,'versionName "1.0.2"',f'versionName "{VERSION}"')
@@ -156,7 +162,7 @@ def project(out):
                     # Passos | kcal strip and hides manual input natively when Health Connect is active.
                     continue
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261220-forja109') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20261230-dvc' if 'nutrition-photo-ui.js?v=20261230-dvc' in src else '20261220-forja109') for v in (before,after)]
                 if name=='app.js' and 'refreshHealthWidgets' in after:
                     after=after.replace('renderHomeWeight()','renderHomeWeight(true)')
                 src=replace(src,before,after)
