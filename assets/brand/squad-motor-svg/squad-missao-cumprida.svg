@@ -1,0 +1,8 @@
+<!-- Estados: .is-pending (separados) → .is-complete (convergência 240ms + check + anel) -->
+<svg class="forja-squad-mission is-complete" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle class="forja-squad-mission__ring" cx="12" cy="12" r="9.35" stroke-width="1.5" />
+  <path class="forja-squad-mission__left" d="M5.4 7.75L9.1 6.35V12.05C9.1 14.85 7.45 17.05 5.4 18.1C3.9 17.15 3 15.15 3 12.65V8.65L5.4 7.75Z" fill="currentColor" fill-opacity="0.22" />
+  <path class="forja-squad-mission__right" d="M18.6 7.75L14.9 6.35V12.05C14.9 14.85 16.55 17.05 18.6 18.1C20.1 17.15 21 15.15 21 12.65V8.65L18.6 7.75Z" fill="currentColor" fill-opacity="0.22" />
+  <path class="forja-squad-mission__center" d="M12 3.75L17.25 5.95V11.45C17.25 15.25 14.95 18.35 12 19.75C9.05 18.35 6.75 15.25 6.75 11.45V5.95L12 3.75Z" fill="currentColor" fill-opacity="0.30" />
+  <path class="forja-squad-mission__check" d="M9.15 12.1L11.2 14.15L15.1 9.95" />
+</svg>

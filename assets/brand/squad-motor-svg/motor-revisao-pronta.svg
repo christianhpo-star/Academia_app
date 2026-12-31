@@ -1,0 +1,11 @@
+<!-- Estados: neutro (padrão) → .is-ready (sugestão pronta) → .is-accepted (aceita) -->
+<svg class="forja-consultive-ready is-ready" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path class="forja-consultive-ready__fill" d="M12 3.25L19.15 6.1V11.35C19.15 15.85 16.15 19.35 12 20.75C7.85 19.35 4.85 15.85 4.85 11.35V6.1L12 3.25Z" fill="currentColor" fill-opacity="0.28" stroke="none" />
+  <path class="forja-consultive-ready__shield" d="M12 3.25L19.15 6.1V11.35C19.15 15.85 16.15 19.35 12 20.75C7.85 19.35 4.85 15.85 4.85 11.35V6.1L12 3.25Z" />
+  <g class="forja-consultive-ready__arrow">
+    <path d="M8.75 14.25L11.75 11.25L14.75 8.75" />
+    <path d="M12.25 8.65H14.85V11.25" />
+    <circle cx="14.75" cy="14.85" r="1.15" fill="currentColor" fill-opacity="0.32" />
+  </g>
+  <path class="forja-consultive-ready__check" d="M8.5 12.25L11 14.75L15.75 9.75" />
+</svg>

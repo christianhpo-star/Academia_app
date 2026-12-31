@@ -191,3 +191,27 @@ Extraídos sem alteração artística do pacote `zip (10)` (`118,1 KB` dark + `1
 `base-cientifica`, `calorias-metas`, `forca-exercicio`, `lembretes`, `mapa-muscular`, `meu-corpo`, `movimento-diario`, `rotina-diaria`, `sobre-privacidade`, `conta-nuvem`, `health-connect`, `perfil-objetivos`, `sincronizacao-automatica`, `sugestoes-treino`, `troca-exercicio`, `alivio-fadiga`, `equilibrio-muscular`, `cardio`.
 
 **Fechamento final (2 pares / 4 arquivos · 27/12/2026):** `ui-historico-peso-{dark,light}.webp` e `ui-macros-{dark,light}.webp` gerados a partir dos PNGs originais em supersampling `4×` (`#F3EDE3` no escuro, `#201E1C` no claro, `128×128` RGBA WebP, `23,9 KB` total). **Cobertura: 39/39 ícones Opção B em pares claro/escuro (100%).**
+
+## 5. Lote Modo SQUAD e Novo Motor Consultivo (31/12/2026)
+
+Ativos extraídos do pacote `forja-lab-—-biblioteca-de-ícones-svg (11).zip` e versionados no repositório **sem** alterar `app.js`, `styles.css`, `sw.js` ou o staging do beta `1.0.31` (prontos para integração no próximo lote de SQUAD/Novo Motor). Masters em resolução cheia (`1024×1024` PNG, pranchas batch4 e referências `.ts`) arquivados localmente em `Forja\svgs-forja\squad-motor\`.
+
+### 5.1 Ícones SVG Duotone (`assets/brand/squad-motor-svg/*.svg` + `fi-paths-snippet.js`, 9 ícones)
+Preferência definida pelo usuário: usar os ícones SVG/PNG no lugar de recriar padrões legados. Todos em `viewBox="0 0 24 24"`, Padrão B Duotone (`currentColor`), `stroke-width="1.9"`, zero cores hex fixas:
+- **Modo SQUAD:** `modo-squad`, `squad-mesma-estacao`, `squad-lado-a-lado`, `convidado-rapido`, `qr-sala-squad`
+- **Novo Motor Consultivo:** `revisao-voluntaria`, `meta-isometria-tempo`, `nivel-elastico-assistencia`, `serie-rest-pause`
+
+### 5.2 Microinterações SVG + CSS puro (`assets/brand/squad-motor-svg/*.{svg,css}`, 2 pares)
+- `motor-revisao-pronta` (`.forja-consultive-ready`: neutro → `.is-ready` → `.is-accepted`, sem loop infinito, com `prefers-reduced-motion`).
+- `squad-missao-cumprida` (`.forja-squad-mission`: `.is-pending` → `.is-complete` em `240ms`, com `prefers-reduced-motion`).
+
+### 5.3 Pares Temáticos UI (10 pares / 20 arquivos por formato)
+- `assets/brand/squad-motor-png/ui-<slug>-{dark,light}.png` (`256×256` RGBA, `1,02 MB` total)
+- `assets/brand/ui-<slug>-{dark,light}.webp` (`128×128` RGBA, `92,4 KB` total — padrão dos 39 pares existentes)
+- Slugs: `modo-squad`, `modo-squad-f`, `squad-mesma-estacao`, `squad-lado-a-lado`, `convidado-rapido`, `qr-sala-squad`, `revisao-voluntaria`, `meta-isometria-tempo`, `nivel-elastico-assistencia`, `serie-rest-pause`.
+
+### 5.4 Novos Heroes, Trios, Interações e Cenas (`assets/brand/heroes/*.webp`, 33 arquivos / `3,16 MB`)
+- **Trios Squad (6):** `forja_mascote_squad_trio`, `forja_mascote_squad_trio_f`, `forja_trio_classicos_caua`, `forja_trio_classicos_hana`, `forja_trio_classicos_kael`, `forja_trio_maya_hana_caua`
+- **Interações Dupla/Trio Squad (10):** `forja_inter_caua_freya_fistbump`, `forja_inter_kael_caua_relay`, `forja_inter_kael_hana_fistbump`, `forja_inter_kael_maya_pr`, `forja_inter_kenji_freya_gloves`, `forja_inter_kenji_hana_pr`, `forja_inter_maya_caua_relay`, `forja_inter_maya_freya_highfive`, `forja_inter_maya_hana_gloves`, `forja_inter_squad_trio_global`
+- **Heroes Individuais (12):** `forja_hero_afro_f`, `forja_hero_afro_m`, `forja_hero_asiatica_f`, `forja_hero_asiatico_m`, `forja_hero_indigena_m`, `forja_hero_negra_amara_f`, `forja_hero_negra_zuri_f`, `forja_hero_negro_dante_m`, `forja_hero_parda_luana_f`, `forja_hero_pardo_rafael_m`, `forja_hero_pardo_thiago_m`, `forja_hero_ruiva_f`
+- **Cenas Individuais (5):** `forja_scene_caua_descanso`, `forja_scene_freya_nutricao`, `forja_scene_kael_muaythai`, `forja_scene_kenji_offline`, `forja_scene_maya_recuperacao`
