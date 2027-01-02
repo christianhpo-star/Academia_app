@@ -100,9 +100,10 @@ final class ForjaScheduler {
     private static Bitmap face(Context context, String hero) {
         if (hero == null || !hero.matches("^[a-z_]{1,30}$")) return null;
         try (InputStream in = context.getAssets().open("public/assets/brand/heroes/forja_hero_" + hero + ".webp")) {
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 2;
-            return BitmapFactory.decodeStream(in, null, options);
+            Bitmap body = BitmapFactory.decodeStream(in);
+            if (body == null) return null;
+            int[] crop = NotificationPolicy.faceCrop(body.getWidth(), body.getHeight());
+            return Bitmap.createBitmap(body, crop[0], crop[1], crop[2], crop[2]);
         } catch (java.io.IOException missing) {
             return null;
         }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia · Avisos no celular (dados sintéticos)</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>
+  .nf-face{width:var(--s,48px);height:var(--s,48px);border-radius:50%;overflow:hidden;position:relative;flex:none;background:var(--card2);border:1px solid var(--line)}
+  .nf-face img{position:absolute;width:278%;max-width:none;left:-89%;top:-11%}
+  .nf-face.is-surprise{display:grid;place-items:center;font-weight:800;font-size:calc(var(--s,48px)*.45)}
+  .nf-hero-row{display:flex;gap:12px;align-items:center}
+  .nf-hero-row > div:nth-child(2){flex:1;min-width:0}
+  .nf-hero-row p{margin:2px 0 0}
+  .nf-sample{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--card2)}
+  .nf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px}
+  .nf-grid button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:92px;padding:8px 2px;border-radius:14px;border:2px solid transparent;background:var(--card2);color:var(--text);font:inherit;font-size:12px}
+  .nf-grid button[aria-pressed="true"]{border-color:var(--brand)}
+  .nf-type{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+  .nf-head{display:flex;align-items:center;gap:10px}
+  .nf-head > div{flex:1;min-width:0}
+  .nf-head strong{display:block}
+  .reminder-settings .small-button{min-height:44px}
+  .reminder-settings .hc-toggle-row{flex-wrap:wrap;justify-content:flex-end}
+  .reminder-settings .hc-toggle-row > .fi-label{flex:1 1 200px;flex-wrap:wrap}
+  .nf-meal{display:flex;align-items:center;gap:10px;min-height:48px}
+  .nf-meal label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px}
+  .nf-meal input[type="checkbox"]{width:22px;height:22px;accent-color:var(--brand)}
+  .nf-meal input[type="time"]{min-height:44px;width:112px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;padding:0 10px}
+  .nf-meal input:disabled{opacity:.45}
+  .nf-link{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .nf-link .button-inline{min-height:44px}
+</style>
+</head>
+<body>
+<div class="app-shell"><main id="screen"></main></div>
+<script>
+const q=new URLSearchParams(location.search),state=q.get('state')||'off';
+if(q.get('theme')==='light')document.documentElement.dataset.theme='light';
+const A='../../assets/brand/';
+const icon=slug=>`<span class="ui-pair-ico" style="--ui-ico-sz:26px" aria-hidden="true"><img class="ui-ico-dark" src="${A}ui-${slug}-dark.webp" alt="" width="26" height="26"><img class="ui-ico-light" src="${A}ui-${slug}-light.webp" alt="" width="26" height="26"></span>`;
+const HEROES=[['indigena_m','Cauã'],['ruiva_f','Freya'],['negro_dante_m','Dante'],['pardo_rafael_m','Rafael'],['asiatico_m','Kenji'],['asiatica_f','Hana'],['parda_luana_f','Luana'],['afro_f','Maya'],['afro_m','Kael'],['negra_zuri_f','Zuri'],['negra_amara_f','Amara'],['pardo_thiago_m','Thiago']];
+const face=(file,size)=>file?`<span class="nf-face" style="--s:${size}px"><img src="${A}heroes/forja_hero_${file}.webp" alt=""></span>`:`<span class="nf-face is-surprise" style="--s:${size}px" aria-hidden="true">?</span>`;
+const picked=state==='hero'?'afro_m':'';
+const on=type=>state!=='denied'&&(type==='rest'||(state!=='off'&&(type!=='routine'||state==='meals')));
+const toggle=type=>`<button type="button" class="secondary small-button" aria-pressed="${on(type)}">${on(type)?'Desativar':'Ativar'}</button>`;
+const head=(type,title,sub)=>`<div class="nf-head"><div><strong>${title}</strong><span class="tiny muted">${sub}</span></div>${on(type)?'<span class="pill green">Ligado</span>':''}${toggle(type)}</div>`;
+const test='<div class="nf-link"><span></span><button type="button" class="button-inline">Testar aviso</button></div>';
+const meal=(name,time,checked)=>`<div class="nf-meal"><label><input type="checkbox" ${checked?'checked':''}>${name}</label><input type="time" value="${time}" aria-label="Horário: ${name}" ${checked?'':'disabled'}></div>`;
+const heroCard=`<section class="card reminder-settings"><div class="nf-hero-row">${face(picked,56)}<div><strong>Herói dos avisos</strong><p class="tiny muted">${picked?'Kael · Foco no treino · sério':'Surpresa · alterna entre os 12'}</p></div><button type="button" class="secondary small-button" style="min-height:44px">${state==='hero'?'Fechar':'Trocar'}</button></div>
+ ${picked?'<p class="nf-sample small">“Descanso encerrado. Postura, respiração, execução.”</p>':''}
+ ${state==='hero'?`<div class="nf-grid" role="group" aria-label="Escolher herói"><button type="button" aria-pressed="${!picked}">${face('',48)}Surpresa</button>${HEROES.map(([f,n])=>`<button type="button" aria-pressed="${f===picked}">${face(f,48)}${n}</button>`).join('')}</div>`:''}</section>`;
+const denied=state==='denied'?'<div class="callout warn" style="margin-top:12px"><strong>Notificações bloqueadas no Android.</strong><p class="small">Para liberar: Ajustes do Android › Apps › FORJA › Notificações.</p><button type="button" class="secondary small-button" style="min-height:44px">Tentar ativar</button></div>':'';
+document.getElementById('screen').innerHTML=`<section class="pref-panel"><button class="pref-back"><span aria-hidden="true">‹</span> Ajustes</button><h1>Lembretes opcionais</h1>
+ <section class="card reminder-settings"><div class="hc-toggle-row"><span class="fi-label">${icon('lembretes')}<span>Lembretes no app</span><span class="pill green hc-perm-active">● Ativados</span></span><button type="button" class="secondary small-button">Desativar</button></div><p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>
+ ${heroCard}<section class="card reminder-settings" aria-label="Avisos no celular"><div class="fi-label">${icon('notificacao-push')}<strong>Avisos no celular</strong></div><p class="tiny muted mt-8 mb-0">Chegam mesmo com o app fechado. Valem só neste aparelho.</p>${denied}
+  <div class="nf-type">${head('rest','Descanso','Ao fim do cronômetro')}
+   ${on('rest')?`<div class="nf-link"><span class="tiny muted">Alarme exato (tela bloqueada)</span><button type="button" class="button-inline">Configurar</button></div>${test}`:''}</div>
+  <div class="nf-type">${head('meals','Refeições','No horário, se ainda não registrou')}
+   ${on('meals')?meal('Café da manhã','09:00',true)+meal('Almoço','13:00',true)+meal('Lanche','16:30',false)+meal('Jantar','20:00',true)+meal('Ceia','21:30',false)+'<p class="tiny muted mb-0">Sem avisos entre 22h e 7h.</p>'+test:''}</div>
+  <div class="nf-type">${head('recovery','Recuperação','24 h após treino de joelho sem resposta')}${on('recovery')?test:''}</div>
+  <div class="nf-type">${head('routine','Rotina pessoal','Nos horários de cada item da Rotina')}${on('routine')?test:''}</div>
+ </section></section>`;
+</script>
+</body>
+</html>

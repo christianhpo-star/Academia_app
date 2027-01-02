@@ -27,6 +27,9 @@ public class NotificationPolicyTest {
         ok(NotificationPolicy.next(list, 0).id.equals("a"));
         ok(NotificationPolicy.next(list, 2000).id.equals("c"));
         ok(NotificationPolicy.next(list, 5000) == null);
+        ok(Arrays.equals(NotificationPolicy.faceCrop(1000, 1000), new int[] {320, 40, 360}));
+        int[] wide = NotificationPolicy.faceCrop(1000, 200);
+        ok(wide[0] >= 0 && wide[1] >= 0 && wide[0] + wide[2] <= 1000 && wide[1] + wide[2] <= 200 && wide[2] > 0);
         System.out.println("PASS notification policy: " + checks + " assertions");
     }
 }

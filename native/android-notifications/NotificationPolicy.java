@@ -39,6 +39,14 @@ final class NotificationPolicy {
         return out;
     }
 
+    /** Recorte do rosto nas artes de corpo inteiro dos heróis: {x, y, lado}. */
+    static int[] faceCrop(int width, int height) {
+        int side = Math.max(1, Math.min((int) (width * 0.36), height));
+        int x = Math.max(0, Math.min((int) (width * 0.32), width - side));
+        int y = Math.max(0, Math.min((int) (height * 0.04), height - side));
+        return new int[] {x, y, side};
+    }
+
     static Item next(List<Item> items, long now) {
         Item best = null;
         for (Item item : items)
