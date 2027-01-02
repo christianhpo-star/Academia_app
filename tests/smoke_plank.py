@@ -1,4 +1,5 @@
 """FORJA plank can be searched, logged as seconds, saved, mapped and restored on mobile."""
+from workout_test_helpers import confirm_workout_finish
 import json
 import os
 import re
@@ -43,11 +44,11 @@ with sync_playwright() as p:
     picker.locator('[data-ex="prancha-frontal"]').click()
     card=page.locator('[data-free-exercise="prancha-frontal"]')
     assert card.count()==1
-    assert 'Seg (s)' in card.inner_text()
+    assert 'Tempo (s)' in card.inner_text()
     input_seconds=card.locator('[data-field="reps"]').first
     assert input_seconds.get_attribute('max')=='300'
     assert input_seconds.get_attribute('min')=='5'
-    assert input_seconds.get_attribute('placeholder')=='Seg'
+    assert input_seconds.get_attribute('placeholder')=='—'
     assert card.locator('[data-field="load"]').first.input_value()=='0'
     assert page.locator('#free-count').inner_text().startswith('0 exercícios')
     input_seconds.fill('35')
@@ -70,9 +71,13 @@ with sync_playwright() as p:
     page=open_app(ctx,stored)
     page.on('pageerror',lambda error:errors.append(str(error)))
     assert page.locator('[data-free-exercise="prancha-frontal"]').count()==1
+    s2=page.locator('[data-free-exercise="prancha-frontal"] [data-action="open-series"][data-index="1"]')
+    if s2.count() and s2.get_attribute('aria-expanded')!='true':
+        s2.click()
     assert page.locator('[data-free-exercise="prancha-frontal"] [data-field="reps"]').last.input_value()=='30'
-    page.get_by_role('button',name='Conferir treino').click()
-    page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__stored["forja.academia.v1"])')
     assert len(state['sessions'])==1
     saved=state['sessions'][0]

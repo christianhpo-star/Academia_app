@@ -120,6 +120,9 @@ def populated_storage(seed, current_day):
                 {'load': 22, 'reps': 12 - index % 3, 'rir': 2, 'warmup': False}
             ]}],
         })
+    state['sessions'][0].update(blockTiming={'elapsed':2400,'restCount':0,'restTotal':0},
+                                postWorkout={'intensity':6,'fatigueScore':4})
+    state['recoveryHistory']=[{'day':current_day.isoformat(),'energy':'boa','fatigue':'normal'}]
     state['muay']['sessions'] = []
     for index in range(7):
         day = (current_day - timedelta(days=index + 1)).isoformat()
@@ -168,17 +171,77 @@ with sync_playwright() as playwright:
     assert page.locator('.home-last-session, .home-steps-history, .history-card').count() == 0
     assert page.locator('#home-step-count').input_value() == '6900'
 
+    # Optional Home check-in: yesterday included both modalities and today has sleep recorded
+    # (so the morning/post-sleep Hero gate is satisfied at any CI clock hour). Use isolated pages.
+    for mode,answer in [('f','boa'),('m','normal'),('both','baixa'),('none','normal')]:
+        data=populated_storage(saved,current_day)
+        account=json.loads(data[KEY])
+        account['settings']['heroMascot']=mode
+        account['recoveryHistory']=[]
+        from datetime import datetime as _dt
+        day_str=current_day.isoformat()
+        start_ms=int(_dt.fromisoformat(day_str+'T00:30:00').timestamp()*1000)
+        end_ms=int(_dt.fromisoformat(day_str+'T07:30:00').timestamp()*1000)
+        account['healthReadings']=[{
+            'id':'hc-sleep-'+day_str,'kind':'sleep','date':day_str,'source':'health-connect',
+            'origin':'synthetic.app','recordId':'hc-sleep-nav-1','start':start_ms,'measuredAt':end_ms,
+            'syncedAt':end_ms,'stages':{'awake':0,'light':end_ms-start_ms,'deep':0,'rem':0,'sleeping':0,'unknown':0}
+        }]
+        data[KEY]=json.dumps(account)
+        quick=open_app(context,data,errors)
+        card=quick.locator('.home-hero-check')
+        assert 'musculação e Muay Thai' in card.inner_text()
+        assert card.locator('img').count()=={'none':0,'both':2}.get(mode,1)
+        for width in (320,390,430):
+            quick.set_viewport_size({'width':width,'height':844})
+            assert card.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            assert card.locator('button').evaluate_all('bs=>bs.every(b=>b.getBoundingClientRect().height>=44)')
+        quick.locator('.home-recovery>summary').click()
+        assert not card.is_visible()
+        quick.locator('.home-recovery>summary').click()
+        quick.locator('[data-action="hero-recovery-review"]').click()
+        assert quick.locator('.personal-recovery').is_visible()
+        quick.locator('#nav [data-tab="home"]').click()
+        quick.locator(f'[data-action="hero-energy"][data-value="{answer}"]').click()
+        assert card.count()==0
+        stored=json.loads(snapshot(quick)[KEY])
+        assert stored['sessions']==account['sessions']
+        assert len(stored['recoveryHistory'])==1
+        assert stored['recoveryHistory'][0]['energy']==answer
+        assert stored['recoveryHistory'][0]['fatigueReported'] is False
+        quick.locator('.home-recovery>summary').click()
+        assert quick.locator('#recovery-fatigue').input_value()==''
+        quick.locator('#recovery-fatigue').select_option('alta')
+        records=json.loads(snapshot(quick)[KEY])['recoveryHistory']
+        assert len(records)==1 and records[0]['fatigue']=='alta' and 'fatigueReported' not in records[0]
+        quick.close()
     # The step shortcut leads to the training overview, not to a second editor.
     page.locator('[data-action="progress-open-training"]').click()
     assert page.locator('#nav [data-tab="progress"]').get_attribute('aria-current') == 'page'
     assert page.locator('.evo-tabs [data-view="training"]').get_attribute('aria-selected') == 'true'
-    assert page.locator('.progress-steps-card').count() == 1
-    assert page.locator('.evo-volume-card').count() == 1
     assert page.locator('.progress-strength-card').count() == 1
+    assert page.locator('#evo-conditioning').count() == 1
+    assert page.locator('.balance-progress').count() == 1
     assert page.locator('.evo-performance').get_attribute('open') is None
+    page.locator('.evo-performance > summary').click()
+    panel=page.locator('.personal-recovery')
+    assert panel.is_visible()
+    panel.locator('.personal-follow summary').click()
+    assert 'Ambos' in panel.locator('.personal-follow').inner_text()
+    load=page.locator('.evo-load')
+    for period,expected in [(7,'2.340'),(28,'2.690'),(90,'2.690')]:
+        load.locator(f'[data-days="{period}"]').click()
+        assert expected in load.locator('.workload-head b').inner_text()
+        assert '1 dia registrado' in load.locator('.workload-recovery').inner_text()
+    for theme in ('dark','light'):
+        page.evaluate('v=>document.documentElement.dataset.theme=v',theme)
+        for width in (320,390,430):
+            page.set_viewport_size({'width':width,'height':844})
+            assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            assert load.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    page.set_viewport_size({'width':390,'height':844})
+    page.locator('.evo-performance > summary').click()
     assert page.locator('.history-card, .muay-record, .history-calendar-fold').count() == 0
-    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
-    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
     assert page.locator('.evo-tabs [role="tab"]').count() == 3
 
     evolution_view(page, 'weight')
@@ -191,7 +254,10 @@ with sync_playwright() as playwright:
         page.locator('.evo-tabs [aria-selected="true"]').press(key)
         assert_evolution_selected(page, expected, focused=True)
     assert page.locator('.evo-body-chart').count() == 1
-    assert page.locator('.progress-steps-card, .evo-volume-card, .progress-strength-card').count() == 0
+    assert page.locator('.progress-steps-card').count() == 1
+    assert page.locator('#progress-steps-editor #home-steps-form').count() == 1
+    assert not page.locator('#progress-steps-editor #home-steps-form').is_visible()
+    assert page.locator('.progress-strength-card, #evo-conditioning').count() == 0
     page.locator('details:has(> section [data-action="body-explore-mode"]) > summary').first.click()
     page.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
     assert page.locator('#evo-measure-field').count()==0
@@ -206,8 +272,8 @@ with sync_playwright() as playwright:
     navigate(page, 'history')
     assert page.locator('[data-action="history-filter"]').count() == 3
     assert page.locator('[data-action="history-filter"][data-kind="all"]').get_attribute('aria-pressed') == 'true'
-    assert page.locator('.history-card').count() == 3
-    assert page.locator('.muay-record').count() == 3
+    assert page.locator('.history-card').count() == 1
+    assert page.locator('.muay-record').count() == 1
     assert page.locator('.history-card[open], .muay-record[open]').count() == 0
     assert page.locator('.history-calendar-fold').count() == 1
     assert page.locator('.evo-body-chart, .evo-volume-card').count() == 0
@@ -225,17 +291,17 @@ with sync_playwright() as playwright:
     page.locator('[data-action="history-more"][data-kind="muay"]').click()
     assert page.locator('.muay-record').count() == 7
     assert page.locator('[data-action="history-more"][data-kind="muay"]').count() == 0
-    page.locator('.history-calendar-fold > summary').click()
-    assert page.locator('.history-calendar-fold').get_attribute('open') is not None
+    assert page.locator('.history-calendar-fold[open]').count() == 1
+    assert page.locator('.calendar-dot--strength').count() == 0
     assert_readonly(page, before)
 
     # Backup operations have one destination in Settings.
     assert page.locator('[data-action="export-json"]').count() == 0
-    page.locator('[data-action="history-data"]').click()
+    assert page.locator('[data-action="history-data"]').count() == 0
+    page.locator('.top-settings').click()
+    page.locator('[data-pref="data"]:visible').click()
     assert page.locator('[data-action="export-json"]').is_visible()
     assert page.locator('[data-action="import-json"]').is_visible()
-    page.locator('.pref-back:visible').click()
-    page.locator('[data-pref="export"]:visible').click()
     assert page.locator('[data-action="export-csv"]').is_visible()
     assert_readonly(page, before)
 
@@ -326,6 +392,8 @@ with sync_playwright() as playwright:
     navigate(reminder_page, 'progress')
     evolution_view(reminder_page, 'nutrition')
     navigate(reminder_page, 'home')
+    if reminder_page.locator('details.reminder-panel').count() and not reminder_page.locator('details.reminder-panel').evaluate('e=>e.open'):
+        reminder_page.locator('details.reminder-panel > summary').click()
     reminder_page.locator('[data-action="reminder-open"][data-reminder="weight-check"]').click()
     assert_evolution_selected(reminder_page, 'weight')
     assert reminder_page.locator('#evo-weight-editor').get_attribute('open') is not None

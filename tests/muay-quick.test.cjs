@@ -164,3 +164,14 @@ test('markup is escaped and invalid structured activities are rejected',()=>{
  invalid.activities[0].category='sparring';
  assert.equal(M.validSession(invalid),false);
 });
+
+test('descending ladder keeps direction and total after reopening the session',()=>{
+ const d=academy();
+ Object.assign(d.quick,{movement:'chute',limb:'left',preset:'ladderDesc',ladderTo:'10'});
+ add(d);
+ const replay=M.draftFromSession(save(d));
+ const a=replay.activities[0];
+ assert.equal(a.pattern,'ladderDesc');
+ assert.equal(a.quantity,55);
+ assert.match(M.volumeText(a),/10→1/);
+});

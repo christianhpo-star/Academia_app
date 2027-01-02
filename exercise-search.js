@@ -145,7 +145,8 @@
    }else if(Array.isArray(en.sets)){
     const done=en.sets.find(r=>!r.warmup&&SETS?.performed?.(r,exId));
     if(done?.execution==='unilateral')return {day:s.day,load:null,label:'E '+done.left.load+' kg · D '+done.right.load+' kg'};
-    if(done)return {day:s.day,load:done.load,label:done.load+' kg'};
+    if(done)return {day:s.day,load:done.load,label:SETS.isTimed(exId)?done.reps+' s':
+      Number(done.load)===0&&SETS.allowsZero(exId)?'Peso corporal':done.load+' kg'};
    }
   }
   return null;

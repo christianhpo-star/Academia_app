@@ -10,6 +10,8 @@ with sync_playwright() as p:
     assert page.locator(".home-day-heading time").get_attribute("datetime")==TODAY.isoformat()
     assert page.locator(".home-primary").count()==1
     assert "Comeu algo?" in page.locator(".home-nutrition-link").inner_text()
+    assert "Alimentação de hoje" not in page.locator(".home-nutrition-link").inner_text()
+    assert "Toque para registrar" not in page.locator(".home-nutrition-link").inner_text()
     assert page.locator(".home-nutrition-track").count()==0
     before=snapshot(page)
     page.locator('[data-home-today="true"]').click()

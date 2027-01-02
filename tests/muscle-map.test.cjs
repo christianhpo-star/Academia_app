@@ -14,14 +14,14 @@ const attributes=tag=>Object.fromEntries([...tag.matchAll(/\b([\w-]+)="([^"]*)"/
 const regionGroups=svg=>[...svg.matchAll(/<g\b[^>]*data-muscle-region="[^"]+"[^>]*>/g)].map(match=>attributes(match[0]));
 const svgFrom=html=>html.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
 
-test('the full-body drawing covers exactly the 19 anatomical regions used by all 122 catalog exercises',()=>{
+test('the full-body drawing covers exactly the 19 anatomical regions used by all 123 catalog exercises',()=>{
   const catalog=[...new Map([...FLEX.catalog,...DATA.exercises].map(ex=>[ex.id,ex])).values()];
   const expected=new Set(catalog.flatMap(ex=>{
     const item=ANATOMY.describe(ex.id);
     assert.ok(item,ex.id);
     return [...item.main,...item.assist];
   }));
-  assert.equal(catalog.length,122);
+  assert.equal(catalog.length,133);
   assert.equal(BODY.regions.length,19);
   assert.deepEqual(BODY.regions.map(r=>r.id).sort(),[...expected].sort());
   assert.deepEqual(BODY.regions.map(r=>r.id).sort(),HISTORY.REGIONS.map(r=>r.id).sort());
@@ -190,7 +190,7 @@ test('unknown-only and empty histories stay neutral and explain incomplete cover
   const unknown=MAP.render({sessions:[session(TODAY,[exercise(payload,2)])],exercises:[{id:payload,name:payload}]},TODAY,{days:7});
   assert.match(unknown,/ainda não têm classificação muscular/);
   assert.match(unknown,/1 registro de exercício sem classificação \(2 séries\) fora do mapa/);
-  assert.doesNotMatch(unknown,/<img\b|onerror|<h3>Mais presentes/);
+  assert.doesNotMatch(unknown,/<img\b(?![^>]*src="\.\/assets\/brand\/ui-mapa-muscular-(?:dark|light)\.webp")|onerror|<h3>Mais presentes/);
   for(const html of [unknown,MAP.render({},TODAY,{days:7})]){
     assert.match(html,/Sem séries de musculação neste período/);
     assert.ok(regionGroups(svgFrom(html)).every(row=>row['data-level']==='0'&&row['data-total']==='0'));
@@ -205,7 +205,7 @@ test('exercise names in muscle details are escaped and invalid inherited selecti
   const before=structuredClone(state);
   const html=MAP.render(state,TODAY,{days:7,selected:'chest',listOpen:true,methodOpen:true});
   assert.match(html,/&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; &amp; &#39;quoted&#39;/);
-  assert.doesNotMatch(html,/<img\b|<script\b/);
+  assert.doesNotMatch(html,/<img\b(?![^>]*src="\.\/assets\/brand\/ui-mapa-muscular-(?:dark|light)\.webp")|<script\b/);
   assert.match(html,/data-selected-muscle="chest"/);
   assert.match(html,/2<\/b> séries equivalentes/);
   assert.deepEqual(state,before,'viewing and describing a muscle must not write or normalize the user history');

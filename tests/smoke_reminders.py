@@ -51,7 +51,7 @@ with sync_playwright() as p:
  page=launch(context,{KEY:json.dumps(baseline)},errors)
  assert page.locator('.home-primary').count()==1, 'Training card should remain first priority'
  assert page.locator('.reminder-panel').count()==1, 'A contextual reminder should be visible'
- assert page.locator('.reminder-subtle-badge').count()==1
+ page.locator('.reminder-panel > summary').click()
  assert 'Revisar o peso' in page.locator('.reminder-panel').inner_text()
  assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
  page.locator('[data-action="reminder-snooze"]').first.click()

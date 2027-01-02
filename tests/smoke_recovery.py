@@ -1,7 +1,7 @@
 """Regression: nonempty recovery history must not reset saved workout, nutrition or weights.
 An unreadable state must remain intact and refuse all writes until raw backup.
 """
-import json, re, shutil
+import json, os, re, shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def start(context,store,errors):
     page.wait_for_selector('#screen h1',timeout=12000)
     return page
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+    browser=p.chromium.launch(headless=True,executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
     ctx=browser.new_context(viewport={'width':390,'height':844},locale='pt-BR',accept_downloads=True)
     errors=[]
     page=start(ctx,{},errors)

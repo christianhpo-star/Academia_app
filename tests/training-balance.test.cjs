@@ -55,6 +55,29 @@ test('preserves performed exercises, fatigue, Muay Thai and joint pain caution',
   const hurt=BAL.evaluate({...args,draft:draft(),settings:{fatigue:'normal',kneePain:3}});
   assert.ok(hurt.recommendations.every(r=>!['calves','quadriceps','glutes','hamstrings','hipAbductors','adductors'].includes(r.regionId)));
 });
+test('detects 14-day (fortnight) direct gap even when region has >2 sets earlier in the 30-day window',()=>{
+  // Cover most regions so the top-6 cap lets the fortnight alert (score 70) surface clearly.
+  const otherRegions=session('cov','2026-11-18',[
+    work('abdominal-solo',0,3),work('pallof-press',10,3),work('panturrilha-banco',20,3),
+    work('abdutora',20,3),work('cadeira-adutora',20,3),work('voador-inverso',15,3),
+    work('flexora-d',20,3),work('elevacao-pelvica',30,3),work('agachamento-hack',30,3),
+    work('pulley-aberto',30,3),work('rosca-w',15,3),work('triceps-corda',20,3),
+    work('elevacao-frontal-halteres',10,3),work('rosca-inversa',10,3),
+    work('remada-baixa',30,3),work('encolhimento-halteres',20,3)
+  ]);
+  // 18 days before 2026-11-22 -> 2026-11-04 (outside 14d, inside 30d), 3 sets (>2)
+  const fortnightGap=session('d18','2026-11-04',[work('elevacao-lateral',10,3)]);
+  const report=BAL.evaluate({...args,strengthSessions:[fortnightGap,otherRegions,...weeks],draft:draft()});
+  const side=report.alerts.find(x=>x.id==='sideDelts');
+  assert.ok(side,'expected sideDelts fortnight alert');
+  assert.equal(side.direct30,3);
+  assert.equal(side.direct14,0);
+  assert.equal(side.direct7,0);
+  assert.match(side.reason,/14 dias/);
+  assert.equal(side.score,70);
+  // Excess chest session should propose swapping into sideDelts
+  assert.ok(report.recommendations.some(r=>['supino-halteres','voador'].includes(r.sourceId)&&r.regionId==='sideDelts'));
+});
 test('new catalog exercises all have anatomy, volume map and stable unique ids',()=>{
   const ids=['abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','woodchop-polia',
     'panturrilha-smith','panturrilha-sentada-maquina','agachamento-sumo-halter','passada-lateral-halter','extensao-lombar-45'];

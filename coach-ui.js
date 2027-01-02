@@ -28,16 +28,19 @@
 
     return `<section class="card forja-coach-card mt-12" aria-label="Personal e fichas recebidas">
       <div class="row-between">
-        <div>
-          <span class="eyebrow">Personal / Coach</span>
-          <h3 class="section-title">Acompanhamento e fichas</h3>
+        <div class="forja-coach-head">
+          <span class="ui-pair-ico" style="--ui-ico-sz:32px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-personal-coach-dark.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-personal-coach-light.webp" alt="" width="32" height="32" loading="lazy" decoding="async"></span>
+          <div>
+            <span class="eyebrow">Personal / Coach</span>
+            <h3 class="section-title">Acompanhamento e fichas</h3>
+          </div>
         </div>
         <button type="button" class="secondary small-button" data-action="coach-refresh" ${loading ? 'disabled' : ''}>${loading ? 'Buscando…' : 'Atualizar'}</button>
       </div>
       <p class="small muted mt-8 mb-0">Informe seu código de vínculo (<code>${esc(authSnap.user.uid)}</code>) ao seu treinador para receber convites e fichas diretamente no app.</p>
       ${msg ? `<p class="small mt-8 mb-0" role="status">${esc(msg)}</p>` : ''}
       ${activeRel.length ? `<ul class="mini-list mt-8">${activeRel.map(r => `<li><div><strong>Treinador ${esc(String(r.trainerUid || '').slice(0, 8))}…</strong><br><small class="muted">${r.status === 'pending' ? 'Convite pendente' : 'Vínculo ativo'}</small></div><div class="btnrow">${r.status === 'pending' ? `<button type="button" class="primary small-button" data-action="coach-accept-rel" data-id="${esc(r.id)}">Aceitar</button>` : ''}<button type="button" class="ghost small-button" data-action="coach-revoke-rel" data-id="${esc(r.id)}">${r.status === 'pending' ? 'Recusar' : 'Revogar'}</button></div></li>`).join('')}</ul>` :
-        '<div class="forja-empty-inline mt-8"><img class="forja-empty-mascot-sm" src="./assets/brand/forja-mascote-convite.webp" alt="" width="40" height="40" loading="lazy" decoding="async"><div><strong>Sem treinador vinculado</strong><span class="tiny muted">Compartilhe seu código acima para receber fichas.</span></div></div>'}
+        '<div class="forja-empty-inline mt-8">'+(globalThis.ForjaHero?.badge('convite','forja-empty-mascot-sm',40)??'<img class="forja-empty-mascot-sm" src="./assets/brand/forja-mascote-convite.webp" alt="" width="40" height="40" loading="lazy" decoding="async">')+'<div><strong>Sem treinador vinculado</strong><span class="tiny muted">Compartilhe seu código acima para receber fichas.</span></div></div>'}
       ${visiblePlans.length ? `<div class="line"></div><strong class="small">Fichas recebidas</strong><ul class="mini-list mt-8">${visiblePlans.map(p => `<li><div><strong>${esc(p.title || 'Ficha enviada')}</strong><br><small class="muted">${Array.isArray(p.blocks) ? p.blocks.length + ' bloco(s)' : 'Plano'} · ${p.status === 'accepted' ? 'Recebida · ficha atual preservada' : 'Nova'}</small></div><div class="btnrow">${p.status !== 'accepted' ? `<button type="button" class="primary small-button" data-action="coach-accept-plan" data-id="${esc(p.id)}">Revisar recebimento</button>` : `<div class="coach-apply"><label>Usar até<input type="date" min="${esc(today)}" value="${esc(today)}" required></label><button type="button" class="secondary" data-action="coach-apply" data-id="${esc(p.id)}">Revisar e aplicar</button></div>`}<button type="button" class="ghost small-button" data-action="coach-archive-plan" data-id="${esc(p.id)}">Arquivar</button></div></li>`).join('')}</ul>` : ''}
       ${coachState.role==='trainer' ? `<details class="hc-subfold mt-12">
         <summary>Área do Personal / Treinador (${managedStudents.length})</summary>

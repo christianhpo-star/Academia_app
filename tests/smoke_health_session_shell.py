@@ -90,6 +90,7 @@ def run(root, diagnostic=False):
                     for name in ordered:
                         page.add_script_tag(content=(bridge if name=='forja-health-sessions.js' else (root/name).read_bytes()).decode('utf-8'))
                 else:
+                    page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
                     page.goto(ORIGIN+'/',wait_until='load')
                     assert page.evaluate('isSecureContext && !!navigator.locks'), 'Real Web Locks required'
                 page.locator('#screen h1').wait_for()
@@ -115,10 +116,10 @@ def run(root, diagnostic=False):
                     raw=page.evaluate("localStorage.getItem('forja_hc3_sessions_v1')");assert raw
                     assert len(json.loads(raw)['items'])==1
                     page.locator('#nav [data-tab="home"]').click()
-                    page.get_by_role('heading',name='Treinos · últimos 7 dias').wait_for()
-                    assert page.locator('.weekly-fold > summary').get_by_text('1 h 0 min',exact=True).is_visible()
+                    assert page.get_by_role('heading',name='Treinos · últimos 7 dias').count()==0, 'Home stays simplified'
                     page.locator('#nav [data-tab="progress"]').click();page.locator('[data-action="evo-view"][data-view="training"]').click()
                     card=page.get_by_role('region',name='Treinos · últimos 7 dias');card.wait_for()
+                    assert card.locator('.weekly-fold > summary').get_by_text('1 h 0 min',exact=True).is_visible()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     if captures: card.screenshot(path=str(Path(captures)/f'weekly-{width}.png'))
                     page.locator('.top-settings').click()

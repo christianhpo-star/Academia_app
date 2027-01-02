@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 import http.server
 import json
 import os
@@ -86,6 +87,7 @@ def run():
             page.on('dialog', on_dialog)
 
             # FA26: First test legacy compatibility WITHOUT planLibrary (date = 2026-12-28)
+            page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             page.goto(url, wait_until='networkidle')
             page.wait_for_selector('.home-day-heading h1', timeout=10000)
             legacy_expected = page.evaluate("() => { const s = JSON.parse(localStorage.getItem('forja.academia.v1') || 'null'); return null; }")
@@ -97,8 +99,8 @@ def run():
             expected_b_legacy = [e['id'] for e in s_legacy['state']['exercises'] if e['group'] == 'B' and e['active']] if s_legacy['state'] else s_legacy['draft']['draft']['plannedIds']
             assert s_legacy['draft']['draft']['plannedIds'] == expected_b_legacy
             results['FA26'] = f'PASS (compatibilidade sem planLibrary preservada: {len(expected_b_legacy)} exercícios)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA16: Create Habitual (base) and Temporary (2026-12-30..2027-01-03) with DISTINCT composition
@@ -154,8 +156,8 @@ def run():
             assert started_before == base_b_ids
             evidence['FA17'] = {'date': '2026-12-28', 'expected': base_b_ids, 'found': started_before}
             results['FA17'] = 'PASS (antes da vigência iniciou composição habitual)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA18 & FA19: During temporary window (2026-12-30) -> preview & execution must use Temporary exact IDs and ORDER!
@@ -186,15 +188,13 @@ def run():
             page.click('[data-full-exercise="bulgaro"] > summary.t1-exercise-summary')
             dialog_plan.append(('accept', 'halter-temp-exclusivo'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             host = page.locator('[data-uni-host="bulgaro"]')
-            host.locator('[data-u-action="split"]').click()
             host.locator('[data-u-fields="left"] [data-field="load"]').fill('16')
             host.locator('[data-u-fields="left"] [data-field="result"]').fill('10')
-            host.locator('[data-u-fields="left"] [data-u-action="confirm"]').click()
             host.locator('[data-u-fields="right"] [data-field="load"]').fill('14')
             host.locator('[data-u-fields="right"] [data-field="result"]').fill('10')
-            host.locator('[data-u-fields="right"] [data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
 
             # Record scalar exercise 'supino-inclinado' too
             sup_fold = page.locator('[data-full-exercise="supino-inclinado"]')
@@ -223,9 +223,8 @@ def run():
 
             # FA24 & FA13: Finish temporary workout -> check saved session & check FA13 + FA08
             page.click('[data-action="finish"]')
-            if page.locator('#finish-sheet [data-zero]').count():
-                page.click('#finish-sheet [data-zero]')
-            page.click('#finish-sheet [data-save]')
+            confirm_workout_finish(page)
+            if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
             s24 = snap(page)['state']
             assert len(s24['sessions']) == 1 and s24['sessions'][0]['plannedIds'] == temp_target_ids
@@ -246,8 +245,8 @@ def run():
             assert started_after == base_b_ids
             evidence['FA20'] = {'date': '2027-01-06', 'expected': base_b_ids, 'found': started_after}
             results['FA20'] = 'PASS (após vencimento retornou à composição habitual ao iniciar treino)'
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
 
             # FA27: Export JSON containing BOTH compositions (base != temporary) and restore in clean browser context
@@ -272,6 +271,7 @@ def run():
             page.close()
 
             page2.goto(url, wait_until='networkidle')
+            page2.get_by_role('button', name='Explorar o FORJA', exact=True).click(timeout=5000)
             set_mock_date(page2, '2026-12-31T12:00:00-03:00')
             page2.click('.top-settings')
             page2.set_input_files('#import-file', str(bkp_path))

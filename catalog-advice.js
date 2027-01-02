@@ -41,9 +41,9 @@
         kind:'extra-set',score:120,
         reason:'Uma série opcional no exercício concluído, sem aumentar a carga ao mesmo tempo. Só será contabilizada quando você registrar a execução.'
       });
-      // Uma outra variação é alternativa ao acréscimo na mesma máquina, não um segundo bônus.
+      // Uma outra variação é alternativa ao acréscimo na mesma região muscular, independente do bloco A/B/C/D (ex.: treino de braços).
       for(const option of catalogue){
-        if(option.group!==draft.planId || !dose.MAP[option.id] || !dose.MAP[option.id].direct?.includes(muscle) ||
+        if(!dose.MAP[option.id] || !dose.MAP[option.id].direct?.includes(muscle) ||
            !intersection(dose.MAP[option.id].direct,profile.direct))continue;
         suggestions.push({
           id:option.id,sourceId:candidate.exerciseId,name:option.name,group:option.group,
@@ -122,7 +122,10 @@
       if(muscle && data.completedSessions>=2){
         description+=` Volume desse grupo nos últimos 7 dias: ${Number(muscle.estimated7).toLocaleString('pt-BR',{maximumFractionDigits:1})} série(s) estimada(s), incluindo participações auxiliares.`;
       }
-      const score=(skippedFor?100:0)+(option.group===draft.planId?30:0)+(lastDay?12:0)+
+      const ref=skippedFor||activeFor;
+      const refDirect=ref?.profile?.direct||[];
+      const exactDirect=refDirect.length>0&&refDirect.slice().sort().join('|')===profile.direct.slice().sort().join('|');
+      const score=(skippedFor?100:0)+(exactDirect?30:0)+(option.group===draft.planId?10:0)+(lastDay?12:0)+
         (activeFor?6:0)-(option.knee?4:0);
       priorities.push({id:option.id,name:option.name,group:option.group,muscle:muscle?.label||option.muscle,
         equipment:option.equipment,kind,score,reason:description,referenceId:skippedFor?.id||activeFor?.ex.id,

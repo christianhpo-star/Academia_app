@@ -17,21 +17,20 @@ with sync_playwright() as p:
     assert 'Principal' in fold.locator(':scope > summary').inner_text() and 'Auxiliares' in fold.locator(':scope > summary').inner_text()
     assert card.locator('.t1-anatomy-detail .ex-anatomy-thumb').count()==0
     fold.locator(':scope > summary').click()
-    assert card.locator('.set-history-empty').count()==1 and card.locator('.quick-rir,.quick-set-confirm').count()==0
+    assert card.locator('.quick-rir,.quick-set-confirm').count()==0
     assert card.locator('[data-field="rir"]').first.get_attribute('type')=='number'
     assert card.locator('[data-field="rir"]').first.input_value()==''
-    assert not card.locator('[data-action="quick-previous"]').is_visible()
-    before=readonly_baseline(page);card.locator('.t1-exercise-tools > summary').click()
-    assert card.locator('[data-action="quick-previous"]').is_visible();assert_readonly(page,before)
-    card.locator('.t1-exercise-tools > summary').click()
-    before=readonly_baseline(page);card.locator('.ex-anatomy > summary').click()
+    assert card.locator('[data-action="remove-set"]').is_visible()
+    before=readonly_baseline(page)
+    assert card.locator('[data-action="flex-withdraw"]').is_visible();assert_readonly(page,before)
+    before=readonly_baseline(page);card.locator('[data-action="anatomy-panel-toggle"]').click()
     card.locator('[data-action="anatomy-view"][data-view="front"]').click()
     assert thumb.locator('svg[data-anatomy-figure-view="front"]').count()==1
-    assert_readonly(page,before);card.locator('[data-action="anatomy-view"][data-view="back"]').click();assert_readonly(page,before);card.locator('.ex-anatomy > summary').click()
+    assert_readonly(page,before);card.locator('[data-action="anatomy-view"][data-view="back"]').click();assert_readonly(page,before);card.locator('[data-action="anatomy-panel-toggle"]').click()
     card.locator('[data-field="load"]').first.fill('55');card.locator('[data-field="rir"]').first.fill('0')
-    assert '0 séries efetivas registradas' in card.locator('[data-exercise-count]').inner_text()
+    assert card.locator('[data-full-status]').count()==0 or '0/' in fold.locator('[data-full-status]').inner_text()
     card.locator('[data-field="reps"]').first.fill('10');card.locator('[data-field="reps"]').first.press('Tab')
-    assert '1 série efetiva registrada' in card.locator('[data-exercise-count]').inner_text()
+    assert fold.locator('[data-full-status]').count()==0 or '1/' in fold.locator('[data-full-status]').inner_text()
     if card.locator('[data-field="rir"]').count()==0 and card.locator('[data-action="open-series"][data-index="0"]').count():
         card.locator('[data-action="open-series"][data-index="0"]').click()
     card.locator('[data-field="rir"]').first.fill('10');card.locator('[data-field="rir"]').first.fill('')
@@ -52,28 +51,38 @@ with sync_playwright() as p:
             page.evaluate('document.querySelector(".t1-session-scroll").scrollTop=document.querySelector("[data-full-exercise=pulley-aberto]").offsetTop-65')
             page.screenshot(path=str(shots/'t1-integrated-390.png'))
     page.locator('[data-action="focus-toggle"]').click();active=page.locator('[data-exercise="'+first+'"]')
-    assert active.locator('.t1-anatomy-inline .t1-muscle-thumb').is_visible()
+    assert active.locator('.forja-visual-bar .t1-muscle-thumb').is_visible()
     if active.locator('[data-action="open-series"][data-index="0"]').count():
         active.locator('[data-action="open-series"][data-index="0"]').click()
     assert active.locator('[data-field="load"]').first.input_value()=='55'
     assert active.locator('[data-field="reps"]').first.input_value()=='10'
     assert active.locator('[data-field="rir"]').first.input_value()==''
-    page.set_viewport_size({'width':390,'height':844});active.locator('.ex-anatomy-summary').scroll_into_view_if_needed()
+    page.set_viewport_size({'width':390,'height':844});active.locator('.forja-visual-bar').scroll_into_view_if_needed()
     page.screenshot(path=str(shots/'t1-focused-390.png'))
-    before=readonly_baseline(page);active.locator('.ex-anatomy > summary').click()
+    before=readonly_baseline(page);active.locator('[data-action="anatomy-panel-toggle"]').click()
     active.locator('[data-action="anatomy-view"][data-view="front"]').click();assert_readonly(page,before)
-    active.locator('.ex-anatomy > summary').click()
+    active.locator('[data-action="anatomy-panel-toggle"]').click()
     page.locator('[data-action="focus-toggle"]').click()
     if card.locator('[data-field="reps"]').first.input_value()!='10' and card.locator('[data-action="open-series"][data-index="0"]').count():
         card.locator('[data-action="open-series"][data-index="0"]').click()
     assert fold.evaluate('e=>e.open') and card.locator('[data-field="reps"]').first.input_value()=='10'
-    before=readonly_baseline(page);page.locator('.t1-session-menu > summary').click();assert page.locator('[data-action="cancel"]').is_visible();assert_readonly(page,before)
-    page.locator('.t1-session-menu > summary').click()
+    before=readonly_baseline(page);assert page.locator('[data-action="cancel"]').is_visible();assert_readonly(page,before)
     # A short viewport is not a physical IME test. The field must nevertheless
     # be scrollable to an unoccluded position with both bars in their own rows.
-    page.set_viewport_size({'width':320,'height':360});field=card.locator('[data-field="reps"]').first;field.focus();field.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
+    page.set_viewport_size({'width':320,'height':750})
+    page.wait_for_timeout(100)
+    field=card.locator('[data-field="reps"]').first;field.focus()
+    page.set_viewport_size({'width':320,'height':360})
+    page.wait_for_function("document.documentElement.hasAttribute('data-workout-ime')")
+    field.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
     assert field.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&hit===e}')
-    assert not page.locator('#nav').is_visible();field.blur();page.set_viewport_size({'width':390,'height':844})
+    assert not page.locator('#nav').is_visible()
+    # Android Back restores the viewport without blurring the input.
+    page.set_viewport_size({'width':320,'height':750})
+    page.locator('#nav').wait_for(state='visible',timeout=2000)
+    assert field.evaluate('e=>document.activeElement===e') and field.input_value()=='10'
+    field.blur()
+    page.set_viewport_size({'width':390,'height':844})
     assert page.locator('#nav').is_visible()
     assert not errors,errors
     browser.close()

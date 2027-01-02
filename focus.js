@@ -42,6 +42,15 @@
     const stats=summary(entries).byExercise;
     return list.find(id=>!stats[id]?.finished)||list[0]||null;
   }
+  function previousLoad(entry,index,previousSets){
+    const row=entry?.sets?.[index],ref=previousSets?.[index];
+    if(!row||!ref||hasSide(entry)||SETS.paired(row)||SETS.paired(ref)||
+       !!row.warmup!==!!ref.warmup||!SETS.performed(ref,entry)||
+       row.drops?.length||row.reps!=null&&row.reps!==''||row.editedLoad||
+       Number(ref.load)<=0)return null;
+    const result=quickLoad(entry,index,'previous-session',previousSets);
+    return result.error?null:result.load;
+  }
   function quickLoad(entry,index,mode,previousSets=[]) {
     if(hasSide(entry))return {error:'Consulte as séries por lado antes de copiar cargas.'};
     if(!entry || !Array.isArray(entry.sets) || !Number.isInteger(index) ||
@@ -98,7 +107,7 @@
        !['normal','moderada','alta'].includes(raw.fatigue))return null;
     const knee=raw.kneePain===null||raw.kneePain===undefined?'':String(raw.kneePain);
     if(knee!=='' && (!Number.isInteger(Number(knee))||Number(knee)<0||Number(knee)>10))return null;
-    return {day,energy:raw.energy,fatigue:raw.fatigue,kneePain:knee};
+    return {day,energy:raw.energy,fatigue:raw.fatigue,kneePain:knee,...(raw.fatigueReported===false?{fatigueReported:false}:{})};
   }
   // An optional rest clock is purely UI state. An absolute deadline avoids drift
   // when Android throttles background JavaScript. No storage or training effects.
@@ -165,6 +174,6 @@
     const target=pending(next);
     return {id:target<0?id:next,index:target,rest:target>=0&&(first===second||next===id)};
   }
-  root.ForjaFocus={pairs,bisetNext,elapsedRest,blockSummary,performed,workPerformed,summary,selectedId,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
+  root.ForjaFocus={pairs,bisetNext,elapsedRest,blockSummary,performed,workPerformed,summary,selectedId,previousLoad,quickLoad,review,todayCheckin,restDurations,startRest,restRemaining};
   if(typeof module!=='undefined' && module.exports)module.exports=root.ForjaFocus;
 })(typeof globalThis !== 'undefined'?globalThis:this);

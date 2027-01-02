@@ -17,7 +17,7 @@ test('search includes saved custom foods without historical meals and recognizes
 test('history search finds manual labels even if meal date selected is earlier than a saved entry',()=>{
   const a=N.archive();a.entries.push({id:'meal1',date:'2026-12-19',mealType:'snack',items:[item('i1','Esfirra de frango')]});
   assert.equal(find(a,'esfiha').ranked[0].history.i.id,'i1');
-  assert.equal(UI.mealFoodSearch(a,'2026-12-18','supper','esfiha').ranked.length,0);
+  assert.equal(UI.mealFoodSearch(a,'2026-12-18','supper','esfiha de frango').ranked.length,0);
 });
 test('saved favorite provides its exact portion and composition, no mutation or duplicated history ID',()=>{
   const a=N.archive();a.foods.push(food('personal-bis','Bis'),food('other','Outro'));

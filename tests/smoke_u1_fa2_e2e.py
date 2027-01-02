@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 import http.server
 import json
 import os
@@ -54,6 +55,7 @@ def run():
             page.on('dialog', on_dialog)
 
             # U01: Legacy v1 load without automatic migration
+            page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             page.goto(url, wait_until='networkidle')
             page.wait_for_selector('.home-day-heading h1', timeout=10000)
             s0 = snap(page)
@@ -69,9 +71,8 @@ def run():
 
             # Ensure Plan B has remada-unilateral-halter, or add it via free workout / check Plan A/B
             # Let's switch to Plan B after discarding A, or test on Plan B which has remada-unilateral-halter!
-            dialog_plan.append(('accept', None)) # confirm discard A
-            page.click('.t1-session-menu summary')
             page.click('[data-action="cancel"]')
+            page.locator('#workout-discard [data-discard-confirm]').click()
             page.wait_for_selector('[data-action="start"]', timeout=5000)
             # Navigate to Plans and select C (contains bulgaro, which is in unilateral-sets.js)
             page.click('#nav [data-tab="plans"]')
@@ -84,31 +85,37 @@ def run():
             # U03: Enable unilateral exercise via prompt(variant) -> triggers begin() + mounts [data-uni-host]
             dialog_plan.append(('accept', 'halter-unilateral-lab'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             assert snap(page)['state']['version'] == 2
             results['U03'] = 'PASS (modalidade unilateral confirmada e montada em [data-uni-host])'
 
             # U04: Split sides & record different loads (Left 14x10, Right 12x10)
             host = page.locator('[data-uni-host="bulgaro"]')
-            host.locator('[data-u-action="split"]').click()
             lpanel = host.locator('[data-u-fields="left"]')
+            assert host.locator('[data-u-action="select"]').nth(1).is_disabled()
+            glyph=host.locator('[data-u-action="select"][aria-pressed="true"] .series-glyph text')
+            warmup=host.locator('[data-u-action="warmup"]')
+            warmup.click()
+            assert glyph.text_content()=='W'
+            warmup.click()
+            assert glyph.text_content().startswith('S')
             lpanel.locator('[data-field="load"]').fill('14')
             lpanel.locator('[data-field="result"]').fill('10')
-            lpanel.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             rpanel = host.locator('[data-u-fields="right"]')
             rpanel.locator('[data-field="load"]').fill('12')
             rpanel.locator('[data-field="result"]').fill('10')
-            rpanel.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             assert '1 completa' in host.locator('[data-u-count]').inner_text()
             results['U04'] = 'PASS (cargas distintas L=14kg / R=12kg confirmadas)'
 
             # U05: Slot 2 partial pair (Left confirmed 14x8, Right left pending)
-            host.locator('[data-u-action="select"]').nth(1).click()
-            host.locator('[data-u-action="split"]').click()
+            assert host.locator('[data-u-action="select"]').nth(1).is_enabled()
+            assert host.locator('[data-u-action="select"]').nth(1).get_attribute('aria-expanded')=='true'
             l2 = host.locator('[data-u-fields="left"]')
             l2.locator('[data-field="load"]').fill('14')
             l2.locator('[data-field="result"]').fill('8')
-            l2.locator('[data-u-action="confirm"]').click()
+            host.locator('[data-u-action="confirm"]').click()
             assert '1 completa · 1 parcial' in host.locator('[data-u-count]').inner_text()
             results['U05'] = 'PASS (1 par completo e 1 parcial preservados)'
 
@@ -122,6 +129,9 @@ def run():
             page.set_viewport_size({'width': 390, 'height': 844})
 
             # Set knee pain 0 for bulgaro & fill reps on first scalar exercise in C to make it a MIXED workout
+            note_fold = page.locator('details.exercise-note:has([data-ex-pain="bulgaro"])')
+            if note_fold.count() and not note_fold.evaluate('e=>e.open'):
+                note_fold.locator('> summary').click()
             if page.locator('[data-ex-pain="bulgaro"]').count():
                 page.select_option('[data-ex-pain="bulgaro"]', '0')
             first_scalar_fold = page.locator('[data-full-exercise]').first
@@ -143,10 +153,8 @@ def run():
 
             # U07: Finish mixed workout once
             page.click('[data-action="finish"]')
-            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
-            if page.locator('#finish-sheet [data-zero]').count():
-                page.click('#finish-sheet [data-zero]')
-            page.click('#finish-sheet [data-save]')
+            confirm_workout_finish(page)
+            if page.locator('.post-checkin[open]').count(): page.locator('.post-checkin[open] [data-close]').last.click()
             page.wait_for_timeout(400)
             print('U07 toast:', page.locator('#toast').inner_text())
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
@@ -168,8 +176,8 @@ def run():
             if page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').count():
                 page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').select_option('0')
             page.click('[data-action="finish"]')
-            page.wait_for_selector('#finish-sheet [data-save]', timeout=5000)
-            page.click('#finish-sheet [data-save]')
+            confirm_workout_finish(page)
+            if page.locator('.post-checkin[open]').count(): page.locator('.post-checkin[open] [data-close]').last.click()
             page.wait_for_timeout(300)
             assert len(snap(page)['state']['sessions']) == 2
             results['U08'] = 'PASS (treino convencional A após v2 finalizado)'
@@ -188,8 +196,6 @@ def run():
                 page.click('[data-action="export-json"]')
             json_path = EVID / 'forja-u1-backup.json'
             dl_json.value.save_as(str(json_path))
-            page.locator('.pref-back:visible').click()
-            page.locator('[data-pref="export"]:visible').click()
             with page.expect_download() as dl_csv:
                 page.click('[data-action="export-csv"]')
             csv_path = EVID / 'forja-u1-series.csv'
@@ -343,11 +349,12 @@ def run():
             page.wait_for_selector('[data-action="enable-unilateral"][data-ex="bulgaro"]', timeout=5000)
             dialog_plan.append(('accept', 'polia-temporaria'))
             page.click('[data-action="enable-unilateral"][data-ex="bulgaro"]')
-            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-action="split"]', timeout=5000)
+            page.wait_for_selector('[data-uni-host="bulgaro"] [data-u-fields="left"]', timeout=5000)
             results['FA13'] = 'PASS (treino unilateral montado na vigência da ficha temporária)'
 
             assert errors == [], f'Page errors: {errors}'
             browser.close()
+        httpd.shutdown()
 
     for k, v in results.items():
         print(f'{k}: {v}')

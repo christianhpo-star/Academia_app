@@ -2,6 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const PR = require('../pr-engine.js');
 
+test('weekly chart separates missing weeks and unweighted activity, excluding future sets',()=>{
+  const session=(day,load)=>({day,entries:[{id:'x',sets:[{load:99,reps:2,warmup:true},{load,reps:8}]}]});
+  const rows=[session('2026-12-20',10),session('2026-12-21',0),session('2026-12-26',20)];
+  const saved=JSON.stringify(rows);
+  const weeks=PR.weeklyVolume(rows,[],'2026-12-25');
+  assert.equal(weeks.length,6);
+  assert.deepEqual(weeks.slice(-3),[
+    {start:'2026-12-07',sessions:0,volume:0},
+    {start:'2026-12-14',sessions:1,volume:80},
+    {start:'2026-12-21',sessions:1,volume:0}
+  ]);
+  assert.equal(JSON.stringify(rows),saved);
+});
+
 test('1RM chart excludes top loads without a valid estimate',()=>{
   const recent=[{topLoad:999,best1RM:null},{best1RM:88}];
   assert.equal(PR.renderHistoryChart(recent,'kg'),'');
@@ -118,4 +132,30 @@ test('ForjaMuayTimer transitions cleanly through work -> rest -> next round -> d
   assert.equal(st.phase, 'done');
   assert.equal(st.running, false);
   assert.equal(MT.formatClock(125), '02:05');
+});
+
+test('comparison uses nearest earlier matching block and common loaded entries only',()=>{
+  const session=(day,planId,id,load)=>({day,planId,entries:[{id,sets:[{load,reps:8},{load:99,reps:1,warmup:true}]}]});
+  const target=session('2026-12-25','B','x',15);
+  const history=[target,session('2026-12-24','A','x',16),session('2026-12-24','B','y',22),session('2026-12-22','B','x',10)];
+  const catalog=[{id:'x',name:'Supino'},{id:'y',name:'Rosca'}];
+  assert.deepEqual(PR.comparableSession(target,history,catalog),{day:'2026-12-22',days:3,names:['Supino'],before:80,after:120});
+  assert.equal(PR.comparableSession(target,history.slice(0,3),catalog),null);
+});
+test('skip preserves paused timer and final round stops without saving',()=>{
+  const MT=require('../muay-timer.js');
+  const paused={...MT.createState(),phase:'work'};
+  assert.equal(MT.skip(paused).running,false);
+  assert.equal(MT.skip(MT.skip(paused)).round,2);
+  const end=MT.skip({...paused,round:3,running:true});
+  assert.equal(end.phase,'done');
+  assert.equal(end.running,false);
+});
+
+test('weekly progress matches elapsed weekdays and leaves missing days empty',()=>{
+  const row=(day,load)=>({id:day,day,entries:[{id:'x',sets:[{load,reps:10}]}]});
+  const rows=[row('2026-12-14',10),row('2026-12-20',20),row('2026-12-22',12),row('2026-12-26',13)];
+  const [prior,now]=PR.weeklyProgress(rows,[{id:'x',name:'Supino',muscle:'Peito'}],'2026-12-25');
+  assert.deepEqual([prior.volume,now.volume,now.count,now.muscles.get('Peito')],[100,120,1,1]);
+  assert.equal(PR.weeklyProgress([],[],'2026-12-25')[1].count,0);
 });

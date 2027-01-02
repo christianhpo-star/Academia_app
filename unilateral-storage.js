@@ -52,7 +52,6 @@
     result={id:raw.id,sets};hasWork=true;
    }
    const painPresent=raw.pain!==''&&raw.pain!=null;
-   if(ex.knee&&hasWork&&!painPresent)return issue('pain_required');
    if(ex.knee&&painPresent&&(!Number.isInteger(Number(raw.pain))||Number(raw.pain)<0||Number(raw.pain)>5))return issue('invalid_pain');
    if(typeof raw.note==='string'&&raw.note.trim())result.note=raw.note.trim().slice(0,1000);
    result.pain=ex.knee&&painPresent?Number(raw.pain):null;
@@ -298,6 +297,18 @@
     return transition(r.raw,{state:json({...r.state,sessions:r.state.sessions.map(row=>row.id===id?{...row,kneeNextDay:value}:row)}),draft:r.raw.draft});
    });
   }
+  function setPostWorkout(expected,id,answer){
+   return operation(()=>{
+    const r=checkExpected(expected);if(!r.ok)return r;
+    const session=r.state.sessions.at(-1);
+    if(!session||session.id!==id||session.postWorkout||r.draft||!obj(answer)||!Object.keys(answer).length||
+       Object.keys(answer).some(k=>!['energy','fatigueScore','kneePain','intensity'].includes(k))||
+       ('energy' in answer&&!['leve','normal','intenso'].includes(answer.energy))||
+       ['fatigueScore','intensity','kneePain'].some(k=>k in answer&&(!Number.isInteger(answer[k])||answer[k]<0||answer[k]>10)))return fail('invalid_session');
+    const updated={...session,postWorkout:answer,energy:answer.energy||session.energy};
+    return transition(r.raw,{state:json({...r.state,sessions:[...r.state.sessions.slice(0,-1),updated]}),draft:r.raw.draft});
+   });
+  }
   function backup(){
    return operation(()=>{const r=ready();return r.ok?{ok:true,archive:{...r.state,...(r.draft?{strengthDraft:r.draft}:{})}}:r;});
   }
@@ -327,7 +338,7 @@
    });
   }
   const gateway=Object.freeze({enabled:()=>{const r=ready();return r.ok&&r.state.version===2&&r.draft?.version===2;},read:()=>{const r=ready();return r.ok?r.draft:null;},compareAndWrite});
-  return Object.freeze({snapshot:ready,initialize,startDraft,adoptLegacyDraft,appendSide,begin,saveOtherState,updateDraft,discardDraft,finish,deleteSession,setKneeNextDay,backup,mergeBackup,inspectRecovery,recover,gateway});
+  return Object.freeze({snapshot:ready,initialize,startDraft,adoptLegacyDraft,appendSide,begin,saveOtherState,updateDraft,discardDraft,finish,deleteSession,setKneeNextDay,setPostWorkout,backup,mergeBackup,inspectRecovery,recover,gateway});
  }
  const api=Object.freeze({create,prepareEntries,KEY,DRAFT,JOURNAL});root.ForjaUnilateralStorage=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;

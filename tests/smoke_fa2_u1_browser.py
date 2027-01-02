@@ -54,6 +54,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as httpd:
                 assert page.evaluate("typeof window.ForjaMealPlanContract?.parseLocalPlan === 'function'")
             return verify
         verify1 = trace(page1, 'first')
+        page1.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page1.goto(url, wait_until='networkidle')
         page1.wait_for_timeout(1000)
 

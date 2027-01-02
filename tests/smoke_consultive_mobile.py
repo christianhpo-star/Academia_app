@@ -19,6 +19,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
+        page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page.goto(url, wait_until='networkidle')
 
         # Seed a pending HC3 session in isolated candidate key without touching forja_state

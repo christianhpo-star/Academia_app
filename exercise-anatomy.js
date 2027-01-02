@@ -146,37 +146,37 @@
   assign('facePull','face-pull face-pull-alto face-pull-elastico');
   assign('assistedDip','graviton-paralelas');
   assign('declineCrunch','abdominal-inclinado');
-  assign('latPull','graviton-barra pulley-aberto pulley-fechado puxada-neutra puxada-estribo puxada-unilateral-polia');
+  assign('latPull','graviton-barra pulley-aberto pulley-fechado puxada-neutra puxada-estribo puxada-unilateral-polia puxada-articulada');
   assign('row','remada-baixa remada-baixa-triangulo remada-curvada-pronada remada-cavalinho remada-unilateral-halter remada-articulada remada-peito-apoiado');
-  assign('pullover','pullover-polia');
-  assign('curl','rosca-w rosca-scott rosca-inclinada-halter rosca-polia-baixa');
+  assign('pullover','pullover-polia pullover-maquina');
+  assign('curl','rosca-w rosca-scott rosca-inclinada-halter rosca-polia-baixa rosca-maquina');
   assign('hammerCurl','rosca-martelo');
   assign('reverseCurl','rosca-inversa');
-  assign('chestPress','supino-halteres supino-barra supino-inclinado supino-maquina supino-canadense supino-inclinado-maquina');
+  assign('chestPress','supino-halteres supino-barra supino-inclinado supino-maquina supino-canadense supino-inclinado-maquina supino-declinado-maquina');
   assign('chestFly','voador crucifixo-cabo crossover-polia crucifixo-inclinado-halter');
   assign('lateralRaise','elevacao-lateral elevacao-lateral-polia elevacao-lateral-maquina elevacao-lateral-sentado elevacao-lateral-unilateral-polia');
   assign('shoulderPress','desenvolvimento-halter desenvolvimento-maquina desenvolvimento-barra desenvolvimento-maquina-neutro desenvolvimento-halter-sentado');
-  assign('triceps','triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances triceps-unilateral-polia triceps-coice-halter');
+  assign('triceps','triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances triceps-unilateral-polia triceps-coice-halter mergulho-maquina');
   assign('uprightRow','remada-alta remada-alta-polia');
-  assign('crunch','abdominal-solo');
+  assign('crunch','abdominal-solo abdominal-maquina');
   assign('reverseCrunch','abdominal-inverso');
   assign('cableCrunch','abdominal-polia');
   assign('pallofPress','pallof-press');
   assign('bicycleCrunch','abdominal-bicicleta');
-  assign('deadBug','dead-bug');
+  assign('deadBug','dead-bug bird-dog');
   assign('plank','prancha-frontal prancha-joelhos');
   assign('sidePlank','prancha-lateral');
   assign('hangingKnee','elevacao-joelhos-suspenso');
   assign('cableRotation','woodchop-polia');
   assign('sideBend','flexao-lateral-polia');
   assign('horizontalBackExtension','extensao-lombar-horizontal');
-  assign('backExtension','extensao-lombar-45');
+  assign('backExtension','extensao-lombar-45 extensao-lombar-maquina');
   assign('lateralLunge','passada-lateral-halter');
-  assign('squat','agachamento-hack agachamento-livre agachamento-goblet agachamento-smith leg-press leg-press-horizontal bulgaro passada-reversa avanco-halteres afundo-estatico step-up-baixo');
+  assign('squat','agachamento-hack agachamento-livre agachamento-goblet agachamento-smith agachamento-pendulo belt-squat leg-press leg-press-horizontal bulgaro passada-reversa avanco-halteres afundo-estatico step-up-baixo');
   assign('kneeExtension','extensora extensora-d extensora-unilateral');
   assign('kneeFlexion','flexora-c flexora-d flexora-sentada flexora-unilateral flexora-em-pe');
   assign('hipHinge','stiff terra-romeno-halter');
-  assign('hipExtension','elevacao-pelvica gluteo-cabo ponte-gluteo hip-thrust-maquina');
+  assign('hipExtension','elevacao-pelvica gluteo-cabo gluteo-coice-maquina ponte-gluteo hip-thrust-maquina');
   assign('pullThrough','pull-through-polia');
   assign('sumo','sumo-maquina agachamento-sumo-halter');
   assign('hipAbduction','abdutora abdutora-inclinada abducao-polia');
@@ -371,8 +371,8 @@
   }
   function muscleLabels(id){
     const item=describe(id);if(!item)return '<small class="t1-muscle-missing">Mapa muscular indisponível</small>';
-    return '<span class="t1-muscle-labels"><small><i class="ex-anatomy-swatch is-main"></i><b>Principal:</b> '+safe(item.primary)+'</small>'+
-      (item.secondary?'<small><i class="ex-anatomy-swatch is-assist"></i><b>Auxiliares:</b> '+safe(item.secondary)+'</small>':'')+'</span>';
+    return '<span class="t1-muscle-labels"><small title="Principal"><i class="ex-anatomy-swatch is-main" aria-hidden="true"></i><b class="sr-only">Principal: </b>'+safe(item.primary)+'</small>'+
+      (item.secondary?'<small title="Auxiliares"><i class="ex-anatomy-swatch is-assist" aria-hidden="true"></i><b class="sr-only">Auxiliares: </b>'+safe(item.secondary)+'</small>':'')+'</span>';
   }
   function panel(id,expanded=false,viewOverride=null,presentation='legacy'){
     const item=describe(id),info=viewInfo(id,viewOverride);if(!item||!info)return '';
@@ -386,7 +386,7 @@
       (presentation==='detail'?'':integrated?thumbnail(id,info.view):'<span class="ex-anatomy-thumb">'+figure(id,true,info.view)+'</span>')+
       '<span class="ex-anatomy-title"><strong>'+(integrated?'Ampliar mapa · execução':'Músculos e execução')+'</strong>'+
       (presentation==='detail'?'':integrated?muscleLabels(id):'<small>'+safe(item.primary)+'</small>')+'</span>'+
-      '<span class="ex-anatomy-chevron" aria-hidden="true">⌄</span></summary>'+
+      '<span class="ex-anatomy-chevron" aria-hidden="true"></span></summary>'+
       '<div class="ex-anatomy-expanded">'+viewer(id,info.view,'workout')+
       '<div class="ex-anatomy-info"><span class="ex-anatomy-legend"><span class="ex-anatomy-legend-head"><i class="ex-anatomy-swatch is-main"></i><b>Principal</b></span><span>'+safe(item.primary)+'</span>'+location('main')+'</span>'+
       (item.secondary?'<span class="ex-anatomy-legend"><span class="ex-anatomy-legend-head"><i class="ex-anatomy-swatch is-assist"></i><b>Auxiliares</b></span><span>'+safe(item.secondary)+'</span>'+location('assist')+'</span>':'')+

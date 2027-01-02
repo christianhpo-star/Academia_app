@@ -6,16 +6,89 @@
   const CARDIO=typeof module!=='undefined'&&module.exports?require('./cardio.js'):root.ForjaCardio;
   const MUAY=typeof module!=='undefined'&&module.exports?require('./muay.js'):root.AcademiaMuay;
   const SETS=typeof module!=='undefined'&&module.exports?require('./training-sets.js'):root.ForjaTrainingSets;
+  const DOSE=typeof module!=='undefined'&&module.exports?require('./dose.js'):root.ForjaDose;
+  const ANATOMY_MOD=typeof module!=='undefined'&&module.exports?require('./exercise-anatomy.js'):root.ForjaExerciseAnatomy;
+  const MUAY_SHARED_EXERCISES=Object.freeze({
+    plank:'prancha-frontal',
+    'side-plank':'prancha-lateral',
+    'dead-bug':'dead-bug',
+    'bird-dog':'bird-dog',
+    bridge:'ponte-gluteo',
+    calf:'panturrilha-unilateral-pe',
+    'reverse-lunge':'passada-reversa'
+  });
+  const muayDoseAdapter=()=>{
+    const base=root.ForjaDose||DOSE;
+    if(!base)return undefined;
+    return {
+      ...base,
+      workSets(entry){
+        const sets=Array.isArray(entry?.sets)?entry.sets:[];
+        if(sets.some(s=>s?.fromMuay===true))
+          return sets.filter(s=>s&&s.fromMuay===true&&!s.warmup&&Number(s.reps)>0);
+        return base.workSets(entry);
+      }
+    };
+  };
+  function muayCoreSessions(state,day,days){
+    const muayList=Array.isArray(state?.muay?.sessions)?state.muay.sessions:[];
+    if(!muayList.length)return {sessions:[],byId:{}};
+    const baseDose=root.ForjaDose||DOSE;
+    const anatomy=root.ForjaExerciseAnatomy||ANATOMY_MOD;
+    const strengthLogged=new Set();
+    for(const s of state?.sessions||[]){
+      if(typeof s?.day!=='string')continue;
+      const skipped=new Set((Array.isArray(s.skipped)?s.skipped:[]).map(x=>typeof x==='string'?x:x?.id));
+      for(const e of s.entries||[]){
+        if(!e?.id||e.skipped===true||e.status==='skipped'||skipped.has(e.id))continue;
+        if(Object.hasOwn(e,'sideSeries')||(baseDose?.workSets?baseDose.workSets(e).length>0:(e.sets||[]).some(x=>x&&!x.warmup&&Number(x.reps)>0)))
+          strengthLogged.add(s.day+'|'+e.id);
+      }
+    }
+    const sessions=[],byId={},seenIds=new Set();
+    for(const [idx,s] of muayList.entries()){
+      if(!s||typeof s.day!=='string')continue;
+      const age=baseDose?.dayAge?baseDose.dayAge(day,s.day):NaN;
+      if(!Number.isFinite(age)||age<0||age>=days)continue;
+      const stable=typeof s.id==='string'&&s.id.trim()?s.id:'row:'+idx;
+      if(seenIds.has(stable))continue;
+      seenIds.add(stable);
+      const entries=[];
+      for(const a of Array.isArray(s.activities)?s.activities:[]){
+        const drillId=a?.homeDrillId;
+        if(!drillId||!Object.hasOwn(MUAY_SHARED_EXERCISES,drillId))continue;
+        const canonicalId=MUAY_SHARED_EXERCISES[drillId];
+        if(strengthLogged.has(s.day+'|'+canonicalId))continue;
+        const setCount=Math.floor(Number(a.sets));
+        const qty=Math.round(Number(a.quantity));
+        if(!Number.isFinite(setCount)||setCount<1||!Number.isFinite(qty)||qty<=0)continue;
+        const count=Math.min(30,setCount);
+        const sets=Array.from({length:count},()=>({load:0,reps:qty,warmup:false,fromMuay:true}));
+        entries.push({id:canonicalId,sets,fromMuay:true});
+        const profile=anatomy?.describe?.(canonicalId);
+        const direct=[...new Set(profile?.main||[])];
+        const indirect=[...new Set(profile?.assist||[])].filter(id=>!direct.includes(id));
+        for(const r of direct)byId[r]=(byId[r]||0)+count;
+        for(const r of indirect)byId[r]=(byId[r]||0)+0.5*count;
+      }
+      if(entries.length)sessions.push({id:'muay-core:'+stable,day:s.day,entries,fromMuay:true});
+    }
+    return {sessions,byId};
+  }
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=value=>Number(value||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
   const date=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?day.slice(8)+'/'+day.slice(5,7):'—';
   const stairPace=pace=>pace&&CARDIO?.paceLabel?.({type:'escada',...pace})||'';
   const LEVELS=['Sem registro','Menor volume','Intermediário','Maior volume'];
+  const EXPAND_CHEVRON='<span class="nd-chevron fold-local" aria-hidden="true"></span>';
   const validDays=days=>[7,30,90].includes(Number(days))?Number(days):30;
   function model(state,day,days=30){
-    const strength=H.analyze({strengthSessions:state?.sessions||[],today:day,days:validDays(days)});
-    const muay=MUAY?.exposure?.(state?.muay?.sessions||[],day,validDays(days))||null;
-    return {...strength,muay};
+    const w=validDays(days);
+    const core=muayCoreSessions(state,day,w);
+    const strengthSessions=core.sessions.length?[...(state?.sessions||[]),...core.sessions]:(state?.sessions||[]);
+    const strength=H.analyze({strengthSessions,today:day,days:w,dose:core.sessions.length?muayDoseAdapter():undefined});
+    const muay=MUAY?.exposure?.(state?.muay?.sessions||[],day,w)||null;
+    return {...strength,muay,muayCore:{sessions:core.sessions.length,byId:core.byId}};
   }
   const shiftDay=(day,offset)=>new Date(Date.parse(day+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10);
   const median=values=>{const a=values.slice().sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;};
@@ -119,23 +192,23 @@
     if(!p)return '';
     const stat=(label,old,now)=>'<div class="muscle-compare-row"><span>'+label+'</span><strong>'+fmt(old)+'</strong><strong>'+fmt(now)+'</strong></div>';
     const r=p.recovery;
-    return '<div class="muscle-progress-compare"><h4>Comparar períodos</h4>'+
+    const chevron=typeof EXPAND_CHEVRON!=='undefined'?EXPAND_CHEVRON:'';
+    return '<details class="muscle-map-subfold"><summary><span>Comparativo, carga e recuperação</span>'+chevron+'</summary><div class="muscle-progress-compare"><h4>Comparar períodos</h4>'+
       (p.comparable?'<div class="muscle-compare-table" role="group" aria-label="Séries e frequência nos dois períodos">'+
         '<div class="muscle-compare-row muscle-compare-head"><span>Registros</span><span>Anterior<br>'+date(p.priorStart)+'–'+date(p.priorEnd)+'</span><span>Atual<br>'+date(p.start)+'–'+date(p.end)+'</span></div>'+
         stat('Dias com participação',p.previous.days,p.current.days)+stat('Séries principais',p.previous.directSets,p.current.directSets)+
         stat('Séries auxiliares',p.previous.indirectSets,p.current.indirectSets)+'</div>'+
-        (p.partial?'<p class="muscle-map-last">Há registros fora da escala muscular em um dos períodos; comparação parcial.</p>':''):
-        '<p class="muscle-map-last">Ainda não há séries classificadas em ambos os períodos. Ausência de registro não comprova redução do treino.</p>')+
+        (p.partial?'<p class="muscle-map-last">Há registros fora da escala · comparação parcial.</p>':''):
+        '<p class="muscle-map-last">Sem séries nos dois períodos. Ausência de registro não comprova redução.</p>')+
       '<h4>Carga no mesmo exercício</h4>'+
       (p.comparisons.length?'<div class="muscle-load-list">'+p.comparisons.slice(0,3).map(c=>'<div><strong>'+escape(names.get(c.exerciseId)||c.exerciseId)+'</strong>'+
-        '<span>'+fmt(c.prior)+' → '+fmt(c.recent)+' '+escape(p.loadUnits[c.exerciseId]||'unidade não confirmada')+' · '+c.reps+' reps</span><small>'+c.priorDays+' + '+c.recentDays+' dias comparados</small>'+(p.unverifiedLoadIds.includes(c.exerciseId)?'<small>Registro legado: unidade ou variante não confirmada. Comparação provisória.</small>':'')+'</div>').join('')+
-        '</div>'+(p.comparisons.length>3?'<p class="muscle-map-last">Mais '+(p.comparisons.length-3)+' exercícios comparáveis; confira o histórico.</p>':''):
-        '<p class="muscle-map-last">São necessários pelo menos dois dias com o mesmo exercício e número de repetições em cada período.</p>')+
-      (p.blockedLoadIds.length?'<p class="muscle-map-last">Comparação de carga suspensa para '+p.blockedLoadIds.length+' exercício(s) com histórico por lado ou contexto incompatível. Consulte o histórico.</p>':'')+
-      '<p class="muscle-map-last">Carga: mediana das maiores cargas diárias com repetições iguais (até 12). Compare a mesma máquina, técnica e esforço. Não mede força isolada, hipertrofia ou recuperação.</p>'+
+        '<span>'+fmt(c.prior)+' → '+fmt(c.recent)+' '+escape(p.loadUnits[c.exerciseId]||'unidade não confirmada')+' · '+c.reps+' reps</span><small>'+c.priorDays+' + '+c.recentDays+' dias</small>'+(p.unverifiedLoadIds.includes(c.exerciseId)?'<small>Comparação provisória (registro legado).</small>':'')+'</div>').join('')+
+        '</div>'+(p.comparisons.length>3?'<p class="muscle-map-last">+'+(p.comparisons.length-3)+' exercícios no histórico.</p>':''):
+        '<p class="muscle-map-last">Necessário ≥2 dias com mesmo exercício e reps em cada período.</p>')+
+      (p.blockedLoadIds.length?'<p class="muscle-map-last">Comparação de carga suspensa para '+p.blockedLoadIds.length+' exercício(s).</p>':'')+
       '<h4>Recuperação geral</h4>'+
-      '<p class="muscle-map-last">'+(r.days?r.days+' check-ins · '+r.lowEnergy+' com baixa energia · '+r.highFatigue+' com fadiga alta.':'Nenhum check-in no período.')+
-        ' Autorrelato geral, não recuperação deste músculo.</p></div>';
+      '<p class="muscle-map-last">'+(r.days?r.days+' check-ins · '+r.lowEnergy+' baixa energia · '+r.highFatigue+' fadiga alta.':'Nenhum check-in no período.')+
+        ' Autorrelato geral.</p></div></details>';
   }
   function optionsFor(options={}){
     return {days:validDays(options.days),view:options.view==='back'?'back':'front',
@@ -166,13 +239,18 @@
     const muayNote=muay?'<div class="muscle-map-muay-note"><strong>Muay Thai · participação provável</strong>'+
       '<p>'+muay.sessions+' sessão'+(muay.sessions===1?'':'ões')+' relacionada'+(muay.sessions===1?'':'s')+
       ' a esta região no período. Não se converte em séries, ativação medida ou recuperação.</p></div>':'';
+    const coreSets=data.muayCore?.byId?.[row.id]||0;
+    const muayCoreNote=coreSets>0?'<p class="muscle-map-last">Inclui <strong>'+fmt(coreSets)+'</strong> série'+(coreSets===1?'':'s')+' via Muay em casa.</p>':'';
+    const ANATOMY=root.ForjaExerciseAnatomy;
+    const directAlternatives=row.directSets===0&&ANATOMY?catalog.filter((ex,idx,arr)=>ex?.id&&arr.findIndex(x=>x?.id===ex.id)===idx&&ANATOMY.describe?.(ex.id)?.main?.includes(row.id)).slice(0,2):[];
+    const alternativesNote=directAlternatives.length?'<div class="muscle-map-alternatives"><strong>Sugestões diretas para esta região</strong><p>'+directAlternatives.map(ex=>escape(ex.name)).join(' · ')+'</p></div>':'';
     return '<section id="muscle-map-detail" class="muscle-map-detail" aria-label="Detalhe do músculo selecionado" role="status" aria-live="polite" aria-atomic="true" data-selected-muscle="'+escape(row.id)+'">'+
       '<div class="muscle-map-detail-heading"><strong>'+escape(row.label)+'</strong><span class="muscle-map-status muscle-level-'+row.level+'">'+LEVELS[row.level]+'</span></div>'+
       (row.total>0?'<p><b>'+fmt(row.total)+'</b> séries equivalentes · '+fmt(row.directSets)+' principais + '+fmt(row.indirectSets)+' auxiliares × 0,5.</p>'+
-        '<p class="muscle-map-last">Último registro: '+date(row.lastDay)+' · '+row.days+' dia'+(row.days===1?'':'s')+' com participação.</p>'+
+        '<p class="muscle-map-last">Último registro: '+date(row.lastDay)+' · '+row.days+' dia'+(row.days===1?'':'s')+' com participação.</p>'+muayCoreNote+
         '<ul class="muscle-map-exercises">'+row.exercises.slice(0,5).map(ex=>'<li><span>'+escape(names.get(ex.id)||ex.id)+'</span><span>'+fmt(ex.total)+'</span></li>').join('')+'</ul>'+
         (row.exercises.length>5?'<p class="muscle-map-last">E mais '+(row.exercises.length-5)+' exercícios neste período.</p>':''):
-        '<p>Nenhuma série completa classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">'+(data.sideCoveragePartial?'Há registros por lado fora da escala; consulte o resumo do mapa. ':'')+'Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+renderRegionProgress(state,data,row,names)+stairNote+muayNote+
+        '<p>Nenhuma série completa classificada para esta região nos '+data.days+' dias selecionados.</p><p class="muscle-map-last">'+(data.sideCoveragePartial?'Há registros por lado fora da escala; consulte o resumo do mapa. ':'')+'Confira o histórico e a distribuição da sua ficha antes de ajustar o treino.</p>')+alternativesNote+renderRegionProgress(state,data,row,names)+stairNote+muayNote+
       '<div class="mt-8"><button type="button" class="button-inline muscle-map-catalog-link" data-action="muscle-open-catalog" data-muscle="'+escape(row.id)+'">Ver exercícios desta região no Catálogo ›</button></div></section>';
   }
   function insight(data,ids,title,selected){
@@ -214,15 +292,15 @@
       '<p class="muscle-map-scale-note">Cores comparadas entre músculos dentro deste período.</p>'+activityLegend+'</div></div>'+
       '<p class="muscle-map-tap-hint">Toque no corpo para escolher um músculo.</p>'+
       '<p class="muscle-map-untracked"><i class="muscle-map-swatch is-untracked" aria-hidden="true"></i>Hachurado: região não estimada pelo catálogo.</p></div>'+
-      '<div class="muscle-map-reading"><div class="muscle-map-picker"><label for="muscle-map-select">Explorar músculo</label><select id="muscle-map-select" aria-controls="muscle-map-detail"><option value="">Escolha uma região</option>'+
-      data.regions.map(row=>'<option value="'+escape(row.id)+'"'+(row.id===selected?' selected':'')+'>'+escape(row.label)+' · '+LEVELS[row.level]+'</option>').join('')+'</select></div>'+
+      '<div class="muscle-map-reading"><div class="muscle-map-picker"><label for="muscle-map-select">Explorar músculo</label><div class="muscle-map-select-wrap"><select id="muscle-map-select" aria-controls="muscle-map-detail"><option value="">Escolha uma região</option>'+
+      data.regions.map(row=>'<option value="'+escape(row.id)+'"'+(row.id===selected?' selected':'')+'>'+escape(row.label)+' · '+LEVELS[row.level]+'</option>').join('')+'</select>'+EXPAND_CHEVRON+'</div></div>'+
       detail(data,selected,state)+(selected?'<button type="button" class="muscle-map-return" data-action="muscle-map-return">Voltar ao corpo</button>':'')+'</div></div>'+coverage+
-      '<details class="muscle-map-breakdown"'+(opts.listOpen?' open':'')+'><summary>Ver distribuição por região <span aria-hidden="true">⌄</span></summary>'+
+      '<details class="muscle-map-breakdown"'+(opts.listOpen?' open':'')+'><summary><span>Ver distribuição e lacunas por região'+(data.zero?.length?' <small class="muscle-map-gap-pill">'+data.zero.length+' sem registro</small>':'')+'</span>'+EXPAND_CHEVRON+'</summary>'+
       (!noKnown?'<div class="muscle-map-insights">'+insight(data,data.most,'Mais presentes',selected)+
         insight(data,data.least,'Menor volume registrado',selected)+(data.sideCoveragePartial?'':insight(data,data.zero,'Sem registro no período',selected))+'</div>':'')+
       '<div class="muscle-map-region-list">'+
       data.regions.slice().sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label,'pt-BR')).map(row=>regionButton(row,selected,'row')).join('')+'</div></details>'+
-      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary>Como ler o mapa <span aria-hidden="true">⌄</span></summary><div>'+stairSummary+muaySummary+
+      '<details class="muscle-map-method"'+(opts.methodOpen?' open':'')+'><summary><span>Como ler o mapa</span>'+EXPAND_CHEVRON+'</summary><div>'+stairSummary+muaySummary+
       '<p>Menos registros ajudam a revisar a distribuição do treino; não indicam, por si só, falta de estímulo ou necessidade de aumentar séries.</p>'+
       '<p>O mapa usa as séries válidas dos treinos salvos: cada participação principal soma 1 e cada auxiliar soma 0,5. É a mesma convenção do quadro de volume, aplicada às regiões das ilustrações dos exercícios.</p>'+
       '<p>Menor volume: até um terço do maior valor da janela; intermediário: até dois terços; maior volume: acima disso. A escala é recalculada ao mudar o período. Um músculo pode aparecer em mais de uma vista; seu volume é o mesmo.</p>'+
@@ -236,12 +314,12 @@
   function render(state,day,options={}){
     const opts=optionsFor(options);
     return '<section class="evo-section evo-volume-card muscle-map-card" aria-labelledby="muscle-map-title" data-muscle-days="'+opts.days+'" data-muscle-view="'+opts.view+'">'+
-      '<div class="evo-card-heading muscle-map-heading"><h2 id="muscle-map-title">Mapa muscular</h2>'+
+      '<div class="evo-card-heading muscle-map-heading"><h2 id="muscle-map-title" class="ui-head-with-ico"><span class="ui-pair-ico ui-ico-img" style="--ui-ico-sz:24px" aria-hidden="true"><img class="ui-ico-dark" src="./assets/brand/ui-mapa-muscular-dark.webp" alt="" width="24" height="24" loading="lazy" decoding="async"><img class="ui-ico-light" src="./assets/brand/ui-mapa-muscular-light.webp" alt="" width="24" height="24" loading="lazy" decoding="async"></span><span>Mapa muscular</span></h2>'+
       '<div class="muscle-map-view" role="group" aria-label="Vista do corpo">'+['front','back'].map(view=>'<button type="button" data-action="muscle-map-view" data-view="'+view+'" aria-pressed="'+(view===opts.view)+'">'+(view==='front'?'Frente':'Costas')+'</button>').join('')+'</div></div>'+
       '<div class="evo-periods evo-volume-periods" role="group" aria-label="Período do treino">'+[7,30,90].map(days=>'<button type="button" data-action="evo-volume-days" data-days="'+days+'" aria-pressed="'+(days===opts.days)+'" class="'+(days===opts.days?'is-selected':'')+'">'+days+' dias</button>').join('')+'</div>'+
       '<div class="muscle-map-content">'+content(state,day,opts)+'</div></section>';
   }
-  const api={LEVELS,validDays,model,regionProgress,content,render};
+  const api={LEVELS,MUAY_SHARED_EXERCISES,validDays,model,regionProgress,content,render};
   root.ForjaMuscleMap=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

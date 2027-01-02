@@ -9,8 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 # Explicit review boundary: never copy entire repo, even when a new file is tracked.
-ROOT_ASSETS = set('''index.html styles.css sw.js manifest.webmanifest nutrition-prescription.json
-activity.js app.js body-measures.js calendar.js cardio.js catalog-advice.js
+ROOT_ASSETS = set('''index.html styles.css muay.css sw.js manifest.webmanifest nutrition-prescription.json
+activity.js app.js durable-store.js first-access.js first-access.css training-equipment.js training-proposal.js body-measures.js calendar.js cardio.js catalog-advice.js
 catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
 evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
@@ -25,25 +25,150 @@ unilateral-storage.js unilateral-editor.js unilateral-workout-ui.js unilateral-w
 weekly-planner.js plan-store.js plan-templates.js firebase-config.js cloud-sync.js auth-ui.js coach-ui.js unilateral-sets.js unilateral-entry.js
 icons/icon-192.png icons/icon-512.png'''.split())
 ALLOWED = ROOT_ASSETS | {
+    f'assets/brand/forja-hero-{pose}-{variant}.webp'
+    for pose in ('boas-vindas', 'apresentacao', 'objetivo', 'experiencia', 'disponibilidade', 'equipamentos', 'escuta', 'celebracao')
+    for variant in ('m', 'f')
+} | {
     f'assets/muay/{name}-{phase}.webp'
     for name in ('adductors', 'leg-raise', 'reverse-lunge', 'rope-march', 'thoracic')
     for phase in ('start', 'end')
 } | {
     f'assets/brand/forja-mascote-{name}.webp'
-    for name in ('pr', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
+    for name in ('pr', 'pr-f', 'pr-dupla', 'alimentacao-m', 'convite-m', 'recuperacao-m', 'offline-f', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
+} | {
+    'assets/brand/ui-drop-dark.png', 'assets/brand/ui-drop-light.png',
+    'assets/brand/ui-historico-peso.png', 'assets/brand/ui-macros.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-dark.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-light.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-f-dark.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-f-light.png'
+} | {
+    f'assets/brand/ui-{name}.webp'
+    for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio')
+} | {
+    f'assets/brand/ui-{name}-{theme}.webp'
+    for name in (
+        'meta-peso', 'identidade-visual', 'perfil-nutricional', 'referencia-profissional',
+        'ajuste-manual', 'dados-backup', 'personal-coach', 'medicamento', 'suplemento',
+        'lembrete-personalizado', 'notificacao-push', 'alarme-exato', 'exportar-csv',
+        'exportar-ia', 'samsung-health-import', 'bioimpedancia', 'alerta-saude',
+        'zona-perigo', 'guias-visuais',
+        'base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular',
+        'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem',
+        'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino',
+        'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio',
+        'historico-peso', 'macros',
+        'convidado-rapido', 'meta-isometria-tempo', 'modo-squad', 'modo-squad-f',
+        'nivel-elastico-assistencia', 'qr-sala-squad', 'revisao-voluntaria',
+        'serie-rest-pause', 'squad-lado-a-lado', 'squad-mesma-estacao'
+    )
+    for theme in ('dark', 'light')
 } | {
     f'assets/exercises/{name}.webp'
     for name in (
         'forja_3d_agachamento', 'forja_3d_agachamento_start',
+        'forja_3d_abdominal_infra', 'forja_3d_agachamento_sumo', 'forja_3d_barra_fixa',
+        'forja_3d_encolhimento_trapezio', 'forja_3d_gluteo_coice_polia',
+        'forja_3d_leg_press_linear', 'forja_3d_panturrilha_sentado',
+        'forja_3d_paralelas_dips', 'forja_3d_remada_serrote', 'forja_3d_rosca_scott',
+        'forja_3d_abdominal', 'forja_3d_abdominal_maquina', 'forja_3d_bulgaro',
+        'forja_3d_cadeira_abdutora', 'forja_3d_cadeira_adutora', 'forja_3d_cadeira_extensora',
+        'forja_3d_crossover_polia', 'forja_3d_crucifixo_inverso', 'forja_3d_desenvolvimento',
+        'forja_3d_elevacao_lateral', 'forja_3d_hack_squat', 'forja_3d_leg_press_45',
+        'forja_3d_mesa_flexora', 'forja_3d_panturrilha', 'forja_3d_prancha',
+        'forja_3d_cardio_corrida', 'forja_3d_cardio_inclinada', 'forja_3d_cardio_bike', 'forja_3d_cardio_escada',
+        'forja_3d_puxada_alta', 'forja_3d_remada_baixa_polia', 'forja_3d_remada_cavalinho',
+        'forja_3d_remada_curvada', 'forja_3d_rosca_direta_halteres', 'forja_3d_rosca_martelo',
+        'forja_3d_supino_inclinado_barra', 'forja_3d_supino_inclinado_halteres',
+        'forja_3d_supino_inclinado_maquina', 'forja_3d_supino_reto_halteres',
+        'forja_3d_supino_reto_maquina', 'forja_3d_triceps_corda',
+        'forja_3d_triceps_testa', 'forja_3d_triceps_testa_polia', 'forja_3d_voador',
+        'forja_3d_abducao_polia_start', 'forja_3d_abducao_polia_end',
+        'forja_3d_aducao_polia_start', 'forja_3d_aducao_polia_end',
+        'forja_3d_afundo_estatico', 'forja_3d_agachamento_goblet', 'forja_3d_agachamento_smith',
+        'forja_3d_avanco_halteres_start', 'forja_3d_avanco_halteres_end',
+        'forja_3d_extensao_lombar_45', 'forja_3d_extensao_lombar_horizontal',
+        'forja_3d_flexora_em_pe', 'forja_3d_flexora_sentada', 'forja_3d_flexora_unilateral',
+        'forja_3d_hip_thrust_maquina',
+        'forja_3d_passada_lateral_start', 'forja_3d_passada_lateral_end',
+        'forja_3d_pull_through_polia', 'forja_3d_step_up_baixo',
+        'forja_3d_abdominal_bicicleta', 'forja_3d_abdominal_polia_start', 'forja_3d_abdominal_polia_end',
+        'forja_3d_crucifixo_inverso_elastico', 'forja_3d_elevacao_y_inclinada',
+        'forja_3d_face_pull', 'forja_3d_flexao_lateral_polia',
+        'forja_3d_pullover_polia_start', 'forja_3d_pullover_polia_end',
+        'forja_3d_puxada_unilateral_start', 'forja_3d_puxada_unilateral_end',
+        'forja_3d_remada_articulada', 'forja_3d_rosca_inversa',
+        'forja_3d_crucifixo_inclinado_halter_start', 'forja_3d_crucifixo_inclinado_halter_end',
+        'forja_3d_elevacao_frontal_halteres_start', 'forja_3d_elevacao_frontal_halteres_end',
+        'forja_3d_elevacao_frontal_polia_start', 'forja_3d_elevacao_frontal_polia_end',
+        'forja_3d_pallof_press_start', 'forja_3d_pallof_press_end',
+        'forja_3d_remada_alta_start', 'forja_3d_remada_alta_end',
+        'forja_3d_remada_alta_polia_start', 'forja_3d_remada_alta_polia_end',
+        'forja_3d_supino_canadense_start', 'forja_3d_supino_canadense_end',
+        'forja_3d_triceps_coice_halter_start', 'forja_3d_triceps_coice_halter_end',
+        'forja_3d_triceps_maquina_start', 'forja_3d_triceps_maquina_end',
+        'forja_3d_triceps_unilateral_polia_start', 'forja_3d_triceps_unilateral_polia_end',
+        'forja_3d_woodchop_polia_start', 'forja_3d_woodchop_polia_end',
         'forja_3d_muay_bloqueio', 'forja_3d_muay_chute', 'forja_3d_muay_chute_start',
         'forja_3d_muay_clinch', 'forja_3d_muay_cruzado', 'forja_3d_muay_cruzado_longo',
         'forja_3d_muay_cruzado_longo_start', 'forja_3d_muay_cruzado_start',
         'forja_3d_muay_gancho', 'forja_3d_muay_gancho_start', 'forja_3d_muay_guarda',
         'forja_3d_muay_jab', 'forja_3d_muay_joelhada', 'forja_3d_muay_saco',
         'forja_3d_muay_soco', 'forja_3d_muay_upper', 'forja_3d_muay_upper_start',
+        'forja_3d_muay_warmup', 'forja_3d_muay_teep_start', 'forja_3d_muay_teep_end',
+        'forja_3d_muay_footwork', 'forja_3d_muay_pivot', 'forja_3d_muay_single_leg',
+        'forja_3d_muay_knee_hold', 'forja_3d_muay_calf_start', 'forja_3d_muay_calf_end',
+        'forja_3d_muay_plank', 'forja_3d_muay_side_plank',
+        'forja_3d_muay_dead_bug_start', 'forja_3d_muay_dead_bug_end',
+        'forja_3d_muay_bird_dog_start', 'forja_3d_muay_bird_dog_end',
+        'forja_3d_muay_hip_noventa_start', 'forja_3d_muay_hip_noventa_end',
+        'forja_3d_muay_ankle_start', 'forja_3d_muay_ankle_end',
+        'forja_3d_muay_bag_teep', 'forja_3d_muay_polichinelo_start', 'forja_3d_muay_polichinelo_end', 'forja_3d_muay_cooldown',
+        'forja_3d_elevacao_pelvica',
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
-        'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start'
+        'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start',
+        'forja_3d_passada_reversa_start', 'forja_3d_passada_reversa_end',
+        'forja_3d_sumo_maquina_start', 'forja_3d_sumo_maquina_end',
+        'forja_3d_triceps_testa_polia_w_start', 'forja_3d_triceps_testa_polia_w_end',
+        'forja_3d_triceps_testa_polia_corda_start', 'forja_3d_triceps_testa_polia_corda_end',
+        'forja_3d_remada_peito_apoiado_start', 'forja_3d_remada_peito_apoiado_end',
+        'forja_3d_crucifixo_inverso_banco_start', 'forja_3d_crucifixo_inverso_banco_end',
+        'forja_3d_terra_romeno_halter_start', 'forja_3d_terra_romeno_halter_end',
+        'forja_3d_ponte_gluteo_start', 'forja_3d_ponte_gluteo_end',
+        'forja_3d_rosca_w_start', 'forja_3d_rosca_w_end',
+        'forja_3d_crucifixo_inverso_polia_start', 'forja_3d_crucifixo_inverso_polia_end',
+        'forja_3d_crucifixo_cabo_start', 'forja_3d_crucifixo_cabo_end',
+        'forja_3d_abdominal_inverso_start', 'forja_3d_abdominal_inverso_end',
+        'forja_3d_abdutora_inclinada_start', 'forja_3d_abdutora_inclinada_end',
+        'forja_3d_elevacao_lateral_polia_start', 'forja_3d_elevacao_lateral_polia_end',
+        'forja_3d_panturrilha_banco_start', 'forja_3d_panturrilha_banco_end',
+        'forja_3d_elevacao_y_elastico_start', 'forja_3d_elevacao_y_elastico_end',
+        'forja_3d_prancha_joelhos',
+        'forja_3d_rosca_inclinada_halter_start', 'forja_3d_rosca_inclinada_halter_end',
+        'forja_3d_rosca_polia_baixa_start', 'forja_3d_rosca_polia_baixa_end',
+        'forja_3d_puxada_articulada',
+        'forja_3d_pullover_maquina_start', 'forja_3d_pullover_maquina_end',
+        'forja_3d_rosca_maquina_start', 'forja_3d_rosca_maquina_end',
+        'forja_3d_supino_declinado_maquina',
+        'forja_3d_mergulho_maquina_start', 'forja_3d_mergulho_maquina_end',
+        'forja_3d_agachamento_pendulo_start', 'forja_3d_agachamento_pendulo_end',
+        'forja_3d_belt_squat_start', 'forja_3d_belt_squat_end',
+        'forja_3d_gluteo_coice_maquina_start', 'forja_3d_gluteo_coice_maquina_end',
+        'forja_3d_extensao_lombar_maquina'
     )
+} | {
+    f'assets/muay/strikes/muay-{name}.webp'
+    for name in ('agachamento', 'bloqueio', 'chute', 'cotovelo', 'cruzado', 'direto', 'jab', 'joelho', 'soco', 'teep', 'upper')
+} | {
+    f'assets/muay/subtabs/muay-sub-{name}.webp'
+    for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
+} | {
+    f'assets/muay/subtabs/muay-{name}-{theme}.webp'
+    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento', 'polichinelo')
+    for theme in ('dark', 'light')
+} | {'assets/muay/subtabs/muay-base-trocada.webp'} | {
+    f'assets/foods/cat-{name}.webp'
+    for name in ('bebidas', 'carboidratos', 'doces', 'frutas', 'gorduras', 'laticinios', 'paes-massas', 'peixes', 'proteinas', 'refeicoes', 'suplementos', 'vegetais')
 }
 
 

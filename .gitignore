@@ -1,0 +1,17 @@
+/.firebase/
+/screenshots/
+__pycache__/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+*.idsig
+serviceAccount*.json
+firebase-adminsdk*.json
+/private-data/
+/dados-privados/
+/backups/

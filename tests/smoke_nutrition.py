@@ -104,11 +104,12 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="progress"]').click()
     page.locator('[data-action="evo-view"][data-view="training"]').click()
     page.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
-    assert page.locator('.progress-steps-day').count()==14
-    assert page.locator('.progress-steps-day.known').count()==1
     assert page.locator('.progress-advanced-radar').count()==0
     assert page.locator('.muscle-map-card').count()==1
     assert 'Sem séries de musculação neste período' in page.locator('.muscle-map-card').inner_text()
+    page.locator('[data-action="evo-view"][data-view="weight"]').click()
+    assert page.locator('.progress-steps-day').count()==14
+    assert page.locator('.progress-steps-day.known').count()==1
     page.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     page.locator('[data-action="progress-steps-days"][data-days="28"]').click()
     assert page.locator('.progress-steps-day').count()==28
@@ -182,6 +183,9 @@ with sync_playwright() as p:
     lunch=page.locator('.nd-meal').filter(has=page.get_by_role('heading',name='Almoço'))
     assert lunch.locator('.nd-meal-macro').count()==0
     assert lunch.locator('.nd-meal-details').count()==1
+    metrics=lunch.locator('summary [data-meal-nutrient]')
+    assert metrics.evaluate_all("els=>els.map(e=>e.dataset.mealNutrient)")==['proteinG','energyKcal','carbsG']
+    assert metrics.evaluate_all("els=>new Set(els.map(e=>e.offsetTop)).size")==1
     assert not lunch.locator('.nd-food-line').first.is_visible(), 'Food rows must start collapsed'
     lunch.locator('.nd-meal-details > summary').click()
     assert lunch.locator('.nd-food-list').is_visible()
@@ -190,14 +194,24 @@ with sync_playwright() as p:
     assert lunch.locator('.nd-food-thumb').count()==2
     assert lunch.locator('[data-food-icon="drink"]').count()==1
     assert lunch.locator('[data-food-icon="egg"]').count()==1
-    assert page.locator('.nd-daily-energy strong').count()==1
-    assert 'registradas' in page.locator('.nd-daily-energy').inner_text()
+    assert page.locator('.nd-energy-tile strong').count()==1
+    assert 'kcal' in page.locator('.nd-energy-tile').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.locator('.nd-quick-macro').count()==3
     assert 'Proteínas' in page.locator('.nd-quick-macros').inner_text()
-    assert page.locator('.nd-quick-goal').count()==3
-    assert page.locator('.nd-nutrient').count()==1
-    assert 'Fibras' in page.locator('.nd-nutrient-grid').inner_text()
+    assert page.locator('.nd-quick-goal').count()==5
+    original_size=page.viewport_size
+    for width in [320,390,768]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.locator('.nd-quick-macros>button').evaluate_all("""cards=>{
+          const rects=cards.map(c=>c.getBoundingClientRect());
+          return rects.length===5 && rects[1].top===rects[2].top && rects[3].top===rects[4].top &&
+            rects[2].top>=rects[0].bottom && cards.every(c=>c.offsetHeight>=44 &&
+              c.scrollWidth<=c.clientWidth+1 && c.querySelector('strong').offsetWidth>0);
+        }"""),width
+    page.set_viewport_size(original_size)
+    assert page.locator('.nd-fiber-tile').count()==1
+    assert 'Fibras' in page.locator('.nd-fiber-tile').inner_text()
     page.locator('.nd-nutrients > summary').click()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     lunch.locator('.nd-meal-details > summary').click()
@@ -317,7 +331,7 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
         assert page.evaluate("""() => {
           const card=document.querySelector('.nd-daily-summary');
-          const value=card.querySelector('.nd-daily-energy strong');
+          const value=card.querySelector(card.classList.contains('is-empty')?'.nd-daily-empty strong':'.nd-energy-tile strong');
           const r=card.getBoundingClientRect(),v=value.getBoundingClientRect();
           return v.left>=r.left&&v.right<=r.right&&v.top>=r.top&&v.bottom<=r.bottom;
         }"""),f'Energy text overflow at {width}px'
@@ -353,11 +367,17 @@ with sync_playwright() as p:
     mixed.locator('#nav [data-tab="nutrition"]').click()
     mixed.locator('#nd-date').fill(day)
     mixed.locator('#nd-date').dispatch_event('change')
-    assert '≈486,7' in mixed.locator('.nd-daily-energy').text_content()
-    assert '≈252 kcal' in mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
+    assert '486,7' in mixed.locator('.nd-energy-tile').text_content()
+    assert '≈' not in mixed.locator('.nd-energy-tile').text_content()
+    assert mixed.locator('.nd-energy-tile').get_attribute('data-approx') in ('estimated','partial','mixed')
+    snack_text=mixed.locator('.nd-meal').filter(has=mixed.get_by_role('heading',name='Lanche')).inner_text()
+    assert '252 kcal' in snack_text
+    assert '≈' not in snack_text
+    assert 'Estimado' in snack_text or 'Parcial' in snack_text
     mixed.locator('.nd-nutrients > summary').click()
     assert 'valores aproximados ou incompletos' in mixed.locator('.nd-data-quality').text_content().lower()
-    assert '≈' in mixed.locator('#nd-overview').inner_text()
+    assert 'estimativa' in mixed.locator('#nd-overview').inner_text().lower() or 'parcial' in mixed.locator('#nd-overview').inner_text().lower()
+    assert '≈' not in mixed.locator('#nd-overview').inner_text()
     for width in (320,390):
         mixed.set_viewport_size({'width':width,'height':844})
         assert mixed.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -400,7 +420,8 @@ with sync_playwright() as p:
       const n=window.ForjaNutrition,archive=JSON.parse(localStorage.getItem('forja.academia.v1')).nutrition;
       return n.observedTotals(archive.entries,archive.entries[0].date).totals.energyKcal===null;
     }""")
-    assert '≈' in shared.locator('#nd-overview').inner_text()
+    assert '≈' not in shared.locator('#nd-overview').inner_text()
+    assert 'estimativa' in shared.locator('#nd-overview').inner_text().lower()
     shared.locator('#toast').wait_for(state='hidden')
     shared.evaluate('window.scrollTo(0,0)')
     shared.screenshot(path=str(ROOT/'screenshots/nutrition-shared-390.png'),full_page=True)
@@ -492,8 +513,8 @@ with sync_playwright() as p:
     assert evo.locator('.evo-body-change').is_visible()
     assert evo.locator('.evo-cta').is_visible()
     assert evo.locator('.evo-history-fold').count()==1
-    assert evo.locator('.evo-more-tools').count()==1
-    assert not evo.locator('.evo-more-tools').evaluate('(x)=>x.open')
+    assert evo.locator('details.evo-demand:has(.goal-plan-card)').count()==1
+    assert not evo.locator('details.evo-demand:has(.goal-plan-card)').evaluate('(x)=>x.open')
     assert evo.locator('.evo-hero').count()==0
     assert evo.locator('.evo-chart-selector').count()==0
     evo.locator('[data-action="body-explore-mode"][data-mode="measures"]').click()
@@ -508,22 +529,22 @@ with sync_playwright() as p:
     if not evo.locator('.muscle-map-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Mapa muscular")').click()
     assert evo.locator('.muscle-map-card').count()==1
     assert evo.get_by_role('heading',name='Mapa muscular',exact=True).count()==1
+    evo.locator('[data-action="evo-view"][data-view="weight"]').click()
     if not evo.locator('.progress-steps-card').is_visible(): evo.locator('.evo-demand > summary:has-text("Movimento diário")').click()
     assert evo.locator('.progress-steps-card').count()==1
+    evo.locator('[data-action="evo-view"][data-view="training"]').click()
     if not evo.locator('[data-action="evo-volume-days"][data-days="90"]').is_visible(): evo.locator('.evo-demand > summary:has-text("Constância e volume")').click()
     evo.locator('[data-action="evo-volume-days"][data-days="90"]').click()
     assert evo.locator('[data-action="evo-volume-days"][data-days="90"]').get_attribute('aria-pressed')=='true'
     evo.locator('[data-action="evo-view"][data-view="nutrition"]').click()
     assert evo.locator('#evo-panel-nutrition').is_visible()
     while evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').count(): evo.locator('#evo-panel-nutrition details.evo-demand:not([open]) > summary').first.click()
-    assert evo.get_by_role('heading',name='Objetivo (kcal)').count()==1
-    assert evo.get_by_role('heading',name='Distribuição de macros (%)').count()==1
-    assert evo.get_by_role('heading',name='Média de macronutrientes (g)').count()==1
-    assert evo.locator('[data-action="evo-period"]').count()==9
-    assert 'Nenhuma caloria registrada' in evo.locator('#evo-panel-nutrition').inner_text()
-    for kind in ('energy','macros','average'):
-        evo.locator('[data-action="evo-period"][data-kind="'+kind+'"][data-days="30"]').click()
-        assert evo.locator('[data-action="evo-period"][data-kind="'+kind+'"][data-days="30"]').get_attribute('aria-pressed')=='true'
+    assert evo.get_by_role('heading',name='Calorias vs. meta (kcal)').count()==1
+    assert evo.get_by_role('heading',name='Macros · média (g) e divisão (%)').count()==1
+    assert evo.locator('[data-action="evo-period"]').count()==3
+    assert 'Sem calorias registradas neste período.' in evo.locator('#evo-panel-nutrition').inner_text()
+    evo.locator('[data-action="evo-period"][data-kind="nutrition"][data-days="30"]').click()
+    assert evo.locator('[data-action="evo-period"][data-kind="nutrition"][data-days="30"]').get_attribute('aria-pressed')=='true'
     for width in (320,390):
         evo.set_viewport_size({'width':width,'height':844})
         assert evo.evaluate('document.documentElement.scrollWidth<=innerWidth'),width

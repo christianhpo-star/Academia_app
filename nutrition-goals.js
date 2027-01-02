@@ -15,9 +15,35 @@
     ['suggested','manual','professional'].includes(t.source)&&
     KEYS.every(k=>t.values?.[k]===null||range(t.values?.[k],1,k==='energyKcal'?10000:1000))&&
     (t.profile==null||validProfile(t.profile))&&typeof t.formula==='string'&&t.formula.length<80;}
+  const validTargetTombstone=t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.id==='string'&&/^[\w:-]{1,100}$/.test(t.id)&&
+    (typeof t.deletedAt==='number'&&Number.isFinite(t.deletedAt)&&t.deletedAt>0);
+  const validTargetTombstones=list=>Array.isArray(list)&&list.length<=1000&&list.every(validTargetTombstone)&&
+    new Set(list.map(t=>t.id)).size===list.length;
+  function mergeTargetTombstones(a,b){
+    const map=new Map();
+    for(const list of [a,b]){
+      if(!Array.isArray(list))continue;
+      for(const t of list){
+        if(!validTargetTombstone(t))continue;
+        const prev=map.get(t.id);
+        if(!prev||t.deletedAt>prev.deletedAt)map.set(t.id,{id:t.id,deletedAt:t.deletedAt});
+      }
+    }
+    return [...map.values()].sort((x,y)=>x.id.localeCompare(y.id));
+  }
+  function recordTargetDeletions(before,after,existing=[],at=Date.now()){
+    const afterIds=new Set((Array.isArray(after)?after:[]).map(t=>t?.id).filter(Boolean));
+    const map=new Map((Array.isArray(existing)?existing:[]).filter(validTargetTombstone).map(t=>[t.id,{id:t.id,deletedAt:t.deletedAt}]));
+    for(const id of afterIds)map.delete(id);
+    for(const t of Array.isArray(before)?before:[]){
+      if(t?.id&&!afterIds.has(t.id)&&/^[\w:-]{1,100}$/.test(t.id))map.set(t.id,{id:t.id,deletedAt:at});
+    }
+    return [...map.values()].sort((x,y)=>x.id.localeCompare(y.id)).slice(-1000);
+  }
   function validSettings(s){return (s.closeDayHour===undefined||s.closeDayHour===null||(Number.isInteger(s.closeDayHour)&&s.closeDayHour>=0&&s.closeDayHour<=23))&&
     (s.profile===undefined||validProfile(s.profile))&&
-    (s.targets===undefined||(Array.isArray(s.targets)&&s.targets.length<=1000&&s.targets.every(validTarget)&&new Set(s.targets.map(t=>t.id)).size===s.targets.length));}
+    (s.targets===undefined||(Array.isArray(s.targets)&&s.targets.length<=1000&&s.targets.every(validTarget)&&new Set(s.targets.map(t=>t.id)).size===s.targets.length))&&
+    (s.targetTombstones===undefined||validTargetTombstones(s.targetTombstones));}
   function estimate(p){
     if(!validProfile(p)||!p.adultScope||Object.keys(profileKeys).some(k=>p[k]==null)||!p.sex)
       return {error:'Confirme altura, idade adulta, peso, atividade e parâmetro da fórmula. Metas manuais continuam disponíveis.'};
@@ -97,6 +123,6 @@
     return {strength,muay,cardio,measures,abdomenChange,weeklyStrength,weeklyMuay,weeklyCardio,recentWeights:recent.length,
       weightChange:recent.length>=2&&Date.parse(recent.at(-1).date)-Date.parse(recent[0].date)>=14*86400000?Math.round((recent.at(-1).weight-recent[0].weight)*10)/10:null};
   }
-  const api={KEYS,validProfile,validTarget,validSettings,estimate,active,difference,context,professionalReference,professionalTarget,restingFromState};root.ForjaNutritionGoals=api;
+  const api={KEYS,validProfile,validTarget,validTargetTombstones,mergeTargetTombstones,recordTargetDeletions,validSettings,estimate,active,difference,context,professionalReference,professionalTarget,restingFromState};root.ForjaNutritionGoals=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -27,7 +27,7 @@
       const isSignup=mode==='signup';
       return `<section class="card forja-auth-card" aria-label="Conta e nuvem">
         <div class="forja-auth-hero">
-          <img class="auth-mascot-badge" src="./assets/brand/forja-mascote-convite.webp" alt="" width="48" height="48" loading="lazy" decoding="async"/>
+          ${globalThis.ForjaHero?.badge('convite','auth-mascot-badge',48)??'<img class="auth-mascot-badge" src="./assets/brand/forja-mascote-convite.webp" alt="" width="48" height="48" loading="lazy" decoding="async"/>'}
           <div>
             <strong class="forja-auth-title">FORJA LAB</strong>
             <p class="small muted mb-0">${esc(label)}</p>
@@ -51,7 +51,7 @@
           ${feedback?`<p class="forja-auth-error" role="alert">${esc(feedback)}</p>`:''}
           <button type="submit" class="primary full mt-4">${isSignup?'Criar minha conta':'Entrar com e-mail'}</button>
         </form>
-        <p class="tiny muted mt-12 mb-0">Seus treinos e dieta continuam funcionando offline. Ao entrar, o histórico do aparelho é mesclado com segurança.</p>
+        <p class="tiny muted mt-12 mb-0">Seus treinos e dieta continuam funcionando offline. Dados locais anteriores ficam preservados neste aparelho e não são enviados automaticamente para outra conta.</p>
       </section>`;
     }
     const initials=String(s.user.displayName||s.user.email||'F').trim().charAt(0).toUpperCase();
@@ -65,7 +65,9 @@
         <span class="pill ${s.status==='synced'?'green':s.status==='error'?'red':'amber'}">${s.status==='synced'?'Online':s.status==='offline'?'Offline':s.status==='syncing'?'Sincronizando':'Conectado'}</span>
       </div>
       <p class="small muted mt-12 mb-0" role="status">${esc(label)}${when?' · '+esc(when):''}</p>
-      <p class="tiny muted mt-8 mb-0">Código de vínculo (UID): <code>${esc(s.user.uid)}</code></p>
+      <div class="forja-uid-row mt-8"><p class="tiny muted mb-0">Código de vínculo (UID): <code class="forja-uid-code">${esc(s.user.uid)}</code></p><button type="button" class="secondary small-button forja-copy-uid-btn" data-action="cloud-copy-uid" data-uid="${esc(s.user.uid)}" aria-label="Copiar código de vínculo">Copiar</button></div>
+      ${s.hasUnownedData?`<div class="callout warn small mt-8"><p class="mb-4">Há dados locais anteriores à autenticação preservados neste aparelho. Eles não foram enviados automaticamente.</p><button type="button" class="secondary small-button" data-action="cloud-import-unowned">Associar dados locais a esta conta</button></div>`:''}
+      ${s.hasPendingHealth?`<div class="callout warn small mt-8"><p class="mb-4">Há registros locais de saúde aguardando sua decisão. Eles permanecem neste aparelho e não vão para a nuvem.</p><button type="button" class="secondary small-button" data-action="cloud-health-consent">Decidir sobre registros de saúde</button></div>`:''}
       ${s.lastError?`<p class="forja-auth-error mt-8" role="alert">${esc(s.lastError)}</p>`:''}
       <div class="btnrow mt-12">
         <button type="button" class="primary" data-action="cloud-sync">Sincronizar agora</button>

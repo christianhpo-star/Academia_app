@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 from workout_test_helpers import expand_workout
 """Teste manual automatizado opcional: python tests/smoke_browser.py"""
 from playwright.sync_api import sync_playwright
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     page.wait_for_selector('.home-primary')
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
     assert page.locator('.hero').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     screenshots=root/'screenshots';screenshots.mkdir(exist_ok=True)
@@ -49,8 +50,9 @@ with sync_playwright() as p:
         first.locator('[data-field="reps"]').first.fill('12')
         first.locator('[data-field="rir"]').first.fill('2')
         first.locator('[data-action="complete-series"]').click()
-    page.get_by_role('button',name='Conferir treino').click()
-    page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
     page.locator('.history-card > summary').first.click()
@@ -65,17 +67,16 @@ with sync_playwright() as p:
         first.locator('[data-field="reps"]').first.fill('12')
         first.locator('[data-field="rir"]').first.fill('2')
         first.locator('[data-action="complete-series"]').click()
-    page.get_by_role('button',name='Conferir treino').click()
-    page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()
     expand_workout(page)
     first=page.locator('[data-exercise="supino-halteres"]')
     assert 'Pode testar 20,5' in first.inner_text()
     first.get_by_role('button',name='Usar 20,5 kg/halter').click()
-    if first.locator('[data-action="open-series"][data-index="3"]').count():
-        first.locator('[data-action="open-series"][data-index="3"]').click()
-    assert '20,5' in first.inner_text() or first.locator('[data-field="load"]').last.input_value()=='20.5'
+    assert '20,5' in first.inner_text() or first.locator('[data-field="load"]').first.input_value()=='20.5'
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     assert not errors,errors
     print('Smoke browser OK. Screenshots:',screenshots)

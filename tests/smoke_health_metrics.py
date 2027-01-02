@@ -44,7 +44,8 @@ with sync_playwright() as p:
     # Read through the real load/backup validation, not by injecting display HTML.
     loaded=open_app(ctx,{KEY:json.dumps(synthetic)},errors)
     loaded.on('dialog',lambda d:d.accept())
-    assert 'Health Connect' in loaded.locator('.home-weight-current').inner_text()
+    assert '80,5 kg' in loaded.locator('.home-weight-current').inner_text()
+    loaded.locator('.home-recovery-tile > summary').click()
     assert '7h 00min de sono' in loaded.locator('.health-sleep-context').inner_text()
     baseline=snapshot(loaded)
     loaded.locator('#nav [data-tab="progress"]').click()
@@ -52,6 +53,7 @@ with sync_playwright() as p:
     card=loaded.locator('.health-readings-card')
     loaded.locator('details:has(> .health-readings-card) > summary').click()
     assert card.is_visible()
+    assert 'Health Connect' in card.inner_text()
     assert card.locator('.health-reading-group').count()==3
     card.locator('.health-reading-group').last.locator('summary').click()
     assert 'REM: 120 min' in card.inner_text()

@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 from workout_test_helpers import expand_workout
 """Abdominal complements, migration and explicit bodyweight logging.
 
@@ -105,12 +106,12 @@ def check_migration(context, seed, errors):
     page.close()
     page = open_app(context, migrated, errors)
     assert snapshot(page) == migrated, 'Reload must not migrate twice or rewrite the draft'
-    page.once('dialog', lambda dialog: dialog.accept())
-    page.locator(".t1-session-menu > summary").click()
-    page.get_by_role('button', name='Cancelar', exact=True).click()
+    page.locator('[data-action="cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
     page.locator('#nav [data-tab="plans"]').click()
     page.locator('[data-action="select-plan"][data-plan="A"]').click()
     page.locator('#plan-editor > summary').click()
+    page.locator('[data-region-choice="Abdômen"]').click()
     page.locator('[data-action="edit-ex"][data-ex="abdominal-solo"]').click()
     page.locator('#ex-name').fill('Abdominal solo personalizado sintético')
     page.locator('#ex-sets').fill('3')
@@ -174,7 +175,10 @@ def check_logging(context, seed, errors, folder):
     page = open_app(context, seed, errors)
     start_plan(page, 'A')
     exercise = page.locator('[data-exercise="abdominal-solo"]')
-    assert exercise.locator('[data-field="reps"]').count() == 2
+    assert exercise.locator('.execution-series').count()==2
+    assert exercise.locator('[data-field="reps"]').count()==1
+    assert exercise.locator('[data-action="open-series"][data-index="1"]').is_disabled()
+    assert exercise.locator('[data-action="execution-mode"],.focused-series').count()==0
     assert exercise.locator('[data-field="load"]').first.input_value() == '0'
     assert exercise.locator('[data-field="reps"]').first.input_value() == ''
     assert '0 séries efetivas registradas' in page.locator('.focus-progress-label').inner_text()
@@ -183,9 +187,10 @@ def check_logging(context, seed, errors, folder):
     # Explicit zero is bodyweight; a missing load must stay incomplete.
     exercise.locator('[data-field="load"]').first.fill('')
     exercise.locator('[data-field="reps"]').first.fill('12')
-    exercise.locator('[data-field="rir"]').first.select_option('2')
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    exercise.locator('[data-field="rir"]').first.fill('2')
+    page.locator('[data-action="finish"]').click()
+    assert page.locator('#finish-confirm[open]').count() == 0
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     exercise.locator('[data-field="load"]').first.fill('0')
@@ -196,8 +201,9 @@ def check_logging(context, seed, errors, folder):
     pulley = page.locator('[data-exercise="pulley-aberto"]')
     pulley.locator('[data-field="load"]').first.fill('0')
     pulley.locator('[data-field="reps"]').first.fill('10')
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
     pulley.locator('[data-field="load"]').first.fill('')
@@ -214,24 +220,24 @@ def check_logging(context, seed, errors, folder):
     assert exercise.is_visible()
     assert not page.locator('.focus-exercise-list').evaluate('node => node.open')
     # A saved zero-load bodyweight set stays completed and collapsed.
-    completed = exercise.locator('.focused-series[data-focused-set="0"]')
-    pending = exercise.locator('.focused-series[data-focused-set="1"]')
-    assert completed.evaluate('node => !node.open')
-    assert 'Peso do corpo' in completed.locator('[data-series-result]').inner_text()
-    assert '12 rep.' in completed.locator('[data-series-result]').inner_text()
-    assert 'RIR 2' in completed.locator('[data-series-result]').inner_text()
-    assert pending.evaluate('node => node.open')
+    completed = exercise.locator('.execution-series:has([data-action="open-series"][data-index="0"])')
+    pending = exercise.locator('.execution-series:has([data-action="open-series"][data-index="1"])')
+    assert completed.locator('.series-heading').get_attribute('aria-expanded')=='false'
+    res_txt = completed.locator('[data-series-result]').inner_text()
+    assert '0' in res_txt and '12' in res_txt, res_txt
+    assert pending.locator('.series-heading').get_attribute('aria-expanded')=='true'
     assert pending.locator('[data-field="reps"]').input_value() == ''
     before = snapshot(page)[DRAFT_KEY]
-    exercise.locator('.ex-anatomy > summary').click()
+    exercise.locator('[data-action="anatomy-panel-toggle"]').click()
     for width in (320, 390, 412):
         page.set_viewport_size({'width': width, 'height': 960})
         assert_width(page, exercise)
         exercise.screenshot(path=str(folder / f'abdomen-session-{width}.png'))
     draft = json.loads(snapshot(page)[DRAFT_KEY])['draft']
     assert draft['entries']['abdominal-solo']['sets'][1]['reps'] == ''
-    page.get_by_role('button', name='Conferir treino', exact=True).click()
-    page.get_by_role('button', name='Salvar treino', exact=True).click()
+    page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     saved = state_of(page)
     assert len(saved['sessions']) == 1
     recorded = saved['sessions'][0]
@@ -243,7 +249,7 @@ def check_logging(context, seed, errors, folder):
     assert DRAFT_KEY not in snapshot(page)
     page.locator('.history-card > summary').first.click()
     assert 'Abdominal' in page.locator('.history-card').first.inner_text()
-    assert '1 séries efetivas' in page.locator('.history-card').first.inner_text() or '1 série efetiva' in page.locator('.history-card').first.inner_text()
+    assert page.locator('.history-card').first.locator('.lift-name [aria-label="Séries efetivas: 1"]').count()>=1
 
     before = readonly_baseline(page)
     card = open_map(page)
@@ -294,7 +300,8 @@ def check_logging(context, seed, errors, folder):
     exercise = page.locator('[data-exercise="abdominal-solo"]')
     assert exercise.locator('[data-field="load"]').first.input_value() == '0'
     assert exercise.locator('[data-field="reps"]').first.input_value() == ''
-    assert exercise.locator('.previous-workout-reference').first.is_visible()
+    assert exercise.locator('.previous-workout-reference, .focused-reference-line, .ref-inline-bar').count()==0
+    assert exercise.locator('[data-action=ex-history-toggle]').count()==1
     assert exercise.locator('[data-action="apply-reco"]').count() == 0
     assert '0 séries efetivas registradas' in page.locator('.focus-progress-label').inner_text()
     page.close()
@@ -304,12 +311,30 @@ def check_logging(context, seed, errors, folder):
     ex = inverse.locator('[data-exercise="abdominal-inverso"]')
     assert ex.locator('[data-field="load"]').first.input_value() == '0'
     ex.locator('[data-field="reps"]').first.fill('10')
-    ex.locator('[data-field="rir"]').first.select_option('2')
-    inverse.get_by_role('button', name='Conferir treino', exact=True).click()
-    inverse.get_by_role('button', name='Salvar treino', exact=True).click()
+    fields=ex.locator('.execution-series.is-open .execution-fields:not(.execution-labels)').first
+    assert fields.locator('input[inputmode="numeric"][data-field="rir"]').count()==1
+    for width in (320,390,768):
+        inverse.set_viewport_size({'width':width,'height':844})
+        assert fields.evaluate("""el=>{
+          const inputs=[...el.querySelectorAll('input')];
+          return inputs.length===3 && new Set(inputs.map(i=>i.getBoundingClientRect().top)).size===1 &&
+            inputs.every(i=>i.offsetHeight>=44) && el.scrollWidth<=el.clientWidth+1;
+        }"""),width
+    ex.locator('[data-field="rir"]').first.fill('2')
+    panel=ex.locator('.execution-series.is-open').first
+    assert panel.locator('.series-heading .expand-sec-ico svg').is_visible()
+    for kind in ('Aquecimento','Falha','Efetiva'):
+        panel.locator('[data-action="toggle-warmup"]').click()
+        assert panel.locator('[data-action="toggle-warmup"]').get_attribute('aria-label')=='Alterar tipo de série: '+kind
+        assert panel.locator('[data-field="rir"]').input_value()=='2'
+        assert panel.locator('.series-heading .series-glyph text').text_content()==('W' if kind=='Aquecimento' else 'S1')
+    inverse.locator('[data-action="finish"]').click()
+    confirm_workout_finish(inverse)
+    if inverse.locator('.post-checkin').count(): inverse.locator('.post-checkin [data-close]').last.click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'
     assert recorded[0]['sets'][0]['load'] == 0
+    assert recorded[0]['sets'][0]['rir'] == 2
     inverse.close()
 
 

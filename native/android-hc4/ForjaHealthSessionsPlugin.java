@@ -107,7 +107,8 @@ public class ForjaHealthSessionsPlugin extends Plugin {
 
     private static String mapKind(int type) {
         if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING
-            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WEIGHTLIFTING) {
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WEIGHTLIFTING
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_CALISTHENICS) {
             return "strength";
         }
         if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_MARTIAL_ARTS
@@ -117,6 +118,7 @@ public class ForjaHealthSessionsPlugin extends Plugin {
         if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_HIKING
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING_STATIONARY
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_SWIMMING_OPEN_WATER
@@ -125,6 +127,8 @@ public class ForjaHealthSessionsPlugin extends Plugin {
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING_MACHINE
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_STAIR_CLIMBING
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_STAIR_CLIMBING_MACHINE
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_BOOT_CAMP
+            || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_EXERCISE_CLASS
             || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING) {
             return "cardio";
         }

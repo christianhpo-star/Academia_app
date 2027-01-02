@@ -4,7 +4,7 @@
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const kinds={strength:'Musculação',martial_arts:'Artes marciais (Muay Thai)',running:'Corrida',walking:'Caminhada',cycling:'Ciclismo',swimming:'Natação',cardio:'Cardio',other:'Outra atividade',unknown:'Atividade'};
-  const messages={partial:'Leitura incompleta. Sessões anteriormente salvas preservadas.',denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Conclua a edição e volte às conexões de saúde.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
+  const messages={partial:'Leitura incompleta. Sessões anteriormente salvas preservadas.',denied:'Permissão de treinos não concedida.',unavailable:'Integração de sessões indisponível neste aparelho.',busy:'Aguarde a operação em andamento.',blocked:'Salve ou descarte o rascunho em andamento para sincronizar. Os dados do dia já salvos permanecem visíveis.',interrupted:'Operação interrompida. Confira a conexão antes de tentar novamente.',recovery_required:'Sessões protegidas após uma falha. Não limpe o armazenamento; preserve seus backups.',restore_conflict:'Há registros diferentes na cópia. Nenhum deles foi substituído.',not_synced:'Nenhuma sessão sincronizada para exportar.',stale_or_invalid_review:'A revisão mudou. Consulte as pendências novamente.',invalid_backup:'Cópia de sessões incompatível.',archive_unavailable:'Arquivo de sessões não pôde ser lido.',unreadable:'Arquivo ilegível. Salve uma cópia de recuperação; não substitua os dados.',missing_archive:'O arquivo não foi encontrado. Preserve a cópia de recuperação.',unknown_marker:'Interrupção não reconhecida. Preserve os dados para revisão.',recovery_copy_conflict:'Já existe uma cópia de recuperação diferente. Preserve ambas; não substitua o arquivo.'};
   function create({host,today,allowed,render,notify,confirmAction,saveFile,getState=()=>null,steps=null,metrics=null,enrichment=null}){
     if(!host||![today,allowed,render,notify,confirmAction,saveFile].every(f=>typeof f==='function'))throw Error('health_ui_dependencies');
     const unified=typeof steps?.refresh==='function'&&typeof metrics?.refresh==='function'&&typeof steps?.getStatus==='function'&&typeof metrics?.getStates==='function';
@@ -22,13 +22,15 @@
       dumbbell:'<path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
       refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
       link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-      shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'
+      shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      body:'<circle cx="12" cy="5.5" r="2.5"/><path d="M7.5 11.5C7.5 9.8 9.2 9 12 9s4.5.8 4.5 2.5L15 20H9l-1.5-8.5Z"/>'
     };
-    const sourceIcons={Calorias:'activity',nutrition:'utensils',steps:'footprints',weight:'scale',bodyFat:'activity',basal:'flame',sleep:'moon',sessions:'dumbbell',Treinos:'dumbbell',Alimentação:'utensils',Passos:'footprints','Peso e medidas':'scale',Sono:'moon'};
+    const sourceIcons={Calorias:'flame',nutrition:'utensils',steps:'footprints',weight:'scale',bodyFat:'body',basal:'flame',sleep:'moon',sessions:'dumbbell',Treinos:'dumbbell',Alimentação:'utensils',Passos:'footprints','Peso e medidas':'scale',Sono:'moon'};
     const ic=(name,cls='')=>iconPaths[name]?`<svg class="fi${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${iconPaths[name]}</svg>`:'';
     const receivedLabel=n=>(n===1?'1 sessão lida':n+' sessões lidas')+' no período.';
     const outcomes={ok:'Leitura concluída',empty:'Sem novos dados no período',denied:'Sem permissão',unavailable:'Indisponível',error:'Falha na leitura',conflict:'Registro manual preservado',partial:'Leitura incompleta (parcial)',observed:'Leitura concluída',not_updated:'Atualização não confirmada',recovery_required:'Recuperação necessária'};
     let busy=false,snapshot=null,epoch=0,version=0,status='',recoveryState=null,page=0,syncReport=null,lastAutoSyncAt=0;
+    let pendingAuto=false;
     const AUTO_SYNC_COOLDOWN_MS=5*60*1000,AUTO_SYNC_KEY='forja_hc_autosync_v1';
     const isAutoSyncEnabled=()=>{try{return root.localStorage?.getItem(AUTO_SYNC_KEY)!=='0';}catch(_){return true;}};
     const setAutoSyncEnabled=v=>{try{root.localStorage?.setItem(AUTO_SYNC_KEY,v?'1':'0');}catch(_){}};
@@ -60,6 +62,7 @@
     // Invalidation discards private daily totals. Allow the next enabled foreground
     // sync to rebuild them even when the previous read was less than five minutes ago.
     function invalidate(){
+      pendingAuto=false;
       lastAutoSyncAt=0;
       epoch++;clear();status='';recoveryState=null;syncReport=null;enrichment?.invalidate();host.invalidate();root.document?.querySelectorAll('[data-hc3-private]').forEach(el=>el.remove());
       if(root.document?.querySelector?.('[data-hc5-diary]'))render();}
@@ -262,7 +265,11 @@
         else if(action==='sync'&&!status)status='Leitura concluída. Confira as sessões registradas.';
         else if(action==='restore'&&!status)status='Cópia de sessões mesclada.';
       }catch(_){if(token===epoch&&live()&&day===today()){clear();status='Operação não concluída. Confira a conexão.';notify(status);}}
-      finally{busy=false;if(live())render();}
+      finally{
+        busy=false;
+        if(live())render();
+        resumePending();
+      }
     }
     function handleAction(btn){
       const name=btn.dataset.cp4Action||'';
@@ -275,7 +282,7 @@
       if(action==='recovery-check'){void run(action,async t=>{const result=await host.inspectRecovery();if(result.ok&&t===epoch&&live())recoveryState=result.status;return result;});return true;}
       if(action==='recovery-export'){if(confirmAction('Salvar cópia local de recuperação? O arquivo contém dados de saúde.'))void run(action,async t=>{const r=await host.exportRecovery(true);if(!r.ok||t!==epoch||!live())return r;const saved=await saveFile(`forja-recuperacao-sessoes-${today()}.json`,JSON.stringify(r.payload,null,2),'application/json;charset=utf-8');if(saved===true&&t===epoch&&live())notify('Cópia de recuperação salva e conferida.');return null;});return true;}
       if(action==='recovery-resume'){if(recoveryState==='valid_interrupted'&&confirmAction('Preservar uma cópia local e retomar? O arquivo atual não será substituído.'))void run(action,async t=>{const r=await host.resumeRecovery(true);if(r.ok&&t===epoch&&live()){recoveryState='healthy';status='Sessões desbloqueadas. Consulte ou sincronize novamente.';}return r;});return true;}
-      if(action==='autosync-toggle'){const next=!isAutoSyncEnabled();setAutoSyncEnabled(next);notify(next?'Sincronização automática ativada.':'Sincronização automática pausada.');render();return true;}
+      if(action==='autosync-toggle'){const next=!isAutoSyncEnabled();setAutoSyncEnabled(next);notify(next?'Sincronização automática ativada.':'Sincronização automática pausada.');render();if(next)void syncOnLaunch();return true;}
       if(action==='restore'){btn.closest('section')?.querySelector('[data-hc3-file]')?.click();return true;}
       if(action==='connect'){if(confirmAction('Autorizar leitura de sessões de exercício pelo Health Connect?'))void run(action,()=>host.connect(true));return true;}
       if(action==='sync'){clear();syncReport=null;void run(action,async t=>{if(unified)return syncAll(t);const r=await host.sync(true);if(r.ok&&t===epoch&&live()&&await refresh(t))status=Number.isInteger(r.received)?receivedLabel(r.received):'Leitura recebida. Cobertura integral não confirmada.';return r;});return true;}
@@ -327,18 +334,31 @@
     // Cold WebView launches may miss pageshow. Run once after the screen is
     // mounted. A completed sync already covers startup, even with no records.
     function syncOnLaunch(){
-      if(syncReport?.day===today()||busy||!live()||!isAutoSyncEnabled())return;
+      if(syncReport?.day===today()||!isAutoSyncEnabled())return;
       lastAutoSyncAt=0;
       return autoSync();
     }
+    function resumePending(){
+      if(pendingAuto&&!busy&&live())return autoSync();
+    }
     async function autoSync(force=false){
-      if(!unified||busy||!live())return {ok:false,status:'skipped'};
+      if(!unified)return {ok:false,status:'skipped'};
+      pendingAuto=false;
       if(!force&&!isAutoSyncEnabled())return {ok:false,status:'disabled'};
+      if(busy||!live()){
+        pendingAuto=!force;
+        return {ok:false,status:'skipped'};
+      }
       const now=Date.now();
       if(!force&&now-lastAutoSyncAt<AUTO_SYNC_COOLDOWN_MS)return {ok:false,status:'recent'};
       lastAutoSyncAt=now;
       clear(false);
-      return run('sync',async t=>{await syncAll(t);return null;});
+      const token=epoch,previous=syncReport;
+      await run('sync',async t=>{await syncAll(t);return null;});
+      if(token===epoch&&syncReport===previous&&!live()){
+        lastAutoSyncAt=0;
+        pendingAuto=!force;
+      }
     }
     // Reuse the existing versioned, confirmed link operation from the Home drawer.
     function watchLink(key){
@@ -350,7 +370,7 @@
       return button('link',type+' · '+candidateLabel(c,0),'data-hc3-version="'+version+'" data-hc3-index="'+index+'" data-hc3-choice="0"');
     }
     const isStepsAutoConnected=()=>{try{const st=steps?.getStatus?.();return st==='ok'||st==='empty'||st==='synced';}catch(_){return false;}};
-    return Object.freeze({sessionSummary:(id,day)=>enrichment?.sessionSummary?.(id,day)||null,renderTrainingTotals:(day,stats)=>enrichment?.renderTrainingTotals?.(day,watchLink,stats)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,isAutoSyncEnabled:unified?isAutoSyncEnabled:null,syncSummary,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch});
+    return Object.freeze({sessionSummary:(id,day)=>enrichment?.sessionSummary?.(id,day)||null,renderTrainingTotals:(day,stats)=>enrichment?.renderTrainingTotals?.(day,watchLink,stats)||'',diaryProjection:rows=>enrichment?.diaryProjection(rows),historyMetrics:(id,day)=>enrichment?.historyMetrics(id,day)||'',dailyEnergySummary:day=>enrichment?.dailyEnergySummary?.(day)||null,renderDailyEnergy:day=>enrichment?.renderDailyEnergy?.(day)||'',isStepsAutoConnected,isAutoSyncEnabled:unified?isAutoSyncEnabled:null,syncSummary,renderSettings,renderHomePending,renderWeekly,handleAction,handleFile,invalidate,autoSync,syncOnLaunch,resumePending});
   }
   let instance;
   function install(options){
@@ -370,6 +390,7 @@
           storage:{get:k=>ls.getItem(k),set:(k,v)=>ls.setItem(k,v)},exclusive})||null;
       } catch (_) { enrichment=null; }
       instance=create({...options,host,steps:root.ForjaHealth,metrics:root.ForjaHealthMetrics,enrichment});
+      root.document.addEventListener('close',()=>instance.resumePending(),true);
       root.setTimeout(()=>{if(root.document?.visibilityState==='visible')void instance.syncOnLaunch();},1200);
       root.addEventListener('pagehide',instance.invalidate);root.addEventListener('blur',instance.invalidate);
       root.addEventListener('focus',()=>{if(root.document.visibilityState==='visible')void instance.autoSync();});

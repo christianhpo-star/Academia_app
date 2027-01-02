@@ -29,7 +29,7 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':w,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (route,w)
     page.set_viewport_size({'width':390,'height':844})
-    assert page.locator('.pref-menu [data-pref]').count()>=8
+    assert page.locator('.pref-menu [data-pref]').count()>=7
     assert not page.locator('#goal-form').is_visible()
     assert not page.locator('[data-action="export-json"]').is_visible()
     page.evaluate('scrollTo(0,0)')
@@ -62,11 +62,14 @@ with sync_playwright() as p:
     for h in (460,360):
         page.set_viewport_size({'width':390,'height':h})
         reps.focus()
+        page.wait_for_function("document.documentElement.hasAttribute('data-workout-ime')",timeout=2500)
         assert visible_input(reps), h
         assert not page.locator('#nav').is_visible()
         assert page.locator('.training-controls').evaluate('e=>getComputedStyle(e).position')=='static'
         page.screenshot(path=str(shots/f'mobile-ergonomics-edit-{h}.png'))
     page.set_viewport_size({'width':390,'height':844})
+    page.locator('#nav').wait_for(state='visible',timeout=2500)
+    assert reps.evaluate('e=>document.activeElement===e && e.value==="10"')
     reps.blur()
     assert page.locator('#nav').is_visible()
     page.locator('[data-action="focus-next"]').click()

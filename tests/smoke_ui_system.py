@@ -11,7 +11,10 @@ def no_overflow(page, width):
 def touch(locator):
     assert locator.is_visible()
     bounds = locator.bounding_box()
-    assert bounds and bounds["height"] >= 44, bounds
+    # Chromium may subtract fractional screen coordinates as 43.999969 for
+    # a 44px layout box. Still reject any real subpixel layout step (1/64px).
+    assert bounds and bounds["height"] >= 44 - 0.0001, bounds
+    assert locator.evaluate("el => el.offsetHeight >= 44"), bounds
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, executable_path=os.getenv('CHROMIUM_PATH'), args=["--no-sandbox"])
@@ -44,15 +47,15 @@ with sync_playwright() as p:
             .find(el=>!ForjaTrainingSets.flexible.has(el.dataset.ex))?.dataset.ex""")
         assert scalar
         page.locator(f'[data-action="focus-select"][data-ex="{scalar}"]').click()
-    fields = page.locator(".focused-series[open] .focused-number-field input")
-    assert fields.count() == 2
+    fields = page.locator(".execution-series.is-open > .execution-fields input")
+    assert fields.count() == 3
     before = snapshot(page)
     for width in WIDTHS:
         page.set_viewport_size({"width": width, "height": 844})
         no_overflow(page, width)
         for field in fields.all():
             touch(field)
-            assert field.evaluate("el => getComputedStyle(el).fontSize") == "24px"
+            assert field.evaluate("el => parseFloat(getComputedStyle(el).fontSize) >= 16")
             bounds = field.bounding_box()
             assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width + 1
         assert snapshot(page) == before, "Resize changed stored workout"

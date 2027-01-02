@@ -71,29 +71,39 @@ with sync_playwright() as p:
         page.add_script_tag(path=str(ROOT/script))
     page.get_by_role('button',name='Histórico',exact=True).click()
     assert page.locator('.history-calendar-fold').count()==1
-    page.locator('.history-calendar-fold > summary').click()
+    assert page.locator('.history-calendar-fold[open]').count()==1
     assert page.locator('#calendar-title').count()==1
-    assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert 'nov 2026' in page.locator('.calendar-month').inner_text().lower()
     assert 'Nenhum treino salvo neste mês' in page.locator('#training-calendar').inner_text()
     page.locator('[data-action="calendar-shift"][data-delta="-1"]').click()
     # From November 2026 to October 2026.
-    assert 'outubro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert 'out 2026' in page.locator('.calendar-month').inner_text().lower()
     assert page.locator('.calendar-stats strong').all_inner_texts()==['2','1','2']
     page.locator('[data-action="calendar-select"][data-day="2026-10-15"]').click()
-    panel=page.locator('.calendar-selected')
-    assert 'Bloco B' in panel.inner_text() and 'Muay Thai individual' in panel.inner_text()
-    assert 'Em casa' in panel.inner_text()
+    assert page.locator('.calendar-session').count()==0
+    assert page.locator('.history-card').count()==1 and page.locator('.muay-record').count()==1
+    assert page.locator('.history-card time').first.get_attribute('datetime')=='2026-10-15'
+    assert '15 out 2026' in page.locator('#calendar-selected-heading').inner_text()
+    assert page.locator('.calendar-month').get_attribute('aria-label')=='outubro de 2026'
+    page.locator('[data-action="calendar-select"][data-day="2026-10-15"]').click()
+    assert page.locator('.calendar-selection').count()==0
+    assert page.locator('.calendar-day[aria-pressed="true"]').count()==0
+    page.locator('[data-action="calendar-select"][data-day="2026-10-16"]').click()
+    assert page.locator('.history-card,.muay-record').count()==0
+    page.locator('[data-action="calendar-clear"]').click()
+    assert page.locator('.calendar-selection').count()==0
+    assert page.locator('.history-card,.muay-record').count()==2
     shots=ROOT/'screenshots';shots.mkdir(exist_ok=True)
     page.screenshot(path=str(shots/'calendar-390.png'),full_page=True)
     page.set_viewport_size({'width':320,'height':720})
     assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),'calendar overflow at 320'
     page.screenshot(path=str(shots/'calendar-320.png'),full_page=True)
     page.locator('[data-action="calendar-shift"][data-delta="1"]').click()
-    assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert 'nov 2026' in page.locator('.calendar-month').inner_text().lower()
     assert 'Nenhum treino salvo neste mês' in page.locator('#training-calendar').inner_text()
     page.locator('[data-action="calendar-shift"][data-delta="-1"]').click()
     page.locator('[data-action="calendar-today"]').click()
-    assert 'novembro de 2026' in page.locator('.calendar-month').inner_text().lower()
+    assert 'nov 2026' in page.locator('.calendar-month').inner_text().lower()
     assert page.locator('.calendar-day.is-today[data-day="2026-11-16"]').count()==1
     assert not errors,errors
     print('PASS calendar: mixed day, distinct active days, month navigation, empty month, 320px')

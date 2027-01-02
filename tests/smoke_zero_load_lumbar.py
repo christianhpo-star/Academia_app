@@ -34,7 +34,10 @@ with sync_playwright() as p:
             card.locator('[data-field="rir"]').last.fill('1')
     assert '2 exercícios' in page.locator('#free-count').inner_text()
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=json.loads(snapshot(page)[KEY])
     assert len(state['sessions'])==1
     saved=state['sessions'][0]
@@ -43,14 +46,16 @@ with sync_playwright() as p:
         assert all(set['load']==0 and set['reps']==12 and set['rir']==1 for set in entry['sets']),entry
     hist=page.locator('.history-card[data-history-id="'+saved['id']+'"]')
     if not hist.evaluate('(el)=>el.open'):hist.locator('summary').first.click()
-    hist.locator('[data-action="history-edit"]').click()
+    options=hist.locator('..').locator('.lift-options')
+    options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     assert page.get_by_role('heading',name='Editar treino').count()==1
     lombar=page.locator('[data-free-exercise="extensao-lombar-horizontal"]')
     assert lombar.locator('[data-field="load"]').first.input_value()=='0'
     lombar.locator('[data-field="rir"]').first.fill('2')
     lombar.locator('[data-field="rir"]').first.blur()
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     revised=json.loads(snapshot(page)[KEY])
     assert len(revised['sessions'])==1
     assert revised['sessions'][0]['id']==saved['id']

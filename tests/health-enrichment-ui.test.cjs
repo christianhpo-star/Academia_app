@@ -170,6 +170,8 @@ test('daily total includes activity once, watch disclosure starts closed',async(
   await c.syncFromParent();
   const summary=c.dailyEnergySummary(local.date);
   assert.equal(summary.totalKcal,2100);
+  assert.equal(summary.activeKcal,300);
+  assert.ok(Number.isFinite(summary.readAt));
   assert.equal(summary.fullDay,true);
   assert.match(c.renderTrainingTotals(local.date),/^<details [^>]*><summary>.*60 min/);
   assert.doesNotMatch(c.renderTrainingTotals(local.date),/<details[^>]* open/);
@@ -207,4 +209,17 @@ test('Sunday calories enrich history without leaking into Monday or the new week
   assert.deepEqual(c.weeklyEnergy({window:{start:T-D,end:T+1}}),{count:1,kcal:401});
   assert.deepEqual(c.weeklyEnergy({window:{start:T+1,end:T+D}}),{count:0,kcal:null});
   assert.equal(c.renderTrainingTotals('2026-12-21'),'');
+});
+
+test('share preview reads only selected duration and loses access on invalidation',async()=>{
+ let history=true;
+ const {c}=fixture({allowed:()=>history,canViewShareDuration:(id,day)=>id===locals[0].id&&day===local.date});
+ await c.syncFromParent();
+ history=false;
+ assert.deepEqual(c.sessionSummary(locals[0].id,local.date),{minutes:60});
+ assert.equal(c.sessionSummary('workout:another',local.date),null);
+ assert.equal(c.sessionSummary(locals[0].id,'2026-11-19'),null);
+ assert.equal(c.historyMetrics(locals[0].id,local.date),'');
+ c.invalidate();
+ assert.equal(c.sessionSummary(locals[0].id,local.date),null);
 });

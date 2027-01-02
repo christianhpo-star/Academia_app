@@ -385,6 +385,13 @@ def main():
         assert changed['id'] == snack['id']
         assert changed['items'][0]['id'] == snack['items'][0]['id']
         assert changed['items'][0]['quantity'] == 121.5
+        card.locator('.nd-meal-details > summary').click()
+        card.locator('.nd-entry-actions summary').first.click()
+        card.locator('[data-nd="repeat"]').first.click()
+        save(page)
+        assert len(entries(page)) == 6
+        card.locator('[data-nd="undo-copy"]').click()
+        assert entries(page)[-1] == changed
         assert len(entries(page)) == 5
 
         persisted = copy.deepcopy(state(page))

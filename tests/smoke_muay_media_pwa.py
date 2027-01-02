@@ -5,8 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE='20261220-forja110'
-CACHE=f'forja-shell-v100-{RELEASE}'
+RELEASE='20270101-forja111'
+CACHE=f'forja-shell-v108-{RELEASE}-cardio1-drop1-evo1-ui39-welcome5'
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(ROOT),**kw)
@@ -25,6 +25,7 @@ try:
         page=ctx.new_page()
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
+        page.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='load')
         page.locator('#screen h1').wait_for()
         assert page.evaluate("window.isSecureContext")
@@ -36,10 +37,16 @@ try:
             const cache=await caches.open(cacheName);
             const paths=['app.js','evidence-library.js','assets/muay/reverse-lunge-start.webp','assets/muay/reverse-lunge-end.webp'];
             const responses=await Promise.all(paths.map(path=>cache.match(new URL(path+'?v='+release,location.href).href)));
+            for (const movement of ['soco','chute','agachamento','joelho']) {
+                for (const theme of ['light','dark']) {
+                    responses.push(await cache.match('./assets/muay/subtabs/muay-'+movement+'-'+theme+'.webp'));
+                }
+            }
             return responses.every(response=>response && response.ok);
         }""",{'cacheName':CACHE,'release':RELEASE}), 'Current app and Muay frames must be cached'
         page.get_by_role('button',name='Muay Thai',exact=True).click()
         page.locator('.muay-available-visuals > summary').click()
+        page.locator('.muay-available-visuals [data-muay-guide-all]').click()
         thumb=page.locator('.muay-available-visuals [data-drill="reverse-lunge"]')
         thumb.click()
         visual=page.locator('.muay-visual-dialog')
@@ -70,8 +77,7 @@ try:
         page.locator('.muay-home-guided').wait_for()
         assert page.evaluate("navigator.serviceWorker.controller.scriptURL")==worker_url
         assert page.evaluate("localStorage.getItem('forja.academia.v1')")==saved
-        page.locator('.muay-home-catalog > summary').click()
-        page.locator('.muay-home-focus').filter(has=page.locator('[data-home-drill="reverse-lunge"]')).locator('summary').click()
+        page.locator('[data-muay-cat-toggle="balance"]').click()
         page.locator('[data-home-drill="reverse-lunge"] [data-action="muay-visual-open"]').click()
         page.wait_for_function("document.querySelector('.muay-visual-stage img').complete && document.querySelector('.muay-visual-stage img').naturalWidth>0")
         visual.get_by_role('button',name='Próximo').click()
@@ -89,18 +95,21 @@ try:
         offline.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=60000)
         clean.set_offline(True)
         offline.reload()
-        assert offline.evaluate("""async () => {
+        offline_res=offline.evaluate("""async () => {
             const guides=ForjaMuayVisuals.ids.map(id=>ForjaMuayVisuals.get(id));
             const paths=new Set(guides.flatMap(g=>g.frames.map(f=>f.src)));
             paths.add('./assets/brand/forja-mascote-pr.webp');
+            const missing=[];
             for (const path of paths) {
-                if (!(await caches.match(new URL(path,location.href).href))?.ok) return false;
+                if (!(await caches.match(new URL(path,location.href).href))?.ok) { missing.push(path); continue; }
                 const image=new Image();
                 image.src=path;
                 await image.decode();
             }
-            return guides.length===21;
-        }"""), 'Offline guide or celebration image missing'
+            if (missing.length) return {ok:false,missing,count:guides.length};
+            return {ok:guides.length===ForjaMuayVisuals.ids.length&&guides.length>=44,count:guides.length};
+        }""")
+        assert offline_res['ok'], f'Offline guide or celebration image missing: {offline_res}'
         clean.close()
         browser.close()
         print('PASS curated media, optional failure, offline and draft')

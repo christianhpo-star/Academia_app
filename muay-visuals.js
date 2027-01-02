@@ -2,7 +2,7 @@
 (function installMuayVisuals(root){
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const VERSION='20261220-forja110';
+  const VERSION='20270101-forja111';
   const SOURCE='https://github.com/MarvinNazari/exercise-images/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/';
   const FORJA_STRIKES=Object.freeze({
     'jab':{frames:[['forja_3d_muay_guarda.webp','Base e guarda alta'],['forja_3d_muay_jab.webp','Extensão do jab com retorno à guarda']],mistake:'Não abaixe a mão da guarda ao estender o jab.'},
@@ -20,7 +20,31 @@
     'shadow':{frames:[['forja_3d_muay_guarda.webp','Deslocamento em base de guarda'],['forja_3d_muay_gancho.webp','Combinações fluidas na sombra']],mistake:'Mantenha postura e retorno à guarda após cada golpe.'},
     'shadow-tech':{frames:[['forja_3d_muay_guarda.webp','Leitura de distância e postura'],['forja_3d_muay_gancho.webp','Execução técnica limpa na sombra']],mistake:'Não acelere além do controle técnico.'},
     'shadow-interval':{frames:[['forja_3d_muay_soco.webp','Intervalo ativo de alta cadência'],['forja_3d_muay_chute.webp','Transição entre socos e chutes']],mistake:'Use os 40 s de pausa para recuperar a respiração.'},
-    'round-sim':{frames:[['forja_3d_muay_guarda.webp','Início de round em guarda'],['forja_3d_muay_saco.webp','Cadência de round técnico']],mistake:'Preserve a qualidade nos minutos finais.'}
+    'round-sim':{frames:[['forja_3d_muay_guarda.webp','Início de round em guarda'],['forja_3d_muay_saco.webp','Cadência de round técnico']],mistake:'Preserve a qualidade nos minutos finais.'},
+    'bag-jab-cross':{frames:[['forja_3d_muay_jab.webp','Jab para medir distância'],['forja_3d_muay_saco.webp','Impacto controlado com punho alinhado']],mistake:'Não dobre o punho nem empurre o saco sem retorno à guarda.'},
+    'bag-kicks':{frames:[['forja_3d_muay_chute_start.webp','Giro do pé de apoio e abertura de quadril'],['forja_3d_muay_chute.webp','Impacto com o terço distal da canela']],mistake:'Evite acertar com o peito do pé ou sem girar o pé de apoio.'},
+    'bag-knees':{frames:[['forja_3d_muay_guarda.webp','Postura estável junto ao saco'],['forja_3d_muay_joelhada.webp','Projeção de quadril na joelhada']],mistake:'Não perca o equilíbrio inclinando o tronco para trás.'},
+    'bag-combos':{frames:[['forja_3d_muay_guarda.webp','Leitura e respiração na base'],['forja_3d_muay_saco.webp','Round 3:1 com ritmo sustentável']],mistake:'Não acelere além do controle técnico nos rounds finais.'},
+    'bag-bursts':{frames:[['forja_3d_muay_soco.webp','Surto curto controlado (20 s)'],['forja_3d_muay_saco.webp','Mantenha alinhamento de punho e guarda']],mistake:'Encerre o surto se perder forma ou sentir dor articular.'},
+    'warmup':{frames:[['forja_3d_muay_warmup.webp','Mobilidade dinâmica progressiva de ombros e tronco']],mistake:'Não faça movimentos bruscos ou com impacto antes de aquecer.'},
+    'teep':{frames:[['forja_3d_muay_teep_start.webp','Elevação alta do joelho e guarda fechada'],['forja_3d_muay_teep_end.webp','Extensão frontal com bola do pé e controle de tronco']],mistake:'Não incline o tronco para trás nem trave o joelho no ar.'},
+    'footwork':{frames:[['forja_3d_muay_footwork.webp','Passos curtos em quatro direções preservando a base']],mistake:'Nunca cruze os pés nem feche demais a largura da base.'},
+    'pivot':{frames:[['forja_3d_muay_pivot.webp','Mudança de ângulo e giro controlado no pé da frente']],mistake:'Não gire sobre o calcanhar travado nem perca a guarda.'},
+    'single-leg':{frames:[['forja_3d_muay_single_leg.webp','Apoio firme em uma perna com tronco ereto']],mistake:'Evite compensar inclinando o quadril para o lado.'},
+    'knee-hold':{frames:[['forja_3d_muay_knee_hold.webp','Sustentação do joelho elevado com guarda alta']],mistake:'Não solte o abdômen nem curve a lombar durante a pausa.'},
+    'teep-hold':{frames:[['forja_3d_muay_teep_start.webp','Elevação inicial controlada do teep'],['forja_3d_muay_knee_hold.webp','Sustentação estável da posição sem perder alinhamento']],mistake:'Use apoio próximo se sentir perda de equilíbrio ou desconforto.'},
+    'calf':{frames:[['forja_3d_muay_calf_start.webp','Calcanhar apoiado e apoio estável na parede'],['forja_3d_muay_calf_end.webp','Elevação controlada na ponta do pé']],mistake:'Não suba com impulso nem deixe o tornozelo tombar para fora.'},
+    'teep-time':{frames:[['forja_3d_muay_teep_start.webp','Cadência alternada preparando o joelho'],['forja_3d_muay_teep_end.webp','Extensão frontal controlada alternando as pernas']],mistake:'Reduza o ritmo se perder postura ou equilíbrio.'},
+    'plank':{frames:[['forja_3d_muay_plank.webp','Antebraços apoiados e corpo alinhado da cabeça ao calcanhar']],mistake:'Não deixe o quadril cair nem prenda a respiração.'},
+    'side-plank':{frames:[['forja_3d_muay_side_plank.webp','Sustentação lateral alinhando ombro, quadril e pernas']],mistake:'Apoie os joelhos se o quadril começar a descer.'},
+    'dead-bug':{frames:[['forja_3d_muay_dead_bug_start.webp','Braços e joelhos elevados com lombar apoiada'],['forja_3d_muay_dead_bug_end.webp','Extensão contralateral mantendo a lombar estável']],mistake:'Não arqueie a lombar ao estender braço e perna.'},
+    'bird-dog':{frames:[['forja_3d_muay_bird_dog_start.webp','Quatro apoios com coluna neutra e core ativo'],['forja_3d_muay_bird_dog_end.webp','Extensão contralateral de braço e perna sem girar o quadril']],mistake:'Não arqueie a lombar nem gire o quadril ao estender a perna.'},
+    'bridge':{frames:[['forja_3d_elevacao_pelvica.webp','Elevação controlada do quadril contraindo os glúteos']],mistake:'Não hiperestenda a lombar no topo do movimento.'},
+    'hip-9090':{frames:[['forja_3d_muay_hip_noventa_start.webp','Base sentada 90/90 com tronco alinhado'],['forja_3d_muay_hip_noventa_end.webp','Rotação suave de quadril e tronco sem forçar']],mistake:'Não force a amplitude se houver desconforto no joelho.'},
+    'ankle':{frames:[['forja_3d_muay_ankle_start.webp','Posição inicial com calcanhar firme no chão'],['forja_3d_muay_ankle_end.webp','Avanço suave do joelho em direção à parede']],mistake:'Não tire o calcanhar do chão para alcançar a parede.'},
+    'bag-teep':{frames:[['forja_3d_muay_bag_teep.webp','Teep no saco com controle de distância e guarda alta']],mistake:'Não empurre o próprio tronco para trás ao acertar o saco.'},
+    'jumping-jacks':{frames:[['forja_3d_muay_polichinelo_start.webp','Pés juntos e braços ao lado do corpo'],['forja_3d_muay_polichinelo_end.webp','Salto abrindo pernas e braços acima da cabeça']],mistake:'Mantenha aterrissagem suave e prefira marcha sem saltos se houver desconforto.'},
+    'cooldown':{frames:[['forja_3d_muay_cooldown.webp','Respiração diafragmática lenta para desacelerar']],mistake:'Não encerre o treino de forma abrupta sem reduzir o ritmo.'}
   });
   const D=Object.freeze({
   "reverse-lunge": {

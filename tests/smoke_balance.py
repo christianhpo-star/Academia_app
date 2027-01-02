@@ -14,6 +14,7 @@ def workout(day,i):
 
 def run(context,seed,errors):
     data=json.loads(seed[KEY])
+    data['settings']={**(data.get('settings') or {}),'preWorkoutAdvice':True}
     data['sessions']=[workout((TODAY-timedelta(days=20)).isoformat(),1),workout((TODAY-timedelta(days=12)).isoformat(),2),workout((TODAY-timedelta(days=4)).isoformat(),3)]
     seed={**seed,KEY:json.dumps(data,ensure_ascii=False)}
     for width in [320,390,412]:
@@ -30,18 +31,12 @@ def run(context,seed,errors):
         page.locator('#nav [data-tab="plans"]').click()
         page.locator('[data-action="select-plan"][data-plan="B"]').click()
         page.locator('[data-action="start"][data-plan="B"]').click()
-        expand_workout(page)
-        assert page.locator('.balance-session').count()==1
-        assert page.locator('.balance-candidate [data-action="balance-select"]').count()==1
+        modal=page.locator('.pwa-backdrop[data-modal="pre-workout-advice"]')
+        assert modal.count()==1
+        assert modal.locator('[data-action="pre-advice-swap"]').count()==1
         baseline=state_of(page)
-        original_exercises=json.dumps(baseline['exercises'],sort_keys=True)
-        original_sessions=json.dumps(baseline['sessions'],sort_keys=True)
-        page.locator('[data-action="balance-select"]').click()
-        assert page.locator('.balance-confirm').count()==1
         assert state_of(page)['sessions']==baseline['sessions']
-        page.locator('[data-action="balance-cancel"]').click()
-        page.locator('[data-action="balance-select"]').click()
-        page.locator('[data-action="balance-apply"]').click()
+        modal.locator('[data-action="pre-advice-swap"]').click()
         current=snapshot(page)
         assert DRAFT_KEY in current
         draft=json.loads(current[DRAFT_KEY])['draft']

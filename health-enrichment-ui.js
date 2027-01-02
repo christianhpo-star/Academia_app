@@ -32,7 +32,7 @@ function parse(raw){
     (!ids(c.selected,k=>keys.has(k))||!ids(c.retained,()=>true))))throw Error('archive_unavailable');
   return a;
 }
-function create({plugin,host,storage,exclusive,allowed,today,getState,render,confirmAction,saveFile,now=Date.now}){
+function create({plugin,host,storage,exclusive,allowed,canViewEnergy=()=>false,canViewShareDuration=()=>false,today,getState,render,confirmAction,saveFile,now=Date.now}){
   if(!E||!R||!plugin||!host||typeof host.getEnrichmentContext!=='function'||!storage||typeof exclusive!=='function')throw Error('enrichment_dependencies');
   let busy=false,epoch=0,version=0,snapshot=null,dailyEnergy=null,dailyActive=null,trainingTotals=null,status='',grants=null,mealPage=0,workoutPage=0;
   const live=()=>allowed()===true;
@@ -212,9 +212,10 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   function permissionPicker(){
     if(typeof plugin.connectSelected!=='function')return '';
     return '<details class="hc-subfold mt-12" data-hc-picker><summary>Gerenciar permissões</summary><div class="hc-subfold-body"><p class="small">Somente leitura. Para o gasto do dia, escolha Gasto total do dia e dos treinos.</p>'+
-      groups.map(([label,options])=>'<fieldset style="min-width:0;border:none;margin:0;padding:0"><legend>'+label+'</legend>'+
-        Object.entries(options).map(([key,text])=>'<label style="display:flex;align-items:center;gap:10px;min-height:44px">'+
-          (grants?.[key]===true?text+' · permitido':'<input type="checkbox" style="width:auto" data-health-read="'+key+'">'+text)+'</label>').join('')+
+      groups.map(([label,options])=>'<fieldset class="hc-perm-group"><legend>'+label+'</legend>'+
+        Object.entries(options).map(([key,text])=>grants?.[key]===true
+          ?'<div class="hc-perm-switch-row is-granted"><span>'+text+'</span><span class="hc-perm-granted-end"><small>Ativo</small><span class="hc-toggle-pill is-on" role="img" aria-label="Permitido"></span></span></div>'
+          :'<label class="hc-perm-switch-row"><span>'+text+'</span><input class="switch" type="checkbox" data-health-read="'+key+'"></label>').join('')+
         '</fieldset>').join('')+'<p class="small muted">Calorias dos treinos, batimentos, distância e velocidade precisam de sessões de exercício. Para retirar acesso, use o Health Connect.</p>'+
         button('selected','Autorizar seleção')+'</div></details>';
   }
@@ -315,15 +316,19 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
   // Expose only metrics the current foreground view may display. The summary
   // never combines an attached cardio interval with the strength session.
   function sessionSummary(id,day){
-    if(!live()||!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
+    const full=live();
+    if((!full&&canViewShareDuration(id,day)!==true)||!grants?.exercise||snapshot?.day!==today()||root.document?.visibilityState==='hidden')return null;
     const row=snapshot.workouts.find(x=>x.local.id===id&&x.local.day===day);
     if(!row)return null;
+    const minutes=Math.round((row.source.end-row.source.start)/60000);
+    if(!full)return {minutes};
     const q=row.saved?.summary;
-    return {minutes:Math.round((row.source.end-row.source.start)/60000),
+    return {minutes,
       kcal:grants.totalCalories?q?.totalKcal:null,
       bpm:grants.heartRate?q?.heartRate?.meanSampleBpm:null};
   }
   function historyMetrics(id,day){
+    if(!live())return '';
     return metricCard(id,day)+(id.startsWith('workout:')?metricCard('cardio:'+id.slice(8),day):'');
   }
   function metricCard(id,day){
@@ -337,7 +342,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(grants.distance&&q?.distanceMeters!=null)tiles.push([fmt(q.distanceMeters/1000)+' km','Distância']);
     if(grants.distance&&q?.elapsedPaceSecondsPerKm!=null)tiles.push([pace(q.elapsedPaceSecondsPerKm),'Ritmo decorrido'],[fmt(q.elapsedSpeedKmh)+' km/h','Velocidade no intervalo']);
     if(grants.speed&&q?.speed)tiles.push([fmt(q.speed.meanSampleKmh)+' km/h','Velocidade média']);
-    return '<section data-hc3-private class="callout"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
+    return '<section data-hc3-private class="callout forja-sensor-summary"><strong>Samsung Health'+(id.startsWith('cardio:')?' · Cardio':'')+'</strong><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin-top:8px">'+tiles.map(([val,lbl])=>'<div class="callout" style="padding:8px 10px;overflow-wrap:anywhere"><strong style="display:block;font-size:15px">'+esc(val)+'</strong><small class="muted">'+esc(lbl)+'</small></div>').join('')+'</div></section>';
   }
 
   // A watch may send total energy instead of active energy. Match only a unique
@@ -412,7 +417,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       try{
         const result=await plugin.read({kind:'totalCalories',aggregateDay:true,start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
         if(current(token,day)&&result?.status==='ok'&&Number.isFinite(result.totalKcal)&&result.totalKcal>0)
-          dailyEnergy={day,totalKcal:result.totalKcal};
+          dailyEnergy={day,totalKcal:result.totalKcal,readAt:now()};
       }catch(_){ /* Keep activity-only details available. */ }
     }
     if(!current(token,day)||!grants.activeCalories)return;
@@ -420,7 +425,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
       const b=await plugin.read({kind:'activeCalories',start:startOfDay,end:endMs,sessionKey:'daily:'+day,sessionModifiedAt:endMs});
       if(!current(token,day)||b?.status!=='ok')return;
       if(Object.hasOwn(b,'totalKcal')){
-        dailyActive=Number.isFinite(b.totalKcal)&&b.totalKcal>=0?{day,totalKcal:b.totalKcal,aggregate:true}:null;
+        dailyActive=Number.isFinite(b.totalKcal)&&b.totalKcal>=0?{day,totalKcal:b.totalKcal,aggregate:true,readAt:now()}:null;
         return;
       }
       if(!Array.isArray(b.rows))return;
@@ -431,14 +436,16 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
         const kcal=Number(r?.kcal);
         if(Number.isFinite(kcal)&&kcal>0)total+=kcal;
       }
-      dailyActive={day,totalKcal:Math.round(total*10)/10};
+      dailyActive={day,totalKcal:Math.round(total*10)/10,readAt:now()};
     }catch(_){}
   }
   function dailyEnergySummary(day){
-    if(!live()||root.document?.visibilityState==='hidden')return null;
+    if(root.document?.visibilityState==='hidden'||(!live()&&canViewEnergy()!==true))return null;
     if(grants?.totalCalories&&dailyEnergy?.day===day){
       const totalKcal=dailyEnergy.totalKcal;
-      return {day,totalKcal,fullDay:true,items:[{id:'total',label:'Gasto total · Health Connect',kcal:totalKcal}]};
+      const active=grants.activeCalories&&dailyActive?.day===day?dailyActive.totalKcal:null;
+      return {day,totalKcal,fullDay:true,readAt:dailyEnergy.readAt,
+        activeKcal:active!=null&&active<=totalKcal?active:null,items:[{id:'total',label:'Gasto total · Health Connect',kcal:totalKcal}]};
     }
     if(!grants?.activeCalories)return null;
     const seen=new Set(),items=[];
@@ -465,7 +472,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     const total=aggregated?activeTotal:Math.max(workoutTotal,activeTotal);
     const rest=Math.round((total-workoutTotal)*10)/10;
     if(rest>0)items.push({id:'daily-active',label:aggregated?'Atividade diária (Health Connect)':'Atividade diária (Samsung Health)',kcal:rest,minutes:null});
-    return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items}:null;
+    return total>0&&items.length?{day,totalKcal:Math.round(total*10)/10,items,readAt:dailyActive?.day===day?dailyActive.readAt:null}:null;
   }
   function renderDailyEnergy(day){
     const summary=dailyEnergySummary(day);
@@ -473,7 +480,7 @@ function create({plugin,host,storage,exclusive,allowed,today,getState,render,con
     if(summary.fullDay)return '<details class="home-energy-sessions" data-hc3-private><summary>Gasto total estimado · '+esc(fmt(summary.totalKcal))+' kcal</summary><p>Health Connect · repouso e atividade desde a meia-noite.</p></details>';
     const flame='<span class="fi-badge is-amber" aria-hidden="true"><svg class="fi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>';
     const rows=summary.items.map(it=>`<li><span>${esc(it.label)}${it.minutes?` · ${fmt(it.minutes)} min`:''}</span><strong>${esc(fmt(it.kcal))} kcal</strong></li>`).join('');
-    return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true">⌄</span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
+    return `<details class="home-energy-sessions" data-hc3-private aria-label="Calorias gastas por sessão hoje"><summary><span class="home-row-head">${flame}<span><strong>Gasto por sessão</strong><small>${esc(fmt(summary.totalKcal))} kcal ativas · ${summary.items.length} ${summary.items.length===1?'sessão':'sessões'} · Health Connect</small></span></span><span class="home-energy-chevron" aria-hidden="true"></span></summary><div class="home-energy-body"><ul class="mini-list">${rows}</ul><p class="tiny muted mb-0 mt-8">Calorias ativas observadas pelo Health Connect. Não altera automaticamente a meta alimentar.</p></div></details>`;
   }
   return Object.freeze({weeklyEnergy,sessionSummary,renderTrainingTotals,permissionPicker,diaryProjection,historyMetrics,dailyEnergySummary,renderDailyEnergy,renderSettings,handleAction,handleFile,invalidate,syncNutrition:()=>run(syncNutrition),refreshEnergy:async()=>{
     const t=epoch,d=today();

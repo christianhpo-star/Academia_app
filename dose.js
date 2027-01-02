@@ -21,9 +21,9 @@
   const map = (ids, direct, indirect=[]) => {
     for (const id of ids.split(' ')) MAP[id] = { direct, indirect };
   };
-  map('pulley-aberto pulley-fechado puxada-neutra puxada-estribo', ['costas'], ['biceps']);
+  map('pulley-aberto pulley-fechado puxada-neutra puxada-estribo puxada-articulada', ['costas'], ['biceps']);
   map('remada-baixa remada-baixa-triangulo remada-curvada-pronada remada-cavalinho remada-unilateral-halter remada-articulada', ['costas'], ['biceps']);
-  map('pullover-polia', ['costas']);
+  map('pullover-polia pullover-maquina', ['costas']);
   map('face-pull face-pull-alto face-pull-elastico', ['ombros'], ['costas']);
   map('encolhimento-halteres encolhimento-barra encolhimento-smith encolhimento-polia elevacao-y-inclinada elevacao-y-elastico', ['ombros'], ['costas']);
   map('crucifixo-inverso-banco crucifixo-inverso-elastico', ['ombros'], ['costas']);
@@ -31,18 +31,18 @@
   map('desenvolvimento-barra desenvolvimento-maquina-neutro desenvolvimento-halter-sentado', ['ombros'], ['triceps']);
   map('voador-inverso crucifixo-inverso-halter crucifixo-inverso-polia', ['ombros'], ['costas']);
   map('remada-peito-apoiado puxada-unilateral-polia', ['costas'], ['biceps']);
-  map('rosca-w rosca-martelo rosca-inversa rosca-scott', ['biceps']);
+  map('rosca-w rosca-martelo rosca-inversa rosca-scott rosca-maquina', ['biceps']);
   map('rosca-inclinada-halter rosca-polia-baixa', ['biceps']);
   map('supino-halteres supino-barra supino-inclinado supino-maquina supino-canadense', ['peito'], ['triceps','ombros']);
   map('voador crucifixo-cabo crossover-polia', ['peito']);
   map('crucifixo-inclinado-halter', ['peito']);
-  map('supino-inclinado-maquina', ['peito'], ['triceps','ombros']);
+  map('supino-inclinado-maquina supino-declinado-maquina', ['peito'], ['triceps','ombros']);
   map('elevacao-lateral desenvolvimento-halter remada-alta', ['ombros'], ['triceps']);
   map('elevacao-lateral-polia', ['ombros']);
   map('desenvolvimento-maquina', ['ombros'], ['triceps']);
-  map('triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances', ['triceps']);
+  map('triceps-testa triceps-corda triceps-polia-w triceps-maquina triceps-frances mergulho-maquina', ['triceps']);
   map('triceps-unilateral-polia triceps-coice-halter', ['triceps']);
-  map('agachamento-hack agachamento-livre leg-press agachamento-goblet', ['quadriceps'], ['gluteos']);
+  map('agachamento-hack agachamento-livre leg-press agachamento-goblet agachamento-pendulo belt-squat', ['quadriceps'], ['gluteos']);
   map('agachamento-smith leg-press-horizontal', ['quadriceps'], ['gluteos']);
   map('bulgaro passada-reversa avanco-halteres afundo-estatico step-up-baixo', ['quadriceps'], ['gluteos']);
   map('extensora extensora-d', ['quadriceps']);
@@ -52,7 +52,7 @@
   map('panturrilha-leg panturrilha-banco panturrilha-em-pe panturrilha-hack', ['panturrilhas']);
   map('panturrilha-unilateral-pe', ['panturrilhas']);
   map('stiff terra-romeno-halter', ['posteriores'], ['gluteos']);
-  map('elevacao-pelvica gluteo-cabo ponte-gluteo', ['gluteos']);
+  map('elevacao-pelvica gluteo-cabo gluteo-coice-maquina ponte-gluteo', ['gluteos']);
   map('hip-thrust-maquina', ['gluteos']);
   map('pull-through-polia', ['gluteos'], ['posteriores']);
   map('sumo-maquina', ['gluteos'], ['quadriceps','adutores']);
@@ -62,12 +62,16 @@
   map('aducao-polia', ['adutores']);
   map('prancha-frontal prancha-joelhos prancha-lateral', ['abdomen']);
   map('abdominal-solo abdominal-inverso abdominal-polia pallof-press', ['abdomen']);
-  map('abdominal-bicicleta dead-bug elevacao-joelhos-suspenso', ['abdomen']);
+  map('abdominal-bicicleta dead-bug bird-dog elevacao-joelhos-suspenso', ['abdomen']);
   map('woodchop-polia flexao-lateral-polia', ['abdomen']);
   map('panturrilha-smith panturrilha-sentada-maquina', ['panturrilhas']);
   map('agachamento-sumo-halter', ['gluteos'], ['quadriceps','adutores']);
   map('passada-lateral-halter', ['abdutores','gluteos'], ['quadriceps']);
-  map('extensao-lombar-45', ['gluteos'], ['posteriores']);
+  map('extensao-lombar-45 extensao-lombar-maquina', ['gluteos'], ['posteriores']);
+  map('extensao-lombar-horizontal', ['gluteos','posteriores']);
+  map('graviton-barra', ['costas'], ['biceps']);
+  map('graviton-paralelas', ['peito','triceps'], ['ombros']);
+  map('abdominal-inclinado abdominal-maquina', ['abdomen']);
 
   const labelFor = id => MUSCLES.find(row=>row[0]===id)?.[1] || id;
   function validDate(day) {

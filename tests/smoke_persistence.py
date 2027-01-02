@@ -51,8 +51,7 @@ def series_field(card,selector,index):
 
 def notes(page):
     page.keyboard.press('Tab')
-    page.locator('[data-action="finish"]').click()
-    panel=page.locator('#finish-sheet details:has(textarea)')
+    panel=page.locator('details:has([data-draft-meta="notes"])')
     if not panel.evaluate('e=>e.open'):
         panel.locator('summary').click()
     return panel.locator('textarea')
@@ -72,8 +71,8 @@ with sync_playwright() as p:
     page = open_app(context, {}, errors)
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
-    assert 'Bloco A' in page.locator('#screen').inner_text()
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
+    assert page.locator('.home-block-ico[aria-label="Bloco A"]').is_visible()
     page.get_by_role('button', name='Escolher outro bloco').click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
@@ -85,19 +84,19 @@ with sync_playwright() as p:
     assert 'forja.academia.draft.v1' in storage_snapshot(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
     assert series_field(supino,'[data-field="load"]',0).input_value() == ''
-    for i, load in enumerate(['14','16','18','18']):
+    for i, (load, reps, rir) in enumerate([('14','12','5'),('16','12','4'),('18','12','3'),('18','10','2')]):
         series_field(supino,'[data-field="load"]',i).fill(load)
-    series_field(supino,'[data-field="reps"]',0).fill('12')
-    series_field(supino,'[data-field="rir"]',0).fill('5')
-    series_field(supino,'[data-field="reps"]',3).fill('10')
-    series_field(supino,'[data-field="rir"]',3).fill('2')
+        series_field(supino,'[data-field="reps"]',i).fill(reps)
+        series_field(supino,'[data-field="rir"]',i).fill(rir)
+        if i < 3:
+            supino.locator('[data-action="complete-series"]').first.click()
     notes(page).fill('Muay Thai antes do treino; fadiga moderada')
     raw = storage_snapshot(page).get('forja.academia.draft.v1')
     assert raw and '"planId":"B"' in raw and '"reps":"10"' in raw
     # Leaving a focused textarea fires change after input and legitimately
     # updates the autosave timestamp. Verify that it preserves the draft, then
     # take the exact byte snapshot used to test navigation and export purity.
-    page.locator('#finish-sheet footer [data-back]').click()
+    page.locator('[data-draft-meta="notes"]').blur()
     snapshot = storage_snapshot(page)
     settled = json.loads(snapshot['forja.academia.draft.v1'])
     assert settled['draft'] == json.loads(raw)['draft']
@@ -202,7 +201,7 @@ with sync_playwright() as p:
     assert series_field(supino,'[data-field="reps"]',3).input_value() == '10'
     assert series_field(supino,'[data-field="rir"]',3).input_value() == '2'
     assert 'Muay Thai antes do treino' in notes(page).input_value()
-    page.locator('#finish-sheet footer [data-back]').click()
+    page.locator('[data-draft-meta="notes"]').blur()
     page.get_by_role('button', name='Início', exact=True).click()
     assert 'Continuar treino' in page.locator('#screen').inner_text()
     page.locator('.home-primary [data-action="resume"]').click()
@@ -214,47 +213,53 @@ with sync_playwright() as p:
         series_field(supino,'[data-field="rir"]',i).fill('5' if i == 0 else '2')
     page.keyboard.press('Tab')
     page.locator('[data-action="finish"]').click()
-    page.locator('#finish-sheet [data-save]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.locator('.history-card > summary').first.click()
     page.locator('.history-details summary').first.click()
-    assert '18 kg/halter × 10 rep.' in page.locator('.history-details').first.inner_text()
+    assert ['18 kg/halter','10'] in [row.locator('td').all_inner_texts()[:2] for row in page.locator('.history-details').first.locator('tbody tr').all()]
     page.get_by_role('button', name='Início', exact=True).click()
     home = page.locator('#screen').inner_text()
-    assert 'Bloco A' in home
+    assert page.locator('.home-block-ico[aria-label="Bloco A"]').is_visible()
     assert page.locator('.home-day-heading h1').inner_text() == 'Hoje'
     assert page.locator('.home-primary').is_visible()
-    assert page.locator('#home-daily-records').inner_text() == 'Registros de hoje'
+    assert page.locator('#home-daily-records').inner_text() == 'Atividade'
     page.get_by_role('button', name='Treinos', exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()
     page.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(page)
     supino = page.locator('[data-exercise="supino-halteres"]')
-    # Flexible exercises expose the top set at card level and one editable series at a time.
-    prior=supino.locator('.exercise-last-session')
-    assert prior.is_visible()
-    assert '18' in prior.inner_text() and 'rep. no topo' in prior.inner_text(),prior.inner_text()
+    assert supino.locator('.exercise-last-session,.ref-inline-bar').count()==0
+    supino.locator('[data-action="ex-history-toggle"]').click()
+    assert '18' in supino.locator('.ex-history-drawer').inner_text()
+    supino.locator('[data-action="ex-history-toggle"]').click()
     previous=json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']
-    series_field(supino,'[data-field="reps"]',3).fill('12')
+    series_field(supino,'[data-field="reps"]',0).fill('12')
     assert json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']==previous
     page.keyboard.press('Tab')
     out = ROOT / 'screenshots'
     out.mkdir(exist_ok=True)
     page.screenshot(path=str(out / 'forja-v2-training.png'), full_page=True)
-    series_field(supino,'[data-action="toggle-warmup"]',3).click()
+    wb = supino.locator('[data-action="toggle-warmup"][data-index="0"]')
+    if 'is-warmup' not in (wb.get_attribute('class') or ''):
+        wb.click()
+        if 'is-warmup' not in (wb.get_attribute('class') or ''):
+            wb.click()
     snapshot = storage_snapshot(page)
     page.close()
     page = open_app(context, snapshot, errors)
     assert 'Treino recuperado após interrupção.' in page.locator('#screen').inner_text()
     supino = page.locator('[data-exercise="supino-halteres"]')
-    assert series_field(supino,'[data-field="reps"]',3).input_value() == '12'
-    assert series_field(supino,'[data-action="toggle-warmup"]',3).inner_text().startswith('Aquecimento')
-    assert json.loads(storage_snapshot(page)['forja.academia.draft.v1'])['draft']['entries']['supino-halteres']['sets'][3]['warmup']
+    assert series_field(supino,'[data-field="reps"]',0).input_value() == '12'
+    assert 'is-warmup' in (supino.locator('[data-action="toggle-warmup"][data-index="0"]').get_attribute('class') or '')
+    assert json.loads(storage_snapshot(page)['forja.academia.draft.v1'])['draft']['entries']['supino-halteres']['sets'][0]['warmup']
     assert json.loads(storage_snapshot(page)['forja.academia.v1'])['sessions']==previous
-    page.once('dialog', lambda dialog: dialog.accept())
-    page.locator(".t1-session-menu > summary").click()
-    page.get_by_role('button', name='Cancelar').click()
+    page.locator('[data-action="cancel"]').click()
+    page.locator('#workout-discard [data-discard-confirm]').click()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
     page.get_by_role('button', name='Histórico', exact=True).click()
     page.locator('.history-card > summary').first.click()
@@ -272,6 +277,9 @@ with sync_playwright() as p:
     failed.get_by_role('button', name='Iniciar treino B').click()
     expand_workout(failed)
     failed_supino = failed.locator('[data-exercise="supino-halteres"]')
+    series_field(failed_supino,'[data-field="load"]',0).fill('10')
+    series_field(failed_supino,'[data-field="reps"]',0).fill('12')
+    failed_supino.locator('[data-action="complete-series"]').first.click()
     series_field(failed_supino,'[data-field="load"]',1).fill('16')
     series_field(failed_supino,'[data-field="reps"]',1).fill('10')
     series_field(failed_supino,'[data-field="rir"]',1).fill('2')
@@ -284,7 +292,10 @@ with sync_playwright() as p:
     }""")
     failed.keyboard.press('Tab')
     failed.locator('[data-action="finish"]').click()
-    failed.locator('#finish-sheet [data-save]').click()
+    if failed.locator('#finish-confirm[open]').count():
+        failed.wait_for_timeout(320)
+        failed.locator('#finish-confirm [data-finish-confirm]').click()
+    if failed.locator('.post-checkin').count(): failed.locator('.post-checkin [data-close]').last.click()
     assert 'Não foi possível salvar o histórico' in failed.locator('#toast').inner_text()
     failing_snapshot = storage_snapshot(failed)
     assert 'forja.academia.draft.v1' in failing_snapshot

@@ -41,9 +41,11 @@ with sync_playwright() as p:
     page.on('pageerror',lambda err:errors.append(str(err)))
     # Save a single Muay academy block using the new fast editor.
     page.get_by_role('button',name='Muay Thai',exact=True).click()
-    page.get_by_role('button',name='Aula na academia').click()
+    page.locator('[data-action="muay-select-place"][data-place="academia"]').click()
+    page.locator('[data-action="muay-start"]').click()
     page.locator('[data-action="muay-quick-add"]').click()
     page.get_by_role('button',name='Salvar treino',exact=True).click()
+    page.locator('.post-checkin [data-close]').last.click()
     assert page.locator('.history-entry.muay-record').count()==1
     assert page.locator('.free-after-muay [data-action="free-start"]').count()==1
 
@@ -54,6 +56,8 @@ with sync_playwright() as p:
     assert page.locator('#free-exercise-results [data-ex="abdominal-solo"]').count()==1
     page.locator('#free-exercise-results [data-ex="abdominal-solo"]').click()
     assert page.locator('.free-exercise-card').count()==1
+    assert page.locator('.free-exercise-card .execution-series.is-open').count()==1
+    assert page.locator('.free-exercise-card .free-set-table,.free-exercise-card .execution-mode').count()==0
     assert page.locator('[data-free-exercise="abdominal-solo"] [data-field="load"]').first.input_value()=='0'
     page.locator('[data-free-exercise="abdominal-solo"] [data-field="reps"]').first.fill('20')
     assert page.locator('#free-count').inner_text()=='1 exercícios · 1 séries'
@@ -116,8 +120,11 @@ with sync_playwright() as p:
     assert page.locator('#cardio-minutes-0').input_value()=='10'
     assert page.locator('#cardio-distance-0').input_value()=='1.25'
     assert page.locator('#cardio-speed-1').input_value()=='55'
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['muay']['sessions'])==1
     assert len(state['sessions'])==1
@@ -148,14 +155,17 @@ with sync_playwright() as p:
     page.locator('#nav [data-tab="home"]').click()
     page.locator('[data-action="free-start"]').first.click()
     assert page.locator('.free-exercise-card').count()==0
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert page.get_by_role('heading',name='Treino livre').count()==1
     page.locator('[data-action="cardio-add"]').click()
     page.locator('#cardio-type-0').select_option('bicicleta')
     page.locator('#cardio-minutes-0').fill('15')
-    page.get_by_role('button',name='Conferir treino').click()
-    if page.locator('#finish-sheet').count(): page.get_by_role('button',name='Salvar treino').click()
+    page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
+    if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     updated=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(updated['sessions'])==2
     standalone=updated['sessions'][-1]
@@ -163,6 +173,8 @@ with sync_playwright() as p:
     assert standalone['cardio']==[{'type':'bicicleta','minutes':15}]
     assert standalone['plannedIds']==[] and standalone['skipped']==[]
     assert updated['sessions'][0]==saved
+    assert page.locator('.history-filter[data-kind="strength"][aria-pressed="true"]').is_visible()
+    assert page.locator('.history-card').first.get_attribute('data-history-id')==standalone['id']
     assert 'Somente cardio' in page.locator('.history-card').first.locator('summary').first.inner_text()
     page.locator('.history-card > summary').first.click()
     assert 'Bicicleta' in page.locator('.history-card').first.locator('.cardio-history').inner_text()
@@ -173,11 +185,16 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"]).sessions')==updated['sessions']
     # Edit the saved mixed workout. Cancel must leave both history and catalog intact.
     page.locator('#nav [data-tab="history"]').click()
+    assert page.locator('.history-filter[data-kind="all"][aria-pressed="true"]').is_visible()
+    assert page.locator('.history-card').count()==1
     mixed_selector='.history-card[data-history-id="'+saved['id']+'"]'
     mixed=page.locator(mixed_selector)
     if not mixed.evaluate('(e)=>e.open'):
         mixed.locator('summary').first.click()
-    mixed.locator('[data-action="history-edit"]').click()
+    options=mixed.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     assert page.get_by_role('heading',name='Editar treino').count()==1
     assert page.locator('#cardio-distance-0').input_value()=='1.25'
     page.locator('#cardio-distance-0').fill('1.7')
@@ -187,12 +204,20 @@ with sync_playwright() as p:
     page.locator('#free-custom-mode').select_option('bodyweight')
     page.locator('[data-action="free-custom-add"]').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
-    page.once('dialog', lambda dialog: dialog.accept())
     page.get_by_role('button',name='Cancelar edição').click()
+    modal=page.locator('#workout-discard')
+    assert modal.get_by_role('heading',name='Descartar alterações?').is_visible()
+    modal.get_by_role('button',name='Continuar edição').click()
+    assert page.locator('#cardio-distance-0').input_value()=='1.7'
+    page.get_by_role('button',name='Cancelar edição').click()
+    modal.get_by_role('button',name='Descartar',exact=True).click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
 
     # Edit and resume a persisted draft; failed storage must roll back the original.
-    mixed.locator('[data-action="history-edit"]').click()
+    options=mixed.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     page.locator('[data-free-exercise="abdominal-solo"] [data-field="reps"]').first.fill('22')
     page.locator('#cardio-distance-0').fill('1.5')
     page.locator('.history-edit-catalog > summary').click()
@@ -217,12 +242,10 @@ with sync_playwright() as p:
       window.__oldSetItem=localStorage.setItem;
       localStorage.setItem=function(k,v){if(k==='forja.academia.v1')throw Error('synthetic quota');return window.__oldSetItem(k,v)};
     }""")
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==updated
     assert page.get_by_role('heading',name='Editar treino').count()==1
     page.evaluate('localStorage.setItem=window.__oldSetItem')
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     revised=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(revised['sessions'])==2
@@ -242,11 +265,13 @@ with sync_playwright() as p:
     only=page.locator('.history-card[data-history-id="'+standalone['id']+'"]')
     if not only.evaluate('(e)=>e.open'):
         only.locator('summary').first.click()
-    only.locator('[data-action="history-edit"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-edit"]').click()
     page.locator('#cardio-type-0').select_option('esteira')
     page.locator('#cardio-minutes-0').fill('20')
     page.locator('#cardio-distance-0').fill('2')
-    page.get_by_role('button',name='Conferir alterações').click()
     page.get_by_role('button',name='Salvar alterações').click()
     revised2=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert revised2['sessions'][1]['id']==standalone['id']
@@ -254,10 +279,16 @@ with sync_playwright() as p:
     assert revised2['sessions'][1]['cardio']==[{'type':'esteira','minutes':20,'distanceKm':2}]
     assert revised2['sessions'][0]==changed
     page.once('dialog', lambda dialog: dialog.dismiss())
-    only.locator('[data-action="history-delete"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-delete"]').click()
     assert page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')==revised2
     page.once('dialog', lambda dialog: dialog.accept())
-    only.locator('[data-action="history-delete"]').click()
+    options=only.locator('..').locator('.lift-options')
+    if not options.evaluate('el=>el.open'):
+        options.locator('summary').click()
+    options.locator('[data-action="history-delete"]').click()
     remaining=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert remaining['sessions']==[changed]
     assert remaining['muay']==updated['muay']

@@ -78,7 +78,7 @@ with sync_playwright() as p:
     assert other.locator('#screen h1').count()==1
     other.close()
     page.locator('.top-settings').click()
-    page.locator('[data-pref="export"]:visible').click()
+    page.locator('[data-pref="data"]:visible').click()
     with page.expect_download() as dl:
         page.locator('[data-action="export-ai"]').click()
     ai=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'))

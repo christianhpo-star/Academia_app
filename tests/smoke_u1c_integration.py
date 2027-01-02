@@ -32,6 +32,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as httpd:
         page1 = context.new_page()
         errors1 = []
         page1.on('pageerror', lambda e: errors1.append(str(e)))
+        page1.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
         page1.goto(url, wait_until='networkidle')
         page1.wait_for_selector('.home-day-heading h1', timeout=10000)
 

@@ -23,11 +23,15 @@ with sync_playwright() as pw:
             assert p.get_by_role('button',name='Revisar treino',exact=True).count()==1
         def fields(panel,load,reps):
             panel.locator('[data-field="load"]').fill(load);panel.locator('[data-field="result"]').fill(reps)
-        check();fields(p.locator('[data-u-fields="both"]'),'20','12')
+        check()
+        assert p.locator('[data-u-action="split"],[data-u-action="join"],.execution-mode').count()==0
+        assert p.locator('[data-slot="slot-2"]').is_disabled()
+        for side in ('left','right'):
+            fields(p.locator(f'[data-u-fields="{side}"]'),'20','12')
         out=os.getenv('FORJA_U1_CAPTURES')
         if out: Path(out).mkdir(parents=True,exist_ok=True);p.locator('#screen').screenshot(path=str(Path(out)/f'equal-{width}.png'))
-        p.get_by_role('button',name='Confirmar os dois lados').click()
-        p.locator('[data-slot="slot-2"]').click();p.get_by_role('button',name='Separar lados').click()
+        p.get_by_role('button',name='Concluir série').click()
+        assert p.locator('[data-slot="slot-2"]').get_attribute('aria-expanded')=='true'
         fields(p.locator('[data-u-fields="left"]'),'20','12');p.get_by_role('button',name='Confirmar esquerdo').click()
         assert '1 parcial' in p.locator('#progress').inner_text()
         if out: p.locator('#screen').screenshot(path=str(Path(out)/f'partial-{width}.png'))
@@ -38,7 +42,7 @@ with sync_playwright() as pw:
         p.locator('#mode').click();assert p.evaluate('fixture.mode()')==1
         p.locator('#finish').click();assert 'Revise' in p.locator('#notice').inner_text()
         p.locator('#fail').click();fields(p.locator('[data-u-fields="right"]'),'17,5','10')
-        p.get_by_role('button',name='Confirmar direito').click();p.locator('#mode').click();assert p.evaluate('fixture.mode()')==2;check()
+        p.get_by_role('button',name='Concluir série').click();p.locator('#mode').click();assert p.evaluate('fixture.mode()')==2;check()
         p.locator('#finish').click();assert '2 pares completos' in p.locator('#notice').inner_text()
         assert p.evaluate("fixture.snapshot().draft.entries['remada-unilateral-halter'].sideSeries[1].right.load") == 17.5
         assert not errors,errors;print('PASS embedded card',width,'px');p.close()

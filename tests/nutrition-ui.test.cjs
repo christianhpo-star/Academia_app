@@ -52,12 +52,12 @@ test('no empty-ring cards, no invented macros or meal targets, escaping still ap
  const rendered=UI.render({archive,date:meal.date});
  assert.doesNotMatch(rendered,/nd-meal-macro-ring|class="nd-daily-track"/);
  assert.match(rendered,/<strong>—<\/strong>/);
- for(const key of ['proteinG','carbsG','fatG']){
+ for(const key of ['energyKcal','proteinG','carbsG','fatG','fiberG']){
   assert.match(rendered,new RegExp('data-nutrient="'+key+'"><span>[^<]+</span><strong>—</strong>'));
   assert.equal((rendered.match(new RegExp('data-nutrient="'+key+'"','g'))||[]).length,1);
  }
- assert.equal((rendered.match(/<strong>— g<\/strong>/g)||[]).length,1);
- assert.doesNotMatch(rendered,/<img src=/);
+ assert.equal((rendered.match(/<strong>—<\/strong>/g)||[]).length,5);
+ assert.doesNotMatch(rendered,/<img\s+src="(?!\.\/assets\/foods\/)|<img\s+src=[^"]/i);
  assert.match(rendered,/&lt;img/);
  assert.match(rendered,/sem calorias disponíveis/);
  assert.match(rendered,/não zero/);
@@ -69,7 +69,7 @@ test('energia e nutrientes registrados ficam claros quando ainda não há meta',
  const item=CAT.makeItem('photo:itambe-zero-morango-200g','pack',1,p=>p+'-sample');
  archive.entries.push({id:'m-ux19',date:'2026-11-15',mealType:'breakfast',items:[item]});
  const html=UI.render({archive,date:'2026-11-15'});
- assert.match(html,/<strong>52<\/strong><span>kcal registradas · sem meta/);
+ assert.match(html,/data-nutrient="energyKcal"><span>Calorias<\/span><strong>52 kcal<\/strong><small class="nd-quick-goal">Sem meta/);
  assert.match(html,/data-nutrient="proteinG"><span>Proteínas<\/span><strong>6 g<\/strong>/);
  assert.match(html,/<details class="nd-nutrients"><summary>/);
  assert.doesNotMatch(html,/class="nd-ring|class="nd-daily-track"/);
@@ -102,8 +102,12 @@ test('tela diária soma almoço conhecido e brigadeiro estimado com sinalizaçã
   assert.match(html,/Não representa o consumo total do dia/);
   assert.match(html,/nd-data-quality/);
   assert.match(html,/valores aproximados ou incompletos/i);
-  assert.match(html,/≈486,7/);
-  assert.match(html,/≈252 kcal/);
+  assert.match(html,/486,7 kcal/);
+  assert.match(html,/is-approx/);
+  assert.match(html,/Inclui estimativa/);
+  assert.match(html,/252 kcal/);
+  assert.match(html,/nd-quality-chip is-estimated">Estimado</);
+  assert.doesNotMatch(html,/≈486,7|≈252 kcal/);
   assert.match(html,/234,7 kcal/);
   assert.match(html,/Detalhes e incerteza/);
   assert.match(html,/Estimativa de confiança baixa: 252/);
@@ -116,7 +120,10 @@ test('dados desconhecidos mantêm subtotais por nutriente sem assumir ingestão 
  const whey=CAT.makeItem('growth:whey-unknown','dose',1,id);
  archive.entries.push({id:'mix-unknown',date,mealType:'breakfast',items:[yogurt,whey]});
  const html=UI.render({archive,date});
- assert.match(html,/≈52/);
+ assert.match(html,/<strong>52 kcal<\/strong>/);
+ assert.match(html,/data-approx="partial"/);
+ assert.match(html,/Subtotal parcial/);
+ assert.doesNotMatch(html,/≈52/);
  assert.match(html,/1 alimento\(s\) sem calorias disponíveis/);
  assert.match(html,/Energia com composição informada: 52 kcal/);
  assert.match(html,/não zero/);
@@ -198,10 +205,10 @@ test('v92: resumo expõe os três macros, sem converter ausência em zero',()=>{
  const html=UI.render({archive,date,balanceDate:date});
  assert.ok(html.indexOf('class="nd-quick-macros"')<html.indexOf('class="nd-nutrients"'));
  assert.match(html,/data-nutrient="proteinG"><span>Proteínas<\/span><strong>6 g<\/strong>/);
- assert.match(html,/Fibras e detalhes dos registros/);
+ assert.match(html,/Detalhes dos registros/);
  assert.equal((html.match(/class="nd-quick-macro"/g)||[]).length,3);
- assert.equal((html.match(/class="nd-quick-goal"/g)||[]).length,3);
- assert.equal((html.match(/class="nd-nutrient"/g)||[]).length,1);
+ assert.equal((html.match(/class="nd-quick-goal"/g)||[]).length,5);
+ assert.equal((html.match(/class="nd-fiber-tile"/g)||[]).length,1);
  assert.match(html,/Não representa o consumo total do dia/);
  assert.doesNotMatch(html,/<details class="nd-nutrients" open/);
 });
@@ -217,4 +224,59 @@ test('estimativa de foto parcial não exibe faixa inventada nem macros desconhec
   assert.match(html,/sem faixa completa confiável/);
   assert.match(html,/150/);
   assert.equal(N.recordedBreakdown([e],date).totals.carbsG,null);
+});
+
+test('indicadores por refeição somam os itens uma vez, sem misturar dias, metas e estimativas',()=>{
+ const date='2026-11-15',archive=N.archive();
+ const make=(id,quantity)=>({id,label:'Exemplo',foodId:'example',quantity,unit:'g',grams:null,
+   nutrientsPer100g:{energyKcal:120,proteinG:10,carbsG:18,fatG:2},
+   source:{name:'Synthetic',reference:'test',license:'CC0'}});
+ archive.entries=[
+   {id:'a',date,mealType:'lunch',items:[make('i1',150)]},
+   {id:'b',date,mealType:'lunch',items:[make('i2',25)]},
+   {id:'c',date,mealType:'dinner',items:[make('i3',50)]},
+   {id:'d',date:'2026-11-14',mealType:'lunch',items:[make('i4',250)]}
+ ];
+ const html=UI.render({archive,date});
+ const cards=html.split('class="meal-metrics"').slice(1).map(x=>x.split('</summary>')[0]);
+ assert.equal(cards.length,2);
+ assert.match(cards[0],/17,5 g.*210 kcal.*31,5 g/);
+ assert.match(cards[1],/5 g.*60 kcal.*9 g/);
+ assert.equal(UI.diaryView(archive,date).totals.totals.proteinG,22.5);
+ const extra={date,mealType:'lunch',nutrients:{energyKcal:30,proteinG:3,carbsG:4}};
+ assert.equal(UI.diaryTotals(archive.entries,date,[extra]).totals.proteinG,25.5);
+ archive.entries[0].items[0].nutrientsPer100g.proteinG=null;
+ const partialHtml=UI.render({archive,date});
+ assert.match(partialHtml,/data-approx="partial"/);
+ assert.match(partialHtml,/nd-quality-chip is-partial">Parcial</);
+ assert.match(partialHtml,/2,5 g/);
+ assert.doesNotMatch(partialHtml,/2,5 g[*]/);
+});
+
+test('a próxima refeição lidera só hoje e as registradas mantêm a ordem do dia',()=>{
+ const archive=N.archive(),date='2026-11-15';
+ const slots=(balanceDate=date)=>[...UI.render({archive,date,balanceDate}).matchAll(/data-slot="([^"]+)"/g)].map(m=>m[1]);
+ const order=['breakfast','lunch','snack','dinner','supper'];
+ for(const [i,mealType] of order.entries()){
+   assert.deepEqual(slots(),[mealType,...order.filter(t=>t!==mealType)]);
+   archive.entries.push({id:'row'+i,date,mealType,items:[{id:'food'+i,label:'Exemplo',foodId:'example',quantity:50,unit:'g',grams:null,
+     nutrientsPer100g:{energyKcal:120,proteinG:10,carbsG:18,fatG:2},source:{name:'Synthetic',reference:'test',license:'CC0'}}]});
+   assert.deepEqual(slots('2026-11-16'),order);
+ }
+ assert.deepEqual(slots(),order);
+ assert.doesNotMatch(UI.render({archive,date,balanceDate:date}),/data-next-meal/);
+});
+
+test('painel de metas limita o arco sem esconder excesso ou inventar valores',()=>{
+ const archive=N.archive(),date='2026-11-16';
+ archive.entries=[{id:'test',date,mealType:'lunch',items:[{id:'i',foodId:'sample',label:'Exemplo',unit:'g',quantity:100,grams:null,
+   nutrientsPer100g:{energyKcal:200,proteinG:20,carbsG:30,fatG:null},source:{name:'Synthetic',reference:'test',license:'CC0'}}]}];
+ archive.settings.targets=[{from:date,values:{energyKcal:400,proteinG:20,carbsG:25,fatG:12}}];
+ const html=UI.render({archive,date,balanceDate:date});
+ assert.match(html,/data-percent="50%" data-balance="Faltam 200 kcal"/);
+ assert.match(html,/stroke="rgb\(224,206,112\)"/);
+ assert.match(html,/data-percent="100%" data-balance="Meta atingida"/);
+ assert.match(html,/data-percent="120%" data-balance="\+5 g"/);
+ assert.equal((html.match(/stroke-dashoffset="0"/g)||[]).length,2);
+ assert.match(html,/disabled data-nutrient="fatG"><span>Gorduras<\/span><strong>—/);
 });

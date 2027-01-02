@@ -26,6 +26,7 @@ def capture_before():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=CHROMIUM)
             pg = b.new_page(viewport={'width': 390, 'height': 844})
+            pg.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             pg.goto(f'http://127.0.0.1:{httpd.server_address[1]}/index.html', wait_until='networkidle')
             pg.click('#nav [data-tab="plans"]')
             pg.click('button:has-text("Catálogo")')
@@ -49,6 +50,7 @@ def run_qa():
             pg = b.new_page(viewport={'width': 390, 'height': 844})
             pg.on('pageerror', lambda e: errors.append(str(e)))
             pg.on('dialog', lambda d: d.accept())
+            pg.add_init_script("if (window === top && !localStorage.length) localStorage.setItem('forja.first-access.v1','done')")
             pg.goto(f'http://127.0.0.1:{httpd.server_address[1]}/index.html', wait_until='networkidle')
             pg.click('#nav [data-tab="plans"]')
             pg.click('button:has-text("Catálogo")')

@@ -23,22 +23,22 @@ test('calendario do mes vazio nao inventa atividades',()=>{
   const html=C.render({strengthSessions:[],muaySessions:[],month:'2026-11',today:'2026-11-08'});
   assert.match(html,/Nenhum treino salvo neste mês/);
   assert.match(html,/0<\/strong><span>dias ativos/);
-  assert.match(html,/Selecionar|Nenhum treino concluído/);
+  assert.doesNotMatch(html,/aria-pressed="true"/);
   assert.equal((html.match(/data-action="calendar-select"/g)||[]).length,30);
 });
-test('detalhes exibem exercicios e modalidades do mesmo dia com escape HTML',()=>{
+test('data selecionada indica as modalidades sem duplicar dados do treino',()=>{
   const html=C.render({today:'2026-11-08',month:'2026-11',selectedDay:'2026-11-08',
     plans:[{id:'A',title:'Costas'}],exercises:[{id:'ex1',name:'<img src=x>'}],
     strengthSessions:[{day:'2026-11-08',planId:'A',entries:[{id:'ex1'}]}],
     muaySessions:[{day:'2026-11-08',kind:'individual',place:'casa',activities:[{name:'Polichinelos'}]}]});
-  assert.match(html,/2 sessões salvas/);
-  assert.match(html,/Polichinelos/);
-  assert.match(html,/&lt;img src=x&gt;/);
+  assert.match(html,/2 treinos salvos/);
+  assert.doesNotMatch(html,/Polichinelos|calendar-session/);
+  assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
   assert.doesNotMatch(html,/<img src=x>/);
   assert.match(html,/calendar-dot--muay/);
   assert.match(html,/calendar-dot--strength/);
 });
-test('meses anteriores iniciam na ultima data registrada e opcao de retorno',()=>{
+test('meses anteriores mostram datas registradas e opcao de retorno',()=>{
   const html=C.render({today:'2026-11-08',month:'2026-10',
     strengthSessions:[{day:'2026-10-30',planId:'D',entries:[]}]});
   assert.match(html,/Mês atual/);

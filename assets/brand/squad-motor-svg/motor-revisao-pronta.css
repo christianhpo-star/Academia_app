@@ -1,0 +1,116 @@
+/* Motor Consultivo (.forja-consultive-ready) — Neutro → .is-ready (180ms) → .is-accepted (200ms) */
+.forja-consultive-ready {
+  overflow: visible;
+  color: #554D45;
+  transform-origin: 12px 12px;
+  transition: color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .forja-consultive-ready {
+  color: #C7BEB7;
+}
+
+.forja-consultive-ready__fill {
+  opacity: 0.45;
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.forja-consultive-ready__arrow {
+  transform-origin: 12px 12px;
+  opacity: 1;
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.forja-consultive-ready__check {
+  opacity: 0;
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              stroke-dashoffset 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.forja-consultive-ready.is-ready {
+  color: #A61E22;
+  animation: forja-consultive-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+}
+
+.dark .forja-consultive-ready.is-ready {
+  color: #F2797D;
+}
+
+.forja-consultive-ready.is-ready .forja-consultive-ready__fill {
+  opacity: 1;
+}
+
+.forja-consultive-ready.is-ready .forja-consultive-ready__arrow {
+  animation: forja-consultive-nudge 180ms cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+}
+
+.forja-consultive-ready.is-accepted {
+  color: #247A4B;
+  animation: forja-consultive-accept 200ms cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+}
+
+.dark .forja-consultive-ready.is-accepted {
+  color: #8BD6A5;
+}
+
+.forja-consultive-ready.is-accepted .forja-consultive-ready__fill {
+  opacity: 1;
+}
+
+.forja-consultive-ready.is-accepted .forja-consultive-ready__arrow {
+  opacity: 0;
+  transform: translateY(-2px) scale(0.88);
+}
+
+.forja-consultive-ready.is-accepted .forja-consultive-ready__check {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+@keyframes forja-consultive-pop {
+  0% { transform: scale(0.92); }
+  58% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes forja-consultive-nudge {
+  0% { transform: translateY(1.2px); }
+  55% { transform: translateY(-0.8px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes forja-consultive-accept {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forja-consultive-ready,
+  .forja-consultive-ready.is-ready,
+  .forja-consultive-ready.is-accepted,
+  .forja-consultive-ready.is-ready .forja-consultive-ready__arrow {
+    animation: none;
+    transition: none;
+  }
+
+  .forja-consultive-ready__fill,
+  .forja-consultive-ready__arrow,
+  .forja-consultive-ready__check {
+    transition: none;
+    transform: none;
+  }
+
+  .forja-consultive-ready.is-accepted .forja-consultive-ready__arrow {
+    opacity: 0;
+    transform: none;
+  }
+
+  .forja-consultive-ready.is-accepted .forja-consultive-ready__check {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}

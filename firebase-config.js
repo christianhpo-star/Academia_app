@@ -50,11 +50,18 @@
 
   root.ForjaFirebaseAdapter={
     onAuthChanged(cb){
-      const hasSession=Boolean(root.localStorage?.getItem?.('forja.cloud.sync.meta.v1'));
+      const hasSession=Boolean(root.localStorage?.getItem?.('forja.cloud.owner.v1') || root.localStorage?.getItem?.('forja.cloud.sync.meta.v1'));
       if(!hasSession){cb(null);return;}
-      void loadSdk().then(({authMod,auth})=>{
+      const observe=()=>{
+        root.removeEventListener?.('online',observe);
+        void loadSdk().then(({authMod,auth})=>{
         authMod.onAuthStateChanged(auth,u=>cb(mapUser(u)));
-      }).catch(()=>{});
+        }).catch(()=>{
+          loadedPromise=null;
+          root.addEventListener?.('online',observe,{once:true});
+        });
+      };
+      observe();
     },
     async signInGoogle(){
       try{
@@ -123,12 +130,22 @@
     },
     async readState(uid){
       const {fsMod,db}=await loadSdk();
-      const snap=await fsMod.getDoc(fsMod.doc(db,'users',uid,'sync','state'));
+      const snap=await fsMod.getDocFromServer(fsMod.doc(db,'users',uid,'sync','state'));
       return snap.exists()?snap.data():null;
     },
-    async writeState(uid,doc){
+    async writeState(uid,doc,expected,active){
       const {fsMod,db}=await loadSdk();
-      await fsMod.setDoc(fsMod.doc(db,'users',uid,'sync','state'),doc);
+      const ref=fsMod.doc(db,'users',uid,'sync','state');
+      await fsMod.runTransaction(db,async tx=>{
+        const snap=await tx.get(ref);
+        if(!active())throw Object.assign(new Error('stale_session'),{code:'stale_session'});
+        const current=snap.exists()?snap.data():null;
+        if(Boolean(current)!==Boolean(expected)||current?.revision!==expected?.revision||
+           current?.payloadJson!==expected?.payloadJson){
+          throw Object.assign(new Error('revision_conflict'),{code:'revision_conflict'});
+        }
+        tx.set(ref,doc);
+      });
     },
     async readAccountRole(uid){
       const {fsMod,db}=await loadSdk();
