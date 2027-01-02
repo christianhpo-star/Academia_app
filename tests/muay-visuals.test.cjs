@@ -25,7 +25,7 @@ test('five CC0 and 40 FORJA guides match the offline inventory',()=>{
    assert.ok(frame.label);
    assert.ok(worker.includes(frame.src));
    if(guide.forjaBrand)assert.match(frame.src,/^\.\/assets\/exercises\/forja_3d_[a-z_]+\.webp$/);
-   else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20270101-forja111$/);
+   else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20270103-forja112$/);
    const bytes=fs.readFileSync(path.resolve(__dirname,'..',frame.src.split('?')[0]));
    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
    assert.equal(bytes.subarray(8,12).toString(),'WEBP');

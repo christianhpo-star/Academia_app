@@ -59,13 +59,13 @@
     generation++;
     try{return await plugin().cancelRest();}catch(_){return {status:'unavailable'};}
   }
-  async function scheduleRest(endAt){
+  async function scheduleRest(endAt,message){
     const token=++generation;
     try{
       const p=plugin();
       if(!p||typeof p.scheduleRest!=='function')return {status:'unavailable'};
       if(!Number.isFinite(endAt)||endAt<=Date.now())return {status:'expired'};
-      const response=await p.scheduleRest({endAt});
+      const response=await p.scheduleRest({endAt,...message});
       if(token!==generation)return {status:'cancelled'};
       if(response.status==='denied')granted=false;
       if(response.status==='scheduled')granted=true;
@@ -87,7 +87,31 @@
       return await p.openExactAlarmSettings();
     }catch(_){return {status:'unavailable'};}
   }
-  const api = { status, requestPermission, syncContextual, scheduleRest, cancelRest, canScheduleExactAlarms, openExactAlarmSettings, isGranted:()=>granted };
+  const ROUTE=/^(workout|routine|meal:[a-z]+|knee:[A-Za-z0-9_-]{1,80})$/;
+  async function call(name,data){
+    try{
+      const p=plugin();
+      if(!p||typeof p[name]!=='function')return {status:'unavailable'};
+      return await p[name](data);
+    }catch(_){return {status:'unavailable'};}
+  }
+  const schedulePlan=items=>call('schedulePlan',{items});
+  const cancelPlan=()=>call('cancelPlan');
+  const testNotification=message=>call('testNotification',message);
+  async function consumeRoute(){
+    const response=await call('consumeRoute');
+    const route=typeof response.route==='string'&&ROUTE.test(response.route)?response.route:'';
+    return {...response,route};
+  }
+  // Toque na notificação com o app já aberto: não há mudança de visibilidade para disparar a leitura.
+  function onRoute(handler){
+    const p=plugin();
+    if(!p||typeof p.addListener!=='function')return false;
+    p.addListener('forjaRoute',handler);
+    return true;
+  }
+  const api = { status, requestPermission, syncContextual, scheduleRest, cancelRest, canScheduleExactAlarms, openExactAlarmSettings, isGranted:()=>granted,
+    schedulePlan, cancelPlan, testNotification, consumeRoute, onRoute };
   root.ForjaNotificationsBridge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

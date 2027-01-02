@@ -22,13 +22,16 @@ function makeSleep(day, minutes) {
   };
 }
 
+// Quem decide o que está pendente é o app (mesma regra da tela do histórico).
+const KNEE = { kneePending: [{ id: 's1', day: '2026-12-18' }] };
+
 test('generates recovery-sleep and knee-pending candidates and supports snooze/dismiss', () => {
   const state = {
     healthReadings: [makeSleep('2026-12-20', 310)],
-    sessions: [{ id: 's1', date: '2026-12-18', knee: true }],
+    sessions: [],
     reminderPrefs: { enabled: true, items: {} }
   };
-  const report = REM.assess(state, '2026-12-20');
+  const report = REM.assess(state, '2026-12-20', KNEE);
   const ids = report.visible.map(x => x.id);
   assert.ok(ids.includes('recovery-sleep'));
   assert.ok(ids.includes('knee-pending'));
@@ -36,26 +39,26 @@ test('generates recovery-sleep and knee-pending candidates and supports snooze/d
   const sleepItem = report.visible.find(x => x.id === 'recovery-sleep');
   const snoozed = REM.changePreference(state.reminderPrefs, sleepItem.id, sleepItem.signature, 'snooze', '2026-12-20', 14);
   assert.ok(!snoozed.error);
-  const after = REM.assess({ ...state, reminderPrefs: snoozed.prefs }, '2026-12-20');
+  const after = REM.assess({ ...state, reminderPrefs: snoozed.prefs }, '2026-12-20', KNEE);
   assert.ok(!after.visible.some(x => x.id === 'recovery-sleep'));
 });
 
 test('smartSchedulePreview respects quiet hours, disabled flag and caps payload at 3', () => {
   const state = {
     healthReadings: [makeSleep('2026-12-20', 300)],
-    sessions: [{ id: 's1', date: '2026-12-18', knee: true }],
+    sessions: [],
     reminderPrefs: { enabled: true, items: {} }
   };
-  const quiet = REM.smartSchedulePreview(state, '2026-12-20', 23);
+  const quiet = REM.smartSchedulePreview(state, '2026-12-20', 23, KNEE);
   assert.equal(quiet.quietHours, true);
   assert.deepEqual(quiet.items, []);
 
-  const active = REM.smartSchedulePreview(state, '2026-12-20', 10);
+  const active = REM.smartSchedulePreview(state, '2026-12-20', 10, KNEE);
   assert.equal(active.quietHours, false);
   assert.equal(active.items.length, 2);
   assert.equal(active.items[0].channel, 'forja-contextual');
 
-  const off = REM.smartSchedulePreview({ ...state, reminderPrefs: { enabled: false, items: {} } }, '2026-12-20', 10);
+  const off = REM.smartSchedulePreview({ ...state, reminderPrefs: { enabled: false, items: {} } }, '2026-12-20', 10, KNEE);
   assert.equal(off.disabled, true);
   assert.deepEqual(off.items, []);
 });

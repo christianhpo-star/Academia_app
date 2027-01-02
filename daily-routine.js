@@ -1,6 +1,7 @@
 /* FORJA UX20 - optional on-open daily routine.
- * Does not prescribe doses, infer medication adherence, schedule push messages,
- * or change nutrition/training suggestions. Data remains in the local FORJA state.
+ * Does not prescribe doses, infer medication adherence, send server push,
+ * or change nutrition/training suggestions. The Android app may schedule local
+ * reminders at these times (notification-plan.js), without item names. Data remains in the local FORJA state.
  */
 (function(root){
   'use strict';

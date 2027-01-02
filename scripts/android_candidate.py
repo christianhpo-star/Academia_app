@@ -1,4 +1,4 @@
-"""FORJA 1.0.31 RC (workout replay, Biset, progress, catalog and Muay Thai timer).
+"""FORJA 1.0.32 RC (hero notifications, sounds, recovery fix and v109 offline shell).
 No signing credentials, upload, device access, migration or installation.
 """
 import argparse
@@ -16,12 +16,12 @@ from stage_android_web import git
 from audit_android_web_parity import NATIVE, HC3, BRIDGES, OVERLAY
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB_FILES = 457
+WEB_FILES = 516
 FINAL_FILES = WEB_FILES + len(BRIDGES) + 1  # notifications
-WEB = 'c6b2d54117b2d3bc5ecdaaf3a51bc8e4620a0060'
+WEB = '9e1a59c92a568035f9d1417c079c2b27ed974497'
 CERT = '7d214c48006fbf50dca1ed3061eae9e44628047aa9fb745303c580988245bcaf'
 APP = 'br.com.forja.app'
-CODE, VERSION = 31, '1.0.31'
+CODE, VERSION = 32, '1.0.32'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 A = '{'+ANDROID+'}'
 READ = {'android.permission.health.READ_'+k for k in
@@ -125,13 +125,25 @@ def project(out):
               'android.permission.health.READ_TOTAL_CALORIES_BURNED',
               'android.permission.health.READ_ACTIVE_CALORIES_BURNED','android.permission.health.READ_DISTANCE',
               'android.permission.health.READ_SPEED','android.permission.health.READ_NUTRITION',
-              'android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM'):
+              'android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',
+              'android.permission.VIBRATE','android.permission.RECEIVE_BOOT_COMPLETED'):
         root.insert(0,ET.Element('uses-permission',{A+'name':p}))
-    require({e.get(A+'name') for e in root.findall('uses-permission')}==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM'},'Permission drift')
-    # Keep the pinned historical build unchanged. Register the private receiver with timer-enabled sources.
+    EXTRA_PERMS={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS',
+                 'android.permission.SCHEDULE_EXACT_ALARM','android.permission.VIBRATE',
+                 'android.permission.RECEIVE_BOOT_COMPLETED'}
+    require({e.get(A+'name') for e in root.findall('uses-permission')}==READ|EXTRA_PERMS,'Permission drift')
+    # Keep the pinned historical build unchanged. Register the private receivers with timer/plan-enabled sources.
     notifications=blob(WEB,'native/android-notifications/ForjaNotificationsPlugin.java')
     if b'class RestReceiver extends' in notifications:
         ET.SubElement(root.find('application'),'receiver',{A+'name':'.ForjaNotificationsPlugin$RestReceiver',A+'exported':'false'})
+    plan_receiver=ET.SubElement(root.find('application'),'receiver',{A+'name':'.ForjaPlanReceiver',A+'exported':'false'})
+    plan_filter=ET.SubElement(plan_receiver,'intent-filter')
+    for action in ('br.com.forja.app.PLAN_ALARM',
+                   'android.intent.action.BOOT_COMPLETED',
+                   'android.intent.action.MY_PACKAGE_REPLACED',
+                   'android.intent.action.TIME_SET',
+                   'android.intent.action.TIMEZONE_CHANGED'):
+        ET.SubElement(plan_filter,'action',{A+'name':action})
     ET.ElementTree(root).write(manifest,encoding='utf-8',xml_declaration=True)
     for cls in ['ForjaNativePlugin','HealthPrivacyActivity','ForjaHealthMetricsPlugin']:
         activity.with_name(cls+'.java').write_bytes(blob(NATIVE,NAT+cls+'.java'))
@@ -141,6 +153,13 @@ def project(out):
     activity.with_name('Hc5PagePolicy.java').write_bytes(blob(WEB,'native/android-hc5/Hc5PagePolicy.java'))
     activity.with_name('ForjaHealthEnrichmentPlugin.java').write_bytes(blob(WEB,'native/android-hc5/ForjaHealthEnrichmentPlugin.java'))
     activity.with_name('ForjaNotificationsPlugin.java').write_bytes(notifications)
+    for cls in ('NotificationPolicy','ForjaScheduler','ForjaPlanReceiver'):
+        activity.with_name(cls+'.java').write_bytes(blob(WEB,'native/android-notifications/'+cls+'.java'))
+    for res_path in ('drawable/ic_stat_forja.xml','raw/forja_meal.wav',
+                     'raw/forja_recovery.wav','raw/forja_rest.wav','raw/forja_routine.wav'):
+        dest=main/'res'/res_path
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes(blob(WEB,'native/android-notifications/res/'+res_path))
     activity.with_name('ForjaGoogleAuthPlugin.java').write_bytes(blob(WEB,'native/android-google-auth/ForjaGoogleAuthPlugin.java'))
     source=blob(NATIVE,NAT+'MainActivity.java').decode()
     if with_share:
@@ -165,7 +184,7 @@ def project(out):
                     # Passos | kcal strip, and Wave 1 removed the duplicate step editor from Evolution.
                     continue
                 if name=='index.html':
-                    before,after=[v.replace('20261213-treino1','20261220-forja110') for v in (before,after)]
+                    before,after=[v.replace('20261213-treino1','20270103-forja112') for v in (before,after)]
                 if name=='app.js' and 'refreshHealthWidgets' in after:
                     after=after.replace('renderHomeWeight()','renderHomeWeight(true)')
                 src=replace(src,before,after)
@@ -206,7 +225,8 @@ def inspect(apk,report,signed):
     require(re.search(rf"^package: name='br\.com\.forja\.app' versionCode='{CODE}' versionName='{re.escape(VERSION)}'",badging,re.M)
             and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging,'Bad APK identity')
     permissions=set(re.findall(r"^uses-permission(?:-sdk-23)?: name='([^']+)'",badging,re.M))
-    require(permissions==READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},'Bad APK permissions')
+    expected_perms=READ|{'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM','android.permission.VIBRATE','android.permission.RECEIVE_BOOT_COMPLETED',APP+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+    require(permissions==expected_perms,'Bad APK permissions')
     release.check_manifest(release.command(aapt,'dump','xmltree',apk,'AndroidManifest.xml'))
     require(release.check_bundle(apk,report,WEB,APP)==FINAL_FILES,'Incorrect packaged files')
     rules=backup.verify(apk,aapt,analyzer)

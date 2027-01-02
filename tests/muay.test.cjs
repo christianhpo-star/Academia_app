@@ -48,7 +48,7 @@ test('HTML em observações e nomes é escapado',()=>{
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/(?:brand\/ui-guias-visuais-(?:dark|light)\.webp|muay\/[a-z-]+-(start|end)\.webp\?v=20270101-forja111|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada|mov-agachamento-(?:dark|light)|polichinelo-(?:dark|light)|lado-(?:ambos|esquerdo|direito)-(?:dark|light))\.webp|exercises\/forja_3d_[a-z_]+\.webp)"/);
+    assert.match(tag,/\bsrc="\.\/assets\/(?:brand\/ui-guias-visuais-(?:dark|light)\.webp|muay\/[a-z-]+-(start|end)\.webp\?v=20270103-forja112|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada|mov-agachamento-(?:dark|light)|polichinelo-(?:dark|light)|lado-(?:ambos|esquerdo|direito)-(?:dark|light))\.webp|exercises\/forja_3d_[a-z_]+\.webp)"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });

@@ -80,6 +80,18 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':320,'height':780})
  page.locator('#nav [data-tab="home"]').click()
  assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),'No horizontal overflow on narrow mobile'
+ # Joelho: sessão real (day/timestamp/entries) sem resposta há dois dias aparece no painel.
+ knee=json.loads(page.evaluate("localStorage.getItem('forja.academia.v1')"))
+ knee_exercise=next(e['id'] for e in knee['exercises'] if e.get('knee'))
+ trained=today-timedelta(days=2)
+ knee['sessions']=[{'id':'session-1-knee','planId':'B','day':trained.isoformat(),'timestamp':trained.isoformat()+'T14:00:00.000Z',
+  'energy':'normal','notes':'','kneeNextDay':None,
+  'entries':[{'id':knee_exercise,'pain':None,'sets':[{'load':20,'reps':10,'rir':2,'warmup':False}]}]}]
+ knee['weights']=[];knee['nutrition']['settings'].pop('profile',None);knee['reminderPrefs']={'enabled':True,'items':{}}
+ page.close()
+ page=launch(context,{KEY:json.dumps(knee)},errors)
+ assert page.locator('.reminder-panel').count()==1,'Knee follow-up should be visible'
+ assert 'Avaliação do joelho pendente' in page.locator('.reminder-panel').inner_text()
  assert errors==[],errors
  print('PASS UX16 synthetic: optional reminder, snooze, reload, global disable, backup, Android 320px')
  browser.close()

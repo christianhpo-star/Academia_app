@@ -10,6 +10,7 @@ text_assets = [
     'muay-visuals.js', 'muay.js', 'calendar.js', 'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-prescription-data.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'sw.js', 'evidence-library.js', 'docs/evidence-register.json', 'manifest.webmanifest', 'README.md',
     'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js',
     'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js',
+    'notification-heroes.js', 'notification-plan.js', 'notification-settings.js', 
     'tests/engine.test.cjs', 'tests/smoke_browser.py'
 ]
 for path in text_assets:
@@ -19,7 +20,7 @@ for path in text_assets:
     assert '\x00' not in content, f'{path} contains binary or null data'
 
 index = (root / 'index.html').read_text(encoding='utf-8')
-for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./nutrition-plan-contract.js', './nutrition.js', './nutrition-catalog.js', './nutrition-photo.js', './nutrition-photo-ui.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './exercise-search.js', './durable-store.js', './app.js', './styles.css', './unilateral-workout.css', './manifest.webmanifest']:
+for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./notification-heroes.js','./notification-plan.js','./notification-settings.js','./nutrition-plan-contract.js', './nutrition.js', './nutrition-catalog.js', './nutrition-photo.js', './nutrition-photo-ui.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './exercise-search.js', './durable-store.js', './app.js', './styles.css', './unilateral-workout.css', './manifest.webmanifest']:
     assert path in index, f'index.html must reference {path}'
 
 prescription=json.loads((root / 'nutrition-prescription.json').read_text(encoding='utf-8'))
@@ -42,19 +43,23 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20270101-forja111'
+release = '20270103-forja112'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js', 'unilateral-storage.js', 'unilateral-editor.js', 'unilateral-workout-ui.js', 'weekly-planner.js', 'plan-store.js', 'plan-templates.js', 'firebase-config.js', 'cloud-sync.js', 'auth-ui.js', 'coach-ui.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
-          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'pr-engine.js', 'plate-calculator.js', 'muay-timer.js', 'exercise-visuals.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'durable-store.js', 'app.js']
+          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','notification-heroes.js', 'notification-plan.js', 'notification-settings.js', 'nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'pr-engine.js', 'plate-calculator.js', 'muay-timer.js', 'exercise-visuals.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'durable-store.js', 'app.js']
 for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
     assert expected in worker, f'missing asset version in offline worker: {asset}'
-assert f'forja-shell-v108-{release}' in worker, 'offline cache not version-bumped'
+assert f'forja-shell-v109-{release}' in worker, 'offline cache not version-bumped'
 assert f"./sw.js?v={release}" in app, 'worker registration not versioned'
 assert "updateViaCache:'none'" in app, 'worker updates may use stale HTTP cache'
 assert 'plan-block-selector' in app, 'published JavaScript has legacy workout picker'
+
+# Rostos dos heróis no painel de avisos: disponíveis offline.
+for hero in sorted((root / 'assets' / 'brand' / 'heroes').glob('forja_hero_*.webp')):
+    assert f'./assets/brand/heroes/{hero.name}' in worker, f'hero image missing from offline worker: {hero.name}'
 
 visual_ids = ['reverse-lunge','rope-march','thoracic','leg-raise','adductors']
 visual_dir = root / 'assets' / 'muay'
