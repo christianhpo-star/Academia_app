@@ -1,4 +1,5 @@
 """FORJA plank can be searched, logged as seconds, saved, mapped and restored on mobile."""
+from workout_test_helpers import confirm_workout_finish
 import json
 import os
 import re
@@ -75,6 +76,7 @@ with sync_playwright() as p:
         s2.click()
     assert page.locator('[data-free-exercise="prancha-frontal"] [data-field="reps"]').last.input_value()=='30'
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__stored["forja.academia.v1"])')
     assert len(state['sessions'])==1

@@ -6,7 +6,7 @@ Fontes locais: data.js, flex.js, exercise-anatomy.js, exercise-visuals.js e docs
 
 ## Como ler o mapa
 
-- 123 IDs, 71 recursos, 142 combinações. 17 exercícios têm mais de uma montagem. 30 IDs sem rótulo de equipamento ganharam requisitos separados do cadastro original.
+- 133 IDs, 81 recursos, 152 combinações. 17 exercícios têm mais de uma montagem. 30 IDs sem rótulo de equipamento ganharam requisitos separados do cadastro original.
 - Dentro de uma montagem, todos os itens indicados por + são obrigatórios. OU separa alternativas completas. Recursos diferentes podem cumprir o mesmo ID em locais distintos. Uma montagem não pode combinar recursos de locais diferentes.
 - Um par de halteres atende à necessidade de um halter, e dois estribos atendem à de um. As demais funções precisam ser confirmadas. Um banco regulável pode ter várias posições. Uma estação multifuncional pode oferecer várias capacidades. Registrar somente as efetivamente disponíveis.
 - Máquina, Smith ou estação pressupõe configuração completa, carga utilizável e acessórios integrados. Pegadores removíveis e equipamentos livres são discriminados. Barra com anilhas representa a configuração carregável. Não fixa a carga inicial. Solo indica espaço livre adequado. O colchonete não é obrigatório.
@@ -31,7 +31,7 @@ A terceira coluna mede os IDs autorizados após o filtro de acesso. A quarta con
 | Solo e par de halteres | 21 | 21 | 15 | partial_draft |
 | Solo, par e banco plano | 28 | 28 | 19 | review_draft |
 | Solo, elástico e ancoragem | 12 | 12 | 7 | partial_draft |
-| Todos os recursos | 123 | 123 | 60 | review_draft |
+| Todos os recursos | 133 | 133 | 65 | review_draft |
 
 IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em conjunto com cobertura muscular antes de ampliar a lista.
 
@@ -42,6 +42,7 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | abdominal-bicicleta | Abdominal bicicleta alternado | Solo / colchonete | Espaço livre no solo | — |
 | abdominal-inclinado | Abdominal inclinado no banco | Banco abdominal inclinado | Banco abdominal inclinado | trunk |
 | abdominal-inverso | Abdominal inverso | Solo / colchonete | Espaço livre no solo | trunk |
+| abdominal-maquina | Abdominal na máquina | Máquina | Abdominal na máquina | trunk |
 | abdominal-polia | Abdominal na polia | Polia alta / corda | Polia alta + Corda para polia + Espaço livre no solo | trunk |
 | abdominal-solo | Abdominal no solo (crunch) | Solo / colchonete | Espaço livre no solo | trunk |
 | abducao-polia | Abdução de quadril na polia | Polia | Polia baixa + Tornozeleira para polia | — |
@@ -52,9 +53,11 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | agachamento-goblet | Agachamento goblet | Halter | Um halter | knee |
 | agachamento-hack | Agachamento hack / máquina | Sem rótulo | Hack squat | knee |
 | agachamento-livre | Agachamento livre | Sem rótulo | Barra reta + Suporte de barra compatível com o movimento + Anilhas compatíveis | knee |
+| agachamento-pendulo | Agachamento pêndulo | Máquina pêndulo | Máquina de agachamento pêndulo | knee |
 | agachamento-smith | Agachamento no Smith | Máquina / barra guiada | Smith | knee |
 | agachamento-sumo-halter | Agachamento sumô com halter | Halter | Um halter | knee |
 | avanco-halteres | Avanço com halteres | Halteres | Par de halteres | knee |
+| belt-squat | Belt squat (agachamento no cinto) | Máquina belt squat | Máquina belt squat | knee |
 | bird-dog | Bird dog (quatro apoios) | Solo / colchonete | Espaço livre no solo | trunk |
 | bulgaro | Búlgaro com halteres | Sem rótulo | Par de halteres + Banco plano **OU** Par de halteres + Degrau baixo estável | knee |
 | cadeira-adutora | Cadeira adutora | Máquina | Cadeira adutora | — |
@@ -88,6 +91,7 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | encolhimento-smith | Encolhimento de ombros no Smith | Barra guiada | Smith | — |
 | extensao-lombar-45 | Extensão de quadril no banco 45° | Banco 45° | Banco de extensão 45° | — |
 | extensao-lombar-horizontal | Extensão lombar no banco romano horizontal | Banco romano horizontal / mesa extensora | Banco romano horizontal | — |
+| extensao-lombar-maquina | Extensão lombar na máquina | Máquina | Máquina de extensão lombar | — |
 | extensora | Cadeira extensora | Sem rótulo | Cadeira extensora | — |
 | extensora-d | Cadeira extensora (alternativa) | Sem rótulo | Cadeira extensora | — |
 | extensora-unilateral | Cadeira extensora unilateral | Máquina | Extensora com configuração unilateral | — |
@@ -101,11 +105,13 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | flexora-sentada | Cadeira flexora sentada | Máquina | Cadeira flexora | — |
 | flexora-unilateral | Mesa flexora unilateral | Máquina | Mesa flexora com configuração unilateral | — |
 | gluteo-cabo | Extensão de quadril na polia | Polia | Polia baixa + Tornozeleira para polia | — |
+| gluteo-coice-maquina | Glúteo coice na máquina | Máquina | Máquina de glúteo coice | — |
 | graviton-barra | Graviton · barra fixa assistida | Graviton / barra assistida | Graviton para barra fixa | pull |
 | graviton-paralelas | Graviton · paralelas assistidas | Graviton / paralelas | Graviton para paralelas | — |
 | hip-thrust-maquina | Elevação pélvica na máquina | Máquina | Máquina de elevação pélvica | hip |
 | leg-press | Leg press | Sem rótulo | Leg press inclinado | knee |
 | leg-press-horizontal | Leg press horizontal | Máquina | Leg press horizontal | knee |
+| mergulho-maquina | Tríceps mergulho na máquina | Máquina | Máquina de mergulho sentado | — |
 | pallof-press | Pallof press na polia | Polia | Polia à altura do peito + Estribo | — |
 | panturrilha-banco | Panturrilha sentada/em pé | Sem rótulo | Banco plano + Um halter **OU** Par de halteres + Degrau baixo estável | calf |
 | panturrilha-em-pe | Panturrilha em pé | Máquina | Panturrilha em pé na máquina | calf |
@@ -123,7 +129,9 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | pull-through-polia | Pull-through na polia | Polia | Polia baixa + Corda para polia | hip |
 | pulley-aberto | Pulley frente · pegada aberta | Sem rótulo | Estação de puxada alta com contenção das coxas + Barra longa de puxada | pull |
 | pulley-fechado | Pulley frente · pegada fechada | Sem rótulo | Estação de puxada alta com contenção das coxas + Triângulo **OU** Estação de puxada alta com contenção das coxas + Barra reta de polia | pull |
+| pullover-maquina | Pullover na máquina | Máquina | Pullover na máquina | — |
 | pullover-polia | Pullover na polia | Polia | Polia alta + Barra reta de polia **OU** Polia alta + Corda para polia | — |
+| puxada-articulada | Puxada alta na máquina articulada | Máquina articulada | Puxada alta na máquina articulada | pull |
 | puxada-estribo | Puxada alta com estribo | Polia alta / estribo | Estação de puxada alta com contenção das coxas + Estribo | pull |
 | puxada-neutra | Puxada alta · pegada neutra | Polia | Estação de puxada alta com contenção das coxas + Pegador neutro de puxada **OU** Estação de puxada alta com contenção das coxas + Triângulo | pull |
 | puxada-unilateral-polia | Puxada unilateral na polia alta | Polia | Polia alta + Estribo | pull |
@@ -138,6 +146,7 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | remada-unilateral-halter | Remada unilateral com halter | Halteres | Banco plano + Um halter | pull |
 | rosca-inclinada-halter | Rosca inclinada com halteres | Halteres / banco inclinado | Banco inclinado + Par de halteres | — |
 | rosca-inversa | Rosca inversa | Sem rótulo | Barra W + Anilhas compatíveis **OU** Barra reta + Anilhas compatíveis | — |
+| rosca-maquina | Rosca bíceps na máquina | Máquina | Rosca bíceps na máquina | — |
 | rosca-martelo | Rosca martelo | Sem rótulo | Par de halteres | — |
 | rosca-polia-baixa | Rosca direta na polia baixa | Polia | Polia baixa + Barra reta de polia **OU** Polia baixa + Barra W de polia | — |
 | rosca-scott | Rosca Scott | Máquina / barra | Máquina Scott **OU** Banco Scott + Barra W + Anilhas compatíveis **OU** Banco Scott + Barra reta + Anilhas compatíveis | — |
@@ -147,6 +156,7 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | sumo-maquina | Sumô na máquina | Sem rótulo | Máquina de agachamento sumô | knee |
 | supino-barra | Supino reto com barra | Sem rótulo | Banco plano + Suporte de barra compatível com o movimento + Barra reta + Anilhas compatíveis | push |
 | supino-canadense | Supino canadense (declinado) com barra | Barra / banco declinado | Banco declinado com fixação + Suporte de barra compatível com o movimento + Barra reta + Anilhas compatíveis | push |
+| supino-declinado-maquina | Supino declinado na máquina | Máquina | Supino declinado na máquina | push |
 | supino-halteres | Supino reto com halteres | Sem rótulo | Banco plano + Par de halteres | push |
 | supino-inclinado | Supino inclinado com halteres | Sem rótulo | Banco inclinado + Par de halteres | push |
 | supino-inclinado-maquina | Supino inclinado na máquina | Máquina | Supino inclinado na máquina | push |
@@ -238,11 +248,22 @@ IDs de solo fora da lista atual de home_none: bird-dog, ponte-gluteo. Rever em c
 | tRow | Estação de remada cavalinho |
 | scott | Máquina Scott |
 | triceps | Máquina de tríceps |
+| leverPulldown | Puxada alta na máquina articulada |
+| pulloverMachine | Pullover na máquina |
+| abMachine | Abdominal na máquina |
+| curlMachine | Rosca bíceps na máquina |
+| declinePress | Supino declinado na máquina |
+| dipMachine | Máquina de mergulho sentado |
+| pendulum | Máquina de agachamento pêndulo |
+| beltSquat | Máquina belt squat |
+| gluteKickMachine | Máquina de glúteo coice |
+| lumbarMachine | Máquina de extensão lombar |
 
 ## Pendências visuais para o Antigravity
 
-11 imagens iniciais compartilhadas por 35 exercícios. Uso compartilhado não comprova erro. Verificar rosca-w e crucifixo-inverso-polia. As novas artes de triceps-testa mostram polia baixa em pé com barra W ou corda. A alternativa deitada com barra reta permanece sem prévia específica. A imagem não participa da decisão de acesso.
+12 imagens iniciais compartilhadas por 37 exercícios. Uso compartilhado não comprova erro. Verificar rosca-w e crucifixo-inverso-polia. As novas artes de triceps-testa mostram polia baixa em pé com barra W ou corda. A alternativa deitada com barra reta permanece sem prévia específica. A imagem não participa da decisão de acesso.
 
+- abdominal-inclinado · abdominal-maquina
 - crucifixo-inverso-banco · crucifixo-inverso-halter
 - desenvolvimento-barra · desenvolvimento-halter · desenvolvimento-halter-sentado · desenvolvimento-maquina · desenvolvimento-maquina-neutro
 - elevacao-lateral · elevacao-lateral-maquina · elevacao-lateral-sentado · elevacao-lateral-unilateral-polia

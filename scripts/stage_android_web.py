@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 # Explicit review boundary: never copy entire repo, even when a new file is tracked.
 ROOT_ASSETS = set('''index.html styles.css muay.css sw.js manifest.webmanifest nutrition-prescription.json
-activity.js app.js first-access.js first-access.css training-equipment.js training-proposal.js body-measures.js calendar.js cardio.js catalog-advice.js
+activity.js app.js durable-store.js first-access.js first-access.css training-equipment.js training-proposal.js body-measures.js calendar.js cardio.js catalog-advice.js
 catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
 evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
@@ -37,7 +37,11 @@ ALLOWED = ROOT_ASSETS | {
     for name in ('pr', 'pr-f', 'pr-dupla', 'alimentacao-m', 'convite-m', 'recuperacao-m', 'offline-f', 'alimentacao', 'convite', 'offline', 'recuperacao', 'muaythai', 'muaythai-f')
 } | {
     'assets/brand/ui-drop-dark.png', 'assets/brand/ui-drop-light.png',
-    'assets/brand/ui-historico-peso.png', 'assets/brand/ui-macros.png'
+    'assets/brand/ui-historico-peso.png', 'assets/brand/ui-macros.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-dark.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-light.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-f-dark.png',
+    'assets/brand/squad-motor-png/ui-modo-squad-f-light.png'
 } | {
     f'assets/brand/ui-{name}.webp'
     for name in ('base-cientifica', 'calorias-metas', 'forca-exercicio', 'lembretes', 'mapa-muscular', 'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem', 'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino', 'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio')
@@ -53,7 +57,10 @@ ALLOWED = ROOT_ASSETS | {
         'meu-corpo', 'movimento-diario', 'rotina-diaria', 'sobre-privacidade', 'conta-nuvem',
         'health-connect', 'perfil-objetivos', 'sincronizacao-automatica', 'sugestoes-treino',
         'troca-exercicio', 'alivio-fadiga', 'equilibrio-muscular', 'cardio',
-        'historico-peso', 'macros'
+        'historico-peso', 'macros',
+        'convidado-rapido', 'meta-isometria-tempo', 'modo-squad', 'modo-squad-f',
+        'nivel-elastico-assistencia', 'qr-sala-squad', 'revisao-voluntaria',
+        'serie-rest-pause', 'squad-lado-a-lado', 'squad-mesma-estacao'
     )
     for theme in ('dark', 'light')
 } | {
@@ -116,7 +123,7 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_muay_bird_dog_start', 'forja_3d_muay_bird_dog_end',
         'forja_3d_muay_hip_noventa_start', 'forja_3d_muay_hip_noventa_end',
         'forja_3d_muay_ankle_start', 'forja_3d_muay_ankle_end',
-        'forja_3d_muay_bag_teep', 'forja_3d_muay_cooldown',
+        'forja_3d_muay_bag_teep', 'forja_3d_muay_polichinelo_start', 'forja_3d_muay_polichinelo_end', 'forja_3d_muay_cooldown',
         'forja_3d_elevacao_pelvica',
         'forja_3d_stiff_end', 'forja_3d_stiff_start', 'forja_3d_supino',
         'forja_3d_supino_start', 'forja_3d_supino_top', 'forja_3d_terra_end', 'forja_3d_terra_start',
@@ -138,7 +145,16 @@ ALLOWED = ROOT_ASSETS | {
         'forja_3d_elevacao_y_elastico_start', 'forja_3d_elevacao_y_elastico_end',
         'forja_3d_prancha_joelhos',
         'forja_3d_rosca_inclinada_halter_start', 'forja_3d_rosca_inclinada_halter_end',
-        'forja_3d_rosca_polia_baixa_start', 'forja_3d_rosca_polia_baixa_end'
+        'forja_3d_rosca_polia_baixa_start', 'forja_3d_rosca_polia_baixa_end',
+        'forja_3d_puxada_articulada',
+        'forja_3d_pullover_maquina_start', 'forja_3d_pullover_maquina_end',
+        'forja_3d_rosca_maquina_start', 'forja_3d_rosca_maquina_end',
+        'forja_3d_supino_declinado_maquina',
+        'forja_3d_mergulho_maquina_start', 'forja_3d_mergulho_maquina_end',
+        'forja_3d_agachamento_pendulo_start', 'forja_3d_agachamento_pendulo_end',
+        'forja_3d_belt_squat_start', 'forja_3d_belt_squat_end',
+        'forja_3d_gluteo_coice_maquina_start', 'forja_3d_gluteo_coice_maquina_end',
+        'forja_3d_extensao_lombar_maquina'
     )
 } | {
     f'assets/muay/strikes/muay-{name}.webp'
@@ -148,7 +164,7 @@ ALLOWED = ROOT_ASSETS | {
     for name in ('bag', 'balance', 'core', 'endurance', 'footwork', 'mechanics', 'mobility', 'posture')
 } | {
     f'assets/muay/subtabs/muay-{name}-{theme}.webp'
-    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento')
+    for name in ('lado-ambos', 'lado-esquerdo', 'lado-direito', 'soco', 'chute', 'joelho', 'agachamento', 'polichinelo')
     for theme in ('dark', 'light')
 } | {'assets/muay/subtabs/muay-base-trocada.webp'} | {
     f'assets/foods/cat-{name}.webp'

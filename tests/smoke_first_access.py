@@ -232,7 +232,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         const poses = ['boas-vindas','apresentacao','objetivo','experiencia','disponibilidade','equipamentos','escuta','celebracao'];
         const paths = poses.flatMap(p => ['m','f'].map(v => './assets/brand/forja-hero-'+p+'-'+v+'.webp'));
         await Promise.all(paths.map(src => {const img=new Image();img.src=src;return img.decode()}));
-        return (await fetch('./first-access.css')).ok && window.ForjaTrainingEquipment.ids.length===123 &&
+        return (await fetch('./first-access.css')).ok && window.ForjaTrainingEquipment.ids.length===133 && new Set(window.ForjaTrainingEquipment.ids).size===133 &&
           typeof window.ForjaTrainingProposal.generate==='function';
     }""")
     browser.close()

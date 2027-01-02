@@ -121,6 +121,9 @@ with sync_playwright() as p:
     assert page.locator('#cardio-distance-0').input_value()=='1.25'
     assert page.locator('#cardio-speed-1').input_value()=='55'
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['muay']['sessions'])==1
@@ -159,6 +162,9 @@ with sync_playwright() as p:
     page.locator('#cardio-type-0').select_option('bicicleta')
     page.locator('#cardio-minutes-0').fill('15')
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     updated=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(updated['sessions'])==2

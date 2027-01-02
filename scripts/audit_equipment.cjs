@@ -12,7 +12,9 @@ function report(){
   assert.deepEqual(rows.map(x=>x.id),E.ids);
   const common=new Map();
   for(const id of E.ids){
-    const url=V[id][0].src.split('?')[0];
+    const first=V[id]?.[0]?.src;
+    if(!first) continue;
+    const url=first.split('?')[0];
     if(!common.has(url)) common.set(url,[]);
     common.get(url).push(id);
   }

@@ -1,4 +1,5 @@
 """Share a workout as a local transparent PNG, with only synthetic sessions."""
+from workout_test_helpers import confirm_workout_finish
 import json
 import os
 import shutil
@@ -20,6 +21,7 @@ def saved_share(context, seed, errors, folder):
     page.route('https://forja.test/assets/**',lambda r:r.fulfill(headers={'Access-Control-Allow-Origin':'*'},path=ROOT/r.request.url.split('forja.test/')[1]))
     page.evaluate("document.head.insertAdjacentHTML('afterbegin','<base href=\"https://forja.test/\">')")
     page.get_by_role('button',name='Salvar treino',exact=True).click()
+    confirm_workout_finish(page)
     assert len(state_of(page)['sessions'])==1
     assert 'postWorkout' not in state_of(page)['sessions'][0]
     dialog=page.locator('.post-checkin')

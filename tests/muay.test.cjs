@@ -48,7 +48,7 @@ test('HTML em observações e nomes é escapado',()=>{
   const images=[...(html+preview).matchAll(/<img\b[^>]*>/gi)];
   assert.ok(images.length>0,'curated local thumbnails must still be displayed');
   for(const [tag] of images){
-    assert.match(tag,/\bsrc="\.\/assets\/(?:brand\/ui-guias-visuais-(?:dark|light)\.webp|muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada|mov-agachamento-(?:dark|light)|lado-(?:ambos|esquerdo|direito)-(?:dark|light))\.webp|exercises\/forja_3d_[a-z_]+\.webp)"/);
+    assert.match(tag,/\bsrc="\.\/assets\/(?:brand\/ui-guias-visuais-(?:dark|light)\.webp|muay\/[a-z-]+-(start|end)\.webp\?v=20270101-forja111|muay\/strikes\/muay-[a-z]+\.webp|muay\/subtabs\/muay-(?:sub-[a-z]+|base-trocada|mov-agachamento-(?:dark|light)|polichinelo-(?:dark|light)|lado-(?:ambos|esquerdo|direito)-(?:dark|light))\.webp|exercises\/forja_3d_[a-z_]+\.webp)"/);
     assert.doesNotMatch(tag,/\bon\w+\s*=/i);
   }
 });
@@ -128,8 +128,8 @@ test('registros antigos incompletos são sinalizados sem conversão automática'
 
 test('home training plans are optional, date-independent and start with no completed activities',()=>{
  assert.equal(M.HOME_PLANS.length,5);
- assert.equal(M.HOME_DRILLS.length,44);
- assert.equal(new Set(M.HOME_DRILLS.map(x=>x.id)).size,44);
+ assert.equal(M.HOME_DRILLS.length,45);
+ assert.equal(new Set(M.HOME_DRILLS.map(x=>x.id)).size,45);
  for(const p of M.HOME_PLANS){
   for(const day of ['2026-11-02','2026-11-03','2026-11-08']){
    const d=M.homeDraft(day,p.id);
@@ -246,4 +246,16 @@ test('base trocada (destra + canhota), resumo de foco e treino no saco livre',()
  assert.equal(M.openPostWorkoutDialog,undefined,'the host owns the shared post-save dialog');
  assert.match(html,/data-muay-stance-qty="ortho"/);
  assert.match(html,/data-muay-stance-qty="southpaw"/);
+});
+
+test('validKg impõe teto defensivo de 100 kg por lado em validQuick e validSession',()=>{
+ assert.equal(M.validKg(0.75),true);
+ assert.equal(M.validKg(100),true);
+ assert.equal(M.validKg('100'),true);
+ for(const bad of [0,-1,100.5,999999,1e25,'abc',Infinity]){
+  assert.equal(M.validKg(bad),false,'expected invalid: '+bad);
+ }
+ const q=M.draft(today,'academia').quick;
+ assert.equal(M.validQuick({...q,target:'air',loadKg:100}),true);
+ assert.equal(M.validQuick({...q,target:'air',loadKg:150}),false);
 });

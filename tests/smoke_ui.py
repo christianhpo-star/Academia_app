@@ -157,6 +157,9 @@ with sync_playwright() as p:
         assert row.locator('[data-field="rir"]').input_value()=='2'
         row.locator('[data-action="complete-series"]').click()
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.locator('[data-action="select-plan"][data-plan="B"]').click()

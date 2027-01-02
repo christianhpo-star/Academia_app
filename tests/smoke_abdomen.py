@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 from workout_test_helpers import expand_workout
 """Abdominal complements, migration and explicit bodyweight logging.
 
@@ -188,6 +189,7 @@ def check_logging(context, seed, errors, folder):
     exercise.locator('[data-field="reps"]').first.fill('12')
     exercise.locator('[data-field="rir"]').first.fill('2')
     page.locator('[data-action="finish"]').click()
+    assert page.locator('#finish-confirm[open]').count() == 0
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
@@ -200,6 +202,7 @@ def check_logging(context, seed, errors, folder):
     pulley.locator('[data-field="load"]').first.fill('0')
     pulley.locator('[data-field="reps"]').first.fill('10')
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert DRAFT_KEY in snapshot(page)
@@ -233,6 +236,7 @@ def check_logging(context, seed, errors, folder):
     draft = json.loads(snapshot(page)[DRAFT_KEY])['draft']
     assert draft['entries']['abdominal-solo']['sets'][1]['reps'] == ''
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     saved = state_of(page)
     assert len(saved['sessions']) == 1
@@ -325,6 +329,7 @@ def check_logging(context, seed, errors, folder):
         assert panel.locator('[data-field="rir"]').input_value()=='2'
         assert panel.locator('.series-heading .series-glyph text').text_content()==('W' if kind=='Aquecimento' else 'S1')
     inverse.locator('[data-action="finish"]').click()
+    confirm_workout_finish(inverse)
     if inverse.locator('.post-checkin').count(): inverse.locator('.post-checkin [data-close]').last.click()
     recorded = state_of(inverse)['sessions'][0]['entries']
     assert len(recorded) == 1 and recorded[0]['id'] == 'abdominal-inverso'

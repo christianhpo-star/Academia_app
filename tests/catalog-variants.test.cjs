@@ -54,7 +54,7 @@ test('29 catalog terms resolve to the intended movement without accent sensitivi
 });
 test('spelling corrections respect filters and specific variations',()=>{
   assert.deepEqual(find('supnio').map(r=>r.exercise.id),find('supino').map(r=>r.exercise.id));
-  assert.equal(find('supnio').length,6);
+  assert.equal(find('supnio').length,7);
   assert.equal(find('supino inclnado com halteres')[0].exercise.id,'supino-inclinado');
   assert.equal(find('panturilha')[0].corrected,'panturrilha');
   assert.equal(find('agaxamento')[0].corrected,'agachamento');

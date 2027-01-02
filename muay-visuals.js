@@ -2,7 +2,7 @@
 (function installMuayVisuals(root){
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const VERSION='20261220-forja110';
+  const VERSION='20270101-forja111';
   const SOURCE='https://github.com/MarvinNazari/exercise-images/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images/';
   const FORJA_STRIKES=Object.freeze({
     'jab':{frames:[['forja_3d_muay_guarda.webp','Base e guarda alta'],['forja_3d_muay_jab.webp','Extensão do jab com retorno à guarda']],mistake:'Não abaixe a mão da guarda ao estender o jab.'},
@@ -43,6 +43,7 @@
     'hip-9090':{frames:[['forja_3d_muay_hip_noventa_start.webp','Base sentada 90/90 com tronco alinhado'],['forja_3d_muay_hip_noventa_end.webp','Rotação suave de quadril e tronco sem forçar']],mistake:'Não force a amplitude se houver desconforto no joelho.'},
     'ankle':{frames:[['forja_3d_muay_ankle_start.webp','Posição inicial com calcanhar firme no chão'],['forja_3d_muay_ankle_end.webp','Avanço suave do joelho em direção à parede']],mistake:'Não tire o calcanhar do chão para alcançar a parede.'},
     'bag-teep':{frames:[['forja_3d_muay_bag_teep.webp','Teep no saco com controle de distância e guarda alta']],mistake:'Não empurre o próprio tronco para trás ao acertar o saco.'},
+    'jumping-jacks':{frames:[['forja_3d_muay_polichinelo_start.webp','Pés juntos e braços ao lado do corpo'],['forja_3d_muay_polichinelo_end.webp','Salto abrindo pernas e braços acima da cabeça']],mistake:'Mantenha aterrissagem suave e prefira marcha sem saltos se houver desconforto.'},
     'cooldown':{frames:[['forja_3d_muay_cooldown.webp','Respiração diafragmática lenta para desacelerar']],mistake:'Não encerre o treino de forma abrupta sem reduzir o ritmo.'}
   });
   const D=Object.freeze({

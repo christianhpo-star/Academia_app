@@ -157,6 +157,17 @@
     ['extensao-lombar-horizontal', 'Extensão lombar no banco romano horizontal', 'D', 'Banco romano horizontal / mesa extensora', 'Glúteos / posteriores / extensores da coluna', 2, 10, 15, 1, 'kg', false,
       ['extensor lombar','mesa romana','mesa extensora lombar','banco romano horizontal','extensão lombar 90 graus','hiperextensão horizontal','roman chair horizontal','back extension']],
     ['extensao-lombar-45', 'Extensão de quadril no banco 45°', 'D', 'Banco 45°', 'Glúteos / posteriores (lombar estabiliza)', 2, 10, 15, 1, 'kg', false, ['banco romano','extensão 45','hip extension']],
+    // Novas máquinas comuns (31/12/2026) — todas opcionais no catálogo.
+    ['puxada-articulada', 'Puxada alta na máquina articulada', 'A', 'Máquina articulada', 'Costas', 3, 8, 12, 5, 'kg', false, ['puxada articulada','pulldown articulado','lat pulldown maquina','hammer puxada']],
+    ['pullover-maquina', 'Pullover na máquina', 'A', 'Máquina', 'Costas', 2, 10, 15, 5, 'kg', false, ['pullover maquina','nautilus pullover','dorsal maquina']],
+    ['abdominal-maquina', 'Abdominal na máquina', 'A', 'Máquina', 'Abdômen', 3, 10, 15, 5, 'kg', false, ['abdominal maquina','crunch maquina','ab crunch']],
+    ['rosca-maquina', 'Rosca bíceps na máquina', 'A', 'Máquina', 'Bíceps', 3, 10, 12, 2.5, 'kg', false, ['rosca maquina','biceps maquina','rosca sentada maquina']],
+    ['supino-declinado-maquina', 'Supino declinado na máquina', 'B', 'Máquina', 'Peito', 3, 8, 12, 5, 'kg', false, ['supino declinado maquina','chest press declinado']],
+    ['mergulho-maquina', 'Tríceps mergulho na máquina', 'B', 'Máquina', 'Tríceps', 3, 10, 12, 5, 'kg', false, ['mergulho maquina','seated dip','triceps dip maquina']],
+    ['agachamento-pendulo', 'Agachamento pêndulo', 'C', 'Máquina pêndulo', 'Quadríceps / glúteos', 3, 8, 12, 5, 'kg', true, ['pendulum squat','agachamento pendulo','pendulo']],
+    ['belt-squat', 'Belt squat (agachamento no cinto)', 'C', 'Máquina belt squat', 'Quadríceps / glúteos', 3, 8, 12, 5, 'kg', true, ['belt squat','agachamento cinto','agachamento no cinto']],
+    ['gluteo-coice-maquina', 'Glúteo coice na máquina', 'D', 'Máquina', 'Glúteos', 2, 12, 15, 5, 'kg', false, ['gluteo maquina','coice maquina','kickback maquina']],
+    ['extensao-lombar-maquina', 'Extensão lombar na máquina', 'D', 'Máquina', 'Glúteos / posteriores / extensores da coluna', 2, 10, 15, 5, 'kg', false, ['extensao lombar maquina','lombar maquina','back extension maquina']],
   ].map(([id,name,group,equipment,muscle,sets,low,high,step,unit='kg',knee=false,aliases=[]]) =>
     ({id,name,group,equipment,muscle,sets,low,high,step,unit,knee,aliases,mode:'double',active:false,
       ...(['graviton-barra','graviton-paralelas'].includes(id)?{assistance:true,loadDirection:'decrease'}:{}),
@@ -165,7 +176,7 @@
         {mode:'isometric',bodyweight:true,timeBased:true}:{}),
       ...(['prancha-lateral'].includes(id)?{repPerSide:true}:{}),
       ...(['extensao-lombar-horizontal','abdominal-inclinado','abdominal-bicicleta','elevacao-joelhos-suspenso','dead-bug','bird-dog','extensao-lombar-45','crucifixo-inverso-elastico','face-pull-elastico','elevacao-y-elastico'].includes(id)?{mode:'bodyweight',bodyweight:true}:{}),
-      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','bird-dog','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
+      ...(['prancha-frontal','prancha-joelhos','prancha-lateral','abdominal-inclinado','abdominal-maquina','abdominal-polia','pallof-press','abdominal-bicicleta','elevacao-joelhos-suspenso','flexao-lateral-polia','dead-bug','bird-dog','woodchop-polia'].includes(id)?{complement:'abdomen'}:{})}));
   const REASONS = {
     '': 'Prefiro não informar',
     tempo: 'Tempo disponível',

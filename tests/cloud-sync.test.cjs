@@ -728,3 +728,135 @@ test('same account restores missing goals over fresh defaults and preserves deli
   assert.deepEqual(again.settings,merged.settings);
   assert.deepEqual(again.nutrition.settings,merged.nutrition.settings);
 });
+
+test('stale writer retries against fresh data without discarding an in-flight local edit',async()=>{
+  const m=new Map(), storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+  let state={sessions:[]},doc=Cloud.buildCloudDoc({sessions:[{id:'base'}]},1),race=false;
+  const adapter={signInGoogle:async()=>({ok:true,user:{uid:'demo'}}),ensureProfile:async()=>{},
+    readState:async()=>doc,writeState:async(uid,next,expected,active)=>{
+      if(race){
+        race=false;
+        doc=Cloud.buildCloudDoc({sessions:[{id:'base'},{id:'remote'}]},doc.revision+1);
+        state.sessions.push({id:'later'});sync.schedulePush();
+        throw Object.assign(Error('changed'),{code:'revision_conflict'});
+      }
+      assert.equal(expected,doc);assert.ok(active());doc=next;
+    }};
+  const sync=Cloud.create({adapter,storage,getState:()=>state,applyMergedState:s=>{state=s;}});
+  sync.init();await sync.signInGoogle();
+  state.sessions.push({id:'local'});race=true;
+  assert.ok((await sync.pushCurrent()).ok);
+  assert.deepEqual(JSON.parse(doc.payloadJson).sessions.map(x=>x.id).sort(),['base','later','local','remote']);
+  assert.equal(sync.getSnapshot().hasPendingSync,false);
+  state={sessions:[]};m.delete(Cloud.ACCOUNT_STATE_PREFIX+'demo');
+  await sync.syncNow();
+  assert.equal(state.sessions.length,4);
+});
+
+test('P2: same-UID performSignIn awaits in-flight onAuthChanged activation and still blocks stale previous-account reads',async()=>{
+  const storage=memStorage();
+  let state={sessions:[],weights:[],nutrition:{entries:[]}};
+  let authCb=null,hangA=false,releaseReadA,releaseCkptB;
+  const readAPromise=new Promise(r=>{releaseReadA=r;});
+  const ckptBPromise=new Promise(r=>{releaseCkptB=r;});
+  const durable={
+    async readCheckpoint(uid){
+      if(uid==='u-B')return ckptBPromise;
+      return null;
+    },
+    async checkpoint(){return {ok:true};}
+  };
+  const adapter={
+    onAuthChanged(cb){authCb=cb;},
+    async signInGoogle(){return {ok:false};},
+    async signInEmail(email){return {ok:true,user:{uid:email,email:email+'@example.test'}};},
+    async signUpEmail(email){
+      const next={uid:email,email:email+'@example.test'};
+      // Simulate real Firebase Auth firing onAuthStateChanged BEFORE signUp resolves
+      void authCb(next);
+      return {ok:true,user:next};
+    },
+    async ensureProfile(){},
+    async readState(uid){
+      if(uid==='u-A'&&hangA)return readAPromise;
+      return null;
+    },
+    async writeState(){},
+    async signOut(){}
+  };
+  const sync=Cloud.create({durable,storage,getState:()=>state,applyMergedState:s=>{state=s;},adapter});
+  sync.init();
+  await sync.signInEmail('u-A','pw');
+  hangA=true;
+  const staleSync=sync.syncNow();
+  await new Promise(r=>setTimeout(r,10));
+  await sync.signOut();
+
+  const signUpPromise=sync.signUpEmail('u-B','pw','B');
+  // Resolve B checkpoint asynchronously after performSignIn hit epoch !== startEpoch
+  await new Promise(r=>setTimeout(r,10));
+  releaseCkptB(null);
+  const signUpRes=await signUpPromise;
+  assert.equal(signUpRes.ok,true);
+  assert.equal(signUpRes.user.uid,'u-B');
+  assert.equal(sync.getSnapshot().user.uid,'u-B');
+  assert.equal(sync.getSnapshot().status,'synced');
+
+  // Delayed previous-account response from u-A remains strictly blocked
+  releaseReadA({schema:Cloud.SCHEMA,revision:9,updatedAt:999,payloadJson:JSON.stringify({sessions:[{id:'stale-A'}]})});
+  const staleRes=await staleSync;
+  assert.deepEqual(staleRes,{ok:false,status:'stale_session'});
+  assert.deepEqual(state.sessions,[]);
+});
+
+test('P2: superseded signInEmail returns stale_session when signOut intervenes before signIn finishes',async()=>{
+  const storage=memStorage();
+  let state={sessions:[],weights:[],nutrition:{entries:[]}};
+  let releaseSignIn;
+  const adapter={
+    async signInGoogle(){return {ok:false};},
+    async signInEmail(){return new Promise(r=>{releaseSignIn=r;});},
+    async signUpEmail(){return {ok:false};},
+    async ensureProfile(){},
+    async readState(){return null;},
+    async writeState(){},
+    async signOut(){}
+  };
+  const sync=Cloud.create({storage,getState:()=>state,applyMergedState:s=>{state=s;},adapter});
+  sync.init();
+  const pendingSignIn=sync.signInEmail('u-C','pw');
+  await sync.signOut();
+  releaseSignIn({ok:true,user:{uid:'u-C',email:'u-c@example.test'}});
+  const res=await pendingSignIn;
+  assert.deepEqual(res,{ok:false,status:'stale_session'});
+  assert.equal(sync.getSnapshot().user,null);
+});
+
+test('P1: next revision uses server remote.revision + 1 (or 1 on create) even if local meta revision is ahead',async()=>{
+  const storage=memStorage();
+  storage.setItem(Cloud.OWNER_KEY,'u-R');
+  storage.setItem(Cloud.META_PREFIX+'u-R',JSON.stringify({uid:'u-R',revision:9,lastSyncAt:100}));
+  let state={sessions:[{id:'s-1',day:'2027-01-02'}],weights:[],nutrition:{entries:[]}};
+  const writes=[];
+  let serverDoc={schema:Cloud.SCHEMA,revision:3,updatedAt:200,payloadJson:JSON.stringify({sessions:[{id:'s-0',day:'2027-01-01'}],weights:[],nutrition:{entries:[]}})};
+  const adapter={
+    async signInGoogle(){return {ok:true,user:{uid:'u-R'}};},
+    async signInEmail(){return {ok:false};},
+    async signUpEmail(){return {ok:false};},
+    async ensureProfile(){},
+    async readState(){return serverDoc;},
+    async writeState(uid,doc,expected){writes.push({rev:doc.revision,expectedRev:expected?.revision??null});serverDoc=doc;},
+    async signOut(){}
+  };
+  const sync=Cloud.create({storage,getState:()=>state,applyMergedState:s=>{state=s;},adapter});
+  sync.init();
+  await sync.signInGoogle();
+  assert.deepEqual(writes,[{rev:4,expectedRev:3}]);
+  assert.equal(sync.getSnapshot().revision,4);
+
+  // Server reset (!remote) with local user data starts at revision 1
+  serverDoc=null;
+  await sync.pushCurrent();
+  assert.deepEqual(writes.at(-1),{rev:1,expectedRev:null});
+  assert.equal(sync.getSnapshot().revision,1);
+});

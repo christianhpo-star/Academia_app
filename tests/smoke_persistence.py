@@ -213,6 +213,9 @@ with sync_playwright() as p:
         series_field(supino,'[data-field="rir"]',i).fill('5' if i == 0 else '2')
     page.keyboard.press('Tab')
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     assert 'forja.academia.draft.v1' not in storage_snapshot(page)
@@ -289,6 +292,9 @@ with sync_playwright() as p:
     }""")
     failed.keyboard.press('Tab')
     failed.locator('[data-action="finish"]').click()
+    if failed.locator('#finish-confirm[open]').count():
+        failed.wait_for_timeout(320)
+        failed.locator('#finish-confirm [data-finish-confirm]').click()
     if failed.locator('.post-checkin').count(): failed.locator('.post-checkin [data-close]').last.click()
     assert 'Não foi possível salvar o histórico' in failed.locator('#toast').inner_text()
     failing_snapshot = storage_snapshot(failed)

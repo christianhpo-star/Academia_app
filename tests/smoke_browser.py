@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 from workout_test_helpers import expand_workout
 """Teste manual automatizado opcional: python tests/smoke_browser.py"""
 from playwright.sync_api import sync_playwright
@@ -50,6 +51,7 @@ with sync_playwright() as p:
         first.locator('[data-field="rir"]').first.fill('2')
         first.locator('[data-action="complete-series"]').click()
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert 'Histórico de treinos' in page.locator('#screen').inner_text()
     # Última carga fica no histórico/evolução, não na home de ação rápida.
@@ -66,6 +68,7 @@ with sync_playwright() as p:
         first.locator('[data-field="rir"]').first.fill('2')
         first.locator('[data-action="complete-series"]').click()
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     page.get_by_role('button',name='Treinos',exact=True).click()
     page.get_by_role('button',name='Iniciar treino B').click()

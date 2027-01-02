@@ -19,16 +19,16 @@ service cloud.firestore {
     // Document ID: 'state' (strictly enforced)
     // Fields:
     //   - schema: int (>= 1) | string (1..64 chars) (required)
-    //   - revision: int (required, >= 0)
+    //   - revision: int (required, == 1 on create; == resource.data.revision + 1 on update with resource.data.revision >= 0)
     //   - updatedAt: int | timestamp (required)
-    //   - payloadJson: string (required, <= 900000 chars)
+    //   - payloadJson: string (required, 2..900000 chars)
     //
     // Collection: relationships
     // Document ID: {relId} == trainerUid + '_' + studentUid
     // Fields:
     //   - trainerUid: string (required, 1..128 chars, immutable, != studentUid)
     //   - studentUid: string (required, 1..128 chars, immutable)
-    //   - status: string (required, 'pending' on create; 'pending' -> 'active' by student, or 'pending'/'active' -> 'revoked' by either)
+    //   - status: string (required, 'pending' on create by trainerUid; 'pending' -> 'active' by studentUid, or 'pending'/'active' -> 'revoked' by either)
     //   - createdAt: int | timestamp (optional, immutable if present)
     //   - updatedAt: int | timestamp (optional)
     //
@@ -104,7 +104,9 @@ service cloud.firestore {
               (data.schema is string && data.schema.size() > 0 && data.schema.size() <= 64)) &&
              data.revision is int && data.revision >= 0 &&
              isValidTimestampOrInt(data.updatedAt) &&
-             data.payloadJson is string && data.payloadJson.size() <= 900000;
+             data.payloadJson is string &&
+             data.payloadJson.size() >= 2 &&
+             data.payloadJson.size() <= 900000;
     }
 
     function isValidRelationship(data) {
@@ -163,23 +165,32 @@ service cloud.firestore {
       // 2. Private Cloud Sync State (Strictly owner-only, never accessible by trainers)
       match /sync/{docId} {
         allow read: if isOwner(uid) && docId == 'state';
-        allow create, update: if isOwner(uid) &&
-                                 docId == 'state' &&
-                                 isValidSyncState(request.resource.data);
+        allow create: if isOwner(uid) &&
+                         docId == 'state' &&
+                         isValidSyncState(request.resource.data) &&
+                         request.resource.data.revision == 1;
+        allow update: if isOwner(uid) &&
+                         docId == 'state' &&
+                         isValidSyncState(request.resource.data) &&
+                         resource.data.revision is int &&
+                         resource.data.revision >= 0 &&
+                         request.resource.data.revision == resource.data.revision + 1;
       }
 
       // 3. Trainer-Assigned Plans (Readable by student or active trainer)
       match /assignedPlans/{planId} {
         allow read: if isOwner(uid) ||
-                       isActiveTrainerForStudent(request.auth.uid, uid);
+                       (isAuthenticated() && isActiveTrainerForStudent(request.auth.uid, uid));
 
-        allow create: if isActiveTrainerForStudent(request.auth.uid, uid) &&
+        allow create: if isAuthenticated() &&
+                         isActiveTrainerForStudent(request.auth.uid, uid) &&
                          isValidAssignedPlan(request.resource.data) &&
                          hasTrainingBlocks(request.resource.data.blocks) &&
                          request.resource.data.authorUid == request.auth.uid &&
                          request.resource.data.status in ['proposed', 'active', 'archived'];
 
-        allow update: if isValidAssignedPlan(request.resource.data) &&
+        allow update: if isAuthenticated() &&
+                         isValidAssignedPlan(request.resource.data) &&
                          (hasTrainingBlocks(request.resource.data.blocks) ||
                           (request.resource.data.status == 'archived' && request.resource.data.blocks == resource.data.blocks)) &&
                          areImmutableFieldsUnchanged(['authorUid', 'createdAt']) &&
@@ -210,8 +221,7 @@ service cloud.firestore {
 
       allow create: if isAuthenticated() &&
                        isValidRelationship(request.resource.data) &&
-                       (request.auth.uid == request.resource.data.trainerUid ||
-                        request.auth.uid == request.resource.data.studentUid) &&
+                       request.auth.uid == request.resource.data.trainerUid &&
                        relId == request.resource.data.trainerUid + '_' + request.resource.data.studentUid &&
                        request.resource.data.status == 'pending' &&
                        exists(/databases/$(database)/documents/users/$(request.resource.data.trainerUid)) &&

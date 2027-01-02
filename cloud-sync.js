@@ -238,7 +238,7 @@
     return Boolean(cfg&&typeof cfg==='object'&&typeof cfg.apiKey==='string'&&cfg.apiKey.trim()&&typeof cfg.projectId==='string'&&cfg.projectId.trim()&&typeof cfg.authDomain==='string'&&cfg.authDomain.trim());
   }
 
-  function create({storage=root.localStorage,getState,applyMergedState,createEmptyState=null,onStatus=()=>{},adapter=null,now=Date.now}={}){
+  function create({durable=root.ForjaDurable,storage=root.localStorage,getState,applyMergedState,createEmptyState=null,onStatus=()=>{},adapter=null,now=Date.now}={}){
     adapter=adapter||root.ForjaFirebaseAdapter||null;
     let user=null,status='unconfigured',lastError='',revision=0,pendingTimer=null,lastSyncAt=null;
     let epoch=0,authResolved=false,isolationBlocked=false;
@@ -341,7 +341,7 @@
     // - Verifies every local write before switching owner, mutating active state or removing backups.
     // - Preserves live local state of the SAME UID when its per-UID cache is missing or stale.
     // - NEVER auto-associates unowned pre-auth data to an account.
-    function switchWorkspaceTo(nextUid){
+    function switchWorkspaceTo(nextUid,checkpoint=null){
       const currentOwner=readOwner();
       const liveState=getState?.();
       const sameOwner=Boolean(currentOwner&&nextUid&&currentOwner===nextUid);
@@ -372,7 +372,15 @@
       }
 
       const meta=readMeta(nextUid);
-      const cached=readAccountState(nextUid);
+      let cached=readAccountState(nextUid);
+      const snapshot=safeParse(checkpoint?.snapshot);
+      if(snapshot&&checkpoint.ticket&&checkpoint.owner===nextUid){
+        const old=cached;
+        cached=cached?mergeStates(snapshot,cached):snapshot;
+        for(const k of HEALTH_KEYS){
+          if(Object.hasOwn(old||{},k))cached[k]=clone(old[k]);
+        }
+      }
       let target;
       if(sameOwner&&liveState&&typeof liveState==='object'){
         // Same UID recovery: preserve live local records even if cache is absent or stale.
@@ -382,12 +390,14 @@
           if(Object.hasOwn(liveState,k))target[k]=clone(liveState[k]);
           else delete target[k];
         }
+        filterRemoved(target,getItem(ticketKey(nextUid)));
         if(!writeAccountState(nextUid,target)){
           return {ok:false,error:'storage_write_failed'};
         }
       }else{
         target=cached?clone(cached):emptyWorkspace();
       }
+      filterRemoved(target,getItem(ticketKey(nextUid)));
       if(!writeOwner(nextUid))return {ok:false,error:'storage_write_failed'};
       if(!applyWorkspace(target,{uid:nextUid,reason:'account_switch',skipPush:true})){
         writeOwner(currentOwner);
@@ -408,158 +418,259 @@
           if(Object.hasOwn(live,k))merged[k]=clone(live[k]);
           else delete merged[k];
         }
-        return merged;
+        return filterRemoved(merged,getItem(ticketKey(uid)));
       }
       return cached?clone(cached):emptyWorkspace();
     }
 
-    async function pullAndMerge(expectedEpoch=epoch,expectedUid=user?.uid){
-      if(!adapter||!expectedUid||!isCurrent(expectedEpoch,expectedUid))return {ok:false,status:'unauthenticated'};
-      if(readOwner()!==expectedUid)return {ok:false,status:'owner_mismatch'};
-      if(root.navigator&&root.navigator.onLine===false){setStatus('offline');return {ok:false,status:'offline'};}
+    // Per-account outbox. Payload stays in the existing local account cache.
+    const ticketKey=uid=>uidKey('forja.cloud.pending.v1.',uid);
+    const active=(e,uid)=>isCurrent(e,uid)&&readOwner()===uid&&!isolationBlocked&&authResolved;
+    const stale=()=>({ok:false,status:'stale_session'});
+    const delays=[1500,5000,15000];
+    let flight=null, resumeBound=false, lastActivation=null;
+    const paths=['sessions','muay.sessions','weights','activitySteps','bodyMeasures','nutrition.entries','nutrition.customFoods'];
+    const rows=(s,path)=>path.split('.').reduce((v,k)=>v?.[k],s);
+    function filterRemoved(state,ticket){
+      const removed=safeParse(ticket)?.removed;
+      if(!removed)return state;
+      for(const path of paths){
+        if(!Array.isArray(removed[path]))continue;
+        const ids=new Set(removed[path]),list=rows(state,path);
+        if(!Array.isArray(list))continue;
+        for(let i=list.length-1;i>=0;i--)if(ids.has(String(list[i]?.id)))list.splice(i,1);
+      }
+      return state;
+    }
+
+    function inventory(state){
+      const result={};
+      for(const path of paths){
+        const list=rows(state,path);
+        if(Array.isArray(list))result[path]=list.filter(r=>r?.id!=null).map(r=>String(r.id));
+      }
+      return result;
+    }
+    // Never infer an intentional local deletion just from opening an empty workspace.
+    // Record removals at save time, scoped to IDs present in the last synced baseline.
+    function pendingChanges(uid,state){
+      const base=readMeta(uid).ids||{}, previous=inventory(readAccountState(uid));
+      const prior=safeParse(getItem(ticketKey(uid)))?.removed||{};
+      const current=inventory(state),removed={};
+      for(const path of paths){
+        if(!Array.isArray(base[path])||!current[path])continue;
+        const before=new Set([...(previous[path]||[]),...(prior[path]||[])]);
+        const after=new Set(current[path]);
+        const ids=base[path].filter(id=>before.has(id)&&!after.has(id));
+        if(ids.length)removed[path]=ids;
+      }
+      return JSON.stringify({id:root.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random(),removed});
+    }
+    // A newer remote snapshot may also carry an intentional deletion.
+
+    function mergeConfirmed(local,remote,meta,ticket,remoteRev){
+      const removed=safeParse(ticket)?.removed||{};
+      const merged=mergeStates(local,remote);
+      for(const path of paths){
+        const base=meta.ids?.[path],a=rows(local,path),b=rows(remote,path);
+        if(!Array.isArray(base)||!Array.isArray(a)||!Array.isArray(b))continue;
+        const known=new Set(base),deleted=new Set(removed[path]||[]),right=new Set(b.map(x=>String(x?.id)));
+        const list=rows(merged,path);
+        if(!Array.isArray(list))continue;
+        for(let i=list.length-1;i>=0;i--){
+          const id=String(list[i].id);
+          if(known.has(id)&&(deleted.has(id)||(remoteRev>meta.revision&&!right.has(id))))list.splice(i,1);
+        }
+      }
+      for(const k of HEALTH_KEYS){
+        if(Object.hasOwn(local,k))merged[k]=clone(local[k]);
+        else delete merged[k];
+      }
+      return merged;
+    }
+
+    async function exchange(e,uid){
+      if(!active(e,uid))return stale();
+      if(root.navigator?.onLine===false){setStatus('offline');return {ok:false,status:'offline'};}
       setStatus('syncing');
-      try{
-        const remote=await adapter.readState(expectedUid);
-        if(!isCurrent(expectedEpoch,expectedUid)||readOwner()!==expectedUid)return {ok:false,status:'stale_session'};
-        const local=resolveLocalForSync(expectedUid);
-        if(!remote){
-          // Never push an empty workspace over a previously-synced account revision.
-          if(!hasUserData(local)&&revision>0){
-            setStatus('error','empty_overwrite_blocked');
-            return {ok:false,status:'empty_overwrite_blocked'};
+      for(let attempt=0;attempt<4;attempt++){
+        try{
+          const remote=await adapter.readState(uid);
+          if(!active(e,uid))return stale();
+          const ticket=getItem(ticketKey(uid));
+          const local=resolveLocalForSync(uid);
+          const cloud=remote?safeParse(remote.payloadJson):null;
+          if(remote&&(!cloud||typeof cloud!=='object'||Array.isArray(cloud)))throw Error('invalid_remote_payload');
+          if(!remote&&!hasUserData(local)&&revision>0)throw Error('empty_overwrite_blocked');
+          const merged=cloud?mergeConfirmed(local,cloud,readMeta(uid),ticket,remote.revision):local;
+          let doc=remote;
+          if(!remote||JSON.stringify(sanitizeForCloud(merged))!==JSON.stringify(sanitizeForCloud(cloud))){
+            const nextRev=remote?(Number(remote.revision)||0)+1:1;
+            doc=buildCloudDoc(merged,nextRev,now());
+            if(doc.error)throw Error(doc.error);
+            await adapter.writeState(uid,doc,remote,()=>active(e,uid)&&getItem(ticketKey(uid))===ticket);
           }
-          const doc=buildCloudDoc(local,revision+1,now());
-          if(doc.error){setStatus('error',doc.error);return {ok:false,status:doc.error};}
-          await adapter.writeState(expectedUid,doc);
-          if(!isCurrent(expectedEpoch,expectedUid)||readOwner()!==expectedUid)return {ok:false,status:'stale_session'};
-          if(!writeAccountState(expectedUid,local)||!writeMeta(expectedUid,{revision:doc.revision,lastSyncAt:doc.updatedAt})){
-            setStatus('error','storage_write_failed');
-            return {ok:false,status:'storage_write_failed'};
+          if(!active(e,uid))return stale();
+          if(getItem(ticketKey(uid))!==ticket)continue;
+          if(!writeAccountState(uid,merged))throw Error('storage_write_failed');
+          if(JSON.stringify(merged)!==JSON.stringify(local)&&
+             !applyWorkspace(merged,{uid,reason:'sync_merge',skipPush:true}))throw Error('apply_failed');
+          const next={revision:doc.revision,lastSyncAt:now(),ids:inventory(merged)};
+          if(durable?.checkpoint){
+            const stored=await durable.checkpoint(uid,JSON.stringify(getState()),null,next,storage);
+            if(!active(e,uid))return stale();
+            if(getItem(ticketKey(uid))!==ticket)continue;
+            if(!stored.ok)throw Error('durable_ack_failed');
           }
-          revision=doc.revision;lastSyncAt=doc.updatedAt;
+          if(!writeMeta(uid,next))throw Error('storage_write_failed');
+          if(ticket&&getItem(ticketKey(uid))===ticket&&!removeItem(ticketKey(uid)))throw Error('storage_write_failed');
+          revision=next.revision;lastSyncAt=next.lastSyncAt;
+          cancelPending();
           setStatus('synced');
-          return {ok:true,direction:'pushed_initial',revision};
+          return {ok:true,direction:remote?'merged':'pushed_initial',revision,conflicts:merged.templateConflicts||[]};
+        }catch(err){
+          if(!active(e,uid))return stale();
+          const error=err?.code||err?.message||'sync_failed';
+          if((error==='revision_conflict'||error==='stale_session')&&attempt<3)continue;
+          const offline=root.navigator?.onLine===false;
+          setStatus(offline?'offline':'error',error);
+          return {ok:false,status:offline?'offline':error,error};
         }
-        const remoteState=safeParse(remote.payloadJson);
-        if(!remoteState){setStatus('error','invalid_remote_payload');return {ok:false,status:'invalid_remote_payload'};}
-        const merged=mergeStates(local,remoteState);
-        // Always keep local-only Health Connect fields from the current UID's local state.
-        for(const k of ['healthReadings','healthMonthly','healthWeightReports']){
-          if(Object.hasOwn(local,k))merged[k]=clone(local[k]);
-          else delete merged[k];
-        }
-        if(!isCurrent(expectedEpoch,expectedUid)||readOwner()!==expectedUid)return {ok:false,status:'stale_session'};
-        const localJson=JSON.stringify(local),mergedJson=JSON.stringify(merged);
-        if(!writeAccountState(expectedUid,merged)){
-          setStatus('error','storage_write_failed');
-          return {ok:false,status:'storage_write_failed'};
-        }
-        if(mergedJson!==localJson){
-          if(!applyWorkspace(merged,{uid:expectedUid,reason:'sync_merge',skipPush:true})){
-            setStatus('error','apply_failed');
-            return {ok:false,status:'apply_failed'};
-          }
-        }
-        const nextRev=Math.max(Number(remote.revision)||0,revision)+1;
-        if(JSON.stringify(sanitizeForCloud(merged))!==JSON.stringify(sanitizeForCloud(remoteState))){
-          const doc=buildCloudDoc(merged,nextRev,now());
-          if(doc.error){setStatus('error',doc.error);return {ok:false,status:doc.error};}
-          await adapter.writeState(expectedUid,doc);
-          if(!isCurrent(expectedEpoch,expectedUid)||readOwner()!==expectedUid)return {ok:false,status:'stale_session'};
-          revision=doc.revision;lastSyncAt=doc.updatedAt;
-        }else{
-          revision=Number(remote.revision)||revision;lastSyncAt=now();
-        }
-        writeMeta(expectedUid,{revision,lastSyncAt});
-        setStatus('synced');
-        return {ok:true,direction:'merged',revision,conflicts:merged.templateConflicts||[]};
-      }catch(err){
-        if(!isCurrent(expectedEpoch,expectedUid))return {ok:false,status:'stale_session'};
-        const offline=root.navigator&&root.navigator.onLine===false;
-        setStatus(offline?'offline':'error',err?.code||err?.message||'sync_failed');
-        return {ok:false,status:offline?'offline':'error',error:lastError};
       }
+      return {ok:false,status:'revision_conflict'};
     }
 
-    async function pushCurrent(expectedEpoch=epoch,expectedUid=user?.uid){
-      if(!adapter||!expectedUid||!isCurrent(expectedEpoch,expectedUid))return {ok:false,status:'unauthenticated'};
-      if(readOwner()!==expectedUid)return {ok:false,status:'owner_mismatch'};
-      if(root.navigator&&root.navigator.onLine===false){setStatus('offline');return {ok:false,status:'offline'};}
-      try{
-        const live=getState?.();
-        if(!writeAccountState(expectedUid,live)){
-          setStatus('error','storage_write_failed');
-          return {ok:false,status:'storage_write_failed'};
+    function pullAndMerge(e=epoch,uid=user?.uid,attempt=0){
+      if(!adapter||!uid||!active(e,uid))return Promise.resolve({ok:false,status:'unauthenticated'});
+      if(flight?.epoch===e)return flight.promise;
+      const job={epoch:e};
+      flight=job;
+      job.promise=exchange(e,uid).then(result=>{
+        if(!result.ok&&active(e,uid)&&getItem(ticketKey(uid))&&attempt<delays.length&&
+           ['unavailable','deadline-exceeded','aborted','revision_conflict','network-request-failed'].includes(result.status)){
+          cancelPending();
+          pendingTimer=setTimeout(()=>pullAndMerge(e,uid,attempt+1),delays[attempt]);
         }
-        const doc=buildCloudDoc(live,revision+1,now());
-        if(doc.error){setStatus('error',doc.error);return {ok:false,status:doc.error};}
-        await adapter.writeState(expectedUid,doc);
-        if(!isCurrent(expectedEpoch,expectedUid)||readOwner()!==expectedUid)return {ok:false,status:'stale_session'};
-        revision=doc.revision;lastSyncAt=doc.updatedAt;
-        writeMeta(expectedUid,{revision,lastSyncAt});
-        setStatus('synced');
-        return {ok:true,revision};
-      }catch(err){
-        if(!isCurrent(expectedEpoch,expectedUid))return {ok:false,status:'stale_session'};
-        setStatus('error',err?.code||err?.message||'push_failed');
-        return {ok:false,status:'error',error:lastError};
-      }
+        return result;
+      }).finally(()=>{if(flight===job)flight=null;});
+      return job.promise;
     }
 
-    function schedulePush(){
-      if(!adapter||!user?.uid)return;
-      const uid=user.uid;
-      if(readOwner()!==uid)return;
-      const myEpoch=epoch;
-      // Keep local per-UID cache up to date even when offline (full local state incl. Health Connect).
-      writeAccountState(uid,getState?.());
+    function schedulePush(immediate=false){
+      const uid=user?.uid,e=epoch;
+      if(!adapter||!uid||!active(e,uid))return {ok:false,status:'unauthenticated'};
+      const ticket=pendingChanges(uid,getState?.());
+      const persisted=durable?.checkpoint?.(uid,JSON.stringify(getState()),ticket,readMeta(uid),storage);
+      persisted?.then(result=>{
+        if(!result.ok&&active(e,uid)&&getItem(ticketKey(uid))===ticket)setStatus('error','durable_pending_failed');
+      });
+      if(!setItem(ticketKey(uid),ticket)||!writeAccountState(uid,getState?.())){
+        setStatus('error','storage_write_failed');
+        return {ok:false,status:'storage_write_failed'};
+      }
       cancelPending();
-      pendingTimer=setTimeout(()=>{
-        pendingTimer=null;
-        if(isCurrent(myEpoch,uid))void pushCurrent(myEpoch,uid);
-      },1200);
+      if(immediate===true)return pullAndMerge(e,uid);
+      if(root.navigator?.onLine===false){setStatus('offline');return;}
+      pendingTimer=setTimeout(()=>pullAndMerge(e,uid),1200);
+    }
+    function resume(){
+      const uid=user?.uid;
+      if(uid&&active(epoch,uid)&&root.navigator?.onLine!==false&&
+         (getItem(ticketKey(uid))||status==='offline'))void pullAndMerge(epoch,uid);
     }
 
-    async function activateUser(nextUser){
+    function activateUser(nextUser){
+      const uid=nextUser?.uid;
+      if(!uid)return Promise.resolve({ok:false,status:'unauthenticated'});
+      if(lastActivation&&!lastActivation.done&&lastActivation.uid===uid&&lastActivation.epoch===epoch){
+        return lastActivation.promise;
+      }
       cancelPending();
       epoch++;
       const myEpoch=epoch;
       const prevUser=user;
-      const switched=switchWorkspaceTo(nextUser.uid);
-      if(!switched.ok){
-        user=prevUser;
-        isolationBlocked=Boolean(readOwner()&&readOwner()!==nextUser.uid);
-        setStatus('error',switched.error);
-        return {ok:false,status:switched.error};
-      }
-      isolationBlocked=false;
-      user=nextUser;
-      authResolved=true;
-      if(root.navigator&&root.navigator.onLine===false){setStatus('offline');return {ok:false,status:'offline'};}
-      try{
-        await adapter.ensureProfile(nextUser);
-      }catch(err){
-        if(!isCurrent(myEpoch,nextUser.uid))return {ok:false,status:'stale_session'};
-        const offline=root.navigator&&root.navigator.onLine===false;
-        setStatus(offline?'offline':'error',err?.code||err?.message||'profile_failed');
-        return {ok:false,status:offline?'offline':'error',error:lastError};
-      }
-      if(!isCurrent(myEpoch,nextUser.uid))return {ok:false,status:'stale_session'};
-      return pullAndMerge(myEpoch,nextUser.uid);
+      const entry={epoch:myEpoch,uid,done:false,promise:null};
+      entry.promise=(async()=>{
+        try{
+          let saved=null;
+          if(durable?.readCheckpoint){
+            try{
+              saved=await durable.readCheckpoint(uid);
+              if(epoch!==myEpoch)return stale();
+              if(saved?.owner===uid){
+                if(saved.meta&&!writeMeta(uid,saved.meta))throw Error('storage_write_failed');
+                if(saved.ticket){
+                  if(!setItem(ticketKey(uid),saved.ticket))throw Error('storage_write_failed');
+                }else if(!removeItem(ticketKey(uid)))throw Error('storage_write_failed');
+              }
+            }catch(err){
+              if(epoch!==myEpoch)return stale();
+              isolationBlocked=true;
+              setStatus('error','storage_write_failed');
+              return {ok:false,status:'storage_write_failed'};
+            }
+          }
+          const switched=switchWorkspaceTo(uid,saved);
+          if(!switched.ok){
+            user=prevUser;
+            isolationBlocked=Boolean(readOwner()&&readOwner()!==uid);
+            setStatus('error',switched.error);
+            return {ok:false,status:switched.error};
+          }
+          isolationBlocked=false;
+          user=nextUser;
+          authResolved=true;
+          if(root.navigator&&root.navigator.onLine===false){setStatus('offline');return {ok:false,status:'offline'};}
+          try{
+            await adapter.ensureProfile(nextUser);
+          }catch(err){
+            if(!isCurrent(myEpoch,uid))return stale();
+            const offline=root.navigator&&root.navigator.onLine===false;
+            setStatus(offline?'offline':'error',err?.code||err?.message||'profile_failed');
+            return {ok:false,status:offline?'offline':'error',error:lastError};
+          }
+          if(!isCurrent(myEpoch,uid))return stale();
+          return pullAndMerge(myEpoch,uid);
+        }finally{
+          entry.done=true;
+        }
+      })();
+      lastActivation=entry;
+      return entry.promise;
     }
 
     async function performSignIn(fn){
       if(!adapter)return {ok:false,status:'unconfigured'};
       const startEpoch=epoch;
       const res=await fn();
+      if(!res?.ok){
+        if(epoch!==startEpoch){
+          if(res?.user&&user?.uid===res.user.uid)return res;
+          return stale();
+        }
+        return res;
+      }
       if(epoch!==startEpoch){
+        if(res?.user&&lastActivation&&lastActivation.uid===res.user.uid&&lastActivation.epoch===epoch){
+          const actEpoch=lastActivation.epoch;
+          const act=await lastActivation.promise;
+          if(epoch!==actEpoch)return stale();
+          if(!act?.ok&&(act?.status==='storage_write_failed'||act?.status==='apply_failed')){
+            return {ok:false,error:act.status,status:act.status};
+          }
+          if(user?.uid===res.user.uid)return res;
+          return stale();
+        }
         if(res?.user&&user?.uid===res.user.uid)return res;
-        return {ok:false,status:'stale_session'};
+        return stale();
       }
       if(res?.user){
         const act=await activateUser(res.user);
-        if(!act?.ok && (act?.status==='storage_write_failed'||act?.status==='apply_failed')){
+        if(!act?.ok&&(act?.status==='storage_write_failed'||act?.status==='apply_failed')){
           return {ok:false,error:act.status,status:act.status};
+        }
+        if(act?.status==='stale_session'||user?.uid!==res.user.uid){
+          return stale();
         }
       }
       return res;
@@ -571,6 +682,7 @@
     async function signOut(){
       cancelPending();
       epoch++;
+      lastActivation=null;
       const myEpoch=epoch;
       const prevUser=user;
       const outgoingUid=user?.uid||readOwner()||null;
@@ -706,6 +818,11 @@
     }
 
     function init(){
+      if(!resumeBound&&root.addEventListener){
+        root.addEventListener('online',resume);
+        root.addEventListener('pageshow',resume);
+        resumeBound=true;
+      }
       const currentOwner=readOwner();
       if(currentOwner){
         const meta=readMeta(currentOwner);
@@ -725,9 +842,10 @@
           if(!nextUser){
             authResolved=true;
             const persistedOwner=readOwner();
-            if(user||persistedOwner){
+            if(user||persistedOwner||(lastActivation&&!lastActivation.done)){
               cancelPending();
               epoch++;
+              lastActivation=null;
               const switched=switchWorkspaceTo(null);
               if(!switched.ok){
                 isolationBlocked=true;
@@ -738,6 +856,10 @@
               user=null;
             }
             setStatus('signed_out');
+            return;
+          }
+          if(lastActivation&&!lastActivation.done&&lastActivation.uid===nextUser.uid&&lastActivation.epoch===epoch){
+            await lastActivation.promise;
             return;
           }
           if(user?.uid===nextUser.uid){
@@ -763,6 +885,7 @@
       init,
       getSnapshot:()=>({
         status,user,lastError,lastSyncAt,revision,authResolved,isolationBlocked,
+        hasPendingSync:Boolean(user?.uid&&active(epoch,user.uid)&&getItem(ticketKey(user.uid))),
         configured:Boolean(adapter||readConfig()),
         ownerUid:readOwner()||null,
         hasUnownedData:Boolean(readUnownedBackup()),
@@ -771,7 +894,7 @@
       }),
       signInGoogle,signInEmail,signUpEmail,signOut,retryIsolation,
       syncNow:()=>pullAndMerge(epoch,user?.uid),
-      pushCurrent:()=>pushCurrent(epoch,user?.uid),
+      pushCurrent:async()=>schedulePush(true),
       schedulePush,
       importUnownedLocalData,
       applyPendingHealth,

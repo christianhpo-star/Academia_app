@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 import http.server
 import json
 import os
@@ -152,6 +153,7 @@ def run():
 
             # U07: Finish mixed workout once
             page.click('[data-action="finish"]')
+            confirm_workout_finish(page)
             if page.locator('.post-checkin[open]').count(): page.locator('.post-checkin[open] [data-close]').last.click()
             page.wait_for_timeout(400)
             print('U07 toast:', page.locator('#toast').inner_text())
@@ -174,6 +176,7 @@ def run():
             if page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').count():
                 page.locator('[data-full-exercise]').first.locator('[data-ex-pain]').select_option('0')
             page.click('[data-action="finish"]')
+            confirm_workout_finish(page)
             if page.locator('.post-checkin[open]').count(): page.locator('.post-checkin[open] [data-close]').last.click()
             page.wait_for_timeout(300)
             assert len(snap(page)['state']['sessions']) == 2

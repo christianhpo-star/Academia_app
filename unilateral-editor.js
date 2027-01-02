@@ -61,7 +61,7 @@
  const state=s=>s.status==='performed'?'Confirmado':s.status==='skipped'?'Pulado':'Pendente';
  const slotState=r=>sides.every(k=>r[k].status==='performed')?'Confirmada':sides.some(k=>r[k].status==='performed')?'Parcial':sides.every(k=>r[k].status==='skipped')?'Pulada':'Pendente';
  const errors={invalid_fields:'Confira os números informados.',invalid_side:'Confira carga, repetições ou tempo e RIR.',invalid_side_row:'Confira os valores: RIR deve ser inteiro.',side_conflict:'Os lados têm valores diferentes. Nenhum dado foi substituído.',preserve_record:'Preserve o registro existente; use Corrigir.',slot_limit_or_conflict:'Limite de 12 séries ou identificação repetida.',confirmation_required:'Confirme a ação antes de continuar.',save_failed:'Não foi possível guardar o rascunho. Corrija ou tente novamente.',review_pending_values:'Há valores ainda não confirmados.'};
- function mount(host,{entry,commit,onReview,ask=message=>root.confirm(message),name='Exercício unilateral',embedded=false,sideIcon,badge,icon,liveIcon,viewState=null}={}){
+ function mount(host,{entry,commit,onReview,ask=message=>root.confirm(message),guardConfirm,name='Exercício unilateral',embedded=false,sideIcon,badge,icon,liveIcon,viewState=null}={}){
   if(!host||typeof commit!=='function'||!A?.inspect(entry,'draft').ok||!Array.isArray(entry.sideSeries))return fail('invalid_mount');
   const pending=x=>sides.some(k=>x[k].status==='pending');
   const locked=x=>embedded&&sides.every(k=>blank(x[k]))&&current.sideSeries.slice(0,current.sideSeries.indexOf(x)).some(pending);
@@ -174,6 +174,10 @@
    if(action==='add'){let n=1;while(current.sideSeries.some(r=>r.slotId==='slot-'+n))n++;command.slotId='slot-'+n;}
    if(action==='reopen'&&!ask('Corrigir este lado? A execução deixará de estar confirmada até confirmar novamente.'))return;
    if(action==='skip'&&!blank(row()[k])&&!ask('Pular este lado e descartar os valores pendentes?'))return;
+   if(action==='confirm'&&typeof guardConfirm==='function'){
+     const checkSides=Array.isArray(command)?command.map(c=>c.side):(k==='both'?['left','right']:[k]);
+     if(guardConfirm(clone(current),selected,checkSides)===false)return;
+   }
    if(!persist(command))return;
    collapsed=false;
    if(embedded&&(action==='confirm'||action==='skip')&&!pending(row())){

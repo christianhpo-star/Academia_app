@@ -34,6 +34,9 @@ with sync_playwright() as p:
             card.locator('[data-field="rir"]').last.fill('1')
     assert '2 exercícios' in page.locator('#free-count').inner_text()
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=json.loads(snapshot(page)[KEY])
     assert len(state['sessions'])==1

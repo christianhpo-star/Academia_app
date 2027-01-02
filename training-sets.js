@@ -84,7 +84,233 @@
     return (Array.isArray(entry?.sets) ? entry.sets : [])
       .filter(set => performed(set, entry) && !set.warmup);
   }
-  const api = Object.freeze({flexible,conditional,paired,parts,started,blankPair,normalizeSeries,allowsZero, isTimed, validLoad, performed, workSets});
+  function cleanNum(value) {
+    if (value === '' || value === null || value === undefined || typeof value === 'boolean') return null;
+    const raw = typeof value === 'string' ? value.trim().replace(',', '.') : value;
+    if (raw === '' || Array.isArray(raw)) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+  const fmtLoad = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  function medianOf(nums) {
+    if (!nums.length) return null;
+    const sorted = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+  const isSquadSession = session => !session || session.planId === 'SQUAD' ||
+    session.prescription?.source === 'squad' ||
+    (typeof session.id === 'string' && session.id.startsWith('squad-'));
+  // Pure read-only load statistics isolated by exercise ID, execution mode, unit,
+  // and variant; excludes Squad sessions (8.1.28a/9.1.7) and adjusted sessions by default.
+  function historicalLoadStats(ex, sessions, options = {}) {
+    const exId = idFor(ex);
+    const mode = options.mode === 'unilateral' ? 'unilateral' : 'bilateral';
+    const expectedUnit = options.unit || ex?.unit || 'kg';
+    const excludeId = options.excludeSessionId || null;
+    const variantKey = options.variantKey || null;
+    const maxSessions = Number.isInteger(options.maxSessions) && options.maxSessions > 0 ? options.maxSessions : 6;
+    const includeSquad = options.includeSquad === true;
+    const loads = [];
+    let sessionCount = 0;
+    if (!exId || !Array.isArray(sessions) || !sessions.length) {
+      return { sessionCount: 0, loads, min: null, max: null, median: null };
+    }
+    const ordered = sessions
+      .filter(s => s && Array.isArray(s.entries) &&
+        !(excludeId && s.id === excludeId) &&
+        (includeSquad || !isSquadSession(s)) &&
+        !(Array.isArray(s.adjustedIds) && s.adjustedIds.includes(exId)))
+      .sort((a, b) => String(b.timestamp || b.day || '').localeCompare(String(a.timestamp || a.day || '')));
+    for (const s of ordered) {
+      if (sessionCount >= maxSessions) break;
+      const entry = s.entries.find(e => e && e.id === exId && !e.skipped && e.status !== 'skipped');
+      if (!entry) continue;
+      if (entry.unit && expectedUnit && entry.unit !== expectedUnit) continue;
+      const collected = [];
+      if (mode === 'unilateral') {
+        if (Object.hasOwn(entry, 'sideSeries') && Array.isArray(entry.sideSeries)) {
+          for (const slot of entry.sideSeries) {
+            if (!slot || typeof slot !== 'object') continue;
+            if (slot.context?.unit && expectedUnit && slot.context.unit !== expectedUnit) continue;
+            if (variantKey && slot.context?.variantKey && slot.context.variantKey !== variantKey) continue;
+            for (const side of [slot.left, slot.right]) {
+              if (side && side.status === 'performed' && !side.warmup && validLoad(side.load, exId) && Number(side.load) > 0) {
+                collected.push(Number(side.load));
+              }
+            }
+          }
+        } else if (Array.isArray(entry.sets)) {
+          for (const r of entry.sets) {
+            if (!r || r.warmup || !paired(r) || !performed(r, ex)) continue;
+            for (const p of parts(r)) {
+              const l = cleanNum(p?.load);
+              if (l !== null && l > 0) collected.push(l);
+            }
+          }
+        }
+      } else {
+        if (Object.hasOwn(entry, 'sideSeries')) continue;
+        if (Array.isArray(entry.sets)) {
+          for (const r of entry.sets) {
+            if (!r || r.warmup || paired(r) || !performed(r, ex)) continue;
+            const l = cleanNum(r.load);
+            if (l !== null && l > 0) collected.push(l);
+          }
+        }
+      }
+      if (collected.length) {
+        sessionCount++;
+        loads.push(...collected);
+      }
+    }
+    if (!loads.length) return { sessionCount: 0, loads, min: null, max: null, median: null };
+    return {
+      sessionCount,
+      loads,
+      min: Math.min(...loads),
+      max: Math.max(...loads),
+      median: medianOf(loads),
+    };
+  }
+  const HEAVY_LEG_IDS = new Set(['leg-press', 'leg-press-horizontal', 'panturrilha-leg', 'agachamento-hack', 'panturrilha-hack']);
+  function checkSetAnomalyDetails(row, ex, options = {}) {
+    if (!row || typeof row !== 'object' || !ex) return null;
+    const exId = idFor(ex);
+    const exName = ex?.name || 'este exercício';
+    const unit = options.unit || ex?.unit || 'kg';
+    const timed = isTimed(ex);
+    const zeroAllowed = allowsZero(ex);
+    const mode = options.mode || (paired(row) ? 'unilateral' : 'bilateral');
+    const segments = [];
+    if (paired(row)) {
+      segments.push(
+        { part: row.left, side: 'left', isDrop: false, dropIndex: -1, warmup: !!row.warmup },
+        { part: row.right, side: 'right', isDrop: false, dropIndex: -1, warmup: !!row.warmup }
+      );
+    } else {
+      segments.push({ part: row, side: options.side || null, isDrop: false, dropIndex: -1, warmup: !!row.warmup });
+    }
+    if (Array.isArray(row.drops)) {
+      row.drops.forEach((drop, dropIndex) => {
+        if (!drop || typeof drop !== 'object') return;
+        if (paired(drop)) {
+          segments.push(
+            { part: drop.left, side: 'left', isDrop: true, dropIndex, warmup: false },
+            { part: drop.right, side: 'right', isDrop: true, dropIndex, warmup: false }
+          );
+        } else {
+          segments.push({ part: drop, side: null, isDrop: true, dropIndex, warmup: false });
+        }
+      });
+    }
+    // Check 1: unusually high repetitions (only for non-timed exercises).
+    if (!timed) {
+      const high = cleanNum(options.dayHigh ?? ex?.high);
+      const low = cleanNum(options.dayLow ?? ex?.low);
+      if (high !== null && high > 0) {
+        const repThreshold = Math.max(30, high * 2);
+        for (const item of segments) {
+          const isResult = Boolean(item.part && Object.hasOwn(item.part, 'result'));
+          const repsVal = cleanNum(isResult ? item.part.result : item.part?.reps);
+          if (repsVal !== null && Number.isInteger(repsVal) && repsVal <= 100 && repsVal > repThreshold) {
+            const range = (low !== null ? low + '–' : '') + high;
+            return {
+              kind: 'reps_high',
+              field: isResult ? 'result' : 'reps',
+              side: item.side,
+              dropIndex: item.dropIndex,
+              value: repsVal,
+              message: `Confira as repetições: ${fmtLoad(repsVal)} está bem acima da faixa ${range}. Registre o valor real, não a carga.`,
+            };
+          }
+        }
+      }
+    }
+    // Check 2: unusually high or low load (within hard cap 1500 kg).
+    const stats = historicalLoadStats(ex, options.sessions, { ...options, mode, unit });
+    const rawStep = cleanNum(ex?.step);
+    const step = rawStep !== null && rawStep > 0 ? rawStep : 2.5;
+    const isDumbbell = unit === 'kg/halter';
+    const minJumpDelta = isDumbbell ? Math.max(2 * step, 6) : Math.max(2 * step, 10);
+    const priorLoads = (Array.isArray(options.priorSessionLoads) ? options.priorSessionLoads : [])
+      .map(cleanNum)
+      .filter(v => v !== null && v > 0);
+    for (const item of segments) {
+      const loadVal = cleanNum(item.part?.load);
+      if (loadVal === null || loadVal <= 0 || loadVal > 1500) continue;
+      if (stats.loads.length > 0) {
+        const rangeText = stats.min === stats.max
+          ? `${fmtLoad(stats.max)} ${unit}`
+          : `${fmtLoad(stats.min)}–${fmtLoad(stats.max)} ${unit}`;
+        if (loadVal > stats.max * 1.35 && (loadVal - stats.max) > minJumpDelta) {
+          const tenth = Math.round((loadVal / 10) * 100) / 100;
+          const hint = (tenth >= stats.min * 0.8 && tenth <= stats.max * 1.2)
+            ? ` (ex.: ${fmtLoad(tenth)} ${unit}?)`
+            : '';
+          return {
+            kind: 'load_high',
+            field: 'load',
+            side: item.side,
+            dropIndex: item.dropIndex,
+            value: loadVal,
+            min: stats.min,
+            max: stats.max,
+            median: stats.median,
+            message: `Confira a carga: ${fmtLoad(loadVal)} ${unit} está muito acima do seu histórico recente em ${exName} (${rangeText})${hint}.`,
+          };
+        }
+        if (!item.warmup && !item.isDrop && !zeroAllowed && !ex?.assistance && ex?.loadDirection !== 'decrease') {
+          if (stats.median >= 20 && loadVal <= stats.median * 0.35 && (stats.median - loadVal) >= 15) {
+            return {
+              kind: 'load_low',
+              field: 'load',
+              side: item.side,
+              dropIndex: -1,
+              value: loadVal,
+              min: stats.min,
+              max: stats.max,
+              median: stats.median,
+              message: `Confira a carga: ${fmtLoad(loadVal)} ${unit} está muito abaixo da sua faixa habitual em ${exName} (${rangeText}). Se for aquecimento, marque [W].`,
+            };
+          }
+        }
+      } else if (priorLoads.length > 0) {
+        const maxIntra = Math.max(...priorLoads);
+        const minIntra = Math.min(...priorLoads);
+        if (loadVal > maxIntra * 1.5 && (loadVal - maxIntra) > Math.max(minJumpDelta, 15)) {
+          const intraRange = minIntra === maxIntra
+            ? `${fmtLoad(maxIntra)} ${unit}`
+            : `${fmtLoad(minIntra)}–${fmtLoad(maxIntra)} ${unit}`;
+          return {
+            kind: 'load_intra_high',
+            field: 'load',
+            side: item.side,
+            dropIndex: item.dropIndex,
+            value: loadVal,
+            message: `Confira a carga: ${fmtLoad(loadVal)} ${unit} destoa das séries anteriores deste treino (${intraRange}).`,
+          };
+        }
+      } else {
+        const softMax = isDumbbell ? 80 : HEAVY_LEG_IDS.has(exId) ? 450 : step <= 2.5 ? 150 : 250;
+        if (loadVal > softMax) {
+          return {
+            kind: 'load_first_high',
+            field: 'load',
+            side: item.side,
+            dropIndex: item.dropIndex,
+            value: loadVal,
+            message: `Confira a carga: ${fmtLoad(loadVal)} ${unit} é incomum para um primeiro registro em ${exName}.`,
+          };
+        }
+      }
+    }
+    return null;
+  }
+  function checkSetAnomaly(row, ex, options = {}) {
+    return checkSetAnomalyDetails(row, ex, options)?.message || '';
+  }
+  const api = Object.freeze({flexible,conditional,paired,parts,started,blankPair,normalizeSeries,allowsZero, isTimed, validLoad, performed, workSets, historicalLoadStats, checkSetAnomalyDetails, checkSetAnomaly});
   root.ForjaTrainingSets = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

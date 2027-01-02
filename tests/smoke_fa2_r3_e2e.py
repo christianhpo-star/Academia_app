@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 import http.server
 import json
 import os
@@ -222,6 +223,7 @@ def run():
 
             # FA24 & FA13: Finish temporary workout -> check saved session & check FA13 + FA08
             page.click('[data-action="finish"]')
+            confirm_workout_finish(page)
             if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
             page.wait_for_selector('[data-tab="history"].active, h1:has-text("Histórico")', timeout=10000)
             s24 = snap(page)['state']

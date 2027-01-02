@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
-from workout_test_helpers import expand_workout
+from workout_test_helpers import confirm_workout_finish, expand_workout
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://local.test/'
@@ -109,6 +109,7 @@ with sync_playwright() as pw:
     expand_workout(page)
     assert page.locator('.biset-strip').count()==2
     action('finish')
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state()['sessions'][-1]['bisets']==[pair[::-1]]
     page.locator('[data-tab=history]').click()

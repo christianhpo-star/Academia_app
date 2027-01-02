@@ -5,11 +5,11 @@ const path=require('node:path');
 const M=require('../muay.js');
 const V=require('../muay-visuals.js');
 const approved=['reverse-lunge','rope-march','thoracic','leg-raise','adductors'];
-const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim bag-jab-cross bag-kicks bag-knees bag-combos bag-bursts warmup teep footwork pivot single-leg knee-hold teep-hold calf teep-time plank side-plank dead-bug bird-dog bridge hip-9090 ankle bag-teep cooldown'.split(' ');
+const branded='jab cross jab-cross hook round-kick slow-kick knees knee-time elbow stance check punch-time shadow shadow-tech shadow-interval round-sim bag-jab-cross bag-kicks bag-knees bag-combos bag-bursts warmup teep footwork pivot single-leg knee-hold teep-hold calf teep-time plank side-plank dead-bug bird-dog bridge hip-9090 ankle bag-teep jumping-jacks cooldown'.split(' ');
 const singleFrame=new Set(['stance','warmup','footwork','pivot','single-leg','knee-hold','plank','side-plank','bridge','bag-teep','cooldown']);
 const worker=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
-test('five CC0 and 39 FORJA guides match the offline inventory',()=>{
- assert.equal(M.HOME_DRILLS.length,44);
+test('five CC0 and 40 FORJA guides match the offline inventory',()=>{
+ assert.equal(M.HOME_DRILLS.length,45);
  assert.deepEqual([...V.ids].sort(),[...approved,...branded].sort());
  for(const row of M.HOME_DRILLS){
   const guide=V.get(row.id),thumb=V.thumbnail(row);
@@ -25,7 +25,7 @@ test('five CC0 and 39 FORJA guides match the offline inventory',()=>{
    assert.ok(frame.label);
    assert.ok(worker.includes(frame.src));
    if(guide.forjaBrand)assert.match(frame.src,/^\.\/assets\/exercises\/forja_3d_[a-z_]+\.webp$/);
-   else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20261220-forja110$/);
+   else assert.match(frame.src,/^\.\/assets\/muay\/[a-z-]+-(start|end)\.webp\?v=20270101-forja111$/);
    const bytes=fs.readFileSync(path.resolve(__dirname,'..',frame.src.split('?')[0]));
    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
@@ -39,7 +39,7 @@ test('five CC0 and 39 FORJA guides match the offline inventory',()=>{
 test('preview exposes the reviewed guides without a workout; other drills retain text',()=>{
  const html=M.renderPage(M.archive(),'2026-11-29');
  assert.match(html,/Guias visuais disponíveis/);
- assert.match(html,/44 movimentos/);
+ assert.match(html,/45 movimentos/);
  for(const id of V.ids)assert.ok(html.includes('data-drill="'+id+'"'));
  assert.match(html,/Ver demonstração de Bird dog/);
  const draft=M.homeDraft('2026-11-29','stability');

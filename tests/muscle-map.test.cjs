@@ -21,7 +21,7 @@ test('the full-body drawing covers exactly the 19 anatomical regions used by all
     assert.ok(item,ex.id);
     return [...item.main,...item.assist];
   }));
-  assert.equal(catalog.length,123);
+  assert.equal(catalog.length,133);
   assert.equal(BODY.regions.length,19);
   assert.deepEqual(BODY.regions.map(r=>r.id).sort(),[...expected].sort());
   assert.deepEqual(BODY.regions.map(r=>r.id).sort(),HISTORY.REGIONS.map(r=>r.id).sort());

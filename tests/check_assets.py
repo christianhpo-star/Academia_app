@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 text_assets = [
-    'index.html', 'styles.css', 'app.js', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js',
+    'index.html', 'styles.css', 'durable-store.js', 'app.js', 'data.js', 'cardio.js', 'training-sets.js', 'engine.js',
     'muay-visuals.js', 'muay.js', 'calendar.js', 'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-prescription-data.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'sw.js', 'evidence-library.js', 'docs/evidence-register.json', 'manifest.webmanifest', 'README.md',
     'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js',
     'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js',
@@ -19,7 +19,7 @@ for path in text_assets:
     assert '\x00' not in content, f'{path} contains binary or null data'
 
 index = (root / 'index.html').read_text(encoding='utf-8')
-for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./nutrition-plan-contract.js', './nutrition.js', './nutrition-catalog.js', './nutrition-photo.js', './nutrition-photo-ui.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './exercise-search.js', './app.js', './styles.css', './unilateral-workout.css', './manifest.webmanifest']:
+for path in ['./data.js', './cardio.js', './training-sets.js', './engine.js', './muay-visuals.js', './muay.js', './calendar.js', './flex.js', './free-workout.js', './catalog-session.js', './dose.js', './focus.js', './catalog-advice.js', './body-measures.js', './activity.js', './health-import.js', './nutrition-goals.js', './goal-planner.js', './reminders.js', './daily-routine.js','./nutrition-plan-contract.js', './nutrition.js', './nutrition-catalog.js', './nutrition-photo.js', './nutrition-photo-ui.js', './nutrition-prescription-data.js', './nutrition-presets.js', './nutrition-ui.js', './evolution-dashboard.js', './performance-trends.js', './exercise-anatomy.js', './muscle-history.js', './muscle-body.js', './muscle-map.js', './exercise-search.js', './durable-store.js', './app.js', './styles.css', './unilateral-workout.css', './manifest.webmanifest']:
     assert path in index, f'index.html must reference {path}'
 
 prescription=json.loads((root / 'nutrition-prescription.json').read_text(encoding='utf-8'))
@@ -42,16 +42,16 @@ for icon in manifest['icons']:
 
 
 # Prevent stale UI versions being silently reused by the offline shell.
-release = '20261220-forja110'
+release = '20270101-forja111'
 worker = (root / 'sw.js').read_text(encoding='utf-8')
 app = (root / 'app.js').read_text(encoding='utf-8')
 assets = ['styles.css', 'data.js', 'cardio.js', 'training-sets.js', 'unilateral-sets.js', 'unilateral-entry.js', 'consultive-history.js', 'unilateral-bootstrap.js', 'unilateral-storage.js', 'unilateral-editor.js', 'unilateral-workout-ui.js', 'weekly-planner.js', 'plan-store.js', 'plan-templates.js', 'firebase-config.js', 'cloud-sync.js', 'auth-ui.js', 'coach-ui.js', 'engine.js', 'muay-visuals.js', 'muay.js', 'calendar.js',
-          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'pr-engine.js', 'plate-calculator.js', 'muay-timer.js', 'exercise-visuals.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'app.js']
+          'flex.js', 'free-workout.js', 'catalog-session.js', 'dose.js', 'focus.js', 'catalog-advice.js', 'body-measures.js', 'activity.js', 'health-import.js', 'nutrition-goals.js', 'goal-planner.js', 'reminders.js', 'daily-routine.js','nutrition-plan-contract.js', 'nutrition.js', 'nutrition-catalog.js', 'nutrition-photo.js', 'nutrition-photo-ui.js', 'nutrition-presets.js', 'nutrition-balance.js','nutrition-ui.js', 'evolution-dashboard.js', 'performance-trends.js', 'exercise-anatomy.js', 'muscle-history.js', 'muscle-body.js', 'muscle-map.js', 'exercise-search.js', 'training-balance.js', 'catalog-recommendations.js', 'share-summary.js', 'share-sticker.js', 'pr-engine.js', 'plate-calculator.js', 'muay-timer.js', 'exercise-visuals.js', 'evidence-library.js', 'health-sessions.js', 'health-session-review.js', 'health-session-archive.js', 'health-session-store.js', 'health-session-runtime.js', 'health-weekly-training.js', 'health-weekly-connection.js', 'health-session-host.js', 'health-enrichment.js', 'health-enrichment-ui.js', 'health-session-ui.js', 'consultive-planner.js', 'consultive-onboarding.js', 'consultive-coverage.js', 'consultive-prescription.js', 'consultive-ui.js', 'durable-store.js', 'app.js']
 for asset in assets:
     expected = f'./{asset}?v={release}'
     assert expected in index, f'missing asset version in HTML: {asset}'
     assert expected in worker, f'missing asset version in offline worker: {asset}'
-assert f'forja-shell-v104-{release}' in worker, 'offline cache not version-bumped'
+assert f'forja-shell-v108-{release}' in worker, 'offline cache not version-bumped'
 assert f"./sw.js?v={release}" in app, 'worker registration not versioned'
 assert "updateViaCache:'none'" in app, 'worker updates may use stale HTTP cache'
 assert 'plan-block-selector' in app, 'published JavaScript has legacy workout picker'
@@ -71,4 +71,22 @@ assert 'CC0' in (visual_dir / 'SOURCES.md').read_text(encoding='utf-8')
 for script in ['share-sticker.js','coach-ui.js','nutrition-ui.js']:
     for asset in re.findall(r'assets/brand/[a-z0-9-]+[.]webp', (root/script).read_text(encoding='utf8')):
         assert (root/asset).is_file() and './'+asset in worker, f'{script} missing offline image {asset}'
+for rel in [
+    'assets/muay/subtabs/muay-polichinelo-light.webp',
+    'assets/muay/subtabs/muay-polichinelo-dark.webp',
+    'assets/exercises/forja_3d_muay_polichinelo_start.webp',
+    'assets/exercises/forja_3d_muay_polichinelo_end.webp',
+]:
+    data = (root / rel).read_bytes()
+    assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', f'{rel} is not WebP'
+    assert f'./{rel}' in worker, f'{rel} missing from sw.js'
+for p in sorted((root / 'assets' / 'brand').glob('ui-*-*.webp')):
+    rel = f'assets/brand/{p.name}'
+    data = p.read_bytes()
+    assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', f'{rel} is not WebP'
+    assert f'./{rel}' in worker, f'{rel} missing from sw.js'
+for p in sorted((root / 'assets' / 'brand' / 'squad-motor-png').glob('ui-modo-squad*.png')):
+    rel = f'assets/brand/squad-motor-png/{p.name}'
+    assert p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), f'{rel} is not PNG'
+    assert f'./{rel}' in worker, f'{rel} missing from sw.js'
 print('All deployment assets are valid.')

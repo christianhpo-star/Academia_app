@@ -41,15 +41,18 @@
       message:'Ainda há poucos registros classificados para identificar diferenças entre os grupos. Sem alerta de falta de treino.'};
     const riskInfo=risk(settings,draft,muaySessions,today);
     const recent=H.analyze({strengthSessions,today,days:7});
+    const fortnight=H.analyze({strengthSessions,today,days:14});
     const catalog=F?.options?.(exercises,draft)||[];
     const alerts=[];
     for(const id of TARGETS){
-      const row=report.byId[id],lastWeek=recent.byId[id];
-      if(!row||!lastWeek)continue;
+      const row=report.byId[id],lastWeek=recent.byId[id],lastFortnight=fortnight.byId[id];
+      if(!row||!lastWeek||!lastFortnight)continue;
       const lastDay=lastDirect(id,strengthSessions,today),gap=lastDay?age(today,lastDay):null;
       // Absent DIRECT sets != proof of no muscle activity: indirect sets are separate.
-      const missing=row.directSets===0,low=row.directSets>0&&lastWeek.directSets===0&&
-        (row.directSets<=2||(gap!=null&&gap>=21));
+      const missing=row.directSets===0;
+      const noFortnight=row.directSets>0&&lastFortnight.directSets===0;
+      const low=row.directSets>0&&lastWeek.directSets===0&&
+        (noFortnight||row.directSets<=2||(gap!=null&&gap>=21));
       if(!missing&&!low)continue;
       const options=catalog.filter(item=>ANATOMY?.describe?.(item.id)?.main?.includes(id))
         .sort((a,b)=>{
@@ -61,12 +64,13 @@
         });
       if(!options.length&&!missing)continue;
       const reason=gap!=null&&gap>=21?gap+' dias sem série direta registrada':
-        missing?'Sem série direta registrada nos últimos 30 dias':'Poucas séries diretas no período';
-      alerts.push({id,label:row.label,direct30:row.directSets,indirect30:row.indirectSets,
+        missing?'Sem série direta registrada nos últimos 30 dias':
+        noFortnight?'Sem série direta registrada nos últimos 14 dias':'Poucas séries diretas no período';
+      alerts.push({id,label:row.label,direct30:row.directSets,direct14:lastFortnight.directSets,indirect30:row.indirectSets,
         direct7:lastWeek.directSets,lastDirectDay:lastDay,gapDays:gap,
         severity:missing?'unrecorded':'low',reason,
         options:options.slice(0,5).map(x=>({id:x.id,name:x.name,group:x.group,knee:!!x.knee})),
-        score:gap!=null&&gap>=21?120:missing?100:40});
+        score:gap!=null&&gap>=21?120:missing?100:noFortnight?70:40});
     }
     alerts.sort((a,b)=>b.score-a.score||
       TARGETS.indexOf(a.id)-TARGETS.indexOf(b.id)||

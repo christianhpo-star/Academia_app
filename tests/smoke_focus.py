@@ -157,6 +157,9 @@ with sync_playwright() as p:
     assert page.locator('[data-cardio-field="avgSpeed"]').first.input_value()=='56'
     page.locator('#focus-cardio-dialog footer [data-action="focus-cardio-close"]').click()
     page.locator('[data-action="finish"]').click()
+    if page.locator('#finish-confirm[open]').count():
+        page.wait_for_timeout(320)
+        page.locator('#finish-confirm [data-finish-confirm]').click()
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(state['sessions'])==1

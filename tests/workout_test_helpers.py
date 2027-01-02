@@ -26,3 +26,11 @@ def expand_workout(page, *, sections=True):
                 if key=='finish' and page.locator('[data-action="finish"]:visible').count()==1:
                     continue
                 open_fold(page,key)
+
+def confirm_workout_finish(page):
+    """Require the save dialog on valid new workouts, after the double-tap guard."""
+    dialog = page.locator('#finish-confirm[open]')
+    dialog.wait_for(state='visible', timeout=3000)
+    page.wait_for_timeout(300)
+    dialog.locator('[data-finish-confirm]').click()
+    dialog.wait_for(state='detached', timeout=3000)

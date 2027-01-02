@@ -1,3 +1,4 @@
+from workout_test_helpers import confirm_workout_finish
 from workout_test_helpers import expand_workout
 """PWA mobile test: flexible workout, optional skip reason, catalogue, recovery and save."""
 import os,re,shutil
@@ -84,6 +85,7 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'overflow at 320'
     page.screenshot(path=str(screenshot/'flex-training-320.png'),full_page=True)
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     stored=page.evaluate('JSON.parse(window.__testStorage["forja.academia.v1"])')
     assert len(stored['sessions'])==1

@@ -3,6 +3,7 @@
 Checks the visible form, draft recovery, saved history and backup round trip.
 Cardio durations must not create strength sets or alter the color scale. Stair activity is outlined independently.
 """
+from workout_test_helpers import confirm_workout_finish
 import json
 import os
 import shutil
@@ -61,6 +62,7 @@ def check_optional(context, seed, errors):
     assert 'cardio' not in json.loads(snapshot(page)[DRAFT_KEY])['draft']
     strength_set(page)
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     saved = state_of(page)['sessions']
     assert len(saved) == 1 and 'cardio' not in saved[0]
@@ -75,6 +77,7 @@ def check_optional(context, seed, errors):
     add_row(page, 'esteira', '10')
     close_cardio(page)
     page.locator('[data-action="finish"]').click()
+    assert page.locator('#finish-confirm[open]').count() == 0
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     open_cardio(page)
@@ -83,6 +86,7 @@ def check_optional(context, seed, errors):
     close_cardio(page)
     strength_set(page)
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert len(state_of(page)['sessions']) == 1
     assert 'cardio' not in state_of(page)['sessions'][0]
@@ -141,6 +145,7 @@ def check_cardio(context, seed, errors, folder):
         minutes(page, 0).fill(invalid)
         close_cardio(page)
         page.locator('[data-action="finish"]').click()
+        assert page.locator('#finish-confirm[open]').count() == 0
         if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
         assert state_of(page)['sessions'] == []
         open_cardio(page)
@@ -150,6 +155,7 @@ def check_cardio(context, seed, errors, folder):
     speed.fill('241')
     close_cardio(page)
     page.locator('[data-action="finish"]').click()
+    assert page.locator('#finish-confirm[open]').count() == 0
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions'] == []
     assert 'velocidade média da escada' in page.locator('#toast').inner_text()
@@ -158,6 +164,7 @@ def check_cardio(context, seed, errors, folder):
     distance.fill('1200')
     close_cardio(page)
     page.locator('[data-action="finish"]').click()
+    assert page.locator('#finish-confirm[open]').count() == 0
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     assert state_of(page)['sessions']==[]
     assert 'distância da esteira' in page.locator('#toast').inner_text()
@@ -197,6 +204,7 @@ def check_cardio(context, seed, errors, folder):
     assert json.loads(snapshot(page)[DRAFT_KEY])['draft']['entries'] == original_entries
     close_cardio(page)
     page.locator('[data-action="finish"]').click()
+    confirm_workout_finish(page)
     if page.locator('.post-checkin').count(): page.locator('.post-checkin [data-close]').last.click()
     state = state_of(page)
     assert len(state['sessions']) == 1

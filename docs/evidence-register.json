@@ -796,7 +796,7 @@
     "reviewedAt": "2026-12-07",
     "baseCommit": "528760c88cbd275e02dff31561604afdcc981566",
     "scope": "Catálogo padrão; ficha personalizada e histórico local não acessados.",
-    "catalogCount": 123,
+    "catalogCount": 133,
     "familyCount": 32,
     "decisionLegend": {
       "consolidar-proposta": "Possível duplicidade",
@@ -823,7 +823,8 @@
           "puxada-unilateral-polia",
           "pulley-aberto",
           "pulley-fechado",
-          "puxada-estribo"
+          "puxada-estribo",
+          "puxada-articulada"
         ],
         "decision": "alternativas",
         "summary": "Padronizar pegada, largura e assistência. Pulley aberto, fechado e neutro são alternativas; uma variante principal pode bastar por sessão. Graviton registra contrapeso, não carga resistiva.",
@@ -865,7 +866,8 @@
         "id": "pullover",
         "title": "Pullover na polia",
         "exerciseIds": [
-          "pullover-polia"
+          "pullover-polia",
+          "pullover-maquina"
         ],
         "decision": "manter",
         "summary": "Extensão do ombro com pouca flexão de cotovelo, distinta da puxada. Complemento opcional.",
@@ -947,7 +949,8 @@
           "rosca-polia-baixa",
           "rosca-w",
           "rosca-martelo",
-          "rosca-inversa"
+          "rosca-inversa",
+          "rosca-maquina"
         ],
         "decision": "alternativas",
         "summary": "Distinguir pegada, posição do ombro e equipamento. Scott precisa identificar máquina ou barra. Direta e martelo não são idênticas, mas avaliar necessidade das duas.",
@@ -991,7 +994,8 @@
           "supino-inclinado-maquina",
           "supino-halteres",
           "supino-barra",
-          "supino-inclinado"
+          "supino-inclinado",
+          "supino-declinado-maquina"
         ],
         "decision": "alternativas",
         "summary": "Manter ângulos e equipamentos identificados. Reto com barra e halteres são alternativas, inclinado pode complementar; preservar progressão específica.",
@@ -1134,7 +1138,8 @@
           "triceps-testa",
           "triceps-corda",
           "triceps-maquina",
-          "triceps-polia-w"
+          "triceps-polia-w",
+          "mergulho-maquina"
         ],
         "decision": "especificar",
         "summary": "Distinguir braço acima da cabeça, neutro, testa e coice. Corda é implemento, não posição. Considerar a versão acima da cabeça para hipertrofia se confortável; testa e francês não são automaticamente sinônimos.",
@@ -1155,7 +1160,8 @@
         "exerciseIds": [
           "abdominal-inclinado",
           "abdominal-polia",
-          "abdominal-solo"
+          "abdominal-solo",
+          "abdominal-maquina"
         ],
         "decision": "especificar",
         "summary": "Banco, cabo e solo variam a resistência. Confirmar se o inclinado é crunch curto ou sit-up completo.",
@@ -1234,7 +1240,9 @@
           "agachamento-hack",
           "agachamento-livre",
           "sumo-maquina",
-          "agachamento-sumo-halter"
+          "agachamento-sumo-halter",
+          "agachamento-pendulo",
+          "belt-squat"
         ],
         "decision": "especificar",
         "summary": "Identificar máquina hack ou Smith, base e equipamento do sumô. Manter variantes por amplitude tolerada e objetivo; revisar sobreposição.",
@@ -1423,7 +1431,8 @@
         "title": "Extensões no banco",
         "exerciseIds": [
           "extensao-lombar-horizontal",
-          "extensao-lombar-45"
+          "extensao-lombar-45",
+          "extensao-lombar-maquina"
         ],
         "decision": "manter",
         "summary": "Banco horizontal e 45 graus são variantes de alavanca. Identificar movimento predominante de quadril ou coluna.",
@@ -1462,7 +1471,8 @@
         "id": "hip-extension",
         "title": "Extensão de quadril na polia",
         "exerciseIds": [
-          "gluteo-cabo"
+          "gluteo-cabo",
+          "gluteo-coice-maquina"
         ],
         "decision": "manter",
         "summary": "Extensão unilateral no cabo é alternativa complementar distinta de ponte e elevação pélvica.",
@@ -2090,6 +2100,56 @@
         "id": "remada-baixa-triangulo",
         "name": "Remada baixa com triângulo",
         "group": "A"
+      },
+      {
+        "id": "puxada-articulada",
+        "name": "Puxada alta na máquina articulada",
+        "group": "A"
+      },
+      {
+        "id": "pullover-maquina",
+        "name": "Pullover na máquina",
+        "group": "A"
+      },
+      {
+        "id": "abdominal-maquina",
+        "name": "Abdominal na máquina",
+        "group": "A"
+      },
+      {
+        "id": "rosca-maquina",
+        "name": "Rosca bíceps na máquina",
+        "group": "A"
+      },
+      {
+        "id": "supino-declinado-maquina",
+        "name": "Supino declinado na máquina",
+        "group": "B"
+      },
+      {
+        "id": "mergulho-maquina",
+        "name": "Tríceps mergulho na máquina",
+        "group": "B"
+      },
+      {
+        "id": "agachamento-pendulo",
+        "name": "Agachamento pêndulo",
+        "group": "C"
+      },
+      {
+        "id": "belt-squat",
+        "name": "Belt squat (agachamento no cinto)",
+        "group": "C"
+      },
+      {
+        "id": "gluteo-coice-maquina",
+        "name": "Glúteo coice na máquina",
+        "group": "D"
+      },
+      {
+        "id": "extensao-lombar-maquina",
+        "name": "Extensão lombar na máquina",
+        "group": "D"
       }
     ],
     "caveat": "Agrupamento visual de um par de nomes coincidentes, sem consolidar identidade. Demais decisões consultivas. Nenhuma alteração automática de ficha, IDs, cargas, histórico, rascunhos ou motor de recomendações.",

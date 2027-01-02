@@ -33,7 +33,12 @@
     lateral:'Máquina de elevação lateral', pec:'Peck deck frontal', rear:'Peck deck inverso',
     assistedPull:'Graviton para barra fixa', assistedDip:'Graviton para paralelas',
     leverRow:'Remada articulada', tRow:'Estação de remada cavalinho',
-    scott:'Máquina Scott', triceps:'Máquina de tríceps'
+    scott:'Máquina Scott', triceps:'Máquina de tríceps',
+    leverPulldown:'Puxada alta na máquina articulada', pulloverMachine:'Pullover na máquina',
+    abMachine:'Abdominal na máquina', curlMachine:'Rosca bíceps na máquina',
+    declinePress:'Supino declinado na máquina', dipMachine:'Máquina de mergulho sentado',
+    pendulum:'Máquina de agachamento pêndulo', beltSquat:'Máquina belt squat',
+    gluteKickMachine:'Máquina de glúteo coice', lumbarMachine:'Máquina de extensão lombar'
   });
   const own = (obj,key) => typeof key==='string' && Object.hasOwn(obj,key);
   const rules = Object.create(null);
@@ -54,6 +59,8 @@
   // Core, posterior trunk and stability
   map('abdominal-bicicleta abdominal-inverso abdominal-solo bird-dog dead-bug prancha-frontal prancha-joelhos prancha-lateral','floor');
   map('abdominal-inclinado','absBench');
+  map('abdominal-maquina','abMachine');
+  map('extensao-lombar-maquina','lumbarMachine');
   map('abdominal-polia','high rope floor');
   map('elevacao-joelhos-suspenso','hang','captain');
   map('extensao-lombar-45','roman45');
@@ -69,6 +76,9 @@
   map('afundo-estatico avanco-halteres passada-reversa terra-romeno-halter','pair');
   map('agachamento-goblet agachamento-sumo-halter passada-lateral-halter','dumbbell');
   map('agachamento-hack','hack');
+  map('agachamento-pendulo','pendulum');
+  map('belt-squat','beltSquat');
+  map('gluteo-coice-maquina','gluteKickMachine');
   map('agachamento-livre','bar rack plates');
   map('agachamento-smith encolhimento-smith','smith');
   map('bulgaro','pair bench','pair step');
@@ -119,6 +129,7 @@
   map('supino-canadense','decline rack bar plates');
   map('supino-halteres','bench pair');
   map('supino-inclinado-maquina','inclinePress');
+  map('supino-declinado-maquina','declinePress');
   map('supino-maquina','press');
   map('voador','pec');
   map('voador-inverso','rear');
@@ -129,6 +140,8 @@
   map('pulley-aberto','lat wide');
   map('pulley-fechado','lat triangle','lat cableBar');
   map('pullover-polia','high cableBar','high rope');
+  map('pullover-maquina','pulloverMachine');
+  map('puxada-articulada','leverPulldown');
   map('puxada-estribo','lat handle');
   map('puxada-neutra','lat neutral','lat triangle');
   map('puxada-unilateral-polia','high handle');
@@ -139,6 +152,8 @@
   map('remada-unilateral-halter triceps-coice-halter','bench dumbbell');
   map('rosca-polia-baixa','low cableBar','low cableEZ');
   map('rosca-scott','scott','scottBench ez plates','scottBench bar plates');
+  map('rosca-maquina','curlMachine');
+  map('mergulho-maquina','dipMachine');
   map('rosca-w','ez plates');
   map('triceps-corda','high rope');
   map('triceps-frances','high rope','low rope');

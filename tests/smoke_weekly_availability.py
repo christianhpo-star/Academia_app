@@ -1,4 +1,5 @@
 """FA3.2: real controls, explicit confirmation and civil week rollover."""
+from workout_test_helpers import confirm_workout_finish
 from smoke_fa2_r3_e2e import (LabServer, QuietHandler, CLOCK_INIT, CHROMIUM,
                               set_mock_date, snap, sync_playwright)
 import threading
@@ -158,6 +159,7 @@ with LabServer(('127.0.0.1', 0), QuietHandler) as server, sync_playwright() as p
     fold.locator('input[data-field="reps"]').first.fill('10')
     fold.locator('input[data-field="reps"]').first.blur()
     page.click('[data-action="finish"]')
+    confirm_workout_finish(page)
     for _ in range(2):
         if page.locator('.post-checkin[open]').count():
             page.locator('.post-checkin[open] [data-close]').last.click()
