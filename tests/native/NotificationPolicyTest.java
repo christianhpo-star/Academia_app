@@ -30,6 +30,21 @@ public class NotificationPolicyTest {
         ok(Arrays.equals(NotificationPolicy.faceCrop(1000, 1000), new int[] {320, 40, 360}));
         int[] wide = NotificationPolicy.faceCrop(1000, 200);
         ok(wide[0] >= 0 && wide[1] >= 0 && wide[0] + wide[2] <= 1000 && wide[1] + wide[2] <= 200 && wide[2] > 0);
+        // Plano vazio até agora: nada anterior a este instante é devido.
+        ok(NotificationPolicy.baseline(0, 500, 900) == 900);
+        ok(NotificationPolicy.baseline(3, 500, 900) == 500);
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        ok(NotificationPolicy.quiet(NotificationPolicy.localToEpoch("2027-01-02T22:00", utc), utc));
+        ok(NotificationPolicy.quiet(NotificationPolicy.localToEpoch("2027-01-02T06:59", utc), utc));
+        ok(!NotificationPolicy.quiet(NotificationPolicy.localToEpoch("2027-01-02T07:00", utc), utc));
+        ok(!NotificationPolicy.quiet(NotificationPolicy.localToEpoch("2027-01-02T21:59", utc), utc));
+        // Cada toque navega uma vez, mesmo que o Android recrie a tela com o mesmo pedido.
+        ok("a".equals(NotificationPolicy.consume("", "a")));
+        ok(NotificationPolicy.consume("a", "a") == null);
+        ok("a\nb".equals(NotificationPolicy.consume("a", "b")));
+        String history = "";
+        for (int i = 0; i < 30; i++) history = NotificationPolicy.consume(history, "t" + i);
+        ok(history.split("\n").length == 20 && history.endsWith("t29"));
         System.out.println("PASS notification policy: " + checks + " assertions");
     }
 }

@@ -47,6 +47,33 @@ final class NotificationPolicy {
         return new int[] {x, y, side};
     }
 
+    /** Sem plano anterior, nada que venceu antes de agora é devido. */
+    static long baseline(int storedCount, long lastFired, long now) {
+        return storedCount == 0 ? now : lastFired;
+    }
+
+    /** Silêncio das 22h às 7h, no fuso do aparelho. */
+    static boolean quiet(long at, TimeZone zone) {
+        Calendar calendar = new GregorianCalendar(zone, Locale.US);
+        calendar.setTimeInMillis(at);
+        int hour = calendar.get(Calendar.HOUR_OF_DAY);
+        return hour < 7 || hour >= 22;
+    }
+
+    private static final int KEPT_TOKENS = 20;
+
+    /** Novo histórico de toques, ou null se este já foi usado. */
+    static String consume(String history, String token) {
+        List<String> seen = new ArrayList<>();
+        if (history != null && !history.isEmpty()) seen.addAll(Arrays.asList(history.split("\n")));
+        if (seen.contains(token)) return null;
+        seen.add(token);
+        StringBuilder out = new StringBuilder();
+        for (String entry : seen.subList(Math.max(0, seen.size() - KEPT_TOKENS), seen.size()))
+            out.append(out.length() == 0 ? "" : "\n").append(entry);
+        return out.toString();
+    }
+
     static Item next(List<Item> items, long now) {
         Item best = null;
         for (Item item : items)

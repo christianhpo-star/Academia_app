@@ -25,6 +25,7 @@ final class ForjaScheduler {
     static final String REST_CHANNEL = "forja-rest-v2";
     static final String SUGGESTIONS_CHANNEL = "forja-suggestions";
     static final String ROUTE_EXTRA = "forja_route";
+    static final String TOKEN_EXTRA = "forja_route_token";
     static final String ACTION_ALARM = "br.com.forja.app.PLAN_ALARM";
 
     private static final String STORE = "forja-plan";
@@ -91,9 +92,16 @@ final class ForjaScheduler {
     static PendingIntent tapIntent(Context context, String route) {
         Intent open = new Intent(context, MainActivity.class)
             .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (validRoute(route)) open.putExtra(ROUTE_EXTRA, route);
-        // Um código por destino: extras sozinhos não distinguem dois PendingIntent.
-        return PendingIntent.getActivity(context, validRoute(route) ? route.hashCode() : 0, open,
+        int request = 0;
+        if (validRoute(route)) {
+            // Marca deste aviso: permite navegar uma vez só, mesmo que o Android recrie a tela com o mesmo pedido.
+            String token = System.currentTimeMillis() + "-" + route;
+            open.putExtra(ROUTE_EXTRA, route);
+            open.putExtra(TOKEN_EXTRA, token);
+            // Um código por aviso: extras sozinhos não distinguem dois PendingIntent.
+            request = token.hashCode();
+        }
+        return PendingIntent.getActivity(context, request, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -164,7 +172,14 @@ final class ForjaScheduler {
     /** Substitui o plano. Devolve quantos itens foram aceitos. */
     static synchronized int replace(Context context, JSONArray items) {
         List<JSONObject> accepted = valid(items);
-        store(context).edit().putString("items", new JSONArray(accepted).toString()).commit();
+        SharedPreferences store = store(context);
+        int before = 0;
+        try { before = new JSONArray(store.getString("items", "[]")).length(); }
+        catch (JSONException corrupt) { before = 0; }
+        long now = System.currentTimeMillis();
+        store.edit().putString("items", new JSONArray(accepted).toString())
+            .putLong("lastFired", NotificationPolicy.baseline(before, store.getLong("lastFired", now), now))
+            .commit();
         fire(context);
         return accepted.size();
     }
@@ -194,12 +209,17 @@ final class ForjaScheduler {
         List<NotificationPolicy.Item> due = NotificationPolicy.due(plan, lastFired, now);
         store.edit().putLong("lastFired", now).commit();
         if (!due.isEmpty()) ensureChannels(context);
+        boolean quiet = NotificationPolicy.quiet(now, zone);
         for (NotificationPolicy.Item entry : due) {
             JSONObject item = byId.get(entry.id);
-            post(context, entry.id.hashCode() & 0x7fffffff,
-                builder(context, channelFor(item.optString("type")),
-                    clip(item.optString("title"), 120), clip(item.optString("body"), 300),
-                    item.optString("hero", null), item.optString("route", null)));
+            String type = item.optString("type");
+            // Atraso que caiu no silêncio: refeição perde o sentido; recuperação chega sem som; rotina é da pessoa.
+            if (quiet && "meal".equals(type)) continue;
+            NotificationCompat.Builder notice = builder(context, channelFor(type),
+                clip(item.optString("title"), 120), clip(item.optString("body"), 300),
+                item.optString("hero", null), item.optString("route", null));
+            if (quiet && "recovery".equals(type)) notice.setSilent(true);
+            post(context, entry.id.hashCode() & 0x7fffffff, notice);
         }
         arm(context, NotificationPolicy.next(plan, now));
     }

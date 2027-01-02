@@ -18,7 +18,7 @@ test('tudo desligado não gera avisos', () => {
 
 test('refeições: 14 dias, pula horário passado e refeição registrada', () => {
   const state = { nutrition: { entries: [{ date: '2027-01-02', mealType: 'dinner' }] } };
-  const items = build(state, prefs(p => { p.meals.enabled = true; }), at(2, 10));
+  const items = build(state, prefs(p => { p.meals.enabled = true; }), at(2, 11, 30));
   assert.deepEqual(items.filter(i => i.when.startsWith('2027-01-02')).map(i => i.id), ['meal-2027-01-02-lunch']);
   assert.equal(items.length, 1 + 13 * 3);
   assert.equal(items.at(-1).when, '2027-01-15T20:00');
@@ -26,9 +26,14 @@ test('refeições: 14 dias, pula horário passado e refeição registrada', () =
   assert.equal(items[0].type, 'meal');
 });
 
-test('no minuto do aviso ele não volta para a lista', () => {
-  const items = build({}, prefs(p => { p.meals.enabled = true; }), at(2, 13));
-  assert.ok(!items.some(i => i.id === 'meal-2027-01-02-lunch'));
+// O alarme é inexato: recalcular depois do horário não pode apagar o aviso que o Android ainda vai mostrar.
+test('vencido há menos de 2 h continua na lista; registrado, confirmado ou velho não', () => {
+  const p = prefs(x => { x.meals.enabled = true; });
+  const has = (state, now) => build(state, p, now).some(i => i.id === 'meal-2027-01-02-lunch');
+  assert.ok(has({}, at(2, 13)));
+  assert.ok(has({}, at(2, 14, 59)));
+  assert.ok(!has({}, at(2, 15, 1)));
+  assert.ok(!has({ nutrition: { entries: [{ date: '2027-01-02', mealType: 'lunch' }] } }, at(2, 13, 5)));
 });
 
 test('herói: arquivo no item, sem repetir em seguida, e estável ao recalcular', () => {
@@ -50,9 +55,12 @@ test('depois de um aviso disparar, o próximo mantém o herói e não repete o q
   for (let day = 2; day < 30; day++) {
     const before = build({}, p, at(day, 10));
     const after = build({}, p, at(day, 13, 5));
+    // before[0] é o café (ainda recente às 10 h); before[1], o almoço; before[2], o jantar.
     assert.equal(after[0].id, before[1].id);
     assert.equal(after[0].hero, before[1].hero);
-    assert.notEqual(after[0].hero, before[0].hero);
+    assert.equal(after[1].id, before[2].id);
+    assert.equal(after[1].hero, before[2].hero);
+    assert.notEqual(after[1].hero, after[0].hero);
   }
 });
 

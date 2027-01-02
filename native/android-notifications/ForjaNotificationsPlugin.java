@@ -211,9 +211,18 @@ public class ForjaNotificationsPlugin extends Plugin {
     private boolean captureRoute(Intent intent) {
         if (intent == null) return false;
         String route = intent.getStringExtra(ForjaScheduler.ROUTE_EXTRA);
+        String token = intent.getStringExtra(ForjaScheduler.TOKEN_EXTRA);
         intent.removeExtra(ForjaScheduler.ROUTE_EXTRA);
+        intent.removeExtra(ForjaScheduler.TOKEN_EXTRA);
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
         if (!ForjaScheduler.validRoute(route)) return false;
+        // removeExtra só altera esta cópia: depois de o Android matar o processo, o pedido volta igual.
+        if (token != null) {
+            android.content.SharedPreferences used = getContext().getSharedPreferences("forja-route", 0);
+            String history = NotificationPolicy.consume(used.getString("seen", ""), token);
+            if (history == null) return false;
+            used.edit().putString("seen", history).apply();
+        }
         pendingRoute = route;
         return true;
     }

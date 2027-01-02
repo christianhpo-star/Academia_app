@@ -864,6 +864,7 @@
       return true;
     },
     onStatus:({user,authResolved,isolationBlocked})=>{
+      flushNotificationRoute();
       if(ui.coachState?.uid!==user?.uid)ui.coachState=null;
       const openHc=document.querySelector('dialog.health-consent-dialog[open]');
       if(openHc&&(openHc.dataset.ownerUid!==String(user?.uid||'')||!authResolved||isolationBlocked)){
@@ -1447,7 +1448,7 @@
   }
   // Avisos no celular: o cálculo e o desenho ficam nos módulos notification-*; aqui só a ligação.
   // `var`: save() pode chamar a fila antes de a execução chegar a estas linhas.
-  var notifTimer,notifDenied,notifHeroOpen;
+  var notifTimer,notifDenied,notifHeroOpen,pendingNotificationRoute;
   function queueNotificationSync(){
     if(!window.ForjaNotificationsBridge?.schedulePlan||!window.ForjaNotificationPlan)return;
     clearTimeout(notifTimer);
@@ -1531,6 +1532,7 @@
   }
   function stopNotificationsOfPreviousAccount(){
     const plan=window.ForjaNotificationPlan,nb=window.ForjaNotificationsBridge;
+    pendingNotificationRoute='';
     if(!plan||!nb?.cancelPlan)return;
     const prefs=plan.load(window.localStorage);
     prefs.meals.enabled=prefs.recovery=prefs.routine=false;
@@ -1538,13 +1540,15 @@
     void nb.cancelPlan();
   }
   function notificationRouteBlocked(){
-    if(document.querySelector('dialog[open]')||ui.editor||(ui.draft&&ui.draftSaveOk===false))return true;
+    if(document.querySelector('dialog[open]')||ui.editor||uniWorkoutUI?.hasUnsavedInput()||(ui.draft&&ui.draftSaveOk===false))return true;
     // O treino se salva sozinho; nas outras telas, um texto digitado e não salvo sumiria ao trocar de tela.
     return ui.tab!=='plans'&&[...screen.querySelectorAll('input,textarea')].some(el=>
       !['checkbox','radio','file'].includes(el.type)&&!el.closest('#notif-panel')&&el.value!==el.defaultValue);
   }
   function openNotificationRoute(route){
     if(!route||loadFailure)return;
+    // Conta ainda não confirmada: nada de registros na tela até lá.
+    if(authGateState()){pendingNotificationRoute=route;return;}
     const [kind,id]=route.split(':');
     // Já no treino em andamento: redesenhar só tiraria a pessoa do lugar.
     if(kind==='workout'&&ui.draft&&ui.tab==='plans')return;
@@ -1552,8 +1556,15 @@
     if(kind==='knee')return showHistoryRecord(id);
     ui.tab=kind==='meal'?'nutrition':kind==='routine'?'home':'plans';
     if(kind==='workout'){muayMode=false;if(ui.draft&&DATA.rotation.includes(ui.draft.planId))ui.plan=ui.draft.planId;}
+    if(kind==='routine')ui.routineHidden=false;
     render();window.scrollTo(0,0);
     if(kind==='meal')diary.openTodayMeal(id);
+    else if(kind==='routine')document.getElementById('routine-live')?.scrollIntoView({block:'start'});
+  }
+  function flushNotificationRoute(){
+    if(!pendingNotificationRoute)return;
+    // Depois do que a própria confirmação desenha; se ainda estiver bloqueado, volta a esperar.
+    setTimeout(()=>{const route=pendingNotificationRoute;pendingNotificationRoute='';openNotificationRoute(route);},0);
   }
   function readNotificationRoute(){
     void window.ForjaNotificationsBridge?.consumeRoute?.().then(result=>openNotificationRoute(result?.route));
@@ -1630,7 +1641,7 @@
       '<div class="row-between"><div><h2 class="section-title">Cuidados diários</h2></div>'+
       '<button type="button" class="button-inline" data-action="routine-hide">Ocultar nesta abertura</button></div>'+
       actions+'<div class="routine-footer"><button type="button" class="button-inline" data-action="routine-manage">'+
-      'Editar rotina e horários'+'</button><details class="routine-info"><summary>Sobre</summary><p class="tiny muted">Registro voluntário. Sem alertas externos ou mudanças automáticas nos treinos e metas.</p></details></div></section>';
+      'Editar rotina e horários'+'</button><details class="routine-info"><summary>Sobre</summary><p class="tiny muted">Registro voluntário. Sem mudanças automáticas nos treinos e metas. No aplicativo Android, os avisos nos horários são opcionais.</p></details></div></section>';
   }
   // Update just this region at a time boundary. Do not interrupt editors or scroll.
   function refreshRoutineCard(){
@@ -5835,7 +5846,7 @@
         const res=uniStorage.mergeBackup(snap.raw,incomingWithDraft,true);
         if(!res.ok)throw new Error('Mesclagem recusada ('+res.error+').');
         const after=uniStorage.snapshot();
-        state=after.state;
+        state=after.state;queueNotificationSync();
         ui.draft=after.draft?.draft||null;ui.draftSavedAt=after.draft?.savedAt||null;ui.draftSaveOk=Boolean(after.draft);ui.recovered=Boolean(after.draft);
         muayMode=false;ui.editor=null;ui.tab='home';render();
         return notify('Backup mesclado com segurança (versão '+state.version+').');

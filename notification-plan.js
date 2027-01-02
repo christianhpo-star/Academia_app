@@ -8,6 +8,8 @@
   const ROUTINE=root.ForjaDailyRoutine||(typeof require==='function'?require('./daily-routine.js'):null);
   const KEY='forja.notifications.v1',HORIZON_DAYS=14,DAY_MS=86400000;
   const MEAL_SLOTS=['breakfast','lunch','snack','dinner','supper'];
+  // Mesmo limite do Android (NotificationPolicy.MAX_LATE_MS).
+  const MAX_LATE_MS=7200000;
   const defaults=()=>({
     version:1,hero:H.SURPRISE,rest:true,
     meals:{enabled:false,slots:{
@@ -58,9 +60,9 @@
       if(prefs.meals.enabled)for(const meal of MEAL_SLOTS){
         const slot=prefs.meals.slots[meal];
         if(!slot.on)continue;
-        const ms=msAt(slot.time);
-        if(ms>now&&logged.has(day+'|'+meal))continue;
-        out.push({ms,id:'meal-'+day+'-'+meal,type:'meal',meal,when:day+'T'+slot.time,route:'meal:'+meal});
+        const ms=msAt(slot.time),done=logged.has(day+'|'+meal);
+        if(ms>now&&done)continue;
+        out.push({ms,done,id:'meal-'+day+'-'+meal,type:'meal',meal,when:day+'T'+slot.time,route:'meal:'+meal});
       }
       if(prefs.routine&&ROUTINE){
         const times=new Map();
@@ -71,7 +73,7 @@
         for(const [time,open] of times){
           const ms=msAt(time);
           if(ms>now&&!open)continue;
-          out.push({ms,id:'routine-'+day+'-'+time.replace(':',''),type:'routine',when:day+'T'+time,route:'routine'});
+          out.push({ms,done:!open,id:'routine-'+day+'-'+time.replace(':',''),type:'routine',when:day+'T'+time,route:'routine'});
         }
       }
     }
@@ -91,8 +93,10 @@
     for(const entry of entries(state,settings,now,kneePending)){
       const heroId=H.pick(settings.hero,entry.id,previous);
       previous=heroId;
-      if(entry.ms<=now)continue;
-      const {ms,meal,...item}=entry;
+      // O alarme é inexato: o recém-vencido segue na lista, senão um recálculo o apagaria antes de aparecer.
+      // O Android não repete o que já mostrou (só exibe o que venceu depois do último disparo).
+      if(entry.done||entry.ms<now-MAX_LATE_MS)continue;
+      const {ms,meal,done,...item}=entry;
       out.push({...item,...H.render(heroId,item.type,meal),hero:H.byId(heroId).file});
     }
     return out;
