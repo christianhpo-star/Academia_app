@@ -2,8 +2,6 @@ package br.com.forja.app;
 
 import android.Manifest;
 import android.app.AlarmManager;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -29,12 +27,12 @@ import com.getcapacitor.annotation.PermissionCallback;
     }
 )
 public class ForjaNotificationsPlugin extends Plugin {
-    private static final String CHANNEL_ID = "forja-contextual";
-
-    private static final String REST_CHANNEL = "forja-rest";
+    // Nome do arquivo de preferências do descanso; o canal agora é ForjaScheduler.REST_CHANNEL.
+    private static final String REST_STORE = "forja-rest";
     private static final int REST_ID = 78241;
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
     private static Runnable callback;
+    private String pendingRoute = "";
 
     // All operations, including broadcast delivery, are serialized on the main thread.
     private static PendingIntent alarmIntent(Context context, long deadline) {
@@ -46,7 +44,7 @@ public class ForjaNotificationsPlugin extends Plugin {
     private static void clearRest(Context context) {
         if (callback != null) MAIN.removeCallbacks(callback);
         callback = null;
-        context.getSharedPreferences(REST_CHANNEL, 0).edit().remove("deadline").apply();
+        context.getSharedPreferences(REST_STORE, 0).edit().remove("deadline").apply();
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         PendingIntent pending = PendingIntent.getBroadcast(context, REST_ID,
             new Intent(context, RestReceiver.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
@@ -64,26 +62,21 @@ public class ForjaNotificationsPlugin extends Plugin {
     }
 
     private static void deliver(Context context, long deadline) {
-        if (deadline <= 0 || context.getSharedPreferences(REST_CHANNEL, 0).getLong("deadline", 0L) != deadline) return;
+        if (deadline <= 0 || context.getSharedPreferences(REST_STORE, 0).getLong("deadline", 0L) != deadline) return;
+        android.content.SharedPreferences saved = context.getSharedPreferences(REST_STORE, 0);
+        String title = saved.getString("title", "Descanso concluído");
+        String body = saved.getString("body", "Toque para voltar ao treino.");
+        String hero = saved.getString("hero", null);
         clearRest(context);
         // Avoid notifying a stale interval after prolonged sleep, while still delivering Doze-delayed fallbacks.
         if (android.os.SystemClock.elapsedRealtime() - deadline > 300000L) return;
-        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
-        if (!manager.areNotificationsEnabled()) return;
-        Intent open = new Intent(context, MainActivity.class)
-            .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent tap = PendingIntent.getActivity(context, REST_ID, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        try {
-            manager.notify(REST_ID, new NotificationCompat.Builder(context, REST_CHANNEL)
-                .setSmallIcon(context.getApplicationInfo().icon)
-                .setContentTitle("Descanso concluído")
-                .setContentText("Toque para voltar ao treino.")
+        ForjaScheduler.ensureChannels(context);
+        ForjaScheduler.post(context, REST_ID,
+            ForjaScheduler.builder(context, ForjaScheduler.REST_CHANNEL, title, body, hero, "workout")
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setAutoCancel(true).setTimeoutAfter(60000L).setContentIntent(tap).build());
-        } catch (SecurityException ignored) { /* Permission was revoked during the countdown. */ }
+                .setTimeoutAfter(60000L));
     }
 
     private static void result(PluginCall call, String value) {
@@ -124,19 +117,14 @@ public class ForjaNotificationsPlugin extends Plugin {
             long delay = endAt == null ? 0L : endAt - System.currentTimeMillis();
             if (delay <= 0 || delay > 180000L) { result(call, "expired"); return; }
             if (!isGranted()) { result(call, "denied"); return; }
-            NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(REST_CHANNEL,
-                    "Fim do descanso", NotificationManager.IMPORTANCE_HIGH);
-                ch.enableVibration(true);
-                ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-                manager.createNotificationChannel(ch);
-                if (manager.getNotificationChannel(REST_CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
-                    result(call, "blocked"); return;
-                }
-            }
+            ForjaScheduler.ensureChannels(app);
+            if (ForjaScheduler.blocked(app, ForjaScheduler.REST_CHANNEL)) { result(call, "blocked"); return; }
             long deadline = android.os.SystemClock.elapsedRealtime() + delay;
-            app.getSharedPreferences(REST_CHANNEL, 0).edit().putLong("deadline", deadline).commit();
+            app.getSharedPreferences(REST_STORE, 0).edit().putLong("deadline", deadline)
+                .putString("title", ForjaScheduler.clip(call.getString("title", "Descanso concluído"), 120))
+                .putString("body", ForjaScheduler.clip(call.getString("body", "Toque para voltar ao treino."), 300))
+                .putString("hero", call.getString("hero", ""))
+                .commit();
             // Fast path while the phone is awake. AlarmManager also covers a suspended WebView or process.
             callback = () -> deliver(app, deadline);
             MAIN.postDelayed(callback, delay);
@@ -156,21 +144,6 @@ public class ForjaNotificationsPlugin extends Plugin {
                 result(call, "scheduled");
             } catch (SecurityException denied) { result(call, "limited"); }
         });
-    }
-
-    private void ensureChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager nm = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
-                NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID,
-                    "Lembretes do FORJA",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                );
-                ch.setDescription("Sugestoes opcionais de recuperacao e revisao de dados");
-                nm.createNotificationChannel(ch);
-            }
-        }
     }
 
     private boolean isGranted() {
@@ -218,26 +191,77 @@ public class ForjaNotificationsPlugin extends Plugin {
         }
         if (title.length() > 120) title = title.substring(0, 120);
         if (body.length() > 300) body = body.substring(0, 300);
-        ensureChannel();
-        Intent intent = new Intent(getContext(), MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(
-            getContext(),
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
-            .setSmallIcon(getContext().getApplicationInfo().icon)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(pi);
-        NotificationManagerCompat.from(getContext()).notify(id.hashCode() & 0x7fffffff, builder.build());
+        ForjaScheduler.ensureChannels(getContext());
+        ForjaScheduler.post(getContext(), id.hashCode() & 0x7fffffff,
+            ForjaScheduler.builder(getContext(), ForjaScheduler.SUGGESTIONS_CHANNEL, title, body, null, null));
+        result(call, "shown");
+    }
+
+    @Override public void load() {
+        ForjaScheduler.ensureChannels(getContext());
+        captureRoute(getActivity().getIntent());
+    }
+
+    @Override protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (captureRoute(intent)) notifyListeners("forjaRoute", new JSObject(), true);
+    }
+
+    /** Lê o destino do toque uma única vez; reabrir pelos recentes não repete a navegação. */
+    private boolean captureRoute(Intent intent) {
+        if (intent == null) return false;
+        String route = intent.getStringExtra(ForjaScheduler.ROUTE_EXTRA);
+        intent.removeExtra(ForjaScheduler.ROUTE_EXTRA);
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        if (!ForjaScheduler.validRoute(route)) return false;
+        pendingRoute = route;
+        return true;
+    }
+
+    @PluginMethod public void consumeRoute(PluginCall call) {
         JSObject out = new JSObject();
-        out.put("status", "shown");
+        out.put("route", pendingRoute);
+        pendingRoute = "";
         call.resolve(out);
+    }
+
+    @PluginMethod public void schedulePlan(PluginCall call) {
+        Context app = getContext().getApplicationContext();
+        if (!isGranted()) {
+            // Um plano guardado ficaria velho e voltaria se a permissão fosse concedida depois.
+            ForjaScheduler.cancel(app);
+            result(call, "denied");
+            return;
+        }
+        ForjaScheduler.ensureChannels(app);
+        int count = ForjaScheduler.replace(app, call.getArray("items"));
+        JSObject out = new JSObject();
+        out.put("status", count > 0 ? "scheduled" : "empty");
+        out.put("count", count);
+        call.resolve(out);
+    }
+
+    @PluginMethod public void cancelPlan(PluginCall call) {
+        ForjaScheduler.cancel(getContext().getApplicationContext());
+        result(call, "cancelled");
+    }
+
+    @PluginMethod public void testNotification(PluginCall call) {
+        if (!isGranted()) { result(call, "denied"); return; }
+        String type = call.getString("type", "");
+        String title = call.getString("title", "");
+        String body = call.getString("body", "");
+        if (!type.matches("^(rest|meal|recovery|routine)$") || title.isEmpty() || body.isEmpty()) {
+            call.reject("invalid_notification_payload");
+            return;
+        }
+        Context app = getContext().getApplicationContext();
+        ForjaScheduler.ensureChannels(app);
+        String channel = ForjaScheduler.channelFor(type);
+        if (ForjaScheduler.blocked(app, channel)) { result(call, "blocked"); return; }
+        boolean shown = ForjaScheduler.post(app, ("test-" + type).hashCode() & 0x7fffffff,
+            ForjaScheduler.builder(app, channel, ForjaScheduler.clip(title, 120), ForjaScheduler.clip(body, 300),
+                call.getString("hero", null), call.getString("route", null)));
+        result(call, shown ? "shown" : "denied");
     }
 }

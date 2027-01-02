@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marreta: ícone pequeno monocromático das notificações. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,6 L6,3 L15,3 L19,7 L19,10 L15,11 L12.5,11 L12.5,22 L9,22 L9,11 L6,11 L3,10 Z" />
+</vector>
