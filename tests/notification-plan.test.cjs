@@ -110,3 +110,20 @@ test('preferências ficam na chave própria e sobrevivem à releitura', () => {
   assert.equal(P.load(storage).meals.slots.snack.on, true);
   assert.equal(P.store({ setItem: () => { throw new Error('cheio'); } }, P.defaults()), false);
 });
+
+test('aviso ao abrir o app nunca leva dado de saúde', () => {
+  const preview = { disabled: false, quietHours: false, items: [
+    { id: 'knee-pending', title: 'Avaliação do joelho pendente', body: 'joelho', signature: '1' },
+    { id: 'recovery-sleep', title: 'Sono curto', body: '5h10 de sono', signature: '2' },
+    { id: 'weight-check', title: 'Variação de peso', body: 'pesagens', signature: '3' }] };
+  const off = P.lockSafe(preview, P.defaults());
+  assert.equal(off.items.length, 1);
+  assert.equal(off.items[0].title, 'FORJA');
+  assert.equal(off.items[0].body, 'Há uma sugestão de revisão esperando.');
+  const on = P.lockSafe(preview, prefs(p => { p.recovery = true; p.hero = 'maya'; }));
+  assert.deepEqual(on.items.map(i => i.id), ['recovery-sleep', 'weight-check']);
+  assert.equal(on.items[0].title, 'Maya');
+  assert.equal(on.items[0].body, H.render('maya', 'recovery').body);
+  assert.equal(on.items[1].title, 'FORJA');
+  assert.deepEqual(P.lockSafe({ disabled: true, items: [] }, P.defaults()).items, []);
+});

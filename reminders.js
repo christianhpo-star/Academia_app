@@ -35,7 +35,7 @@
  const ratio=(a,b)=>b>0?Math.abs(a-b)/b*100:0;
  const make=(id,priority,headline,reason,action,signature,footnote)=>({id,priority,headline,reason,action,signature,footnote,
    optional:true});
- function candidates(state,day){
+ function candidates(state,day,context){
    if(!dayOK(day))return [];
    const weights=recordedWeights(state,day),current=weights.at(-1),previous=weights.at(-2);
    const n=state?.nutrition?.settings||{},profile=n.profile;
@@ -124,17 +124,18 @@
        'O Health Connect registrou '+hh+'h '+mm+'min de sono. Considere revisar sua recuperação antes de treinos intensos.',
        'recovery',day+'|'+hs.sleepMinutes,'Sinal contextual de sono (< 6h); não substitui avaliação clínica nem altera sua ficha.'));
    }
-   const pendingKnee=(state?.sessions||[]).filter(s=>s&&s.knee===true&&(s.kneeNextDay===undefined||s.kneeNextDay===null)&&dayOK(s.date)&&diff(day,s.date)>=1);
+   // A regra do que está pendente é a da tela (app.js: dueKnee), recebida pronta, mais recente primeiro.
+   const pendingKnee=(context?.kneePending||[]).filter(Boolean);
    if(pendingKnee.length){
      out.push(make('knee-pending',0,'Avaliação do joelho pendente',
        'Há '+pendingKnee.length+' treino(s) concluído(s) há mais de 24h aguardando seu retorno sobre o joelho.',
-       'history-knee',pendingKnee.slice(-3).map(s=>s.id||s.date).join(','),
+       'history-knee',pendingKnee.slice(0,3).map(s=>s.id||s.day).join(','),
        'Lembrete de acompanhamento de sintomas; opcional e sem bloqueio de treino.'));
    }
    return out.sort((a,b)=>a.priority-b.priority);
  }
- function assess(state,day){
-   const all=candidates(state,day),prefs=prefsOrDefault(state?.reminderPrefs);
+ function assess(state,day,context){
+   const all=candidates(state,day,context),prefs=prefsOrDefault(state?.reminderPrefs);
    if(!prefs.enabled)return {visible:[],suppressed:all.length,disabled:true,all};
    const visible=all.filter(r=>{
      const v=prefs.items[r.id];
@@ -158,8 +159,8 @@
    if(!item||typeof item!=='object')return null;
    return {id:item.id,title:item.headline,body:item.reason,action:item.action,signature:item.signature,channel:'forja-contextual'};
  }
- function smartSchedulePreview(state,day,nowHour=9){
-   const report=assess(state,day);
+ function smartSchedulePreview(state,day,nowHour=9,context){
+   const report=assess(state,day,context);
    const quietHours=!Number.isFinite(nowHour)||nowHour<7||nowHour>=22;
    if(report.disabled||quietHours)return {disabled:report.disabled,quietHours,items:[]};
    return {disabled:false,quietHours:false,items:report.visible.slice(0,3).map(notificationPayload).filter(Boolean)};

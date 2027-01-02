@@ -1030,11 +1030,14 @@
     return suggested;
   };
   const latestSessions = () => [...state.sessions].sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
-  function dueKnee() {
+  function kneeAwaiting() {
     return latestSessions().filter(s => s.kneeNextDay == null &&
-      s.entries.some(en=>exerciseFor(en.id)?.knee && entryHasConfirmedWork(en,s)) &&
-      dayGap(s.day,today()) >= 1 && Date.now()-new Date(s.timestamp).getTime()>=86400000);
+      s.entries.some(en=>exerciseFor(en.id)?.knee && entryHasConfirmedWork(en,s)));
   }
+  function dueKnee() {
+    return kneeAwaiting().filter(s => dayGap(s.day,today()) >= 1 && Date.now()-new Date(s.timestamp).getTime()>=86400000);
+  }
+  const remContext = () => ({kneePending:dueKnee()});
   const tag = (name, className='') => `<span class="pill ${className}">${esc(name)}</span>`;
   const setSummary = (set, unit) => set ? `${fmt(set.load)} ${unit} × ${set.reps} rep.${set.rir == null || set.rir === '' ? '' : ` · RIR ${set.rir}`}` : '—';
   const planShort = plan => plan.title.split('+')[0].trim();
@@ -1408,7 +1411,7 @@
       <button class="button-inline" data-action="resume">Continuar treino salvo</button></div>`;
   }
   function renderReminderPanel(context='home'){
-    const report=REM.assess(state,today());
+    const report=REM.assess(state,today(),remContext());
     const suggestions=report.visible;
     if(report.disabled||suggestions.length===0)return '';
     const focus=suggestions[0],rest=suggestions.slice(1);
@@ -1430,7 +1433,7 @@
       '<button type="button" class="reminder-manage" data-action="reminder-manage">Gerenciar lembretes</button></details>';
   }
   function renderReminderPreferences(){
-    const report=REM.assess(state,today());
+    const report=REM.assess(state,today(),remContext());
     const current=state.reminderPrefs?.enabled!==false;
     const nativeOn=window.ForjaNotificationsBridge?.isGranted?.()===true;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
@@ -1446,8 +1449,11 @@
   function syncNativeReminders(){
     const nb=window.ForjaNotificationsBridge;
     if(!nb||state.reminderPrefs?.enabled===false)return;
-    const day=today();
-    void nb.syncContextual(REM.smartSchedulePreview(state,day,new Date().getHours()),day);
+    const day=today(),plan=window.ForjaNotificationPlan;
+    // Sem o filtro de tela bloqueada, não emite: o texto das sugestões tem dado de saúde.
+    if(!plan)return;
+    const preview=REM.smartSchedulePreview(state,day,new Date().getHours(),remContext());
+    void nb.syncContextual(plan.lockSafe(preview,plan.load(window.localStorage)),day);
   }
   function handleReminderAction(btn){
     const action=btn.dataset.action;
@@ -1474,7 +1480,7 @@
       render();notify('Preferência de lembretes salva.');return;
     }
     if(action==='reminder-open'){
-      const current=REM.assess(state,today()).visible.find(x=>x.id===btn.dataset.reminder&&x.signature===btn.dataset.signature);
+      const current=REM.assess(state,today(),remContext()).visible.find(x=>x.id===btn.dataset.reminder&&x.signature===btn.dataset.signature);
       if(!current)return render();
       if(current.action==='weight'){openProgress('weight',{weightEditor:true});}
       else if(current.action==='recovery'){ui.tab='home';ui.homeRecoveryOpen=true;render();document.querySelector('.home-recovery')?.scrollIntoView({block:'start'});}
@@ -1484,7 +1490,7 @@
       else{ui.tab='nutrition';render();diary.goals();if(current.action==='activity')document.querySelector('#nd-steps-panel')?.setAttribute('open','');}
       return;
     }
-    const current=REM.assess(state,today()).visible.find(x=>x.id===btn.dataset.reminder&&x.signature===btn.dataset.signature);
+    const current=REM.assess(state,today(),remContext()).visible.find(x=>x.id===btn.dataset.reminder&&x.signature===btn.dataset.signature);
     if(!current)return render();
     const kind=action==='reminder-dismiss'?'dismiss':'snooze';
     const result=REM.changePreference(state.reminderPrefs,current.id,current.signature,kind,today(),Number(btn.dataset.days)||14);

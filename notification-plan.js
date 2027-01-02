@@ -97,7 +97,24 @@
     }
     return out;
   }
-  const api={KEY,HORIZON_DAYS,defaults,normalize,load,store,isQuiet,recoveryAt,build};
+  // Sugestões emitidas ao abrir o app: o texto delas cita peso, sono e joelho, então não vai para a tela bloqueada.
+  function lockSafe(preview,prefs){
+    if(!preview?.items?.length)return preview;
+    const settings=normalize(prefs),items=[];
+    let generic=false;
+    for(const item of preview.items){
+      // Com Recuperação ligada, o joelho já tem aviso agendado e o sono fala pela voz do herói.
+      if(settings.recovery&&item.id==='knee-pending')continue;
+      if(settings.recovery&&item.id==='recovery-sleep'){
+        items.push({...item,...H.render(H.pick(settings.hero,String(item.signature)),'recovery')});
+      }else if(!generic){
+        generic=true;
+        items.push({...item,title:'FORJA',body:'Há uma sugestão de revisão esperando.'});
+      }
+    }
+    return {...preview,items};
+  }
+  const api={KEY,HORIZON_DAYS,defaults,normalize,load,store,isQuiet,recoveryAt,build,lockSafe};
   root.ForjaNotificationPlan=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
