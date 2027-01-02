@@ -784,6 +784,7 @@
       const res=uniStorage.saveOtherState(snap.raw,{...state,version:2});
       if(!res.ok){notify('Não foi possível salvar com segurança ('+res.error+').');return false;}
       state=uniStorage.snapshot().state;
+      queueNotificationSync();
       return true;
     }
     try {
@@ -797,6 +798,7 @@
       localStorage.setItem(KEY,stateRaw);
       durable?.commit?.(KEY,stateRaw);
       if(!skipCloudPush)cloudSync?.schedulePush?.();
+      queueNotificationSync();
       return true;
     }
     catch (err) { notify('Armazenamento indisponível. Exporte um backup antes de sair.'); return false; }
@@ -856,6 +858,7 @@
       if(meta?.reason==='account_switch'||meta?.reason==='sign_out'){
         ui.coachState=null;
         ui.activeTemplateBlock=null;
+        if(prevOwner&&prevOwner!==activeDraftOwner)stopNotificationsOfPreviousAccount();
       }
       if(appBooted)render();
       return true;
@@ -1435,16 +1438,125 @@
   function renderReminderPreferences(){
     const report=REM.assess(state,today(),remContext());
     const current=state.reminderPrefs?.enabled!==false;
-    const nativeOn=window.ForjaNotificationsBridge?.isGranted?.()===true;
     return '<section class="card reminder-settings" aria-label="Preferências dos lembretes">'+
       '<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('lembretes',26)+'<span>Lembretes no app</span><span class="pill '+(current?'green':'amber')+' hc-perm-active">'+(current?'● Ativados':'○ Pausados')+'</span></span>'+
       '<button type="button" class="secondary small-button" data-action="reminder-toggle" aria-pressed="'+current+'">'+(current?'Desativar':'Ativar')+'</button></div>'+
-      (window.ForjaNotificationsBridge?'<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('notificacao-push',26)+'<span>Notificações no aparelho</span>'+(nativeOn?'<span class="pill green hc-perm-active">✓ Ativa</span>':'')+'</span>'+
-      '<button type="button" class="secondary small-button" data-action="reminder-native-permission">'+(nativeOn?'Verificar':'Ativar')+'</button></div>'+
-      '<div class="hc-toggle-row"><span class="fi-label">'+uiPairIcon('alarme-exato',26)+'<span>Alarme exato (tela bloqueada)</span></span>'+
-      '<button type="button" class="secondary small-button" data-action="reminder-exact-alarm">Configurar</button></div>':'')+
       (report.suppressed?'<p class="tiny muted mt-8 mb-0">'+report.suppressed+' sugestão(ões) adiada(s) ou dispensada(s).</p>':'')+
-      '<p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>';
+      '<p class="tiny muted mt-8 mb-0">Sugestões discretas de revisão. Nunca bloqueiam treinos.</p></section>'+
+      notificationPanel();
+  }
+  // Avisos no celular: o cálculo e o desenho ficam nos módulos notification-*; aqui só a ligação.
+  // `var`: save() pode chamar a fila antes de a execução chegar a estas linhas.
+  var notifTimer,notifDenied,notifHeroOpen;
+  function queueNotificationSync(){
+    if(!window.ForjaNotificationsBridge?.schedulePlan||!window.ForjaNotificationPlan)return;
+    clearTimeout(notifTimer);
+    notifTimer=setTimeout(()=>{
+      if(loadFailure||authGateState())return;
+      const plan=window.ForjaNotificationPlan;
+      void window.ForjaNotificationsBridge.schedulePlan(plan.build({state,prefs:plan.load(window.localStorage),now:Date.now(),kneePending:kneeAwaiting()}));
+    },500);
+  }
+  function notificationPanelHTML(){
+    const nb=window.ForjaNotificationsBridge,plan=window.ForjaNotificationPlan;
+    return window.ForjaNotificationSettings.render(plan.load(window.localStorage),{granted:nb.isGranted?.()===true,denied:notifDenied,open:notifHeroOpen});
+  }
+  function notificationPanel(){
+    if(!window.ForjaNotificationsBridge||!window.ForjaNotificationPlan||!window.ForjaNotificationSettings)return '';
+    return '<div id="notif-panel">'+notificationPanelHTML()+'</div>';
+  }
+  function refreshNotificationPanel(focus){
+    const box=document.getElementById('notif-panel');
+    if(!box)return;
+    box.innerHTML=notificationPanelHTML();
+    if(focus)box.querySelector(focus)?.focus({preventScroll:true});
+  }
+  // A permissão pode ter mudado nos ajustes do Android enquanto o app estava fora da tela.
+  function refreshNotificationStatus(){
+    const nb=window.ForjaNotificationsBridge;
+    if(!nb?.status)return;
+    const before=nb.isGranted?.();
+    void nb.status().then(()=>{
+      if(nb.isGranted?.()===before)return;
+      if(nb.isGranted?.())notifDenied=false;
+      refreshNotificationPanel();queueNotificationSync();
+    });
+  }
+  // null quando a pessoa desligou o aviso de descanso.
+  function restNotice(endAt){
+    const plan=window.ForjaNotificationPlan,heroes=window.ForjaNotificationHeroes;
+    if(!plan||!heroes)return {};
+    const prefs=plan.load(window.localStorage);
+    if(!prefs.rest)return null;
+    const id=heroes.pick(prefs.hero,'rest-'+endAt,'');
+    return {...heroes.render(id,'rest'),hero:heroes.byId(id).file};
+  }
+  function changeNotificationPrefs(action,data){
+    const plan=window.ForjaNotificationPlan;
+    const result=window.ForjaNotificationSettings.apply(plan.load(window.localStorage),action,data);
+    if(result.error){notify(result.error);return false;}
+    if(!plan.store(window.localStorage,result.prefs)){notify('Não foi possível guardar a preferência neste aparelho.');return false;}
+    // Um descanso já em contagem passa a valer com a nova escolha.
+    if(!result.prefs.rest)void window.ForjaNotificationsBridge.cancelRest?.();
+    else if(FOCUS.restRemaining(ui.restTimer)>0)scheduleRestNotice(ui.restTimer);
+    queueNotificationSync();
+    return true;
+  }
+  function testNotificationNotice(type){
+    const nb=window.ForjaNotificationsBridge,heroes=window.ForjaNotificationHeroes;
+    const prefs=window.ForjaNotificationPlan.load(window.localStorage);
+    const id=heroes.pick(prefs.hero,'test-'+Date.now(),''),kind=type==='meals'?'meal':type;
+    void nb.testNotification({type:kind,...heroes.render(id,kind,'lunch'),hero:heroes.byId(id).file}).then(res=>{
+      if(res?.status==='blocked')notify('Ative o canal desse aviso nos ajustes do Android.');
+      else if(res?.status!=='shown')notify('Não foi possível mostrar o aviso de teste.');
+    });
+  }
+  function handleNotificationAction(btn){
+    const nb=window.ForjaNotificationsBridge;
+    if(!nb||!window.ForjaNotificationPlan||!window.ForjaNotificationSettings)return;
+    const data={...btn.dataset},action=data.action;
+    if(action==='notif-hero-open'){notifHeroOpen=!notifHeroOpen;return refreshNotificationPanel('[data-action="notif-hero-open"]');}
+    if(action==='notif-test')return testNotificationNotice(data.type);
+    const focus='[data-action="'+action+'"]'+(data.type?'[data-type="'+data.type+'"]':'')+(data.hero?'[data-hero="'+data.hero+'"]':'');
+    const commit=()=>{changeNotificationPrefs(action,data);refreshNotificationPanel(focus);};
+    if(action==='notif-type'&&data.on==='true'&&nb.isGranted?.()!==true){
+      void nb.requestPermission().then(res=>{
+        notifDenied=res?.status!=='granted';
+        if(notifDenied){refreshNotificationPanel(focus);return notify('Permissão de notificações não concedida.');}
+        commit();syncNativeReminders();
+      });
+      return;
+    }
+    commit();
+  }
+  function stopNotificationsOfPreviousAccount(){
+    const plan=window.ForjaNotificationPlan,nb=window.ForjaNotificationsBridge;
+    if(!plan||!nb?.cancelPlan)return;
+    const prefs=plan.load(window.localStorage);
+    prefs.meals.enabled=prefs.recovery=prefs.routine=false;
+    plan.store(window.localStorage,prefs);
+    void nb.cancelPlan();
+  }
+  function notificationRouteBlocked(){
+    if(document.querySelector('dialog[open]')||ui.editor||(ui.draft&&ui.draftSaveOk===false))return true;
+    // O treino se salva sozinho; nas outras telas, um texto digitado e não salvo sumiria ao trocar de tela.
+    return ui.tab!=='plans'&&[...screen.querySelectorAll('input,textarea')].some(el=>
+      !['checkbox','radio','file'].includes(el.type)&&!el.closest('#notif-panel')&&el.value!==el.defaultValue);
+  }
+  function openNotificationRoute(route){
+    if(!route||loadFailure)return;
+    const [kind,id]=route.split(':');
+    // Já no treino em andamento: redesenhar só tiraria a pessoa do lugar.
+    if(kind==='workout'&&ui.draft&&ui.tab==='plans')return;
+    if(notificationRouteBlocked())return notify('Termine ou feche o que está aberto para abrir o aviso.');
+    if(kind==='knee')return showHistoryRecord(id);
+    ui.tab=kind==='meal'?'nutrition':kind==='routine'?'home':'plans';
+    if(kind==='workout'){muayMode=false;if(ui.draft&&DATA.rotation.includes(ui.draft.planId))ui.plan=ui.draft.planId;}
+    render();window.scrollTo(0,0);
+    if(kind==='meal')diary.openTodayMeal(id);
+  }
+  function readNotificationRoute(){
+    void window.ForjaNotificationsBridge?.consumeRoute?.().then(result=>openNotificationRoute(result?.route));
   }
   function syncNativeReminders(){
     const nb=window.ForjaNotificationsBridge;
@@ -1602,7 +1714,7 @@
       (ROUTINE.status({...archive,enabled:true},today()).items.length?
         '<button class="secondary full mt-12" type="button" data-action="routine-enable">'+
         (present?'Desativar cartão de rotina':'Ativar cartão de rotina')+'</button>':'')+
-      '<p class="tiny muted">Não há notificações em segundo plano nem indicação de doses perdidas. Você pode remover registros de hoje com Desfazer.</p></section>';
+      '<p class="tiny muted">No aplicativo Android, você pode ligar avisos nos horários definidos. Não há indicação de doses perdidas. Você pode remover registros de hoje com Desfazer.</p></section>';
   }
   function saveDailyRoutineSettings(form){
     const values=new FormData(form);
@@ -2492,7 +2604,7 @@
     const after=uniStorage.snapshot();
     if(!after.ok||JSON.stringify(after.state.weeklyAdjustments)!==JSON.stringify(next.weeklyAdjustments))
       return notify('Gravação não confirmada. Reabra o FORJA.');
-    state=after.state;weeklyChoices=[];render();
+    state=after.state;weeklyChoices=[];queueNotificationSync();render();
     notify(change?'Ajuste salvo':'Ajuste desfeito',true);
   }
   function decideWeekly(btn){
@@ -2692,6 +2804,7 @@
     if(!after.ok||JSON.stringify(after.state.weeklyAvailability)!==JSON.stringify(weeks))
       return notify('Gravação não confirmada. Reabra o FORJA.');
     state.weeklyAvailability=after.state.weeklyAvailability;
+    queueNotificationSync();
     changed.forEach(p=>{delete p.dataset.edited;p.querySelector('p').textContent=availabilitySummary(weeks[p.dataset.week]);});
     notify('Disponibilidade salva',true);
   }
@@ -3188,7 +3301,7 @@
       if(!uniStorage)return notify('Trava exclusiva necessária para excluir em arquivos v2.');
       const snap=uniStorage.snapshot();
       if(!snap.ok||!uniStorage.deleteSession(snap.raw,id,true).ok)return notify('Não foi possível excluir. O registro original permanece intacto.');
-      state=uniStorage.snapshot().state;
+      state=uniStorage.snapshot().state;queueNotificationSync();
       render();notify('Treino excluído. Histórico e evolução atualizados.');return;
     }
     const previous=state.sessions;
@@ -3342,7 +3455,9 @@
   function scheduleRestNotice(timer){
     const bridge=window.ForjaNotificationsBridge;
     if(!timer||!bridge?.scheduleRest)return;
-    void bridge.scheduleRest(timer.endAt).then(result=>{
+    const message=restNotice(timer.endAt);
+    if(!message){void bridge.cancelRest?.();return;}
+    void bridge.scheduleRest(timer.endAt,message).then(result=>{
       if(ui.restTimer!==timer||result?.status==='scheduled')return;
       if(result?.status==='denied')notify('Ative as notificações para receber o aviso fora do FORJA.');
       else if(result?.status==='blocked')notify('Ative o canal Fim do descanso nos ajustes do Android.');
@@ -5483,7 +5598,7 @@
       const canonicalSession={...newSession,entries:prep.entries,skipped:free?[]:F.skippedForSave(ui.draft,prep.entries)};
       const fin=uniStorage.finish(snap.raw,canonicalSession,discardConfirmed);
       if(!fin.ok)return notify('Não foi possível salvar o histórico ('+fin.error+'). O rascunho foi mantido.');
-      state=uniStorage.snapshot().state;
+      state=uniStorage.snapshot().state;queueNotificationSync();
       resetRestTimer();ui.draft=null;ui.focusedSetByExercise={};ui.exerciseNotesOpen={};ui.confirmedAnomalies={};ui.exHistoryOpen={};ui.plateCalcOpen={};ui.pinEditOpen={};ui.anatomyOpen={};ui.fullWorkoutExpanded=false;ui.fullExerciseOpen={};ui.workoutFoldOpen={};ui.draftSavedAt=null;ui.recovered=false;ui.draftSaveOk=false;
     }else{
       state.sessions.push(newSession);
@@ -5515,6 +5630,7 @@
       if(!uniStorage)return notify('Trava exclusiva necessária para atualizar v2.');
       const snap=uniStorage.snapshot();
       if(!snap.ok||!uniStorage.setKneeNextDay(snap.raw,id,Number(sel.value),Date.now(),true).ok)return notify('Não foi possível salvar a resposta do joelho.');
+      queueNotificationSync();
       state=uniStorage.snapshot().state;render();notify('Resposta do joelho salva no histórico.');return;
     }
     session.kneeNextDay=Number(sel.value);save();render();notify('Resposta do joelho salva no histórico.');
@@ -5933,6 +6049,7 @@ if(action==='avail-preset'){
     if(action==='routine-confirm'||action==='routine-hide'||action==='routine-show'||action==='routine-manage'||action==='routine-enable'){
       handleDailyRoutineAction(btn);return;
     }
+    if(action.startsWith('notif-')){handleNotificationAction(btn);return;}
     if(action==='reminder-manage'){ui.tab='settings';render();openSettingsSection('.reminder-settings');return;}
     if(action==='reminder-open'||action==='reminder-snooze'||action==='reminder-dismiss'||action==='reminder-toggle'||action==='reminder-native-permission'){
       handleReminderAction(btn);return;
@@ -6058,7 +6175,10 @@ if(action==='home-energy-toggle'){
         btn.hidden=true;
         const timer=ui.restTimer;
         if(FOCUS.restRemaining(timer)>0){
-          const response=await bridge.scheduleRest(timer.endAt);
+          // Pedir o aviso aqui religa o descanso, caso tenha sido desligado nos ajustes.
+          const plan=window.ForjaNotificationPlan;
+          if(plan)plan.store(window.localStorage,{...plan.load(window.localStorage),rest:true});
+          const response=await bridge.scheduleRest(timer.endAt,restNotice(timer.endAt));
           if(timer!==ui.restTimer)return;
           if(response.status!=='scheduled')return notify('Verifique o canal Fim do descanso nos ajustes do Android.');
         }
@@ -8003,9 +8123,20 @@ if(action==='home-energy-toggle'){
     if(document.visibilityState==='visible'){refreshOnNewDay();refreshClosingPrompt();}
     mountRestTimer();
     syncNativeReminders();
+    if(document.visibilityState==='visible'){refreshNotificationStatus();queueNotificationSync();readNotificationRoute();}
     void window.ForjaHealthSessionUI?.get()?.autoSync?.();
   });
-  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();void window.ForjaHealthSessionUI?.get()?.autoSync?.();});
+  refreshNotificationStatus();queueNotificationSync();readNotificationRoute();
+  window.ForjaNotificationsBridge?.onRoute?.(readNotificationRoute);
+  window.addEventListener('pageshow',()=>{refreshOnNewDay();refreshClosingPrompt();mountRestTimer();syncNativeReminders();refreshNotificationStatus();queueNotificationSync();void window.ForjaHealthSessionUI?.get()?.autoSync?.();});
+  screen.addEventListener('change',event=>{
+    const input=event.target.closest?.('[data-notif-meal],[data-notif-time]');
+    if(!input)return;
+    const meal=input.dataset.notifMeal||input.dataset.notifTime,toggled=Boolean(input.dataset.notifMeal);
+    const ok=changeNotificationPrefs(toggled?'notif-meal':'notif-time',{meal,time:input.value});
+    // O horário digitado já está na tela: redesenhar só se foi recusado, para não tirar o cursor.
+    if(toggled||!ok)refreshNotificationPanel('[data-notif-'+(toggled?'meal':'time')+'="'+meal+'"]');
+  });
   screen.addEventListener('change',event=>{const f=event.target.closest('[data-cp4-field]');if(f)window.ForjaConsultiveUI?.handleFieldChange?.(f,render);if(event.target?.id==='profile-gender'){state.settings.gender=['','masculino','feminino','outro'].includes(event.target.value)?event.target.value:'';save();render();notify('Gênero salvo neste aparelho.');}});
   if('serviceWorker' in navigator && window.isSecureContext && ['http:','https:'].includes(location.protocol)){
     // Avoid a cached service-worker script after a new GitHub Pages release.
