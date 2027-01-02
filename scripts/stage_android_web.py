@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 # Explicit review boundary: never copy entire repo, even when a new file is tracked.
 ROOT_ASSETS = set('''index.html styles.css muay.css sw.js manifest.webmanifest nutrition-prescription.json
 activity.js app.js durable-store.js first-access.js first-access.css training-equipment.js training-proposal.js body-measures.js calendar.js cardio.js catalog-advice.js
-catalog-recommendations.js catalog-session.js daily-routine.js data.js dose.js engine.js
+catalog-recommendations.js catalog-session.js daily-routine.js notification-heroes.js notification-plan.js notification-settings.js data.js dose.js engine.js
 evidence-library.js evolution-dashboard.js exercise-anatomy.js exercise-search.js flex.js focus.js free-workout.js
 goal-planner.js health-import.js muay-visuals.js muay.js muscle-body.js muscle-history.js
 muscle-map.js nutrition-balance.js nutrition-catalog.js nutrition-goals.js nutrition-photo-ui.js
@@ -28,6 +28,9 @@ ALLOWED = ROOT_ASSETS | {
     f'assets/brand/forja-hero-{pose}-{variant}.webp'
     for pose in ('boas-vindas', 'apresentacao', 'objetivo', 'experiencia', 'disponibilidade', 'equipamentos', 'escuta', 'celebracao')
     for variant in ('m', 'f')
+} | {
+    f'assets/brand/heroes/forja_hero_{name}.webp'
+    for name in ('afro_f', 'afro_m', 'asiatica_f', 'asiatico_m', 'indigena_m', 'negra_amara_f', 'negra_zuri_f', 'negro_dante_m', 'parda_luana_f', 'pardo_rafael_m', 'pardo_thiago_m', 'ruiva_f')
 } | {
     f'assets/muay/{name}-{phase}.webp'
     for name in ('adductors', 'leg-raise', 'reverse-lunge', 'rope-march', 'thoracic')
